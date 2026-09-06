@@ -39,6 +39,9 @@ from app.api.v1.payment_settings import (
 from app.api.v1.payment_channels import (
     router as payment_channels_router,
 )
+from app.api.v1.broadcast_templates import (
+    router as broadcast_templates_router,
+)
 from app.api.v1.bot_blocklist import (
     router as bot_blocklist_router,
 )
@@ -90,6 +93,10 @@ api_router.include_router(
 
 api_router.include_router(
     payment_channels_router
+)
+
+api_router.include_router(
+    broadcast_templates_router
 )
 
 api_router.include_router(
