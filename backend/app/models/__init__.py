@@ -59,6 +59,18 @@ from app.models.bot_blocklist import (
     BotBlocklist,
 )
 
+from app.models.promo import (
+    Promo,
+)
+
+from app.models.promo_reservation import (
+    PromoReservation,
+)
+
+from app.models.rejoin_pending import (
+    RejoinPending,
+)
+
 from app.models.product_catalog import (
     Capability,
     CapabilityAvailability,
@@ -89,6 +101,9 @@ __all__ = [
     "TelegramAction",
     "PersonalInviteLink",
     "BotBlocklist",
+    "Promo",
+    "PromoReservation",
+    "RejoinPending",
     "Product",
     "ProductPlan",
     "ProductOffer",
