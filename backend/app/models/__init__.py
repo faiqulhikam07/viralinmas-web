@@ -91,6 +91,10 @@ from app.models.payment_support_ticket import (
     PaymentSupportTicket,
 )
 
+from app.models.payment_vs_config import (
+    PaymentVsConfig,
+)
+
 from app.models.product_catalog import (
     Capability,
     CapabilityAvailability,
@@ -132,6 +136,7 @@ __all__ = [
     "BroadcastMediaType",
     "BroadcastTemplate",
     "PaymentSupportTicket",
+    "PaymentVsConfig",
     "Product",
     "ProductPlan",
     "ProductOffer",
