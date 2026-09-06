@@ -96,93 +96,225 @@ export default function PaymentUserDetailPage() {
   const [userAuditLogs, setUserAuditLogs] =
     useState<AuditLog[]>([]);
 
+  const [auditError, setAuditError] =
+    useState("");
+
+  const [
+    ownerModuleError,
+    setOwnerModuleError,
+  ] = useState("");
+
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (!Number.isInteger(userId)) {
+    let cancelled = false;
+
+    if (
+      !Number.isInteger(userId) ||
+      userId <= 0
+    ) {
       router.replace("/payment");
       return;
     }
 
-    Promise.all([
-      getMe(),
-      getPaymentUser(userId),
-      getPaymentTransactions({
-        userId,
-        page: 1,
-        limit: 50,
-      }),
-      getPaymentEntitlements({
-        userId,
-        page: 1,
-        limit: 50,
-      }),
-      getPaymentMemberLinks({
-        userId,
-        page: 1,
-        limit: 50,
-      }),
-      getPaymentMembership(userId),
-      getPaymentPersonalLinks(
-        userId,
-        true
-      ),
-      getTelegramActions({
-        userId: String(userId),
-        page: 1,
-        pageSize: 20,
-      }),
-      getAuditLogs(userId),
-      getBotBlockStatus(userId),
-    ])
-      .then(
-        ([
-          me,
+    async function loadPage() {
+      setError("");
+      setAuditError("");
+      setOwnerModuleError("");
+
+      try {
+        const me = await getMe();
+
+        if (cancelled) return;
+
+        setAdmin(me.data);
+
+        // Core read-side:
+        // OWNER dan ADMIN boleh membaca.
+        const [
           userData,
           transactionData,
           entitlementData,
           linkData,
-          membershipData,
-          personalLinksData,
-          telegramActionsData,
-          auditLogsData,
-          blockStatusData,
-        ]) => {
-          setAdmin(me.data);
-          setPaymentUser(
-            userData.data
-          );
-          setTransactions(
-            transactionData.data
-          );
-          setEntitlements(
-            entitlementData.data
-          );
-          setLinks(linkData.data);
-          setMembership(
-            membershipData.data
-          );
-          setPersonalLinks(
-            personalLinksData.data
-          );
-          setTelegramActions(
-            telegramActionsData.data.items
-          );
+        ] = await Promise.all([
+          getPaymentUser(userId),
+
+          getPaymentTransactions({
+            userId,
+            page: 1,
+            limit: 50,
+          }),
+
+          getPaymentEntitlements({
+            userId,
+            page: 1,
+            limit: 50,
+          }),
+
+          getPaymentMemberLinks({
+            userId,
+            page: 1,
+            limit: 50,
+          }),
+        ]);
+
+        if (cancelled) return;
+
+        setPaymentUser(
+          userData.data
+        );
+
+        setTransactions(
+          transactionData.data
+        );
+
+        setEntitlements(
+          entitlementData.data
+        );
+
+        setLinks(
+          linkData.data
+        );
+
+        // Audit adalah optional read module.
+        const [auditResult] =
+          await Promise.allSettled([
+            getAuditLogs(userId),
+          ]);
+
+        if (cancelled) return;
+
+        if (
+          auditResult.status ===
+          "fulfilled"
+        ) {
           setUserAuditLogs(
-            auditLogsData.data
+            auditResult.value.data
           );
-          setBlockStatus(
-            blockStatusData.data
+        } else {
+          setAuditError(
+            "Riwayat audit gagal dimuat."
           );
         }
-      )
-      .catch((e) => {
+
+        // Semua modul di bawah hanya OWNER.
+        if (
+          me.data.role !==
+          "OWNER"
+        ) {
+          return;
+        }
+
+        const [
+          membershipResult,
+          personalLinksResult,
+          telegramActionsResult,
+          blockStatusResult,
+        ] = await Promise.allSettled([
+          getPaymentMembership(
+            userId
+          ),
+
+          getPaymentPersonalLinks(
+            userId,
+            true
+          ),
+
+          getTelegramActions({
+            userId:
+              String(userId),
+            page: 1,
+            pageSize: 20,
+          }),
+
+          getBotBlockStatus(
+            userId
+          ),
+        ]);
+
+        if (cancelled) return;
+
+        const failedModules:
+          string[] = [];
+
+        if (
+          membershipResult.status ===
+          "fulfilled"
+        ) {
+          setMembership(
+            membershipResult.value.data
+          );
+        } else {
+          failedModules.push(
+            "membership"
+          );
+        }
+
+        if (
+          personalLinksResult.status ===
+          "fulfilled"
+        ) {
+          setPersonalLinks(
+            personalLinksResult.value.data
+          );
+        } else {
+          failedModules.push(
+            "personal link"
+          );
+        }
+
+        if (
+          telegramActionsResult.status ===
+          "fulfilled"
+        ) {
+          setTelegramActions(
+            telegramActionsResult
+              .value.data.items
+          );
+        } else {
+          failedModules.push(
+            "Telegram Action"
+          );
+        }
+
+        if (
+          blockStatusResult.status ===
+          "fulfilled"
+        ) {
+          setBlockStatus(
+            blockStatusResult.value.data
+          );
+        } else {
+          failedModules.push(
+            "blocklist"
+          );
+        }
+
+        if (
+          failedModules.length > 0
+        ) {
+          setOwnerModuleError(
+            `Sebagian modul OWNER gagal dimuat: ${failedModules.join(
+              ", "
+            )}.`
+          );
+        }
+      } catch (e) {
+        if (cancelled) return;
+
         setError(
           e instanceof Error
             ? e.message
             : "Gagal memuat user."
         );
-      });
+      }
+    }
+
+    loadPage();
+
+    return () => {
+      cancelled = true;
+    };
   }, [router, userId]);
 
   if (!admin || !paymentUser) {
@@ -250,6 +382,49 @@ export default function PaymentUserDetailPage() {
           </div>
         </div>
       </section>
+
+      {admin.role === "ADMIN" && (
+        <section className="card dashboardSection">
+          <p className="eyebrow">
+            READ ONLY
+          </p>
+
+          <h2>OWNER Controls</h2>
+
+          <p className="muted">
+            Anda login sebagai ADMIN.
+            Data Payment tetap dapat dibaca,
+            tetapi membership mutation,
+            blocklist, personal invite link,
+            dan Telegram Action hanya
+            tersedia untuk OWNER.
+          </p>
+        </section>
+      )}
+
+      {ownerModuleError && (
+        <section className="card dashboardSection">
+          <p className="eyebrow">
+            OWNER MODULE WARNING
+          </p>
+
+          <p className="muted">
+            {ownerModuleError}
+          </p>
+        </section>
+      )}
+
+      {auditError && (
+        <section className="card dashboardSection">
+          <p className="eyebrow">
+            AUDIT WARNING
+          </p>
+
+          <p className="muted">
+            {auditError}
+          </p>
+        </section>
+      )}
 
       {membership && (
         <section className="card dashboardSection">
@@ -357,156 +532,162 @@ export default function PaymentUserDetailPage() {
         </section>
       )}
 
-      <section className="card dashboardSection">
-        <p className="eyebrow">
-          PERSONAL INVITE LINKS
-        </p>
+      {admin.role === "OWNER" && (
+        <section className="card dashboardSection">
+          <p className="eyebrow">
+            PERSONAL INVITE LINKS
+          </p>
 
-        <h2>Link Akses Personal</h2>
+          <h2>Link Akses Personal</h2>
 
-        <div className="moduleList">
-          {personalLinks.length === 0 && (
-            <div className="moduleRow">
-              <span className="muted">
-                Belum ada personal invite link.
-              </span>
-            </div>
-          )}
-
-          {personalLinks.map((item) => (
-            <div
-              className="moduleRow"
-              key={item.id}
-            >
-              <div>
-                <strong>
-                  {item.telegram_name ??
-                    `Package #${item.package_id}`}
-                </strong>
-
-                <span>
-                  Package {item.package_id}
-                  {" ? "}
-                  {item.creates_join_request
-                    ? "Join Request"
-                    : "Direct Invite"}
-                </span>
-
-                <span>
-                  Dibuat: {dateTime(item.created_at)}
-                </span>
-
-                <span>
-                  Terakhir dipakai:{" "}
-                  {dateTime(item.last_used_at)}
+          <div className="moduleList">
+            {personalLinks.length === 0 && (
+              <div className="moduleRow">
+                <span className="muted">
+                  Belum ada personal invite link.
                 </span>
               </div>
+            )}
 
-              <div className="botActions">
-                <span
-                  className={`pill ${
-                    item.is_retired
-                      ? "offline"
-                      : "online"
-                  }`}
-                >
-                  {item.is_retired
-                    ? "RETIRED"
-                    : "ACTIVE"}
-                </span>
-
-                {!item.is_retired && (
-                  <a
-                    href={item.invite_link}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="secondaryButton smallButton"
-                  >
-                    Buka Link
-                  </a>
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-
-      <section className="card dashboardSection">
-        <p className="eyebrow">
-          TELEGRAM ACTION HISTORY
-        </p>
-
-        <h2>Aksi Telegram User</h2>
-
-        <div className="moduleList">
-          {telegramActions.length === 0 && (
-            <div className="moduleRow">
-              <span className="muted">
-                Belum ada Telegram Action.
-              </span>
-            </div>
-          )}
-
-          {telegramActions
-            .slice(0, 10)
-            .map((action) => (
+            {personalLinks.map((item) => (
               <div
                 className="moduleRow"
-                key={action.id}
+                key={item.id}
               >
                 <div>
                   <strong>
-                    {action.membership_action ??
-                      action.action_type}
+                    {item.telegram_name ??
+                      `Package #${item.package_id}`}
                   </strong>
 
                   <span>
-                    {action.package_name ??
-                      (action.package_id
-                        ? `Package #${action.package_id}`
-                        : "Tanpa package")}
+                    Package {item.package_id}
+                    {" ? "}
+                    {item.creates_join_request
+                      ? "Join Request"
+                      : "Direct Invite"}
                   </span>
 
                   <span>
-                    {dateTime(action.created_at)}
+                    Dibuat: {dateTime(item.created_at)}
+                  </span>
+
+                  <span>
+                    Terakhir dipakai:{" "}
+                    {dateTime(item.last_used_at)}
                   </span>
                 </div>
 
                 <div className="botActions">
                   <span
                     className={`pill ${
-                      action.status === "completed"
-                        ? "online"
-                        : action.status === "failed"
+                      item.is_retired
                         ? "offline"
-                        : "degraded"
+                        : "online"
                     }`}
                   >
-                    {action.status}
+                    {item.is_retired
+                      ? "RETIRED"
+                      : "ACTIVE"}
                   </span>
 
-                  <Link
-                    href={`/telegram-actions/${action.id}`}
-                    className="secondaryButton smallButton"
-                  >
-                    Detail
-                  </Link>
+                  {!item.is_retired && (
+                    <a
+                      href={item.invite_link}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="secondaryButton smallButton"
+                    >
+                      Buka Link
+                    </a>
+                  )}
                 </div>
               </div>
             ))}
-        </div>
+          </div>
+        </section>
 
-        <div style={{ marginTop: "18px" }}>
-          <Link
-            href="/telegram-actions"
-            className="secondaryButton"
-          >
-            Buka Telegram Actions
-          </Link>
-        </div>
-      </section>
 
+      )}
+
+      {admin.role === "OWNER" && (
+        <section className="card dashboardSection">
+          <p className="eyebrow">
+            TELEGRAM ACTION HISTORY
+          </p>
+
+          <h2>Aksi Telegram User</h2>
+
+          <div className="moduleList">
+            {telegramActions.length === 0 && (
+              <div className="moduleRow">
+                <span className="muted">
+                  Belum ada Telegram Action.
+                </span>
+              </div>
+            )}
+
+            {telegramActions
+              .slice(0, 10)
+              .map((action) => (
+                <div
+                  className="moduleRow"
+                  key={action.id}
+                >
+                  <div>
+                    <strong>
+                      {action.membership_action ??
+                        action.action_type}
+                    </strong>
+
+                    <span>
+                      {action.package_name ??
+                        (action.package_id
+                          ? `Package #${action.package_id}`
+                          : "Tanpa package")}
+                    </span>
+
+                    <span>
+                      {dateTime(action.created_at)}
+                    </span>
+                  </div>
+
+                  <div className="botActions">
+                    <span
+                      className={`pill ${
+                        action.status === "completed"
+                          ? "online"
+                          : action.status === "failed"
+                          ? "offline"
+                          : "degraded"
+                      }`}
+                    >
+                      {action.status}
+                    </span>
+
+                    <Link
+                      href={`/telegram-actions/${action.id}`}
+                      className="secondaryButton smallButton"
+                    >
+                      Detail
+                    </Link>
+                  </div>
+                </div>
+              ))}
+          </div>
+
+          <div style={{ marginTop: "18px" }}>
+            <Link
+              href="/telegram-actions"
+              className="secondaryButton"
+            >
+              Buka Telegram Actions
+            </Link>
+          </div>
+        </section>
+
+
+      )}
 
       <section className="card dashboardSection">
         <p className="eyebrow">
