@@ -93,7 +93,7 @@ CAPABILITIES: tuple[CapabilitySeed, ...] = (
     ),
 )
 
-STARTER_CAPABILITIES = {
+BASIC_CAPABILITIES = {
     "package_management",
     "package_visibility",
     "checkout",
@@ -109,7 +109,7 @@ STARTER_CAPABILITIES = {
     "reporting_basic",
 }
 
-PRO_CAPABILITIES = STARTER_CAPABILITIES | {
+PRO_CAPABILITIES = BASIC_CAPABILITIES | {
     "membership_revoke",
     "membership_restore",
     "membership_rejoin",
@@ -140,7 +140,7 @@ ULTIMATE_CAPABILITIES = PRO_CAPABILITIES | {
 }
 
 PLAN_CAPABILITIES = {
-    "STARTER": STARTER_CAPABILITIES,
+    "BASIC": BASIC_CAPABILITIES,
     "PRO": PRO_CAPABILITIES,
     "ULTIMATE": ULTIMATE_CAPABILITIES,
 }
@@ -198,12 +198,12 @@ def seed_payment_bot_catalog(db: Session) -> None:
     product = _get_or_create_product(db)
 
     plans = {
-        "STARTER": _get_or_create_plan(
+        "BASIC": _get_or_create_plan(
             db,
             product=product,
-            code="STARTER",
-            slug="starter",
-            name="Starter",
+            code="BASIC",
+            slug="basic",
+            name="Basic",
             description="Mulai menjual akses membership Telegram secara otomatis.",
             sort_order=10,
         ),
@@ -262,8 +262,8 @@ def seed_payment_bot_catalog(db: Session) -> None:
                 )
 
     offer_specs = (
-        ("payment-bot-starter-rental", "Starter Rental", plans["STARTER"].id, ProductOfferType.RENTAL, 30),
-        ("payment-bot-starter-source", "Starter Source", plans["STARTER"].id, ProductOfferType.SOURCE, None),
+        ("payment-bot-basic-rental", "Basic Rental", plans["BASIC"].id, ProductOfferType.RENTAL, 30),
+        ("payment-bot-basic-source", "Basic Source", plans["BASIC"].id, ProductOfferType.SOURCE, None),
         ("payment-bot-pro-rental", "Pro Rental", plans["PRO"].id, ProductOfferType.RENTAL, 30),
         ("payment-bot-pro-source", "Pro Source", plans["PRO"].id, ProductOfferType.SOURCE, None),
         ("payment-bot-ultimate-rental", "Ultimate Rental", plans["ULTIMATE"].id, ProductOfferType.RENTAL, 30),

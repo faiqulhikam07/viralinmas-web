@@ -30,7 +30,7 @@ def test_seed_payment_bot_catalog_is_idempotent() -> None:
         offers = db.scalars(select(ProductOffer)).all()
 
         assert [(product.slug, product.name) for product in products] == [("payment-bot", "Payment Bot")]
-        assert [plan.code for plan in plans] == ["STARTER", "PRO", "ULTIMATE"]
+        assert [plan.code for plan in plans] == ["BASIC", "PRO", "ULTIMATE"]
         assert len(offers) == 6
 
 
@@ -56,13 +56,13 @@ def test_plan_capabilities_are_incremental_and_planned_features_are_not_granted(
             ).all()
             return {capability_by_id[row.capability_id].key for row in rows}
 
-        starter = keys_for("STARTER")
+        basic = keys_for("BASIC")
         pro = keys_for("PRO")
         ultimate = keys_for("ULTIMATE")
 
-        assert starter < pro < ultimate
-        assert "personal_invite_link" in starter
-        assert "promo_management" not in starter
+        assert basic < pro < ultimate
+        assert "personal_invite_link" in basic
+        assert "promo_management" not in basic
         assert "promo_management" in pro
         assert "connected_channels" not in pro
         assert "connected_channels" in ultimate
