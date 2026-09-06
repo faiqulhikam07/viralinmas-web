@@ -59,6 +59,16 @@ from app.models.bot_blocklist import (
     BotBlocklist,
 )
 
+from app.models.product_catalog import (
+    Capability,
+    CapabilityAvailability,
+    PlanCapability,
+    Product,
+    ProductOffer,
+    ProductOfferType,
+    ProductPlan,
+)
+
 
 __all__ = [
     "Base",
@@ -79,4 +89,11 @@ __all__ = [
     "TelegramAction",
     "PersonalInviteLink",
     "BotBlocklist",
+    "Product",
+    "ProductPlan",
+    "ProductOffer",
+    "ProductOfferType",
+    "Capability",
+    "CapabilityAvailability",
+    "PlanCapability",
 ]
