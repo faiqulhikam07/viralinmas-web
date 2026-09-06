@@ -98,6 +98,13 @@ export function AppShell({
 
           {
             href:
+              "/payment/channels",
+            label:
+              "Payment Channels",
+          },
+
+          {
+            href:
               "/telegram-actions",
             label:
               "Telegram Actions",
@@ -140,6 +147,9 @@ export function AppShell({
         ) &&
         !pathname.startsWith(
           "/payment/settings"
+        ) &&
+        !pathname.startsWith(
+          "/payment/channels"
         )
       );
     }
