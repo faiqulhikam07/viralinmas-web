@@ -82,6 +82,11 @@ from app.models.payment_channel import (
     TelegramChannelAccessType,
 )
 
+from app.models.broadcast_template import (
+    BroadcastMediaType,
+    BroadcastTemplate,
+)
+
 from app.models.product_catalog import (
     Capability,
     CapabilityAvailability,
@@ -120,6 +125,8 @@ __all__ = [
     "PaymentChannelPurpose",
     "PaymentChannelStatus",
     "TelegramChannelAccessType",
+    "BroadcastMediaType",
+    "BroadcastTemplate",
     "Product",
     "ProductPlan",
     "ProductOffer",
