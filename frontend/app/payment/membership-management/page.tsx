@@ -5,7 +5,9 @@ import {
   useEffect,
   useState,
 } from "react";
-import { useRouter } from "next/navigation";
+import {
+  useRouter,
+} from "next/navigation";
 
 import { AppShell } from "@/components/app-shell";
 
@@ -300,6 +302,39 @@ export default function MembershipManagementPage() {
         setSummary(
           summaryResponse.data
         );
+
+        const initialUserId =
+          new URLSearchParams(
+            window.location.search
+          ).get("user_id");
+
+        if (initialUserId) {
+          const parsedUserId =
+            Number(initialUserId);
+
+          if (
+            Number.isInteger(parsedUserId) &&
+            parsedUserId > 0
+          ) {
+            setUserIdInput(
+              String(parsedUserId)
+            );
+
+            try {
+              await refreshMembership(
+                parsedUserId
+              );
+            } catch (e) {
+              setMembership(null);
+
+              setError(
+                e instanceof Error
+                  ? e.message
+                  : "Membership tidak ditemukan."
+              );
+            }
+          }
+        }
       } catch {
         router.replace(
           "/login"

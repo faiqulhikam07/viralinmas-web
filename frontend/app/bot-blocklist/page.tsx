@@ -156,6 +156,37 @@ export default function BotBlocklistPage() {
           me.data
         );
 
+        const initialUserId =
+          new URLSearchParams(
+            window.location.search
+          ).get("user_id");
+
+        if (initialUserId) {
+          const parsedUserId =
+            Number(initialUserId);
+
+          if (
+            Number.isSafeInteger(parsedUserId) &&
+            parsedUserId > 0
+          ) {
+            setUserIdInput(
+              String(parsedUserId)
+            );
+
+            try {
+              await loadStatus(
+                parsedUserId
+              );
+            } catch (e) {
+              setError(
+                e instanceof Error
+                  ? e.message
+                  : "Gagal memuat status blocklist."
+              );
+            }
+          }
+        }
+
       } catch {
         router.replace(
           "/login"

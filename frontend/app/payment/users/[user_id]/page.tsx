@@ -12,14 +12,30 @@ import {
 
 import { AppShell } from "@/components/app-shell";
 import {
+  PersonalInviteLink,
+  getPaymentPersonalLinks,
+} from "@/lib/payment-personal-links";
+import {
+  TelegramAction,
+  getTelegramActions,
+} from "@/lib/telegram-actions";
+import {
+  BotBlockStatus,
+  getBotBlockStatus,
+} from "@/lib/bot-blocklist";
+import {
+  AuditLog,
   AuthUser,
   MemberLink,
+  PaymentMembership,
   PaymentTransaction,
   PaymentUser,
   VipEntitlement,
+  getAuditLogs,
   getMe,
   getPaymentEntitlements,
   getPaymentMemberLinks,
+  getPaymentMembership,
   getPaymentTransactions,
   getPaymentUser,
 } from "@/lib/api";
@@ -65,6 +81,21 @@ export default function PaymentUserDetailPage() {
   const [links, setLinks] =
     useState<MemberLink[]>([]);
 
+  const [membership, setMembership] =
+    useState<PaymentMembership | null>(null);
+
+  const [blockStatus, setBlockStatus] =
+    useState<BotBlockStatus | null>(null);
+
+  const [personalLinks, setPersonalLinks] =
+    useState<PersonalInviteLink[]>([]);
+
+  const [telegramActions, setTelegramActions] =
+    useState<TelegramAction[]>([]);
+
+  const [userAuditLogs, setUserAuditLogs] =
+    useState<AuditLog[]>([]);
+
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -91,6 +122,18 @@ export default function PaymentUserDetailPage() {
         page: 1,
         limit: 50,
       }),
+      getPaymentMembership(userId),
+      getPaymentPersonalLinks(
+        userId,
+        true
+      ),
+      getTelegramActions({
+        userId: String(userId),
+        page: 1,
+        pageSize: 20,
+      }),
+      getAuditLogs(userId),
+      getBotBlockStatus(userId),
     ])
       .then(
         ([
@@ -99,6 +142,11 @@ export default function PaymentUserDetailPage() {
           transactionData,
           entitlementData,
           linkData,
+          membershipData,
+          personalLinksData,
+          telegramActionsData,
+          auditLogsData,
+          blockStatusData,
         ]) => {
           setAdmin(me.data);
           setPaymentUser(
@@ -111,6 +159,21 @@ export default function PaymentUserDetailPage() {
             entitlementData.data
           );
           setLinks(linkData.data);
+          setMembership(
+            membershipData.data
+          );
+          setPersonalLinks(
+            personalLinksData.data
+          );
+          setTelegramActions(
+            telegramActionsData.data.items
+          );
+          setUserAuditLogs(
+            auditLogsData.data
+          );
+          setBlockStatus(
+            blockStatusData.data
+          );
         }
       )
       .catch((e) => {
@@ -187,6 +250,314 @@ export default function PaymentUserDetailPage() {
           </div>
         </div>
       </section>
+
+      {membership && (
+        <section className="card dashboardSection">
+          <p className="eyebrow">
+            ACCESS CONTROL
+          </p>
+
+          <h2>Membership Control</h2>
+
+          <div className="statsGrid">
+            <div className="statCard">
+              <span>Active Entitlements</span>
+              <strong>
+                {membership.entitlements_active}
+              </strong>
+            </div>
+
+            <div className="statCard">
+              <span>Total Entitlements</span>
+              <strong>
+                {membership.entitlements_total}
+              </strong>
+            </div>
+
+            <div className="statCard">
+              <span>Active Member Links</span>
+              <strong>
+                {membership.member_links_active}
+              </strong>
+            </div>
+
+            <div className="statCard">
+              <span>Packages</span>
+              <strong>
+                {membership.package_ids.length}
+              </strong>
+            </div>
+          </div>
+
+          <div style={{ marginTop: "18px" }}>
+            <Link
+              href={`/payment/membership-management?user_id=${userId}`}
+              className="secondaryButton"
+            >
+              Kelola Revoke / Restore
+            </Link>
+          </div>
+        </section>
+      )}
+
+      {blockStatus && (
+        <section className="card dashboardSection">
+          <p className="eyebrow">
+            BOT ACCESS
+          </p>
+
+          <h2>Payment Bot Access</h2>
+
+          <div className="moduleList">
+            <div className="moduleRow">
+              <span>Status</span>
+
+              <span
+                className={`pill ${
+                  blockStatus.is_blocked
+                    ? "offline"
+                    : "online"
+                }`}
+              >
+                {blockStatus.is_blocked
+                  ? "BLOCKED"
+                  : "ALLOWED"}
+              </span>
+            </div>
+
+            <div className="moduleRow">
+              <span>Blocklist Record</span>
+              <strong>
+                {blockStatus.record_exists
+                  ? "Ada"
+                  : "Belum ada"}
+              </strong>
+            </div>
+
+            {blockStatus.record && (
+              <div className="moduleRow">
+                <span>Reason</span>
+                <strong>
+                  {blockStatus.record.reason}
+                </strong>
+              </div>
+            )}
+          </div>
+
+          <div style={{ marginTop: "18px" }}>
+            <Link
+              href={`/bot-blocklist?user_id=${userId}`}
+              className="secondaryButton"
+            >
+              {blockStatus.is_blocked
+                ? "Kelola / Unblock User"
+                : "Kelola / Block User"}
+            </Link>
+          </div>
+        </section>
+      )}
+
+      <section className="card dashboardSection">
+        <p className="eyebrow">
+          PERSONAL INVITE LINKS
+        </p>
+
+        <h2>Link Akses Personal</h2>
+
+        <div className="moduleList">
+          {personalLinks.length === 0 && (
+            <div className="moduleRow">
+              <span className="muted">
+                Belum ada personal invite link.
+              </span>
+            </div>
+          )}
+
+          {personalLinks.map((item) => (
+            <div
+              className="moduleRow"
+              key={item.id}
+            >
+              <div>
+                <strong>
+                  {item.telegram_name ??
+                    `Package #${item.package_id}`}
+                </strong>
+
+                <span>
+                  Package {item.package_id}
+                  {" ? "}
+                  {item.creates_join_request
+                    ? "Join Request"
+                    : "Direct Invite"}
+                </span>
+
+                <span>
+                  Dibuat: {dateTime(item.created_at)}
+                </span>
+
+                <span>
+                  Terakhir dipakai:{" "}
+                  {dateTime(item.last_used_at)}
+                </span>
+              </div>
+
+              <div className="botActions">
+                <span
+                  className={`pill ${
+                    item.is_retired
+                      ? "offline"
+                      : "online"
+                  }`}
+                >
+                  {item.is_retired
+                    ? "RETIRED"
+                    : "ACTIVE"}
+                </span>
+
+                {!item.is_retired && (
+                  <a
+                    href={item.invite_link}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="secondaryButton smallButton"
+                  >
+                    Buka Link
+                  </a>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+
+      <section className="card dashboardSection">
+        <p className="eyebrow">
+          TELEGRAM ACTION HISTORY
+        </p>
+
+        <h2>Aksi Telegram User</h2>
+
+        <div className="moduleList">
+          {telegramActions.length === 0 && (
+            <div className="moduleRow">
+              <span className="muted">
+                Belum ada Telegram Action.
+              </span>
+            </div>
+          )}
+
+          {telegramActions
+            .slice(0, 10)
+            .map((action) => (
+              <div
+                className="moduleRow"
+                key={action.id}
+              >
+                <div>
+                  <strong>
+                    {action.membership_action ??
+                      action.action_type}
+                  </strong>
+
+                  <span>
+                    {action.package_name ??
+                      (action.package_id
+                        ? `Package #${action.package_id}`
+                        : "Tanpa package")}
+                  </span>
+
+                  <span>
+                    {dateTime(action.created_at)}
+                  </span>
+                </div>
+
+                <div className="botActions">
+                  <span
+                    className={`pill ${
+                      action.status === "completed"
+                        ? "online"
+                        : action.status === "failed"
+                        ? "offline"
+                        : "degraded"
+                    }`}
+                  >
+                    {action.status}
+                  </span>
+
+                  <Link
+                    href={`/telegram-actions/${action.id}`}
+                    className="secondaryButton smallButton"
+                  >
+                    Detail
+                  </Link>
+                </div>
+              </div>
+            ))}
+        </div>
+
+        <div style={{ marginTop: "18px" }}>
+          <Link
+            href="/telegram-actions"
+            className="secondaryButton"
+          >
+            Buka Telegram Actions
+          </Link>
+        </div>
+      </section>
+
+
+      <section className="card dashboardSection">
+        <p className="eyebrow">
+          USER AUDIT HISTORY
+        </p>
+
+        <h2>Riwayat Aksi Admin</h2>
+
+        <div className="moduleList">
+          {userAuditLogs.length === 0 && (
+            <div className="moduleRow">
+              <span className="muted">
+                Belum ada audit log untuk user ini.
+              </span>
+            </div>
+          )}
+
+          {userAuditLogs
+            .slice(0, 10)
+            .map((log) => (
+              <div
+                className="moduleRow"
+                key={log.id}
+              >
+                <div>
+                  <strong>
+                    {log.action}
+                  </strong>
+
+                  <span>
+                    {log.description ?? "-"}
+                  </span>
+
+                  <span>
+                    {dateTime(log.created_at)}
+                  </span>
+                </div>
+              </div>
+            ))}
+        </div>
+
+        <div style={{ marginTop: "18px" }}>
+          <Link
+            href="/audit-logs"
+            className="secondaryButton"
+          >
+            Buka Semua Audit Log
+          </Link>
+        </div>
+      </section>
+
 
       <section className="card dashboardSection">
         <p className="eyebrow">

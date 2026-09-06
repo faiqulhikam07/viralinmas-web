@@ -30,6 +30,9 @@ from app.api.v1.payment_membership_write import (
 from app.api.v1.payment_packages_write import (
     router as payment_packages_write_router,
 )
+from app.api.v1.payment_personal_links import (
+    router as payment_personal_links_router,
+)
 from app.api.v1.bot_blocklist import (
     router as bot_blocklist_router,
 )
@@ -77,6 +80,10 @@ api_router.include_router(
 
 api_router.include_router(
     payment_packages_write_router
+)
+
+api_router.include_router(
+    payment_personal_links_router
 )
 
 api_router.include_router(
