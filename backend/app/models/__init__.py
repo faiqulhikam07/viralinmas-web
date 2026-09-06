@@ -87,6 +87,10 @@ from app.models.broadcast_template import (
     BroadcastTemplate,
 )
 
+from app.models.payment_support_ticket import (
+    PaymentSupportTicket,
+)
+
 from app.models.product_catalog import (
     Capability,
     CapabilityAvailability,
@@ -127,6 +131,7 @@ __all__ = [
     "TelegramChannelAccessType",
     "BroadcastMediaType",
     "BroadcastTemplate",
+    "PaymentSupportTicket",
     "Product",
     "ProductPlan",
     "ProductOffer",
