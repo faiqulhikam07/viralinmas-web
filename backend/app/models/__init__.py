@@ -75,6 +75,13 @@ from app.models.payment_settings import (
     PaymentSettings,
 )
 
+from app.models.payment_channel import (
+    PaymentChannel,
+    PaymentChannelPurpose,
+    PaymentChannelStatus,
+    TelegramChannelAccessType,
+)
+
 from app.models.product_catalog import (
     Capability,
     CapabilityAvailability,
@@ -109,6 +116,10 @@ __all__ = [
     "PromoReservation",
     "RejoinPending",
     "PaymentSettings",
+    "PaymentChannel",
+    "PaymentChannelPurpose",
+    "PaymentChannelStatus",
+    "TelegramChannelAccessType",
     "Product",
     "ProductPlan",
     "ProductOffer",
