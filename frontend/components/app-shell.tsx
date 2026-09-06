@@ -73,6 +73,11 @@ export function AppShell({
       label: "Payment",
     },
 
+    {
+      href: "/payment/support",
+      label: "Support Inbox",
+    },
+
     ...(user.role === "OWNER"
       ? [
           {
@@ -152,6 +157,9 @@ export function AppShell({
       return (
         pathname.startsWith(
           "/payment"
+        ) &&
+        !pathname.startsWith(
+          "/payment/support"
         ) &&
         !pathname.startsWith(
           "/payment/package-management"

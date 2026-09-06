@@ -1,0 +1,135 @@
+from fastapi import (
+    APIRouter,
+    Depends,
+    HTTPException,
+    Query,
+    status,
+)
+from sqlalchemy.orm import Session
+
+from app.auth.rbac import (
+    require_admin_or_owner,
+)
+from app.db.session import get_db
+from app.models import AdminUser
+from app.schemas.common import ApiResponse
+from app.schemas.payment_support import (
+    PaymentSupportTicketData,
+    SupportTicketStatusValue,
+)
+from app.services.payment_support_service import (
+    PaymentSupportTicketNotFoundError,
+    get_support_ticket,
+    list_support_tickets,
+    serialize_support_ticket,
+)
+
+
+router = APIRouter(
+    prefix="/payment/support",
+    tags=["payment-support"],
+)
+
+
+@router.get(
+    "",
+    response_model=ApiResponse[
+        list[PaymentSupportTicketData]
+    ],
+)
+def read_support_tickets(
+    status_filter: (
+        SupportTicketStatusValue
+        | None
+    ) = Query(
+        default=None,
+        alias="status",
+    ),
+    q: str | None = Query(
+        default=None,
+        max_length=100,
+    ),
+    limit: int = Query(
+        default=50,
+        ge=1,
+        le=100,
+    ),
+    offset: int = Query(
+        default=0,
+        ge=0,
+    ),
+    db: Session = Depends(get_db),
+    admin: AdminUser = Depends(
+        require_admin_or_owner
+    ),
+):
+    rows, total = (
+        list_support_tickets(
+            db,
+            status_filter=(
+                status_filter
+            ),
+            search=q,
+            limit=limit,
+            offset=offset,
+        )
+    )
+
+    return ApiResponse(
+        data=[
+            serialize_support_ticket(
+                row
+            )
+            for row in rows
+        ],
+        meta={
+            "total": total,
+            "limit": limit,
+            "offset": offset,
+            "telegram_api_called":
+                False,
+        },
+    )
+
+
+@router.get(
+    "/{ticket_id}",
+    response_model=ApiResponse[
+        PaymentSupportTicketData
+    ],
+)
+def read_support_ticket(
+    ticket_id: int,
+    db: Session = Depends(get_db),
+    admin: AdminUser = Depends(
+        require_admin_or_owner
+    ),
+):
+    try:
+        row = get_support_ticket(
+            db,
+            ticket_id,
+        )
+
+    except (
+        PaymentSupportTicketNotFoundError
+    ):
+        raise HTTPException(
+            status_code=(
+                status.HTTP_404_NOT_FOUND
+            ),
+            detail=(
+                "Support ticket "
+                "tidak ditemukan."
+            ),
+        )
+
+    return ApiResponse(
+        data=serialize_support_ticket(
+            row
+        ),
+        meta={
+            "telegram_api_called":
+                False,
+        },
+    )

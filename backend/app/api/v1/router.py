@@ -45,6 +45,9 @@ from app.api.v1.broadcast_templates import (
 from app.api.v1.broadcast_jobs import (
     router as broadcast_jobs_router,
 )
+from app.api.v1.payment_support import (
+    router as payment_support_router,
+)
 from app.api.v1.bot_blocklist import (
     router as bot_blocklist_router,
 )
@@ -104,6 +107,10 @@ api_router.include_router(
 
 api_router.include_router(
     broadcast_jobs_router
+)
+
+api_router.include_router(
+    payment_support_router
 )
 
 api_router.include_router(
