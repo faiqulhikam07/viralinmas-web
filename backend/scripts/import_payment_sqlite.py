@@ -19,6 +19,10 @@ from app.models import (
     VipPackage,
 )
 
+from scripts.payment_import_normalization import (
+    normalize_payment_import,
+)
+
 
 TABLES = [
     (
@@ -387,6 +391,58 @@ def main():
                 f"{table_name:<22} "
                 f"{len(rows):>8} rows"
             )
+
+        normalization = normalize_payment_import(
+            imported_data,
+        )
+
+        print()
+        print("NORMALIZATION")
+        print("-" * 72)
+        print(
+            "member_links total       : "
+            f"{normalization['member_links_total']}"
+        )
+        print(
+            "package_id reconstructed : "
+            f"{normalization['member_links_normalized']}"
+        )
+        print(
+            "legacy tetap NULL        : "
+            f"{normalization['member_links_legacy_unmatched']}"
+        )
+        print(
+            "ambiguous links          : "
+            f"{normalization['member_links_ambiguous']}"
+        )
+        print(
+            "source users             : "
+            f"{normalization['source_users']}"
+        )
+        print(
+            "recovered users          : "
+            f"{normalization['recovered_users']}"
+        )
+        print(
+            "users ready              : "
+            f"{normalization['users_ready']}"
+        )
+        print(
+            "orphan entitlement before: "
+            f"{normalization['orphan_entitlements_before']}"
+        )
+        print(
+            "unresolved after         : "
+            f"{normalization['unresolved_entitlements_after']}"
+        )
+        print(
+            "username recovered exact : "
+            f"{normalization['recovered_username_exact']}"
+        )
+        print(
+            "username ambiguous       : "
+            f"{normalization['recovered_username_ambiguous']}"
+        )
 
         print()
 
