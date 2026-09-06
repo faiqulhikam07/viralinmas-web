@@ -71,6 +71,10 @@ from app.models.rejoin_pending import (
     RejoinPending,
 )
 
+from app.models.payment_settings import (
+    PaymentSettings,
+)
+
 from app.models.product_catalog import (
     Capability,
     CapabilityAvailability,
@@ -104,6 +108,7 @@ __all__ = [
     "Promo",
     "PromoReservation",
     "RejoinPending",
+    "PaymentSettings",
     "Product",
     "ProductPlan",
     "ProductOffer",
