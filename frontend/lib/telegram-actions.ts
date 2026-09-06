@@ -1,0 +1,227 @@
+import {
+  API_BASE_URL,
+  ApiResponse,
+} from "@/lib/api";
+
+
+export type TelegramAction = {
+  id: number;
+
+  action_type: string;
+  bot_key: string;
+
+  user_id: number;
+  chat_id: number | null;
+
+  package_id: number | null;
+  package_name: string | null;
+
+  membership_action: string | null;
+
+  status: string;
+  attempt_count: number;
+
+  last_error: string | null;
+
+  idempotency_key: string;
+
+  payload: Record<
+    string,
+    unknown
+  >;
+
+  result:
+    | Record<
+        string,
+        unknown
+      >
+    | null;
+
+  created_by: number | null;
+
+  created_at: string;
+  processed_at: string | null;
+};
+
+
+export type TelegramActionSummary = {
+  total: number;
+
+  planned: number;
+  processing: number;
+
+  completed: number;
+  failed: number;
+
+  cancelled: number;
+};
+
+
+export type TelegramActionList = {
+  items: TelegramAction[];
+
+  total: number;
+
+  page: number;
+  page_size: number;
+
+  total_pages: number;
+};
+
+
+async function request<T>(
+  path: string,
+  init: RequestInit = {}
+): Promise<ApiResponse<T>> {
+  const response = await fetch(
+    `${API_BASE_URL}${path}`,
+    {
+      ...init,
+
+      credentials:
+        "include",
+
+      cache:
+        "no-store",
+    }
+  );
+
+  if (!response.ok) {
+    const error =
+      (await response
+        .json()
+        .catch(
+          () => null
+        )) as {
+        detail?: string;
+      } | null;
+
+    throw new Error(
+      error?.detail ??
+        `Request failed (${response.status})`
+    );
+  }
+
+  return response.json();
+}
+
+
+export function getTelegramActionSummary() {
+  return request<TelegramActionSummary>(
+    "/telegram-actions/summary"
+  );
+}
+
+
+export function getTelegramActions(
+  options: {
+    status?: string;
+    membershipAction?: string;
+    userId?: string;
+    page?: number;
+    pageSize?: number;
+  } = {}
+) {
+  const params =
+    new URLSearchParams();
+
+  if (options.status) {
+    params.set(
+      "status",
+      options.status
+    );
+  }
+
+  if (
+    options.membershipAction
+  ) {
+    params.set(
+      "membership_action",
+      options.membershipAction
+    );
+  }
+
+  if (options.userId) {
+    params.set(
+      "user_id",
+      options.userId
+    );
+  }
+
+  params.set(
+    "page",
+    String(
+      options.page ?? 1
+    )
+  );
+
+  params.set(
+    "page_size",
+    String(
+      options.pageSize ?? 20
+    )
+  );
+
+  return request<TelegramActionList>(
+    `/telegram-actions?${params.toString()}`
+  );
+}
+
+
+export function getTelegramAction(
+  actionId: number
+) {
+  return request<TelegramAction>(
+    `/telegram-actions/${actionId}`
+  );
+}
+
+
+export function cancelTelegramAction(
+  actionId: number,
+  reason: string
+) {
+  return request<TelegramAction>(
+    `/telegram-actions/${actionId}/cancel`,
+    {
+      method: "POST",
+
+      headers: {
+        "Content-Type":
+          "application/json",
+      },
+
+      body: JSON.stringify({
+        confirmation:
+          "CANCEL",
+
+        reason,
+      }),
+    }
+  );
+}
+
+
+export function retryTelegramAction(
+  actionId: number,
+  reason: string
+) {
+  return request<TelegramAction>(
+    `/telegram-actions/${actionId}/retry`,
+    {
+      method: "POST",
+
+      headers: {
+        "Content-Type":
+          "application/json",
+      },
+
+      body: JSON.stringify({
+        confirmation:
+          "RETRY",
+
+        reason,
+      }),
+    }
+  );
+}

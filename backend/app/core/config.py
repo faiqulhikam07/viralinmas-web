@@ -1,0 +1,67 @@
+from functools import lru_cache
+from typing import Literal
+
+from pydantic import Field, SecretStr
+from pydantic_settings import (
+    BaseSettings,
+    SettingsConfigDict,
+)
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    app_name: str = "VIRALINMAS API"
+
+    app_env: Literal[
+        "development",
+        "test",
+        "staging",
+        "production",
+    ] = "development"
+
+    api_v1_prefix: str = "/api/v1"
+
+    database_url: str = Field(
+        default=(
+            "postgresql+psycopg://"
+            "viralinmas:change-me-dev"
+            "@localhost:5432/viralinmas_dev"
+        )
+    )
+
+    frontend_origin: str = (
+        "http://localhost:3000"
+    )
+
+    bot_heartbeat_secret: str = (
+        "change-me-heartbeat"
+    )
+
+    bot_offline_after_seconds: int = 300
+
+    telegram_api_base_url: str = (
+        "https://api.telegram.org"
+    )
+
+    telegram_payment_bot_token: (
+        SecretStr | None
+    ) = None
+
+    telegram_healthcheck_enabled: bool = True
+
+    telegram_live_execution: bool = False
+
+    telegram_request_timeout_seconds: float = 10.0
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
+
+
+settings = get_settings()

@@ -1,0 +1,97 @@
+from fastapi import APIRouter
+
+from app.api.v1.admins import (
+    router as admins_router,
+)
+from app.api.v1.audit_logs import (
+    router as audit_logs_router,
+)
+from app.api.v1.auth import (
+    router as auth_router,
+)
+from app.api.v1.bots import (
+    router as bots_router,
+)
+from app.api.v1.dashboard import (
+    router as dashboard_router,
+)
+from app.api.v1.health import (
+    router as health_router,
+)
+from app.api.v1.payment import (
+    router as payment_router,
+)
+from app.api.v1.payment_memberships import (
+    router as payment_memberships_router,
+)
+from app.api.v1.payment_membership_write import (
+    router as payment_membership_write_router,
+)
+from app.api.v1.payment_packages_write import (
+    router as payment_packages_write_router,
+)
+from app.api.v1.bot_blocklist import (
+    router as bot_blocklist_router,
+)
+from app.api.v1.telegram_actions import (
+    router as telegram_actions_router,
+)
+from app.api.v1.telegram_health import (
+    router as telegram_health_router,
+)
+
+
+api_router = APIRouter()
+
+
+api_router.include_router(
+    health_router
+)
+
+api_router.include_router(
+    auth_router
+)
+
+api_router.include_router(
+    bots_router
+)
+
+api_router.include_router(
+    dashboard_router
+)
+
+api_router.include_router(
+    audit_logs_router
+)
+
+api_router.include_router(
+    admins_router
+)
+
+api_router.include_router(
+    payment_router
+)
+
+api_router.include_router(
+    payment_packages_write_router
+)
+
+api_router.include_router(
+    payment_memberships_router
+)
+
+api_router.include_router(
+    payment_membership_write_router
+)
+
+api_router.include_router(
+    bot_blocklist_router
+)
+
+api_router.include_router(
+    telegram_actions_router
+)
+
+api_router.include_router(
+    telegram_health_router
+)
