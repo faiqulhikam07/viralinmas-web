@@ -1,0 +1,163 @@
+from fastapi import (
+    APIRouter,
+    Depends,
+    HTTPException,
+    status,
+)
+from sqlalchemy.orm import Session
+
+from app.auth.rbac import require_owner
+from app.db.session import get_db
+from app.models import AdminUser
+from app.schemas.broadcast_jobs import (
+    BroadcastJobCancelRequest,
+    BroadcastJobData,
+    BroadcastJobPlanRequest,
+)
+from app.schemas.common import ApiResponse
+from app.services.broadcast_jobs_service import (
+    BroadcastJobInvalidStateError,
+    BroadcastJobNotFoundError,
+    BroadcastTemplateNotFoundError,
+    cancel_broadcast_job,
+    create_broadcast_job,
+    get_broadcast_job,
+    list_broadcast_jobs,
+    serialize_broadcast_job,
+)
+
+
+router = APIRouter(
+    prefix="/payment/broadcast/jobs",
+    tags=["payment-broadcast-jobs"],
+)
+
+
+@router.get(
+    "",
+    response_model=ApiResponse[
+        list[BroadcastJobData]
+    ],
+)
+def read_broadcast_jobs(
+    db: Session = Depends(get_db),
+    owner: AdminUser = Depends(
+        require_owner
+    ),
+):
+    rows = list_broadcast_jobs(
+        db
+    )
+
+    return ApiResponse(
+        data=[
+            serialize_broadcast_job(
+                row
+            )
+            for row in rows
+        ]
+    )
+
+
+@router.post(
+    "",
+    response_model=ApiResponse[
+        BroadcastJobData
+    ],
+    status_code=(
+        status.HTTP_201_CREATED
+    ),
+)
+def plan_broadcast_job(
+    payload: BroadcastJobPlanRequest,
+    db: Session = Depends(get_db),
+    owner: AdminUser = Depends(
+        require_owner
+    ),
+):
+    try:
+        row, created = (
+            create_broadcast_job(
+                db=db,
+                owner=owner,
+                payload=payload,
+            )
+        )
+
+    except BroadcastTemplateNotFoundError:
+        raise HTTPException(
+            status_code=404,
+            detail=(
+                "Broadcast template "
+                "tidak ditemukan."
+            ),
+        )
+
+    return ApiResponse(
+        data=serialize_broadcast_job(
+            row
+        ),
+        meta={
+            "created": created,
+            "telegram_api_called":
+                False,
+        },
+    )
+
+
+@router.post(
+    "/{job_id}/cancel",
+    response_model=ApiResponse[
+        BroadcastJobData
+    ],
+)
+def cancel_job(
+    job_id: int,
+    payload: BroadcastJobCancelRequest,
+    db: Session = Depends(get_db),
+    owner: AdminUser = Depends(
+        require_owner
+    ),
+):
+    try:
+        row = get_broadcast_job(
+            db,
+            job_id,
+        )
+
+    except BroadcastJobNotFoundError:
+        raise HTTPException(
+            status_code=404,
+            detail=(
+                "Broadcast job "
+                "tidak ditemukan."
+            ),
+        )
+
+    try:
+        row = cancel_broadcast_job(
+            db=db,
+            owner=owner,
+            job=row,
+            reason=payload.reason,
+        )
+
+    except BroadcastJobInvalidStateError:
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                "Hanya broadcast job "
+                "PLANNED yang dapat "
+                "dibatalkan."
+            ),
+        )
+
+    return ApiResponse(
+        data=serialize_broadcast_job(
+            row
+        ),
+        meta={
+            "telegram_api_called":
+                False,
+        },
+    )

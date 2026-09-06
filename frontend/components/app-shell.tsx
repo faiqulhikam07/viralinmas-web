@@ -112,6 +112,13 @@ export function AppShell({
 
           {
             href:
+              "/payment/broadcast-jobs",
+            label:
+              "Broadcast Jobs",
+          },
+
+          {
+            href:
               "/telegram-actions",
             label:
               "Telegram Actions",
@@ -160,6 +167,22 @@ export function AppShell({
         ) &&
         !pathname.startsWith(
           "/payment/broadcast"
+        ) &&
+        !pathname.startsWith(
+          "/payment/broadcast-jobs"
+        )
+      );
+    }
+
+    if (
+      href === "/payment/broadcast"
+    ) {
+      return (
+        pathname.startsWith(
+          "/payment/broadcast"
+        ) &&
+        !pathname.startsWith(
+          "/payment/broadcast-jobs"
         )
       );
     }

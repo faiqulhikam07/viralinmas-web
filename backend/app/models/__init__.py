@@ -87,6 +87,11 @@ from app.models.broadcast_template import (
     BroadcastTemplate,
 )
 
+from app.models.broadcast_job import (
+    BroadcastJob,
+    BroadcastJobRecipient,
+)
+
 from app.models.payment_support_ticket import (
     PaymentSupportTicket,
 )
@@ -135,6 +140,8 @@ __all__ = [
     "TelegramChannelAccessType",
     "BroadcastMediaType",
     "BroadcastTemplate",
+    "BroadcastJob",
+    "BroadcastJobRecipient",
     "PaymentSupportTicket",
     "PaymentVsConfig",
     "Product",

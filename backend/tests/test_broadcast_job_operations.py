@@ -1,0 +1,379 @@
+from datetime import (
+    datetime,
+    timezone,
+)
+
+import pytest
+from pydantic import ValidationError
+from sqlalchemy.dialects import (
+    postgresql,
+)
+
+from app.models import (
+    AdminRole,
+    AdminUser,
+    AuditLog,
+    BroadcastJob,
+    BroadcastJobRecipient,
+    BroadcastMediaType,
+    BroadcastTemplate,
+)
+from app.schemas.broadcast_jobs import (
+    BroadcastJobCancelRequest,
+    BroadcastJobPlanRequest,
+)
+from app.services import (
+    broadcast_jobs_service,
+)
+from app.services.broadcast_jobs_service import (
+    build_recipient_query,
+    cancel_broadcast_job,
+    create_broadcast_job,
+)
+
+
+def make_owner() -> AdminUser:
+    return AdminUser(
+        id=1,
+        username="owner-test",
+        password_hash="test",
+        role=AdminRole.OWNER,
+        is_active=True,
+    )
+
+
+def make_template():
+    now = datetime.now(
+        timezone.utc
+    )
+
+    return BroadcastTemplate(
+        id=8,
+        name="VIP Reminder",
+        media_type=(
+            BroadcastMediaType.TEXT
+        ),
+        file_id=None,
+        caption="Private snapshot body",
+        button_text="Buka",
+        button_url=(
+            "https://example.com/private"
+        ),
+        legacy_created_by=123,
+        created_at=now,
+        updated_at=now,
+    )
+
+
+def make_job():
+    now = datetime.now(
+        timezone.utc
+    )
+
+    return BroadcastJob(
+        id=44,
+        idempotency_key="job-key-1234",
+        template_id=8,
+        audience="all_users",
+        status="planned",
+        template_name="VIP Reminder",
+        media_type="text",
+        file_id=None,
+        caption="Private snapshot body",
+        button_text=None,
+        button_url=None,
+        target_count=3,
+        sent_count=0,
+        failed_count=0,
+        skipped_count=0,
+        created_by=1,
+        reason="campaign",
+        created_at=now,
+        started_at=None,
+        completed_at=None,
+        cancelled_at=None,
+    )
+
+
+class FakeDb:
+    def __init__(
+        self,
+        template=None,
+        existing=None,
+    ):
+        self.template = template
+        self.existing = existing
+
+        self.added = []
+        self.added_many = []
+
+        self.commits = 0
+        self.rollbacks = 0
+        self.flushes = 0
+        self.refreshes = 0
+        self.executes = 0
+
+    def scalar(self, statement):
+        return self.existing
+
+    def get(self, model, key):
+        if model is BroadcastTemplate:
+            return self.template
+
+        return None
+
+    def add(self, row):
+        self.added.append(row)
+
+    def add_all(self, rows):
+        self.added_many.extend(
+            rows
+        )
+
+    def flush(self):
+        self.flushes += 1
+
+        for row in self.added:
+            if (
+                isinstance(
+                    row,
+                    BroadcastJob,
+                )
+                and row.id is None
+            ):
+                row.id = 99
+
+    def execute(self, statement):
+        self.executes += 1
+
+    def commit(self):
+        self.commits += 1
+
+    def rollback(self):
+        self.rollbacks += 1
+
+    def refresh(self, row):
+        self.refreshes += 1
+
+
+def test_plan_confirmation_required():
+    with pytest.raises(
+        ValidationError
+    ):
+        BroadcastJobPlanRequest(
+            template_id=1,
+            audience="all_users",
+            reason="campaign",
+            idempotency_key=(
+                "request-123"
+            ),
+            confirmation="WRONG",
+        )
+
+
+def test_cancel_confirmation_required():
+    with pytest.raises(
+        ValidationError
+    ):
+        BroadcastJobCancelRequest(
+            reason="cancel campaign",
+            confirmation="WRONG",
+        )
+
+
+def test_all_users_query_excludes_blocked():
+    query = build_recipient_query(
+        "all_users"
+    )
+
+    sql = str(
+        query.compile(
+            dialect=(
+                postgresql.dialect()
+            )
+        )
+    )
+
+    assert "bot_blocklist" in sql
+    assert "vip_entitlements" not in sql
+
+
+def test_active_members_query_uses_entitlement():
+    query = build_recipient_query(
+        "active_members"
+    )
+
+    sql = str(
+        query.compile(
+            dialect=(
+                postgresql.dialect()
+            )
+        )
+    )
+
+    assert "bot_blocklist" in sql
+    assert "vip_entitlements" in sql
+    assert "active" in str(
+        query.compile(
+            dialect=postgresql.dialect(),
+            compile_kwargs={
+                "literal_binds": True,
+            },
+        )
+    )
+
+
+def test_plan_snapshots_recipients_and_redacts_audit(
+    monkeypatch,
+):
+    db = FakeDb(
+        template=make_template()
+    )
+
+    monkeypatch.setattr(
+        broadcast_jobs_service,
+        "resolve_recipient_ids",
+        lambda db, audience: [
+            101,
+            202,
+            303,
+        ],
+    )
+
+    payload = BroadcastJobPlanRequest(
+        template_id=8,
+        audience="all_users",
+        reason="campaign plan",
+        idempotency_key=(
+            "unique-request-123"
+        ),
+        confirmation="PLAN",
+    )
+
+    row, created = (
+        create_broadcast_job(
+            db=db,
+            owner=make_owner(),
+            payload=payload,
+        )
+    )
+
+    assert created is True
+    assert row.id == 99
+    assert row.target_count == 3
+
+    assert len(
+        db.added_many
+    ) == 3
+
+    assert all(
+        isinstance(
+            item,
+            BroadcastJobRecipient,
+        )
+        for item in db.added_many
+    )
+
+    audits = [
+        item
+        for item in db.added
+        if isinstance(
+            item,
+            AuditLog,
+        )
+    ]
+
+    assert len(audits) == 1
+
+    audit_text = str(
+        audits[0].details
+    )
+
+    assert (
+        "Private snapshot body"
+        not in audit_text
+    )
+
+    assert (
+        "example.com/private"
+        not in audit_text
+    )
+
+    assert (
+        audits[0].details[
+            "telegram_api_called"
+        ]
+        is False
+    )
+
+
+def test_duplicate_idempotency_returns_existing():
+    existing = make_job()
+
+    db = FakeDb(
+        existing=existing
+    )
+
+    payload = BroadcastJobPlanRequest(
+        template_id=8,
+        audience="all_users",
+        reason="retry",
+        idempotency_key=(
+            existing.idempotency_key
+        ),
+        confirmation="PLAN",
+    )
+
+    row, created = (
+        create_broadcast_job(
+            db=db,
+            owner=make_owner(),
+            payload=payload,
+        )
+    )
+
+    assert row is existing
+    assert created is False
+    assert db.commits == 0
+    assert db.added == []
+
+
+def test_cancel_planned_job():
+    db = FakeDb()
+    row = make_job()
+
+    updated = cancel_broadcast_job(
+        db=db,
+        owner=make_owner(),
+        job=row,
+        reason="cancel test",
+    )
+
+    assert (
+        updated.status
+        == "cancelled"
+    )
+
+    assert (
+        updated.skipped_count
+        == updated.target_count
+    )
+
+    assert db.executes == 1
+    assert db.commits == 1
+
+    audit = next(
+        item
+        for item in db.added
+        if isinstance(
+            item,
+            AuditLog,
+        )
+    )
+
+    assert (
+        audit.details[
+            "telegram_api_called"
+        ]
+        is False
+    )
