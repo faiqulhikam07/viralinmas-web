@@ -306,3 +306,56 @@ def test_name_change_preserves_verification():
         updated.last_checked_at
         == previous_check
     )
+
+
+def test_legacy_at_username_does_not_reset_verification():
+    row = make_channel()
+
+    row.username = (
+        "@legacy_channel_user"
+    )
+
+    previous_check = (
+        row.last_checked_at
+    )
+
+    db = FakeDb(row)
+
+    payload = PaymentChannelUpdate(
+        name="Renamed Legacy Channel",
+        purpose="connected",
+        access_type="private",
+        chat_id=row.chat_id,
+        username=(
+            "@legacy_channel_user"
+        ),
+        link=row.link,
+        reason="rename legacy registry",
+        confirmation="CHANNEL",
+    )
+
+    updated, changed = (
+        update_payment_channel(
+            db=db,
+            owner=make_owner(),
+            channel=row,
+            payload=payload,
+        )
+    )
+
+    assert changed == ["name"]
+
+    assert (
+        updated.username
+        == "@legacy_channel_user"
+    )
+
+    assert (
+        updated.status
+        == PaymentChannelStatus.ACTIVE
+    )
+
+    assert (
+        updated.last_checked_at
+        == previous_check
+    )

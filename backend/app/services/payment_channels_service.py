@@ -139,6 +139,20 @@ def create_payment_channel(
         raise
 
 
+def normalize_username_for_compare(
+    value: str | None,
+) -> str | None:
+    if value is None:
+        return None
+
+    clean = value.strip()
+
+    if clean.startswith("@"):
+        clean = clean[1:]
+
+    return clean or None
+
+
 def update_payment_channel(
     *,
     db: Session,
@@ -173,13 +187,27 @@ def update_payment_channel(
     for field_name, new_value in (
         values.items()
     ):
-        if (
-            getattr(
-                channel,
-                field_name,
+        current_value = getattr(
+            channel,
+            field_name,
+        )
+
+        if field_name == "username":
+            values_equal = (
+                normalize_username_for_compare(
+                    current_value
+                )
+                == normalize_username_for_compare(
+                    new_value
+                )
             )
-            != new_value
-        ):
+        else:
+            values_equal = (
+                current_value
+                == new_value
+            )
+
+        if not values_equal:
             setattr(
                 channel,
                 field_name,
