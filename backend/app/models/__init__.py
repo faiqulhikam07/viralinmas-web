@@ -59,6 +59,57 @@ from app.models.bot_blocklist import (
     BotBlocklist,
 )
 
+from app.models.promo import (
+    Promo,
+)
+
+from app.models.promo_reservation import (
+    PromoReservation,
+)
+
+from app.models.rejoin_pending import (
+    RejoinPending,
+)
+
+from app.models.payment_settings import (
+    PaymentSettings,
+)
+
+from app.models.payment_channel import (
+    PaymentChannel,
+    PaymentChannelPurpose,
+    PaymentChannelStatus,
+    TelegramChannelAccessType,
+)
+
+from app.models.broadcast_template import (
+    BroadcastMediaType,
+    BroadcastTemplate,
+)
+
+from app.models.broadcast_job import (
+    BroadcastJob,
+    BroadcastJobRecipient,
+)
+
+from app.models.payment_support_ticket import (
+    PaymentSupportTicket,
+)
+
+from app.models.payment_vs_config import (
+    PaymentVsConfig,
+)
+
+from app.models.product_catalog import (
+    Capability,
+    CapabilityAvailability,
+    PlanCapability,
+    Product,
+    ProductOffer,
+    ProductOfferType,
+    ProductPlan,
+)
+
 
 __all__ = [
     "Base",
@@ -79,4 +130,25 @@ __all__ = [
     "TelegramAction",
     "PersonalInviteLink",
     "BotBlocklist",
+    "Promo",
+    "PromoReservation",
+    "RejoinPending",
+    "PaymentSettings",
+    "PaymentChannel",
+    "PaymentChannelPurpose",
+    "PaymentChannelStatus",
+    "TelegramChannelAccessType",
+    "BroadcastMediaType",
+    "BroadcastTemplate",
+    "BroadcastJob",
+    "BroadcastJobRecipient",
+    "PaymentSupportTicket",
+    "PaymentVsConfig",
+    "Product",
+    "ProductPlan",
+    "ProductOffer",
+    "ProductOfferType",
+    "Capability",
+    "CapabilityAvailability",
+    "PlanCapability",
 ]

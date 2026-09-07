@@ -490,9 +490,14 @@ export const updateBot = (
     }
   );
 
-export const getAuditLogs = () =>
+export const getAuditLogs = (
+  userId?: number
+) =>
   request<AuditLog[]>(
-    "/audit-logs"
+    `/audit-logs${buildQuery({
+      user_id: userId,
+      limit: 50,
+    })}`
   );
 
 export const getAdmins = () =>

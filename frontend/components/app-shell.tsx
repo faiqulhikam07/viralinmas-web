@@ -73,6 +73,11 @@ export function AppShell({
       label: "Payment",
     },
 
+    {
+      href: "/payment/support",
+      label: "Support Inbox",
+    },
+
     ...(user.role === "OWNER"
       ? [
           {
@@ -87,6 +92,41 @@ export function AppShell({
               "/payment/membership-management",
             label:
               "Membership Management",
+          },
+
+          {
+            href:
+              "/payment/settings",
+            label:
+              "Payment Settings",
+          },
+
+          {
+            href:
+              "/payment/channels",
+            label:
+              "Payment Channels",
+          },
+
+          {
+            href:
+              "/payment/broadcast",
+            label:
+              "Broadcast",
+          },
+
+          {
+            href:
+              "/payment/broadcast-jobs",
+            label:
+              "Broadcast Jobs",
+          },
+
+          {
+            href:
+              "/payment/vs-config",
+            label:
+              "VS Config",
           },
 
           {
@@ -126,10 +166,41 @@ export function AppShell({
           "/payment"
         ) &&
         !pathname.startsWith(
+          "/payment/support"
+        ) &&
+        !pathname.startsWith(
           "/payment/package-management"
         ) &&
         !pathname.startsWith(
           "/payment/membership-management"
+        ) &&
+        !pathname.startsWith(
+          "/payment/vs-config"
+        ) &&
+        !pathname.startsWith(
+          "/payment/settings"
+        ) &&
+        !pathname.startsWith(
+          "/payment/channels"
+        ) &&
+        !pathname.startsWith(
+          "/payment/broadcast"
+        ) &&
+        !pathname.startsWith(
+          "/payment/broadcast-jobs"
+        )
+      );
+    }
+
+    if (
+      href === "/payment/broadcast"
+    ) {
+      return (
+        pathname.startsWith(
+          "/payment/broadcast"
+        ) &&
+        !pathname.startsWith(
+          "/payment/broadcast-jobs"
         )
       );
     }

@@ -1,0 +1,137 @@
+from fastapi import (
+    APIRouter,
+    Depends,
+    HTTPException,
+    status,
+)
+from sqlalchemy.orm import Session
+
+from app.auth.rbac import require_owner
+from app.db.session import get_db
+from app.models import AdminUser
+from app.schemas.common import ApiResponse
+from app.schemas.payment_channels import (
+    PaymentChannelCreate,
+    PaymentChannelData,
+    PaymentChannelUpdate,
+)
+from app.services.payment_channels_service import (
+    PaymentChannelNotFoundError,
+    create_payment_channel,
+    get_payment_channel,
+    list_payment_channels,
+    serialize_payment_channel,
+    update_payment_channel,
+)
+
+
+router = APIRouter(
+    prefix="/payment/channels",
+    tags=["payment-channels"],
+)
+
+
+@router.get(
+    "",
+    response_model=ApiResponse[
+        list[PaymentChannelData]
+    ],
+)
+def read_payment_channels(
+    db: Session = Depends(get_db),
+    owner: AdminUser = Depends(
+        require_owner
+    ),
+):
+    rows = list_payment_channels(
+        db
+    )
+
+    return ApiResponse(
+        data=[
+            serialize_payment_channel(
+                row
+            )
+            for row in rows
+        ]
+    )
+
+
+@router.post(
+    "",
+    response_model=ApiResponse[
+        PaymentChannelData
+    ],
+    status_code=(
+        status.HTTP_201_CREATED
+    ),
+)
+def create_channel(
+    payload: PaymentChannelCreate,
+    db: Session = Depends(get_db),
+    owner: AdminUser = Depends(
+        require_owner
+    ),
+):
+    row = create_payment_channel(
+        db=db,
+        owner=owner,
+        payload=payload,
+    )
+
+    return ApiResponse(
+        data=serialize_payment_channel(
+            row
+        )
+    )
+
+
+@router.put(
+    "/{channel_id}",
+    response_model=ApiResponse[
+        PaymentChannelData
+    ],
+)
+def replace_channel(
+    channel_id: int,
+    payload: PaymentChannelUpdate,
+    db: Session = Depends(get_db),
+    owner: AdminUser = Depends(
+        require_owner
+    ),
+):
+    try:
+        row = get_payment_channel(
+            db,
+            channel_id,
+        )
+
+    except PaymentChannelNotFoundError:
+        raise HTTPException(
+            status_code=(
+                status.HTTP_404_NOT_FOUND
+            ),
+            detail=(
+                "Payment channel "
+                "tidak ditemukan."
+            ),
+        )
+
+    row, changed_fields = (
+        update_payment_channel(
+            db=db,
+            owner=owner,
+            channel=row,
+            payload=payload,
+        )
+    )
+
+    return ApiResponse(
+        data=serialize_payment_channel(
+            row
+        ),
+        meta={
+            "changed_fields":
+                changed_fields,
+        },
+    )
