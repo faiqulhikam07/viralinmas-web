@@ -124,6 +124,13 @@ export function AppShell({
 
           {
             href:
+              "/payment/vs-config",
+            label:
+              "VS Config",
+          },
+
+          {
+            href:
               "/telegram-actions",
             label:
               "Telegram Actions",
@@ -166,6 +173,9 @@ export function AppShell({
         ) &&
         !pathname.startsWith(
           "/payment/membership-management"
+        ) &&
+        !pathname.startsWith(
+          "/payment/vs-config"
         ) &&
         !pathname.startsWith(
           "/payment/settings"
