@@ -160,4 +160,3 @@ class BroadcastTemplateUpdate(
     BroadcastTemplateMutationBase
 ):
     pass
-

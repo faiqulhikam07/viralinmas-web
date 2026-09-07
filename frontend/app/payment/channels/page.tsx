@@ -801,5 +801,3 @@ export default function PaymentChannelsPage() {
     </AppShell>
   );
 }
-
-
