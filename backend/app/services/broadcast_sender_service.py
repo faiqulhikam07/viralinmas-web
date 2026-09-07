@@ -109,6 +109,69 @@ def validate_broadcast_snapshot(
         )
 
 
+def get_broadcast_staging_user_ids() -> set[int]:
+    result: set[int] = set()
+
+    raw = (
+        settings
+        .telegram_broadcast_staging_user_ids
+    )
+
+    for item in raw.split(","):
+        clean = item.strip()
+
+        if not clean:
+            continue
+
+        try:
+            user_id = int(clean)
+
+        except ValueError:
+            raise BroadcastLiveExecutionDisabledError(
+                "TELEGRAM_BROADCAST_STAGING_USER_IDS "
+                "berisi Telegram ID tidak valid."
+            )
+
+        if user_id <= 0:
+            raise BroadcastLiveExecutionDisabledError(
+                "Telegram staging user_id "
+                "harus lebih dari 0."
+            )
+
+        result.add(user_id)
+
+    return result
+
+
+def require_broadcast_recipient_allowed(
+    *,
+    user_id: int,
+) -> None:
+    if settings.app_env == "production":
+        return
+
+    if settings.app_env != "staging":
+        raise BroadcastLiveExecutionDisabledError(
+            "Broadcast live hanya diperbolehkan "
+            "pada staging atau production."
+        )
+
+    allowed = (
+        get_broadcast_staging_user_ids()
+    )
+
+    if not allowed:
+        raise BroadcastLiveExecutionDisabledError(
+            "Staging broadcast allowlist kosong."
+        )
+
+    if user_id not in allowed:
+        raise BroadcastLiveExecutionDisabledError(
+            "Telegram user_id tidak termasuk "
+            "staging broadcast allowlist."
+        )
+
+
 def require_broadcast_live_gate() -> None:
     if (
         settings.telegram_live_execution
@@ -154,6 +217,10 @@ def send_broadcast_snapshot(
     )
 
     require_broadcast_live_gate()
+
+    require_broadcast_recipient_allowed(
+        user_id=user_id,
+    )
 
     if media_type == "text":
         result = client.send_message(

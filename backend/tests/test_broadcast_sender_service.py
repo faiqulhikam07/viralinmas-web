@@ -93,6 +93,18 @@ def enable_live(
         True,
     )
 
+    monkeypatch.setattr(
+        settings,
+        "app_env",
+        "staging",
+    )
+
+    monkeypatch.setattr(
+        settings,
+        "telegram_broadcast_staging_user_ids",
+        "111,222,333",
+    )
+
 
 def test_button_markup():
     result = build_button_markup(
@@ -304,6 +316,62 @@ def test_invalid_media_type(
             media_type="document",
             file_id="file",
             caption="Caption",
+            button_text=None,
+            button_url=None,
+        )
+
+    assert client.calls == []
+
+
+def test_staging_blocks_user_outside_allowlist(
+    monkeypatch,
+):
+    enable_live(
+        monkeypatch
+    )
+
+    client = FakeTelegramClient()
+
+    with pytest.raises(
+        BroadcastLiveExecutionDisabledError
+    ):
+        send_broadcast_snapshot(
+            client=client,
+            user_id=999,
+            media_type="text",
+            file_id=None,
+            caption="Blocked staging message",
+            button_text=None,
+            button_url=None,
+        )
+
+    assert client.calls == []
+
+
+def test_development_live_is_blocked(
+    monkeypatch,
+):
+    enable_live(
+        monkeypatch
+    )
+
+    monkeypatch.setattr(
+        settings,
+        "app_env",
+        "development",
+    )
+
+    client = FakeTelegramClient()
+
+    with pytest.raises(
+        BroadcastLiveExecutionDisabledError
+    ):
+        send_broadcast_snapshot(
+            client=client,
+            user_id=111,
+            media_type="text",
+            file_id=None,
+            caption="Should never send",
             button_text=None,
             button_url=None,
         )

@@ -66,6 +66,8 @@ class Settings(BaseSettings):
 
     telegram_broadcast_retry_base_seconds: float = 2.0
 
+    telegram_broadcast_staging_user_ids: str = ""
+
     telegram_payment_expected_bot_id: int = 0
 
     telegram_request_timeout_seconds: float = 10.0
