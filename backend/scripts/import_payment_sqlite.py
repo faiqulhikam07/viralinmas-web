@@ -8,6 +8,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import delete, func, insert, select, text
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.db.session import engine
 from app.models import (
     ManualClaim,
@@ -224,18 +225,37 @@ def reset_sequence(
 def verify_target_database():
     database_name = engine.url.database
 
-    if database_name != "viralinmas_dev":
-        raise SystemExit(
-            "STOP: importer hanya boleh berjalan "
-            "ke PostgreSQL viralinmas_dev. "
-            f"Target sekarang: {database_name!r}"
-        )
-
     if not engine.url.drivername.startswith(
         "postgresql"
     ):
         raise SystemExit(
             "STOP: target bukan PostgreSQL."
+        )
+
+    allowed_targets = {
+        "viralinmas_dev": "development",
+        "viralinmas_staging": "staging",
+    }
+
+    expected_env = allowed_targets.get(
+        database_name
+    )
+
+    if expected_env is None:
+        raise SystemExit(
+            "STOP: importer hanya boleh berjalan "
+            "ke viralinmas_dev atau "
+            "viralinmas_staging. "
+            f"Target sekarang: {database_name!r}"
+        )
+
+    if settings.app_env != expected_env:
+        raise SystemExit(
+            "STOP: APP_ENV tidak sesuai "
+            "dengan target database. "
+            f"Database={database_name!r}, "
+            f"APP_ENV={settings.app_env!r}, "
+            f"expected={expected_env!r}"
         )
 
 
