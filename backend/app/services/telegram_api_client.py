@@ -12,6 +12,7 @@ class TelegramApiError(Exception):
         *,
         error_code: int | None = None,
         description: str | None = None,
+        retry_after: float | None = None,
     ):
         super().__init__(
             message
@@ -23,6 +24,10 @@ class TelegramApiError(Exception):
 
         self.description = (
             description
+        )
+
+        self.retry_after = (
+            retry_after
         )
 
 
@@ -114,6 +119,23 @@ class TelegramApiClient:
                 "description"
             )
 
+            parameters = (
+                body.get("parameters")
+                or {}
+            )
+
+            retry_after = (
+                parameters.get(
+                    "retry_after"
+                )
+            )
+
+            if not isinstance(
+                retry_after,
+                (int, float),
+            ):
+                retry_after = None
+
             raise TelegramApiError(
                 description
                 or (
@@ -125,6 +147,9 @@ class TelegramApiClient:
                 ),
                 description=(
                     description
+                ),
+                retry_after=(
+                    retry_after
                 ),
             )
 
