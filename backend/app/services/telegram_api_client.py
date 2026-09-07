@@ -200,6 +200,97 @@ class TelegramApiClient:
         return result
 
 
+    def send_message(
+        self,
+        *,
+        chat_id: int | str,
+        text: str,
+        reply_markup: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        payload: dict[str, Any] = {
+            "chat_id": chat_id,
+            "text": text,
+            "parse_mode": "HTML",
+        }
+
+        if reply_markup is not None:
+            payload["reply_markup"] = reply_markup
+
+        result = self._request(
+            "sendMessage",
+            payload=payload,
+        )
+
+        if not isinstance(result, dict):
+            raise TelegramApiError(
+                "Response sendMessage tidak valid."
+            )
+
+        return result
+
+
+    def send_photo(
+        self,
+        *,
+        chat_id: int | str,
+        photo: str,
+        caption: str,
+        reply_markup: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        payload: dict[str, Any] = {
+            "chat_id": chat_id,
+            "photo": photo,
+            "caption": caption,
+            "parse_mode": "HTML",
+        }
+
+        if reply_markup is not None:
+            payload["reply_markup"] = reply_markup
+
+        result = self._request(
+            "sendPhoto",
+            payload=payload,
+        )
+
+        if not isinstance(result, dict):
+            raise TelegramApiError(
+                "Response sendPhoto tidak valid."
+            )
+
+        return result
+
+
+    def send_video(
+        self,
+        *,
+        chat_id: int | str,
+        video: str,
+        caption: str,
+        reply_markup: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        payload: dict[str, Any] = {
+            "chat_id": chat_id,
+            "video": video,
+            "caption": caption,
+            "parse_mode": "HTML",
+        }
+
+        if reply_markup is not None:
+            payload["reply_markup"] = reply_markup
+
+        result = self._request(
+            "sendVideo",
+            payload=payload,
+        )
+
+        if not isinstance(result, dict):
+            raise TelegramApiError(
+                "Response sendVideo tidak valid."
+            )
+
+        return result
+
+
     def ban_chat_member(
         self,
         *,

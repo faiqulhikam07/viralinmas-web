@@ -58,6 +58,14 @@ class Settings(BaseSettings):
 
     telegram_membership_execution_enabled: bool = False
 
+    telegram_broadcast_execution_enabled: bool = False
+
+    telegram_broadcast_max_attempts: int = 3
+
+    telegram_broadcast_rate_limit_seconds: float = 0.08
+
+    telegram_broadcast_retry_base_seconds: float = 2.0
+
     telegram_payment_expected_bot_id: int = 0
 
     telegram_request_timeout_seconds: float = 10.0
