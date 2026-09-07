@@ -44,6 +44,9 @@ function dateTime(
 }
 
 
+const PAGE_SIZE = 20;
+
+
 function statusClass(
   value: string
 ) {
@@ -113,6 +116,13 @@ export default function SupportInboxPage() {
   ] =
     useState(0);
 
+
+  const [
+    offset,
+    setOffset,
+  ] =
+    useState(0);
+
   const [
     loading,
     setLoading,
@@ -130,7 +140,8 @@ export default function SupportInboxPage() {
     status: (
       SupportTicketStatus | ""
     ),
-    search: string
+    search: string,
+    nextOffset: number = 0
   ) {
     const response =
       await getSupportTickets({
@@ -138,12 +149,17 @@ export default function SupportInboxPage() {
           status || undefined,
         q:
           search || undefined,
-        limit: 50,
-        offset: 0,
+        limit: PAGE_SIZE,
+        offset: nextOffset,
       });
 
     setTickets(
       response.data
+    );
+
+
+    setOffset(
+      nextOffset
     );
 
     setTotal(
@@ -205,7 +221,7 @@ export default function SupportInboxPage() {
 
         const response =
           await getSupportTickets({
-            limit: 50,
+            limit: PAGE_SIZE,
             offset: 0,
           });
 
@@ -278,7 +294,8 @@ export default function SupportInboxPage() {
     try {
       await loadTickets(
         statusFilter,
-        search
+        search,
+        0
       );
 
     } catch (e) {
@@ -300,7 +317,8 @@ export default function SupportInboxPage() {
     try {
       await loadTickets(
         "",
-        ""
+        "",
+        0
       );
 
     } catch (e) {
@@ -308,6 +326,28 @@ export default function SupportInboxPage() {
         e instanceof Error
           ? e.message
           : "Gagal memuat inbox."
+      );
+    }
+  }
+
+
+  async function changePage(
+    nextOffset: number
+  ) {
+    setError("");
+
+    try {
+      await loadTickets(
+        statusFilter,
+        activeSearch,
+        nextOffset
+      );
+
+    } catch (e) {
+      setError(
+        e instanceof Error
+          ? e.message
+          : "Gagal membuka halaman inbox."
       );
     }
   }
@@ -563,6 +603,53 @@ export default function SupportInboxPage() {
                 </div>
               )
             )}
+          </div>
+
+          <div
+            style={{
+              display: "flex",
+              gap: "10px",
+              marginTop: "14px",
+              alignItems: "center",
+            }}
+          >
+            <button
+              className="secondaryButton"
+              disabled={offset === 0}
+              onClick={() =>
+                changePage(
+                  Math.max(
+                    0,
+                    offset - PAGE_SIZE
+                  )
+                )
+              }
+            >
+              Sebelumnya
+            </button>
+
+            <span className="muted">
+              {total === 0
+                ? "0 ticket"
+                : `${offset + 1}-${Math.min(
+                    offset + tickets.length,
+                    total
+                  )} dari ${total}`}
+            </span>
+
+            <button
+              className="secondaryButton"
+              disabled={
+                offset + PAGE_SIZE >= total
+              }
+              onClick={() =>
+                changePage(
+                  offset + PAGE_SIZE
+                )
+              }
+            >
+              Berikutnya
+            </button>
           </div>
         </section>
 
