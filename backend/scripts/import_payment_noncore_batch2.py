@@ -13,12 +13,21 @@ from scripts.import_payment_sqlite import (
 )
 
 
-OPERATIONAL_KEYS = {
+REQUIRED_OPERATIONAL_KEYS = {
     "banner_file_id",
     "dana_number",
     "maintenance_mode",
     "qris_file_id",
 }
+
+OPTIONAL_OPERATIONAL_KEYS = {
+    "main_caption",
+}
+
+OPERATIONAL_KEYS = (
+    REQUIRED_OPERATIONAL_KEYS
+    | OPTIONAL_OPERATIONAL_KEYS
+)
 
 RETIRED_KEYS = {
     "payment_info_json_migrated",
@@ -97,7 +106,10 @@ def main():
             f"STOP: source tidak ditemukan: {source}"
         )
 
-    verify_target_database()
+    verify_target_database(
+        replace=args.replace,
+        dry_run=args.dry_run,
+    )
 
     sqlite_db = sqlite3.connect(
         f"file:{source.as_posix()}?mode=ro",
@@ -133,7 +145,7 @@ def main():
         )
 
         missing = (
-            OPERATIONAL_KEYS
+            REQUIRED_OPERATIONAL_KEYS
             - source_keys
         )
 
@@ -192,6 +204,11 @@ def main():
                 source_settings[
                     "banner_file_id"
                 ]
+            ),
+            "main_caption": (
+                source_settings.get(
+                    "main_caption"
+                )
             ),
         }
 

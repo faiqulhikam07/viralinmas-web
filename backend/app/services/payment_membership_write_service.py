@@ -4,6 +4,7 @@ from uuid import uuid4
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.models import (
     AdminUser,
     AuditLog,
@@ -21,6 +22,27 @@ from app.services.telegram_action_service import (
 
 
 PAYMENT_BOT_KEY = "payment"
+
+
+def get_membership_outbox_policy():
+    environment = settings.app_env
+
+    execution_enabled = (
+        environment == "production"
+        and settings.telegram_live_execution
+        is True
+        and (
+            settings
+            .telegram_membership_execution_enabled
+            is True
+        )
+    )
+
+    return {
+        "environment": environment,
+        "execution_enabled": execution_enabled,
+    }
+
 
 
 class NothingToRevokeError(Exception):
@@ -134,7 +156,7 @@ def revoke_membership(
                 ),
                 created_by=owner.id,
                 payload={
-                    "environment": "development",
+                    **get_membership_outbox_policy(),
                     "source": (
                         "membership_management"
                     ),
@@ -159,7 +181,6 @@ def revoke_membership(
                     "member_link_ids": (
                         member_link_ids
                     ),
-                    "execution_enabled": False,
                 },
             )
         )
@@ -233,7 +254,7 @@ def revoke_membership(
             ),
             "message": (
                 "Membership berhasil direvoke "
-                "di database Web DEV. "
+                f"di database Web {settings.app_env}. "
                 "Telegram action sudah dibuat "
                 f"sebagai outbox planned "
                 f"(Action ID {telegram_action.id}). "
@@ -407,7 +428,7 @@ def restore_membership(
                 ),
                 created_by=owner.id,
                 payload={
-                    "environment": "development",
+                    **get_membership_outbox_policy(),
                     "source": (
                         "membership_management"
                     ),
@@ -432,7 +453,6 @@ def restore_membership(
                     "member_link_ids": (
                         member_link_ids
                     ),
-                    "execution_enabled": False,
                 },
             )
         )
@@ -506,7 +526,7 @@ def restore_membership(
             ),
             "message": (
                 "Membership berhasil direstore "
-                "di database Web DEV. "
+                f"di database Web {settings.app_env}. "
                 "Telegram action sudah dibuat "
                 f"sebagai outbox planned "
                 f"(Action ID {telegram_action.id}). "

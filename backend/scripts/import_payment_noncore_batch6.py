@@ -4,7 +4,7 @@ import sqlite3
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import delete, insert, select
+from sqlalchemy import delete, insert, select, text
 from sqlalchemy.orm import Session
 
 from app.db.session import engine
@@ -116,7 +116,10 @@ def main():
         args.naive_timezone
     )
 
-    verify_target_database()
+    verify_target_database(
+        replace=args.replace,
+        dry_run=args.dry_run,
+    )
 
     sqlite_db = sqlite3.connect(
         f"file:{source.as_posix()}?mode=ro",
@@ -150,9 +153,45 @@ def main():
                     "Jangan retire otomatis."
                 )
 
-        admins_count = sqlite_db.execute(
-            "SELECT COUNT(*) FROM admins"
-        ).fetchone()[0]
+        admin_rows = [
+            {
+                "id": int(row["id"]),
+                "nama": (
+                    str(
+                        row["nama"]
+                        or ""
+                    ).strip()
+                    or f"Admin {row['id']}"
+                ),
+                "vs_enabled": bool(
+                    row["vs_enabled"]
+                ),
+            }
+            for row
+            in sqlite_db.execute(
+                """
+                SELECT
+                    id,
+                    nama,
+                    vs_enabled
+                FROM admins
+                ORDER BY id
+                """
+            ).fetchall()
+        ]
+
+        admin_ids = [
+            row["id"]
+            for row in admin_rows
+        ]
+
+        if (
+            len(admin_ids)
+            != len(set(admin_ids))
+        ):
+            raise SystemExit(
+                "STOP: duplicate legacy admin ID."
+            )
 
         source_rows = sqlite_db.execute("""
             SELECT
@@ -245,8 +284,8 @@ def main():
             )
 
         print(
-            f"{'admins (Web auth separate)':<26}: "
-            f"{admins_count}"
+            f"{'payment bot admins':<26}: "
+            f"{len(admin_rows)}"
         )
 
         expected_signatures = {
@@ -261,12 +300,25 @@ def main():
                 )
             ).all()
 
+            admin_existing = db.execute(
+                text(
+                    """
+                    SELECT id
+                    FROM payment_bot_admins
+                    """
+                )
+            ).scalars().all()
+
             print()
             print("TARGET BEFORE")
             print("-" * 72)
             print(
                 f"payment_vs_configs      : "
                 f"{len(existing)}"
+            )
+            print(
+                f"payment_bot_admins      : "
+                f"{len(admin_existing)}"
             )
 
             if args.dry_run:
@@ -285,9 +337,15 @@ def main():
                 )
                 return
 
-            if existing and not args.replace:
+            if (
+                (
+                    existing
+                    or admin_existing
+                )
+                and not args.replace
+            ):
                 raise SystemExit(
-                    "STOP: payment_vs_configs "
+                    "STOP: target Batch 6 "
                     "sudah berisi data."
                 )
 
@@ -300,6 +358,15 @@ def main():
                         delete(PaymentVsConfig)
                     )
 
+                    db.execute(
+                        text(
+                            """
+                            DELETE FROM
+                                payment_bot_admins
+                            """
+                        )
+                    )
+
                 if rows:
                     db.execute(
                         insert(
@@ -307,6 +374,39 @@ def main():
                         ),
                         rows,
                     )
+
+                if admin_rows:
+                    db.execute(
+                        text(
+                            """
+                            INSERT INTO
+                                payment_bot_admins (
+                                    id,
+                                    nama,
+                                    vs_enabled
+                                )
+                            VALUES (
+                                :id,
+                                :nama,
+                                :vs_enabled
+                            )
+                            """
+                        ),
+                        admin_rows,
+                    )
+
+                actual_admin_rows = db.execute(
+                    text(
+                        """
+                        SELECT
+                            id,
+                            nama,
+                            vs_enabled
+                        FROM payment_bot_admins
+                        ORDER BY id
+                        """
+                    )
+                ).mappings().all()
 
                 actual_rows = db.execute(
                     select(
@@ -341,9 +441,46 @@ def main():
                     f"{'OK' if expected_signatures == actual_signatures else 'MISMATCH'}"
                 )
 
+                expected_admins = {
+                    (
+                        row["id"],
+                        row["nama"],
+                        bool(
+                            row["vs_enabled"]
+                        ),
+                    )
+                    for row in admin_rows
+                }
+
+                actual_admins = {
+                    (
+                        int(row["id"]),
+                        row["nama"],
+                        bool(
+                            row["vs_enabled"]
+                        ),
+                    )
+                    for row
+                    in actual_admin_rows
+                }
+
+                print(
+                    "payment bot admins       : "
+                    f"{'OK' if expected_admins == actual_admins else 'MISMATCH'}"
+                )
+
                 if len(actual_rows) != len(rows):
                     raise RuntimeError(
                         "VS config count mismatch."
+                    )
+
+                if (
+                    expected_admins
+                    != actual_admins
+                ):
+                    raise RuntimeError(
+                        "payment_bot_admins "
+                        "mapping mismatch."
                     )
 
                 if (
