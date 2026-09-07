@@ -38,9 +38,11 @@ class BroadcastJobData(BaseModel):
     skipped_count: int
 
     created_by: int | None
+    execution_requested_by: int | None
     reason: str
 
     created_at: datetime
+    execution_requested_at: datetime | None
     started_at: datetime | None
     completed_at: datetime | None
     cancelled_at: datetime | None
@@ -175,3 +177,43 @@ class BroadcastJobCancelRequest(
             )
 
         return "CANCEL"
+
+
+class BroadcastJobDispatchRequest(BaseModel):
+    reason: str = Field(
+        min_length=3,
+        max_length=500,
+    )
+
+    confirmation: str
+
+    @field_validator("reason")
+    @classmethod
+    def normalize_reason(
+        cls,
+        value: str,
+    ) -> str:
+        clean = value.strip()
+
+        if len(clean) < 3:
+            raise ValueError(
+                "Reason minimal 3 karakter."
+            )
+
+        return clean
+
+    @field_validator("confirmation")
+    @classmethod
+    def validate_confirmation(
+        cls,
+        value: str,
+    ) -> str:
+        if (
+            value.strip().upper()
+            != "SEND"
+        ):
+            raise ValueError(
+                "Confirmation harus SEND."
+            )
+
+        return "SEND"

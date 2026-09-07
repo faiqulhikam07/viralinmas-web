@@ -118,7 +118,9 @@ def claim_next_broadcast_job(
                     "planned",
                     "processing",
                 ]
-            )
+            ),
+            BroadcastJob.execution_requested_at
+            .is_not(None),
         )
         .order_by(
             BroadcastJob.id.asc()

@@ -168,6 +168,13 @@ class BroadcastJob(Base):
         nullable=True,
     )
 
+    execution_requested_by: Mapped[
+        int | None
+    ] = mapped_column(
+        Integer,
+        nullable=True,
+    )
+
     reason: Mapped[str] = mapped_column(
         Text,
         nullable=False,
@@ -179,6 +186,13 @@ class BroadcastJob(Base):
             nullable=False,
             server_default=func.now(),
         )
+    )
+
+    execution_requested_at: Mapped[
+        datetime | None
+    ] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
     )
 
     started_at: Mapped[

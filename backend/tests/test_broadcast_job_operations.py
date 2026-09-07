@@ -29,6 +29,7 @@ from app.services.broadcast_jobs_service import (
     build_recipient_query,
     cancel_broadcast_job,
     create_broadcast_job,
+    dispatch_broadcast_job,
 )
 
 
@@ -114,7 +115,10 @@ class FakeDb:
         self.executes = 0
 
     def scalar(self, statement):
-        return self.existing
+        if self.existing is not None:
+            return self.existing
+
+        return getattr(self, "locked_job", None)
 
     def get(self, model, key):
         if model is BroadcastTemplate:
@@ -148,6 +152,9 @@ class FakeDb:
 
     def commit(self):
         self.commits += 1
+
+    def set_locked_job(self, job):
+        self.locked_job = job
 
     def rollback(self):
         self.rollbacks += 1
@@ -334,6 +341,84 @@ def test_duplicate_idempotency_returns_existing():
 
     assert row is existing
     assert created is False
+    assert db.commits == 0
+    assert db.added == []
+
+
+def test_dispatch_planned_job_requests_execution_and_audits():
+    db = FakeDb()
+    row = make_job()
+    db.set_locked_job(row)
+
+    updated, dispatched = dispatch_broadcast_job(
+        db=db,
+        owner=make_owner(),
+        job=row,
+        reason="send campaign",
+    )
+
+    assert dispatched is True
+    assert updated.execution_requested_at is not None
+    assert updated.execution_requested_by == 1
+    assert db.commits == 1
+    assert db.refreshes == 1
+
+    audit = next(
+        item
+        for item in db.added
+        if isinstance(item, AuditLog)
+    )
+
+    assert audit.details["reason"] == "send campaign"
+    assert audit.details["telegram_api_called"] is False
+
+
+def test_dispatch_repeated_job_is_idempotent():
+    db = FakeDb()
+    row = make_job()
+    row.execution_requested_at = datetime.now(timezone.utc)
+    row.execution_requested_by = 1
+    db.set_locked_job(row)
+
+    updated, dispatched = dispatch_broadcast_job(
+        db=db,
+        owner=make_owner(),
+        job=row,
+        reason="repeat send",
+    )
+
+    assert updated is row
+    assert dispatched is False
+    assert db.commits == 0
+    assert db.refreshes == 0
+    assert db.added == []
+
+
+@pytest.mark.parametrize(
+    "status",
+    [
+        "processing",
+        "completed",
+        "failed",
+        "cancelled",
+    ],
+)
+def test_dispatch_rejects_non_planned_job(status):
+    db = FakeDb()
+    row = make_job()
+    row.status = status
+    db.set_locked_job(row)
+
+    with pytest.raises(
+        broadcast_jobs_service.BroadcastJobInvalidStateError
+    ):
+        dispatch_broadcast_job(
+            db=db,
+            owner=make_owner(),
+            job=row,
+            reason="invalid dispatch",
+        )
+
     assert db.commits == 0
     assert db.added == []
 

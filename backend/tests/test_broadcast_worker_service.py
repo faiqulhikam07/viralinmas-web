@@ -1,3 +1,5 @@
+from datetime import datetime, timezone
+
 import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
@@ -67,6 +69,8 @@ def make_job(
         skipped_count=0,
         created_by=1,
         reason="test worker",
+        execution_requested_by=1,
+        execution_requested_at=datetime.now(timezone.utc),
     )
 
 

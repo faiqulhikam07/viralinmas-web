@@ -58,8 +58,14 @@ def serialize_broadcast_job(
         failed_count=row.failed_count,
         skipped_count=row.skipped_count,
         created_by=row.created_by,
+        execution_requested_by=(
+            row.execution_requested_by
+        ),
         reason=row.reason,
         created_at=row.created_at,
+        execution_requested_at=(
+            row.execution_requested_at
+        ),
         started_at=row.started_at,
         completed_at=row.completed_at,
         cancelled_at=row.cancelled_at,
@@ -266,6 +272,90 @@ def create_broadcast_job(
         db.refresh(row)
 
         return row, True
+
+    except Exception:
+        db.rollback()
+        raise
+
+
+def dispatch_broadcast_job(
+    *,
+    db: Session,
+    owner: AdminUser,
+    job: BroadcastJob,
+    reason: str,
+) -> tuple[
+    BroadcastJob,
+    bool,
+]:
+    locked_job = db.scalar(
+        select(
+            BroadcastJob
+        )
+        .where(
+            BroadcastJob.id
+            == job.id
+        )
+        .with_for_update()
+    )
+
+    if locked_job is None:
+        raise BroadcastJobNotFoundError()
+
+    if locked_job.status != "planned":
+        raise BroadcastJobInvalidStateError()
+
+    if (
+        locked_job.execution_requested_at
+        is not None
+    ):
+        return locked_job, False
+
+    now = datetime.now(
+        timezone.utc
+    )
+
+    locked_job.execution_requested_at = now
+    locked_job.execution_requested_by = (
+        owner.id
+    )
+
+    try:
+        db.add(
+            AuditLog(
+                admin_user_id=owner.id,
+                action=(
+                    "payment.broadcast_job."
+                    "dispatch"
+                ),
+                resource_type=(
+                    "broadcast_job"
+                ),
+                resource_id=str(
+                    locked_job.id
+                ),
+                description=(
+                    "Broadcast job "
+                    "dikirim ke execution queue."
+                ),
+                details={
+                    "reason": reason,
+                    "target_count": (
+                        locked_job.target_count
+                    ),
+                    "telegram_api_called": (
+                        False
+                    ),
+                },
+            )
+        )
+
+        db.commit()
+        db.refresh(
+            locked_job
+        )
+
+        return locked_job, True
 
     except Exception:
         db.rollback()

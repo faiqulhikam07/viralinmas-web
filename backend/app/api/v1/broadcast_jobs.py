@@ -12,6 +12,7 @@ from app.models import AdminUser
 from app.schemas.broadcast_jobs import (
     BroadcastJobCancelRequest,
     BroadcastJobData,
+    BroadcastJobDispatchRequest,
     BroadcastJobPlanRequest,
 )
 from app.schemas.common import ApiResponse
@@ -21,6 +22,7 @@ from app.services.broadcast_jobs_service import (
     BroadcastTemplateNotFoundError,
     cancel_broadcast_job,
     create_broadcast_job,
+    dispatch_broadcast_job,
     get_broadcast_job,
     list_broadcast_jobs,
     serialize_broadcast_job,
@@ -159,5 +161,65 @@ def cancel_job(
         meta={
             "telegram_api_called":
                 False,
+        },
+    )
+
+
+@router.post(
+    "/{job_id}/dispatch",
+    response_model=ApiResponse[
+        BroadcastJobData
+    ],
+)
+def dispatch_job(
+    job_id: int,
+    payload: BroadcastJobDispatchRequest,
+    db: Session = Depends(get_db),
+    owner: AdminUser = Depends(
+        require_owner
+    ),
+):
+    try:
+        row = get_broadcast_job(
+            db,
+            job_id,
+        )
+
+    except BroadcastJobNotFoundError:
+        raise HTTPException(
+            status_code=404,
+            detail=(
+                "Broadcast job "
+                "tidak ditemukan."
+            ),
+        )
+
+    try:
+        row, dispatched = (
+            dispatch_broadcast_job(
+                db=db,
+                owner=owner,
+                job=row,
+                reason=payload.reason,
+            )
+        )
+
+    except BroadcastJobInvalidStateError:
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                "Hanya broadcast job "
+                "PLANNED yang dapat "
+                "dikirim ke execution queue."
+            ),
+        )
+
+    return ApiResponse(
+        data=serialize_broadcast_job(
+            row
+        ),
+        meta={
+            "dispatched": dispatched,
+            "telegram_api_called": False,
         },
     )
