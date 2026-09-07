@@ -97,7 +97,10 @@ def main():
             f"STOP: source tidak ditemukan: {source}"
         )
 
-    verify_target_database()
+    verify_target_database(
+        replace=args.replace,
+        dry_run=args.dry_run,
+    )
 
     sqlite_db = sqlite3.connect(
         f"file:{source.as_posix()}?mode=ro",

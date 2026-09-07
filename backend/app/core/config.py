@@ -58,6 +58,10 @@ class Settings(BaseSettings):
 
     telegram_request_timeout_seconds: float = 10.0
 
+    payment_import_production_database: str = ""
+
+    payment_import_allow_production: bool = False
+
 
 @lru_cache
 def get_settings() -> Settings:

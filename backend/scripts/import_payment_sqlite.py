@@ -222,7 +222,11 @@ def reset_sequence(
     )
 
 
-def verify_target_database():
+def verify_target_database(
+    *,
+    replace: bool = False,
+    dry_run: bool = False,
+):
     database_name = engine.url.database
 
     if not engine.url.drivername.startswith(
@@ -232,30 +236,74 @@ def verify_target_database():
             "STOP: target bukan PostgreSQL."
         )
 
-    allowed_targets = {
+    fixed_targets = {
         "viralinmas_dev": "development",
         "viralinmas_staging": "staging",
     }
 
-    expected_env = allowed_targets.get(
+    expected_env = fixed_targets.get(
         database_name
     )
 
-    if expected_env is None:
+    if expected_env is not None:
+        if settings.app_env != expected_env:
+            raise SystemExit(
+                "STOP: APP_ENV tidak sesuai "
+                "dengan target database. "
+                f"Database={database_name!r}, "
+                f"APP_ENV={settings.app_env!r}, "
+                f"expected={expected_env!r}"
+            )
+
+        return
+
+    production_database = (
+        settings
+        .payment_import_production_database
+        .strip()
+    )
+
+    if settings.app_env != "production":
         raise SystemExit(
-            "STOP: importer hanya boleh berjalan "
-            "ke viralinmas_dev atau "
-            "viralinmas_staging. "
-            f"Target sekarang: {database_name!r}"
+            "STOP: database di luar DEV/STAGING "
+            "hanya boleh digunakan dengan "
+            "APP_ENV='production'. "
+            f"Target={database_name!r}, "
+            f"APP_ENV={settings.app_env!r}"
         )
 
-    if settings.app_env != expected_env:
+    if not production_database:
         raise SystemExit(
-            "STOP: APP_ENV tidak sesuai "
-            "dengan target database. "
-            f"Database={database_name!r}, "
-            f"APP_ENV={settings.app_env!r}, "
-            f"expected={expected_env!r}"
+            "STOP: "
+            "PAYMENT_IMPORT_PRODUCTION_DATABASE "
+            "belum dikonfigurasi."
+        )
+
+    if database_name != production_database:
+        raise SystemExit(
+            "STOP: target production tidak cocok "
+            "dengan database production yang "
+            "dikonfigurasi. "
+            f"Target={database_name!r}"
+        )
+
+    if replace:
+        raise SystemExit(
+            "STOP: --replace DILARANG "
+            "pada production."
+        )
+
+    if (
+        not dry_run
+        and not (
+            settings
+            .payment_import_allow_production
+        )
+    ):
+        raise SystemExit(
+            "STOP: production import terkunci. "
+            "PAYMENT_IMPORT_ALLOW_PRODUCTION "
+            "harus true hanya saat cutover window."
         )
 
 
@@ -322,7 +370,10 @@ def main():
             f"{args.naive_timezone}"
         ) from exc
 
-    verify_target_database()
+    verify_target_database(
+        replace=args.replace,
+        dry_run=args.dry_run,
+    )
 
     print("=" * 72)
     print(
