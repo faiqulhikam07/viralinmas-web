@@ -56,6 +56,8 @@ class Settings(BaseSettings):
 
     telegram_live_execution: bool = False
 
+    telegram_membership_execution_enabled: bool = False
+
     telegram_request_timeout_seconds: float = 10.0
 
     payment_import_production_database: str = ""
