@@ -30,17 +30,13 @@ from app.services.telegram_api_client import (
 def is_retryable_telegram_error(
     exc: TelegramApiError,
 ) -> bool:
-    if exc.error_code is None:
-        return True
-
-    if exc.error_code == 429:
-        return True
-
-    return (
-        500
-        <= exc.error_code
-        <= 599
-    )
+    # Hanya 429 yang aman di-retry otomatis.
+    #
+    # Network error / 5xx bersifat ambigu:
+    # Telegram mungkin sudah menerima pesan,
+    # tetapi response gagal diterima worker.
+    # Retry otomatis berisiko mengirim duplikat.
+    return exc.error_code == 429
 
 
 def calculate_retry_delay(
@@ -197,10 +193,12 @@ def recover_stuck_broadcast_recipients(
             == "sending"
         )
         .values(
-            status="planned",
+            status="failed",
             last_error=(
-                "Recovered from stale "
-                "sending state."
+                "UNCERTAIN_DELIVERY: worker berhenti "
+                "saat recipient berstatus sending; "
+                "tidak dikirim ulang otomatis untuk "
+                "mencegah duplikat."
             ),
         )
     )

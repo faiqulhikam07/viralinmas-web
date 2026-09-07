@@ -92,7 +92,7 @@ def test_retryable_error_policy():
                 "network"
             )
         )
-        is True
+        is False
     )
 
     assert (
@@ -112,7 +112,7 @@ def test_retryable_error_policy():
                 error_code=502,
             )
         )
-        is True
+        is False
     )
 
     assert (
@@ -378,9 +378,9 @@ def test_recover_stuck_sending():
     )
 
     assert total == 1
-    assert recipient.status == "planned"
+    assert recipient.status == "failed"
     assert (
-        "Recovered"
+        "UNCERTAIN_DELIVERY"
         in recipient.last_error
     )
 
