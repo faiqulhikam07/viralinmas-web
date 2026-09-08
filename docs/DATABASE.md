@@ -1,0 +1,148 @@
+# Database
+
+## Engine dan source of truth
+
+- Production contract: satu PostgreSQL untuk web dan Payment Bot.
+- Development web: PostgreSQL 16 melalui Docker Compose.
+- SQLAlchemy models: `backend/app/models/`.
+- Schema history: `backend/migrations/versions/`.
+- Alembic head saat dokumen ini diaudit:
+  `8e2f91c6b4a0_add_expiry_notifications`.
+
+Nama database, role, host, dan credential production tidak ditetapkan di
+dokumen ini. Ambil dari restricted production environment tanpa mencetak
+nilainya.
+
+## Kelompok tabel aktual
+
+### Identity dan control
+
+- `admin_users`
+- `admin_sessions`
+- `audit_logs`
+- `bot_registry`
+- `bot_blocklist`
+
+### Catalog dan payment
+
+- `products`
+- `product_plans`
+- `capabilities`
+- `plan_capabilities`
+- `product_offers`
+- `users`
+- `vip_packages`
+- `transactions`
+- `transaction_items`
+- `promos`
+- `promo_reservations`
+- `manual_claims`
+- `payment_settings`
+- `payment_channels`
+- `payment_vs_configs`
+- `payment_support_tickets`
+- `payment_bot_admins`
+- `payment_runtime_state`
+
+### Membership dan Telegram
+
+- `vip_entitlements`
+- `member_links`
+- `personal_invite_links`
+- `rejoin_pending`
+- `telegram_actions`
+- `expiry_notifications`
+
+### Broadcast
+
+- `broadcast_templates`
+- `broadcast_jobs`
+- `broadcast_job_recipients`
+
+Gunakan nama `users`, bukan `payment_users`: beberapa dokumen lama memakai
+nama konseptual yang tidak sama dengan tabel aktual.
+
+## Relasi logis utama
+
+```text
+admin_users -> admin_sessions, audit_logs
+users -> transactions, vip_entitlements, links, support, broadcast recipients
+vip_packages -> transaction_items, vip_entitlements
+vip_entitlements -> expiry_notifications
+broadcast_templates -> broadcast_jobs -> broadcast_job_recipients
+products -> plans/offers
+product_plans <-> capabilities melalui plan_capabilities
+```
+
+Tidak semua relasi legacy dideklarasikan sebagai `ForeignKey` pada model.
+Jangan membuat asumsi cascade atau integrity hanya dari diagram ini.
+
+## Contract dan constraints penting
+
+### Package duration
+
+- `duration_days IS NULL`: lifetime.
+- Nilai non-null: 1 sampai 3650.
+
+### Active entitlement
+
+Web:
+
+```sql
+status = 'active'
+AND (expires_at IS NULL OR expires_at > current time)
+```
+
+Unique logical ownership adalah pasangan `user_id` dan `package_id`.
+Expired record dapat tetap memiliki status stored `active`; gunakan effective
+predicate, bukan status mentah.
+
+### Expiry notification
+
+- `reminder_days` hanya 1 atau 3.
+- Siklus unik:
+  `(entitlement_id, reminder_days, expires_at)`.
+- State mencakup planned/processing/delivery_started/sent/failed sesuai
+  migration dan repository.
+- HTTP 429 menggunakan `next_attempt_at`; ambiguous delivery tidak di-retry
+  otomatis.
+
+### Transactions
+
+- `transaction_code` unik jika non-empty.
+- Hanya satu transaction aktif (`pending` atau `processing`) per user melalui
+  partial unique index.
+- `transaction_items` menjaga satu package per transaction code.
+
+### Broadcast
+
+- `idempotency_key` unik.
+- Audience hanya `all_users` atau `active_members`.
+- Recipient unik per `(job_id, user_id)`.
+- Job tidak eligible diproses sebelum `execution_requested_at` terisi.
+
+### Sessions
+
+- Session token mentah hanya diberikan sebagai cookie.
+- Database menyimpan SHA-256 hash token.
+- Session mempunyai expiry dan optional revocation.
+
+## Migration workflow
+
+Jalankan dari folder backend:
+
+```bash
+cd backend
+.venv/bin/python -m alembic current
+.venv/bin/python -m alembic upgrade head
+.venv/bin/python -m alembic check
+```
+
+Aturan:
+
+1. Buat migration melalui Alembic; jangan edit schema production manual.
+2. Review operasi destructive dan compatibility.
+3. Production deployment membuat backup sebelum upgrade.
+4. Jangan menjalankan migration development terhadap database production.
+5. Model dan migration adalah authority untuk field lengkap; dokumen ini
+   sengaja mencatat contract utama, bukan menggandakan seluruh column list.

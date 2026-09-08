@@ -1,126 +1,245 @@
-# VIRALINMAS Web — Internal Control Plane
+# VIRALINMAS Web
 
-Management and control plane internal untuk ekosistem monetisasi & otomasi Telegram VIP **VIRALINMAS**.
+Control plane internal untuk operasional Payment Bot dan membership Telegram
+VIRALINMAS. Repository ini berisi FastAPI API, dashboard Next.js, migrasi
+PostgreSQL, worker Telegram, serta tooling deployment untuk web dan
+`bot-payment`.
 
-Repository ini bertindak sebagai pusat kendali (*single source of truth*) untuk manajemen langganan VIP, verifikasi pembayaran, tiket bantuan, channel membership, antrean aksi Telegram, dan pengiriman broadcast massal yang aman.
+`README.md` adalah peta utama. Detail yang mudah berubah berada di `docs/`,
+sedangkan runbook production berada dekat script-nya di `deploy/README.md`.
 
----
+## Status saat ini
 
-## 🚀 Ringkasan Status Proyek
+| Area | Status terverifikasi dari repository |
+|---|---|
+| Backend API dan migrasi | Implemented |
+| Frontend control plane | Implemented |
+| Payment, package, membership, support, dan blocklist | Implemented |
+| Broadcast dengan explicit dispatch gate | Implemented |
+| Telegram action dan membership workers | Implemented |
+| Durasi paket, entitlement expiry, dan reminder H-3/H-1 | Implemented |
+| Deployment production web + bot | Script dan preflight tersedia |
+| Status runtime production saat ini | UNKNOWN — tidak dapat ditentukan dari Git |
+| Task aktif | Dokumentasi siap direview owner; lihat `docs/CURRENT_TASK.md` |
 
-* **Branch Utama:** `main` (sinkron dengan commit terbaru)
-* **Status Pengujian:** `165 passed` (100% backend test pass) | frontend build pass
-* **Target Domain:** `https://viralinmas.biz.id`
-* **Status VPS (Domainesia):**
-  * `payment-bot`: **ONLINE** (berjalan mandiri di VPS 1GB via PM2)
-  * `viralinmas-api` & `viralinmas-web`: **OFF / PAUSED** (menunggu upgrade paket VPS ke 4GB RAM)
-* **Fase Aktif:** **Web 1.0I — Persiapan Upgrade VPS 4GB & Rollout Web**
+Jangan memakai jumlah test atau status VPS dari dokumen lama sebagai fakta
+permanen. Verifikasi ulang melalui CI, command lokal, dan server saat diperlukan.
 
----
+## Arsitektur singkat
 
-## 📋 Master Checklist & Roadmap
+```text
+Browser
+  -> Nginx/TLS
+     -> Next.js :3000
+     -> FastAPI :8000
+                    \
+Payment Bot --------> PostgreSQL
+Telegram workers ----/
+  -> Telegram Bot API
+```
 
-Dokumen ini berfungsi sebagai checklist tunggal menggantikan Google Drive. Status diperbarui secara berkala di repositori ini.
+Production dirancang menggunakan satu PostgreSQL yang sama untuk web dan bot.
+Frontend production memakai API same-origin `/api/v1`. Detail:
+[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
-### 🟢 Fase 1: Fondasi Arsitektur & Keamanan (Selesai)
-- [x] **Web 1.0A — Foundation:** Setup FastAPI backend, Next.js frontend, PostgreSQL Docker Compose DEV, endpoint health check standard.
-- [x] **Web 1.0B — Auth & Security:** Sistem login sesi aman (cookie HTTP-only), RBAC (Owner & Admin), audit logging untuk setiap tindakan sensitif.
-- [x] **Web 1.0C — Overview & Bot Registry:** Dashboard ringkasan ekosistem, monitoring status dan health Telegram bot.
-- [x] **Web 1.0D — User Management & Blocklist:** Manajemen data pelanggan Telegram, proteksi bot blocklist dari spammer.
+## Technology stack
 
-### 🟢 Fase 2: Operasional Pembayaran & Membership (Selesai)
-- [x] **Web 1.0E — Transaksi & Outbox:** Monitoring transaksi masuk, audit status, integrasi single source of truth database.
-- [x] **Web 1.0F — VIP & Entitlements:** Manajemen paket VIP, masa aktif member (*entitlement*), integrasi channel/group Telegram, konfigurasi VS, dan personal invite link anti-bocor.
-- [x] **Web 1.0G — Klaim Manual & Support Inbox:** Penanganan manual sale / manual claim, serta antarmuka tiket bantuan pengguna.
+- Backend: Python 3.12, FastAPI, SQLAlchemy 2, Alembic, Pydantic Settings.
+- Frontend: Next.js 15, React 19, TypeScript, ESLint.
+- Database: PostgreSQL; Docker Compose memakai PostgreSQL 16 untuk development.
+- Bot: repository terpisah
+  [`bot-payment`](https://github.com/faiqulhikam07/bot-payment), Python dan
+  `python-telegram-bot` 20.7.
+- Production target: Nginx, PM2, Certbot, PostgreSQL client, domain
+  `viralinmas.biz.id`.
 
-### 🟢 Fase 3: Hardening Broadcast & Worker Resilient (Selesai)
-- [x] **Batch 1 — Guarded Telegram Broadcast Sender:** Dual live gate (production execution toggle & staging user filter).
-- [x] **Batch 2 — Resilient Worker:** Worker latar belakang yang toleran terhadap rate-limit (HTTP 429 backoff).
-- [x] **Batch 3 — Staging Recipient Isolation:** Isolasi target broadcast pada lingkungan non-production.
-- [x] **Batch 4 — Ambiguous Retry Prevention:** Penanganan network timeout/error agar tidak mengirim pesan duplikat ke pelanggan.
-- [x] **Batch 5A — Broadcast Dispatch Gate:** Job yang dibuat tidak langsung jalan (status `planned`); wajib dispatch eksplisit dengan konfirmasi `"SEND"`.
-- [x] **Batch 5B — Dispatch Tests & UI:** 10 integration test API dispatch, dialog konfirmasi `"SEND"` di UI, indikator status `DISPATCHED`, dan build Next.js tervalidasi.
-- [x] **Staging Smoke Adaptation:** Script `telegram_broadcast_staging_smoke.py` diselaraskan dengan dispatch gate baru.
+## Fitur implemented
 
----
+- Login admin dengan session cookie, role `OWNER`/`ADMIN`, dan audit log.
+- Dashboard, analytics, bot registry/heartbeat, admin management, dan blocklist.
+- Pengelolaan user, transaksi, manual claim, paket, channel, payment settings,
+  VS configuration, support ticket, personal invite link, dan membership.
+- Product catalog dan offer/plan metadata.
+- Telegram action outbox serta worker membership.
+- Broadcast template/job, snapshot recipient, explicit confirmation `"SEND"`,
+  rate-limit retry, dan perlindungan ambiguous delivery.
+- Paket berdurasi 1–3650 hari atau lifetime, entitlement expiry, dan reminder
+  H-3/H-1 yang disimpan secara idempotent.
+- Deployment preflight, PostgreSQL backup sebelum migrasi, Nginx/TLS setup,
+  PM2 restart, dan operational health verification.
 
-### 🟡 Fase 4: Persiapan Upgrade VPS & Rollout Web (In Progress)
-- [x] Menjaga `payment-bot` tetap stabil dan aktif di VPS 1GB Domainesia.
-- [ ] **Upgrade VPS Domainesia ke 4GB RAM** (mencegah OOM killer saat menjalankan API + Web + PostgreSQL bersamaan).
-- [ ] Verifikasi dan perbarui Production Telegram Bot Token di konfigurasi server (`shared/web.env`).
-- [ ] Setup Nginx Reverse Proxy dan SSL Let's Encrypt untuk domain `viralinmas.biz.id`.
-- [ ] Validasi migrasi database Alembic ke PostgreSQL staging/production (`8e2f91c6b4a0_add_expiry_notifications`).
-- [ ] Jalankan dan aktifkan service `viralinmas-api` dan `viralinmas-web` di PM2 VPS.
-- [ ] End-to-end smoke test pada production dashboard.
+## In progress dan planned
 
----
+- Dokumentasi hasil konsolidasi sedang menunggu review owner.
+- Aktivasi atau verifikasi production harus dijalankan manusia sesuai runbook.
+- Roadmap produk setelah tahap ini: UNKNOWN. Tambahkan hanya setelah owner
+  menentukan scope dan acceptance criteria.
+- Terdapat gap terverifikasi pada bot: sebagian helper akses legacy masih
+  memfilter entitlement berdasarkan `status='active'` tanpa membandingkan
+  `expires_at`. Catatan ini bukan izin untuk mengubah kode; lihat
+  `docs/CURRENT_TASK.md`.
 
-### ⚪ Fase 5: Pengembangan Lanjutan / Next Milestones (Backlog)
-- [ ] **Web 2.0 — Advanced Revenue Analytics:** Visualisasi grafik omzet harian/bulanan, tren paket VIP terlaris, dan retensi pelanggan.
-- [x] **Auto Expiry Notification:** Durasi paket dikelola dari web dan bot mengirim pengingat perpanjangan H-3/H-1 secara idempotent sebelum hak akses kedaluwarsa.
-- [ ] **Multi-Bot Gateway:** Kemampuan mengelola lebih dari satu bot Telegram dalam satu control plane.
-- [ ] **Export & Automated Backup Report:** Backup otomatis harian database dan ekspor laporan transaksi ke CSV/Excel.
+## Struktur penting
 
----
+```text
+backend/
+  app/api/v1/       REST API
+  app/models/       SQLAlchemy models dan contract penting
+  app/services/     business logic
+  migrations/       Alembic migrations
+  scripts/          import, seed, worker, dan maintenance
+  tests/            backend tests
+frontend/
+  app/              Next.js routes
+  components/       shared UI
+  lib/              API clients dan types
+deploy/
+  nginx/            HTTP bootstrap dan HTTPS config
+  pm2/              process definitions
+  scripts/          preflight, setup, dan deployment
+docs/               dokumentasi project
+scripts/            helper development PowerShell
+```
 
-## 🔒 Aturan Keselamatan & Safety Rules
+## Quick start
 
-1. **DEV vs Production Database:** Environment DEV **dilarang keras** menghubungkan langsung ke production database atau `bot.db` production.
-2. **Kerahasiaan Kredensial:** Jangan pernah mencantumkan atau meng-commit token Telegram, password database, session secret, atau file `.env` ke Git.
-3. **Dual Gate Broadcast:** Worker broadcast tidak boleh otomatis mengirim pesan planned tanpa dispatch eksplisit oleh OWNER.
-4. **Alur Perubahan Git:**
-   * Gunakan `git add` path-spesifik (hindari `git add .`).
-   * Jangan gunakan perintah reset/clean yang destruktif.
-   * Setiap batch perubahan wajib lolos cumulative test gate sebelum digabung ke `main`.
+Prasyarat: Git, Python 3.12, Node.js/npm, dan Docker.
 
-Panduan preflight, environment, Nginx/TLS, backup, migrasi, dan restart PM2 tersedia di [`deploy/README.md`](deploy/README.md).
+### Windows PowerShell
 
----
+```powershell
+git clone https://github.com/faiqulhikam07/viralinmas-web.git
+Set-Location viralinmas-web
+.\scripts\setup-dev.ps1
+```
 
-## 💻 Panduan Menjalankan di Lokal (Development)
+### Manual, lintas platform
 
-### Prasyarat
-* Python 3.12 (`backend\.venv`)
-* Node.js 20+ / npm
-* Docker Desktop (untuk PostgreSQL DEV)
-* Windows PowerShell
+```bash
+git clone https://github.com/faiqulhikam07/viralinmas-web.git
+cd viralinmas-web
+cp .env.example .env
+cp backend/.env.example backend/.env
+cp frontend/.env.local.example frontend/.env.local
+docker compose up -d postgres
+python3.12 -m venv backend/.venv
+backend/.venv/bin/python -m pip install -r backend/requirements.txt
+(cd frontend && npm ci)
+(cd backend && .venv/bin/python -m alembic upgrade head)
+```
 
-### Konvensi Terminal
-* `BE-RUN` : Server FastAPI (`uvicorn app.main:app --reload --port 8000`)
-* `BE-DEV` : Testing & Migrasi (`pytest`, `alembic`)
-* `FE-RUN` : Next.js Dev (`npm run dev`)
-* `FE-DEV` : Build & Lint (`npm.cmd run build`)
-* `PAYMENT-RUN` : Payment Bot Telegram
-* `PAYMENT-DEV` : Development Bot
+Pada Windows, gunakan `backend\.venv\Scripts\python.exe` sebagai pengganti
+`backend/.venv/bin/python`.
 
-### Menjalankan Backend & Frontend
+Jalankan pada terminal terpisah:
 
-1. **Jalankan Database DEV:**
-   ```powershell
-   docker compose up -d postgres
-   ```
+```bash
+cd backend
+.venv/bin/python -m uvicorn app.main:app --reload --port 8000
+```
 
-2. **Jalankan Backend (Terminal BE-RUN):**
-   ```powershell
-   cd C:\VIRALINMAS-DEV\viralinmas-web\backend
-   .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
-   ```
+```bash
+cd frontend
+npm run dev
+```
 
-3. **Jalankan Frontend (Terminal FE-RUN):**
-   ```powershell
-   cd C:\VIRALINMAS-DEV\viralinmas-web\frontend
-   npm run dev
-   ```
+Endpoint development:
 
-4. **Menjalankan Pengujian (Terminal BE-DEV):**
-   ```powershell
-   cd C:\VIRALINMAS-DEV\viralinmas-web
-   & .\backend\.venv\Scripts\python.exe -m pytest .\backend\tests -q
-   ```
+- Dashboard: `http://localhost:3000`
+- API docs: `http://localhost:8000/docs`
+- Health: `http://localhost:8000/api/v1/health`
 
----
+Panduan komputer baru dan cleanup credential:
+[`docs/START_HERE.md`](docs/START_HERE.md).
 
-## 🌐 Endpoint Lokal
-* **Web Dashboard:** http://localhost:3000
-* **API Documentation (DEV):** http://localhost:8000/docs
-* **API Health Check:** http://localhost:8000/api/v1/health
+## Environment variables
+
+Jangan menyalin nilai production ke dokumentasi atau komputer umum.
+
+| Scope | Template | Kelompok variable |
+|---|---|---|
+| PostgreSQL development | `.env.example` | `POSTGRES_*` |
+| FastAPI development | `backend/.env.example` | app, database, CORS, Telegram execution gates |
+| Next.js development | `frontend/.env.local.example` | `NEXT_PUBLIC_API_BASE_URL` |
+| Production web + bot | `deploy/production.env.example` | database bersama, bot, Telegram, expiry, blocklist |
+
+Daftar dan aturan lengkap: [`docs/SECURITY.md`](docs/SECURITY.md) dan
+[`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
+
+## Validation
+
+```bash
+cd backend
+.venv/bin/python -m pytest -q
+.venv/bin/python -m alembic check
+```
+
+```bash
+cd frontend
+npm run lint
+npm run build
+```
+
+CI juga memvalidasi script deployment dan konfigurasi Nginx. Gunakan test
+terfokus selama iterasi, lalu jalankan suite area terdampak sebelum merge.
+
+## Security dan important rules
+
+1. Jangan commit `.env`, token, password, private key, database dump, atau data
+   user hasil recovery.
+2. Development tidak boleh terhubung ke database production.
+3. Jangan aktifkan Telegram live execution hanya untuk menguji perubahan.
+4. Broadcast `planned` tidak boleh dikirim tanpa explicit dispatch.
+5. Production deployment memerlukan persetujuan dan eksekusi manusia.
+6. Jangan menjalankan Git destruktif atau menimpa perubahan lokal.
+7. Untuk AI agent, baca [`AGENTS.md`](AGENTS.md) sebelum mengubah file.
+
+## Git dan AI workflow
+
+```text
+inspect Git + docs
+-> pilih scope kecil
+-> edit
+-> test/lint/build yang relevan
+-> review diff dan secret exposure
+-> update docs yang terdampak
+-> commit/push hanya jika diminta
+-> tulis handoff
+```
+
+Branch `main` adalah branch utama. Jangan menganggap nama branch lama sebagai
+kebijakan permanen; ikuti instruksi owner dan kondisi remote saat task dimulai.
+Cara berpindah AI agent dijelaskan di
+[`docs/AI_HANDOFF.md`](docs/AI_HANDOFF.md).
+
+## Documentation map
+
+| Dokumen | Fungsi |
+|---|---|
+| [`AGENTS.md`](AGENTS.md) | Aturan universal developer dan AI agent |
+| [`docs/START_HERE.md`](docs/START_HERE.md) | Setup komputer baru dan workspace sementara |
+| [`docs/PROJECT_CONTEXT.md`](docs/PROJECT_CONTEXT.md) | Tujuan, user, fitur, status |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Komponen dan data flow aktual |
+| [`docs/DATABASE.md`](docs/DATABASE.md) | Tabel, relasi logis, migration, constraints |
+| [`docs/DESIGN.md`](docs/DESIGN.md) | Pola UI yang sudah digunakan |
+| [`docs/SECURITY.md`](docs/SECURITY.md) | Auth, authorization, secret, production safety |
+| [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) | Batas deployment dan link ke runbook |
+| [`deploy/README.md`](deploy/README.md) | Runbook production yang executable |
+| [`docs/CURRENT_TASK.md`](docs/CURRENT_TASK.md) | Checkpoint pekerjaan aktif |
+| [`docs/AI_HANDOFF.md`](docs/AI_HANDOFF.md) | Onboarding agent berikutnya |
+| [`docs/CHANGELOG_AI.md`](docs/CHANGELOG_AI.md) | Riwayat batch yang relevan |
+| [`docs/DECISIONS.md`](docs/DECISIONS.md) | Keputusan teknis terverifikasi |
+
+## Troubleshooting
+
+- Health HTTP 200 belum tentu siap; pastikan payload menyatakan environment
+  production, status aplikasi `ok`, dan database `ok`.
+- Error autentikasi database: cocokkan `.env` development dengan nilai Docker
+  Compose, lalu cek `docker compose ps postgres`.
+- Frontend gagal memanggil API: development memakai URL backend lokal;
+  production wajib `/api/v1`.
+- Alembic tidak menemukan konfigurasi: jalankan dari folder `backend/`.
+- Bot production gagal preflight: ketiga database URL harus menunjuk PostgreSQL
+  yang sama dan storage backend harus `postgres`.
+- Script deployment berhenti pada worktree: commit/stash secara aman atau
+  selesaikan file yang belum dilacak; script sengaja menolak checkout kotor.
