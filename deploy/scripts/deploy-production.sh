@@ -1,51 +1,158 @@
 #!/usr/bin/env bash
-set -e
 
-# ==============================================================================
-# Script Otomatis Deploy Production — VIRALINMAS Web
-# Dijalankan di VPS Ubuntu setelah upgrade RAM 4GB
-# ==============================================================================
+set -euo pipefail
 
-REPO_DIR="/root/viralinmas/viralinmas-web"
-SHARED_ENV="/root/viralinmas/shared/web.env"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck disable=SC1091
+source "${SCRIPT_DIR}/production-common.sh"
 
-echo "=== [1/6] Navigasi ke direktori project ==="
-cd "${REPO_DIR}"
+BACKUP_DIR="${BACKUP_DIR:-${VIRALINMAS_ROOT}/backups/postgres}"
+PM2_CONFIG="${WEB_REPO_DIR}/deploy/pm2/ecosystem.config.js"
 
-echo "=== [2/6] Menarik update kode terbaru dari GitHub (main) ==="
-git fetch origin main
-git checkout main
-git pull origin main
+[ "$(id -u)" -eq 0 ] \
+    || fail "Jalankan deployment sebagai root."
 
-echo "=== [3/6] Memperbarui dependensi Backend & Database Migrations ==="
-cd "${REPO_DIR}/backend"
-source .venv/bin/activate
-pip install --upgrade pip
-pip install -r requirements.txt
+update_repository() {
+    local repository="$1"
+    local worktree_status
 
-# Menjalankan migrasi database Alembic ke PostgreSQL production
-echo "Menjalankan migrasi database..."
-python -m alembic upgrade head
-deactivate
+    worktree_status="$(
+        git -C "${repository}" status \
+            --porcelain \
+            --untracked-files=all
+    )"
 
-echo "=== [4/6] Membangun Frontend (Next.js Production Build) ==="
-cd "${REPO_DIR}/frontend"
-npm ci --prefer-offline
-npm run build
+    if [ -n "${worktree_status}" ]; then
+        fail "Ada perubahan yang belum disimpan di ${repository}."
+    fi
 
-echo "=== [5/6] Reload PM2 Services ==="
-cd "${REPO_DIR}"
-pm2 reload deploy/pm2/ecosystem.config.js --only viralinmas-api,viralinmas-web --update-env
+    git -C "${repository}" fetch origin main
+    git -C "${repository}" checkout main
+    git -C "${repository}" pull --ff-only origin main
+}
+
+wait_for_url() {
+    local name="$1"
+    local url="$2"
+    local attempt
+
+    for ((attempt = 1; attempt <= 15; attempt++)); do
+        if curl \
+            --fail \
+            --max-time 5 \
+            --silent \
+            --show-error \
+            "${url}" >/dev/null; then
+            echo "${name}: PASS"
+            return 0
+        fi
+
+        sleep 2
+    done
+
+    fail "${name} tidak sehat setelah restart."
+}
+
+wait_for_api() {
+    local name="$1"
+    local url="$2"
+    local attempt
+
+    for ((attempt = 1; attempt <= 15; attempt++)); do
+        if curl \
+            --fail \
+            --max-time 5 \
+            --silent \
+            --show-error \
+            "${url}" \
+            | api_health_is_ready 2>/dev/null
+        then
+            echo "${name}: PASS"
+            return 0
+        fi
+
+        sleep 2
+    done
+
+    fail "${name} tidak siap setelah restart."
+}
+
+echo "=== [1/8] Production preflight ==="
+"${SCRIPT_DIR}/preflight-production.sh"
+load_production_environment
+validate_production_environment
+
+echo "=== [2/8] Update source web dan bot ==="
+update_repository "${WEB_REPO_DIR}"
+update_repository "${BOT_REPO_DIR}"
+
+echo "=== [3/8] Install dependensi backend ==="
+if [ ! -x "${WEB_REPO_DIR}/backend/.venv/bin/python" ]; then
+    python3.12 -m venv "${WEB_REPO_DIR}/backend/.venv"
+fi
+
+"${WEB_REPO_DIR}/backend/.venv/bin/python" -m pip install \
+    --requirement "${WEB_REPO_DIR}/backend/requirements.txt"
+
+echo "=== [4/8] Install dependensi bot ==="
+if [ ! -x "${BOT_REPO_DIR}/.venv/bin/python" ]; then
+    python3.12 -m venv "${BOT_REPO_DIR}/.venv"
+fi
+
+"${BOT_REPO_DIR}/.venv/bin/python" -m pip install \
+    --requirement "${BOT_REPO_DIR}/requirements.txt"
+
+(
+    cd "${BOT_REPO_DIR}"
+    .venv/bin/python scripts/check_payment_storage.py --require-postgres
+    .venv/bin/python -c "import config"
+)
+
+echo "=== [5/8] Backup dan migrasi PostgreSQL ==="
+install -d -m 700 "${BACKUP_DIR}"
+backup_file="${BACKUP_DIR}/viralinmas-$(date -u +%Y%m%dT%H%M%SZ).dump"
+(
+    umask 077
+    pg_dump \
+        --dbname="${PRODUCTION_POSTGRES_URL}" \
+        --format=custom \
+        --file="${backup_file}"
+)
+echo "Database backup: ${backup_file}"
+
+(
+    cd "${WEB_REPO_DIR}/backend"
+    .venv/bin/python -m alembic upgrade head
+    .venv/bin/python -m alembic current
+)
+
+echo "=== [6/8] Build frontend production ==="
+(
+    cd "${WEB_REPO_DIR}/frontend"
+    npm ci --prefer-offline
+    npm run build
+)
+
+echo "=== [7/8] Start/reload seluruh service ==="
+node -e "require('${PM2_CONFIG}')"
+pm2 startOrReload "${PM2_CONFIG}" \
+    --only viralinmas-api,viralinmas-web,payment-bot \
+    --update-env
 pm2 save
 
-echo "=== [6/6] Verifikasi Health Check ==="
-sleep 3
-HEALTH_STATUS=$(curl -s http://127.0.0.1:8000/api/v1/health || echo "FAILED")
-echo "API Health Response: ${HEALTH_STATUS}"
+echo "=== [8/8] Health checks ==="
+wait_for_api \
+    "API health" \
+    "http://127.0.0.1:8000/api/v1/health"
+wait_for_url \
+    "Frontend health" \
+    "http://127.0.0.1:3000/"
+wait_for_api \
+    "Public API health" \
+    "https://${PRODUCTION_DOMAIN}/api/v1/health"
 
-echo ""
-echo "=============================================================================="
-echo "Deployment berhasil diselesaikan!"
-echo "Status PM2:"
+[ "$(pm2 pid payment-bot)" != "0" ] \
+    || fail "payment-bot tidak berjalan."
+
 pm2 status
-echo "=============================================================================="
+echo "DEPLOYMENT: PASS"

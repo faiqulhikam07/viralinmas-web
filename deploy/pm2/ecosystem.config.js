@@ -38,6 +38,7 @@ module.exports = {
       restart_delay: 5000,
       max_restarts: 10,
       env: {
+        APP_ENV: "production",
         PYTHONUNBUFFERED: "1",
       },
     },

@@ -9,7 +9,7 @@ Repository ini bertindak sebagai pusat kendali (*single source of truth*) untuk 
 ## 🚀 Ringkasan Status Proyek
 
 * **Branch Utama:** `main` (sinkron dengan commit terbaru)
-* **Status Pengujian:** `150 passed` (100% backend test pass) | `21/21 routes` (frontend compile pass)
+* **Status Pengujian:** `165 passed` (100% backend test pass) | frontend build pass
 * **Target Domain:** `https://viralinmas.biz.id`
 * **Status VPS (Domainesia):**
   * `payment-bot`: **ONLINE** (berjalan mandiri di VPS 1GB via PM2)
@@ -49,7 +49,7 @@ Dokumen ini berfungsi sebagai checklist tunggal menggantikan Google Drive. Statu
 - [ ] **Upgrade VPS Domainesia ke 4GB RAM** (mencegah OOM killer saat menjalankan API + Web + PostgreSQL bersamaan).
 - [ ] Verifikasi dan perbarui Production Telegram Bot Token di konfigurasi server (`shared/web.env`).
 - [ ] Setup Nginx Reverse Proxy dan SSL Let's Encrypt untuk domain `viralinmas.biz.id`.
-- [ ] Validasi migrasi database Alembic ke PostgreSQL staging/production (`7c9d2b4e6f10_add_broadcast_dispatch_gate`).
+- [ ] Validasi migrasi database Alembic ke PostgreSQL staging/production (`8e2f91c6b4a0_add_expiry_notifications`).
 - [ ] Jalankan dan aktifkan service `viralinmas-api` dan `viralinmas-web` di PM2 VPS.
 - [ ] End-to-end smoke test pada production dashboard.
 
@@ -72,6 +72,8 @@ Dokumen ini berfungsi sebagai checklist tunggal menggantikan Google Drive. Statu
    * Gunakan `git add` path-spesifik (hindari `git add .`).
    * Jangan gunakan perintah reset/clean yang destruktif.
    * Setiap batch perubahan wajib lolos cumulative test gate sebelum digabung ke `main`.
+
+Panduan preflight, environment, Nginx/TLS, backup, migrasi, dan restart PM2 tersedia di [`deploy/README.md`](deploy/README.md).
 
 ---
 
