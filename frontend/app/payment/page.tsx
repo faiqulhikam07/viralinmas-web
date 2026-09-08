@@ -1007,6 +1007,15 @@ export default function PaymentPage() {
                     <span>
                       {dateTime(item.created_at)}
                     </span>
+
+                    <span>
+                      Berakhir:{" "}
+                      {item.expires_at
+                        ? dateTime(
+                            item.expires_at
+                          )
+                        : "Lifetime"}
+                    </span>
                   </div>
 
                   <span

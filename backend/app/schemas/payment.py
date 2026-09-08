@@ -56,6 +56,7 @@ class VipPackageData(BaseModel):
     id: int
     nama: str | None
     harga: int | None
+    duration_days: int | None
     group_id: int | None
     banner_file_id: str | None
     caption: str | None
@@ -71,6 +72,7 @@ class VipEntitlementData(BaseModel):
     status: str
     approved_by: int | None
     note: str | None
+    expires_at: datetime | None
     created_at: datetime | None
     updated_at: datetime | None
 

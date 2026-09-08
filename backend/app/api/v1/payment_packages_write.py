@@ -42,6 +42,7 @@ def manage_data(
         id=package.id,
         nama=package.nama,
         harga=package.harga,
+        duration_days=package.duration_days,
         group_id=package.group_id,
         link=package.link,
         banner_file_id=package.banner_file_id,

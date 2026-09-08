@@ -58,6 +58,7 @@ flowchart TB
   * Menerima dan memproses foto bukti transfer via `photo_handler.py`.
   * Verifikasi entitlement dan persetujuan otomatis request bergabung channel (`join_request_handler.py`).
   * Bridge repository layer PostgreSQL untuk memastikan konsistensi data dengan web.
+  * Menjalankan scheduler pengingat masa aktif H-3/H-1 dari `vip_entitlements.expires_at` dengan klaim idempotent pada `expiry_notifications`.
 
 ### 2.2 Web Backend API (`viralinmas-web/backend`)
 * **Framework:** FastAPI (Python 3.12), SQLAlchemy 2.0, Pydantic v2, Alembic.

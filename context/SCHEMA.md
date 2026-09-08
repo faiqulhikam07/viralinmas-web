@@ -90,23 +90,37 @@ Direktori pengguna Telegram yang pernah berinteraksi dengan bot.
 #### `vip_packages`
 Katalog paket durasi berlangganan VIP.
 * `id` (INTEGER, PK): ID paket.
-* `code` (VARCHAR(50), UNIQUE, NOT NULL): Kode unik paket (misal: `VIP_1M`, `VIP_LIFETIME`).
-* `name` (VARCHAR(100), NOT NULL): Nama tampilan paket.
-* `duration_days` (INTEGER, NOT NULL): Durasi aktif dalam hari (`0` = lifetime).
-* `price_idr` (INTEGER, NOT NULL): Harga paket dalam Rupiah.
-* `is_active` (BOOLEAN, DEFAULT TRUE): Penanda paket dapat dipesan.
-* `display_order` (INTEGER, DEFAULT 0): Urutan tampilan di menu bot.
-* `created_at` / `updated_at` (TIMESTAMPTZ).
+* `nama` (TEXT, NULL): Nama tampilan paket.
+* `harga` (INTEGER, NULL): Harga paket dalam Rupiah.
+* `duration_days` (INTEGER, NULL): Durasi akses 1-3650 hari (`NULL` = lifetime).
+* `group_id` (BIGINT, NULL): Telegram group tujuan.
+* `link` (TEXT, NULL): Link grup/channel alternatif.
+* `banner_file_id` (TEXT, NULL): Telegram file ID banner.
+* `caption` (TEXT, NULL): Caption paket.
+* `is_visible` (INTEGER, DEFAULT 1): Penanda paket tampil di bot.
 
 #### `vip_entitlements`
 Hak akses keanggotaan VIP yang aktif dimiliki oleh pelanggan.
 * `id` (INTEGER, PK): ID entitlement.
-* `user_id` (BIGINT, FK -> `payment_users.id`, INDEX): ID pelanggan Telegram.
-* `package_id` (INTEGER, FK -> `vip_packages.id`): Paket acuan.
-* `status` (VARCHAR(20), NOT NULL, INDEX): Status akses (`active`, `expiring`, `expired`, `cancelled`).
-* `start_at` (TIMESTAMPTZ, NOT NULL): Tanggal mulai akses.
+* `user_id` (BIGINT, INDEX): ID pelanggan Telegram.
+* `package_id` (INTEGER, INDEX): Paket acuan.
+* `source` / `source_ref`: Sumber pemberian akses.
+* `status` (TEXT, NOT NULL, INDEX): Status akses (`active`, `revoked`).
+* `approved_by` (BIGINT, NULL): Admin pemberi akses.
+* `note` (TEXT, NULL): Catatan entitlement.
 * `expires_at` (TIMESTAMPTZ, NULL): Tanggal kedaluwarsa akses (`NULL` jika lifetime).
 * `created_at` / `updated_at` (TIMESTAMPTZ).
+
+#### `expiry_notifications`
+Jejak pengingat masa aktif H-3 dan H-1 yang diproses Payment Bot.
+* `entitlement_id` (INTEGER, NOT NULL): Entitlement yang diingatkan.
+* `reminder_days` (INTEGER, NOT NULL): Jenis pengingat (`3` atau `1`).
+* `expires_at` (TIMESTAMPTZ, NOT NULL): Snapshot akhir masa aktif untuk menjaga idempotensi setiap siklus perpanjangan.
+* `status` (VARCHAR(20), NOT NULL): Status (`planned`, `processing`, `sent`, `failed`).
+* `attempt_count` (INTEGER, DEFAULT 0): Jumlah percobaan.
+* `next_attempt_at` (TIMESTAMPTZ, NULL): Jadwal retry aman khusus HTTP 429.
+* `last_error` (TEXT, NULL): Error terakhir; network/timeout ditandai gagal tanpa retry otomatis.
+* `sent_at` (TIMESTAMPTZ, NULL): Waktu pengingat berhasil dikirim.
 
 ---
 

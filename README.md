@@ -57,7 +57,7 @@ Dokumen ini berfungsi sebagai checklist tunggal menggantikan Google Drive. Statu
 
 ### ⚪ Fase 5: Pengembangan Lanjutan / Next Milestones (Backlog)
 - [ ] **Web 2.0 — Advanced Revenue Analytics:** Visualisasi grafik omzet harian/bulanan, tren paket VIP terlaris, dan retensi pelanggan.
-- [ ] **Auto Expiry Notification:** Otomatisasi pengingat perpanjangan VIP H-3 dan H-1 via Telegram bot sebelum hak akses kedaluwarsa.
+- [x] **Auto Expiry Notification:** Durasi paket dikelola dari web dan bot mengirim pengingat perpanjangan H-3/H-1 secara idempotent sebelum hak akses kedaluwarsa.
 - [ ] **Multi-Bot Gateway:** Kemampuan mengelola lebih dari satu bot Telegram dalam satu control plane.
 - [ ] **Export & Automated Backup Report:** Backup otomatis harian database dan ekspor laporan transaksi ke CSV/Excel.
 

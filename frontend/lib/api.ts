@@ -140,6 +140,7 @@ export type VipPackage = {
   id: number;
   nama: string | null;
   harga: number | null;
+  duration_days: number | null;
   group_id: number | null;
   banner_file_id: string | null;
   caption: string | null;
@@ -170,6 +171,7 @@ export type VipPackageUsage = {
 export type VipPackageCreate = {
   nama: string;
   harga: number;
+  duration_days?: number | null;
   group_id?: number | null;
   link?: string | null;
   banner_file_id?: string | null;
@@ -180,6 +182,7 @@ export type VipPackageCreate = {
 export type VipPackageUpdate = {
   nama?: string;
   harga?: number;
+  duration_days?: number | null;
   group_id?: number | null;
   link?: string | null;
   banner_file_id?: string | null;
@@ -196,6 +199,7 @@ export type VipEntitlement = {
   status: string;
   approved_by: number | null;
   note: string | null;
+  expires_at: string | null;
   created_at: string | null;
   updated_at: string | null;
 };

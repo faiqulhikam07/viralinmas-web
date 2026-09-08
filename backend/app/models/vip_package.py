@@ -1,4 +1,9 @@
-from sqlalchemy import BigInteger, Integer, Text
+from sqlalchemy import (
+    BigInteger,
+    CheckConstraint,
+    Integer,
+    Text,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base
@@ -6,6 +11,16 @@ from app.models.base import Base
 
 class VipPackage(Base):
     __tablename__ = "vip_packages"
+
+    __table_args__ = (
+        CheckConstraint(
+            (
+                "duration_days IS NULL "
+                "OR duration_days BETWEEN 1 AND 3650"
+            ),
+            name="ck_vip_packages_duration_days",
+        ),
+    )
 
     id: Mapped[int] = mapped_column(
         Integer,
@@ -19,6 +34,11 @@ class VipPackage(Base):
     )
 
     harga: Mapped[int | None] = mapped_column(
+        Integer,
+        nullable=True,
+    )
+
+    duration_days: Mapped[int | None] = mapped_column(
         Integer,
         nullable=True,
     )
