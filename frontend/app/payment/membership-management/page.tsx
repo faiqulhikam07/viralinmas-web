@@ -1191,6 +1191,15 @@ export default function MembershipManagementPage() {
                         )}
                       </span>
 
+                      <span>
+                        Berakhir:{" "}
+                        {item.expires_at
+                          ? dateTime(
+                              item.expires_at
+                            )
+                          : "Lifetime"}
+                      </span>
+
                       {item.note && (
                         <span>
                           Note:{" "}
@@ -1204,16 +1213,24 @@ export default function MembershipManagementPage() {
                     <div className="botActions">
                       <span
                         className={`pill ${statusClass(
-                          item.status
+                          item.is_expired
+                            ? "expired"
+                            : item.status
                         )}`}
                       >
-                        {
-                          item.status
-                        }
+                        {item.is_expired
+                          ? "expired"
+                          : item.status}
                       </span>
 
-                      {item.status ===
-                        "active" && (
+                      {(item.is_active ||
+                        membership.member_links.some(
+                          (link) =>
+                            link.package_id ===
+                              item.package_id &&
+                            link.status ===
+                              "Aktif"
+                        )) && (
                         <button
                           className="secondaryButton smallButton"
                           disabled={
@@ -1234,7 +1251,8 @@ export default function MembershipManagementPage() {
                       )}
 
                       {item.status ===
-                        "revoked" && (
+                        "revoked" &&
+                        !item.is_expired && (
                         <button
                           className="secondaryButton smallButton"
                           disabled={
@@ -1336,7 +1354,13 @@ export default function MembershipManagementPage() {
                       {item.status ===
                         "Dihapus" &&
                         item.package_id !==
-                          null && (
+                          null &&
+                        !membership.entitlements.some(
+                          (entitlement) =>
+                            entitlement.package_id ===
+                              item.package_id &&
+                            entitlement.is_expired
+                        ) && (
                           <button
                             className="secondaryButton smallButton"
                             disabled={
@@ -1756,6 +1780,18 @@ export default function MembershipManagementPage() {
                     }
                   </strong>
                 </div>
+
+                <div className="statCard">
+                  <span>
+                    Entitlements Kedaluwarsa
+                  </span>
+
+                  <strong>
+                    {
+                      restorePreview.expired_entitlements_count
+                    }
+                  </strong>
+                </div>
               </div>
 
 
@@ -1797,6 +1833,21 @@ export default function MembershipManagementPage() {
                     {restorePreview.revoked_entitlement_ids.length >
                     0
                       ? restorePreview.revoked_entitlement_ids.join(
+                          ", "
+                        )
+                      : "-"}
+                  </strong>
+                </div>
+
+                <div className="moduleRow">
+                  <span>
+                    Expired Entitlement IDs
+                  </span>
+
+                  <strong>
+                    {restorePreview.expired_entitlement_ids.length >
+                    0
+                      ? restorePreview.expired_entitlement_ids.join(
                           ", "
                         )
                       : "-"}

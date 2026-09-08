@@ -16,6 +16,9 @@ export type MembershipRestorePreview = {
   revoked_entitlement_ids: number[];
   revoked_entitlements_count: number;
 
+  expired_entitlement_ids: number[];
+  expired_entitlements_count: number;
+
   inactive_member_link_ids: number[];
   inactive_member_links_count: number;
 

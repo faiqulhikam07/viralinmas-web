@@ -19,6 +19,9 @@ from app.models import (
     PaymentUser,
     VipEntitlement,
 )
+from app.models.vip_entitlement import (
+    active_entitlement_predicate,
+)
 from app.schemas.broadcast_jobs import (
     BroadcastJobData,
     BroadcastJobPlanRequest,
@@ -135,8 +138,7 @@ def build_recipient_query(
                 == PaymentUser.user_id,
             )
             .where(
-                VipEntitlement.status
-                == "active"
+                active_entitlement_predicate()
             )
             .distinct()
         )

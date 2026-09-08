@@ -220,7 +220,7 @@ def test_active_members_query_uses_entitlement():
 
     assert "bot_blocklist" in sql
     assert "vip_entitlements" in sql
-    assert "active" in str(
+    literal_sql = str(
         query.compile(
             dialect=postgresql.dialect(),
             compile_kwargs={
@@ -228,6 +228,10 @@ def test_active_members_query_uses_entitlement():
             },
         )
     )
+
+    assert "active" in literal_sql
+    assert "expires_at IS NULL" in literal_sql
+    assert "expires_at > now()" in literal_sql
 
 
 def test_plan_snapshots_recipients_and_redacts_audit(

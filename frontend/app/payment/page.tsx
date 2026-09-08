@@ -989,46 +989,52 @@ export default function PaymentPage() {
                 </div>
               )}
 
-              {entitlements.map((item) => (
-                <div
-                  className="moduleRow"
-                  key={item.id}
-                >
-                  <div>
-                    <strong>
-                      User {item.user_id}
-                    </strong>
+              {entitlements.map((item) => {
+                const displayStatus = item.is_expired
+                  ? "expired"
+                  : item.status;
 
-                    <span>
-                      Package #{item.package_id} ·{" "}
-                      {item.source}
-                    </span>
+                return (
+                  <div
+                    className="moduleRow"
+                    key={item.id}
+                  >
+                    <div>
+                      <strong>
+                        User {item.user_id}
+                      </strong>
 
-                    <span>
-                      {dateTime(item.created_at)}
-                    </span>
+                      <span>
+                        Package #{item.package_id} ·{" "}
+                        {item.source}
+                      </span>
 
-                    <span>
-                      Berakhir:{" "}
-                      {item.expires_at
-                        ? dateTime(
-                            item.expires_at
-                          )
-                        : "Lifetime"}
+                      <span>
+                        {dateTime(item.created_at)}
+                      </span>
+
+                      <span>
+                        Berakhir:{" "}
+                        {item.expires_at
+                          ? dateTime(
+                              item.expires_at
+                            )
+                          : "Lifetime"}
+                      </span>
+                    </div>
+
+                    <span
+                      className={`pill ${
+                        displayStatus === "active"
+                          ? "online"
+                          : "offline"
+                      }`}
+                    >
+                      {displayStatus}
                     </span>
                   </div>
-
-                  <span
-                    className={`pill ${
-                      item.status === "active"
-                        ? "online"
-                        : "offline"
-                    }`}
-                  >
-                    {item.status}
-                  </span>
-                </div>
-              ))}
+                );
+              })}
             </div>
 
             <div
