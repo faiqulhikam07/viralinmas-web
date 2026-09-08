@@ -52,7 +52,7 @@ CERTBOT_EMAIL=admin@example.com \
   /root/viralinmas/viralinmas-web/deploy/scripts/setup-vps-services.sh
 ```
 
-Script memasang konfigurasi HTTP sementara hanya untuk penerbitan pertama. Saat memperbarui atau memperbaiki sertifikat yang sudah ada, konfigurasi HTTPS tetap aktif sampai sertifikat pengganti tervalidasi. Jika sertifikat masih valid dan mencakup domain apex serta `www`, tahap penerbitan dilewati.
+Script mempertahankan konfigurasi HTTPS saat route ACME aktif untuk domain apex dan `www`. Jika route tersebut tidak tersedia, termasuk pada sertifikat lama yang belum dikelola konfigurasi ini, script mengaktifkan HTTP bootstrap sebelum meminta sertifikat. Konfigurasi HTTPS production hanya dipasang setelah sertifikat pengganti tervalidasi. Jika sertifikat masih valid dan mencakup kedua domain, tahap penerbitan dilewati.
 
 ## Deploy web and bot
 

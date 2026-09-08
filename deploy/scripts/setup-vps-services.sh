@@ -30,6 +30,56 @@ certificate_is_ready() {
             -checkhost "www.${DOMAIN}" >/dev/null 2>&1
 }
 
+active_site_serves_acme() {
+    local challenge_directory="/var/www/certbot/.well-known/acme-challenge"
+    local challenge_name="viralinmas-setup-$$"
+    local challenge_path="${challenge_directory}/${challenge_name}"
+    local host
+    local response
+
+    nginx -t >/dev/null 2>&1 \
+        || return 1
+    systemctl enable --now nginx >/dev/null 2>&1 \
+        || return 1
+
+    install -d -m 755 \
+        "/var/www/certbot/.well-known" \
+        "${challenge_directory}"
+    install -m 644 /dev/null "${challenge_path}"
+    printf '%s' "${challenge_name}" >"${challenge_path}"
+
+    for host in "${DOMAIN}" "www.${DOMAIN}"; do
+        if ! response="$(
+            curl \
+                --fail \
+                --max-time 5 \
+                --noproxy "*" \
+                --silent \
+                --show-error \
+                --header "Host: ${host}" \
+                "http://127.0.0.1/.well-known/acme-challenge/${challenge_name}"
+        )"; then
+            rm -f "${challenge_path}"
+            return 1
+        fi
+
+        if [ "${response}" != "${challenge_name}" ]; then
+            rm -f "${challenge_path}"
+            return 1
+        fi
+    done
+
+    rm -f "${challenge_path}"
+}
+
+activate_http_bootstrap() {
+    cp "${BOOTSTRAP_SOURCE}" "${CONF_TARGET}"
+    ln -sfn "${CONF_TARGET}" "${CONF_LINK}"
+    nginx -t
+    systemctl enable --now nginx
+    systemctl reload nginx
+}
+
 [ "$(id -u)" -eq 0 ] \
     || {
         echo "STOP: Jalankan script sebagai root." >&2
@@ -38,7 +88,7 @@ certificate_is_ready() {
 
 echo "=== [1/6] Install Nginx dan Certbot ==="
 apt-get update -y
-apt-get install -y nginx certbot openssl
+apt-get install -y nginx certbot curl openssl
 
 echo "=== [2/6] Siapkan ACME challenge ==="
 install -d -m 755 /var/www/certbot
@@ -51,22 +101,11 @@ if ! certificate_is_ready; then
             exit 1
         }
 
-    if [ ! -f "${CERTIFICATE}" ] && [ ! -f "${PRIVATE_KEY}" ]; then
-        echo "=== [3/6] Aktifkan HTTP bootstrap ==="
-        cp "${BOOTSTRAP_SOURCE}" "${CONF_TARGET}"
-        ln -sfn "${CONF_TARGET}" "${CONF_LINK}"
-        nginx -t
-        systemctl enable --now nginx
-        systemctl reload nginx
-    else
-        if [ ! -f "${CERTIFICATE}" ] || [ ! -f "${PRIVATE_KEY}" ]; then
-            echo "STOP: File sertifikat TLS tidak lengkap." >&2
-            exit 1
-        fi
-
+    if active_site_serves_acme; then
         echo "=== [3/6] Pertahankan HTTPS selama perbaikan sertifikat ==="
-        nginx -t
-        systemctl enable --now nginx
+    else
+        echo "=== [3/6] Aktifkan HTTP bootstrap ==="
+        activate_http_bootstrap
     fi
 
     echo "=== [4/6] Terbitkan sertifikat TLS ==="

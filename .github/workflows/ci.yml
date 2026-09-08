@@ -183,7 +183,11 @@ jobs:
         env:
           NGINX_IMAGE: nginx:1.27.4-alpine@sha256:4ff102c5d78d254a6f0da062b3cf39eaf07f01eec0927fd21e219d0af8bc0591
         run: |
-          mkdir -p "${RUNNER_TEMP}/certs"
+          mkdir -p \
+            "${RUNNER_TEMP}/certbot/.well-known/acme-challenge" \
+            "${RUNNER_TEMP}/certs"
+          printf '%s' "acme-ready" \
+            > "${RUNNER_TEMP}/certbot/.well-known/acme-challenge/probe"
           openssl req -x509 -nodes -newkey rsa:2048 -days 1 \
             -subj "/CN=viralinmas.biz.id" \
             -keyout "${RUNNER_TEMP}/certs/privkey.pem" \
@@ -195,3 +199,32 @@ jobs:
             -v "${PWD}/deploy/nginx/viralinmas.biz.id.conf:/etc/nginx/conf.d/default.conf:ro" \
             -v "${RUNNER_TEMP}/certs:/etc/letsencrypt/live/viralinmas.biz.id:ro" \
             "${NGINX_IMAGE}" nginx -t
+          docker run --rm -d \
+            --name viralinmas-bootstrap-test \
+            -p 127.0.0.1:18080:80 \
+            -v "${PWD}/deploy/nginx/viralinmas.biz.id.bootstrap.conf:/etc/nginx/conf.d/default.conf:ro" \
+            -v "${RUNNER_TEMP}/certbot:/var/www/certbot:ro" \
+            "${NGINX_IMAGE}"
+          docker run --rm -d \
+            --name viralinmas-https-test \
+            -p 127.0.0.1:18081:80 \
+            -v "${PWD}/deploy/nginx/viralinmas.biz.id.conf:/etc/nginx/conf.d/default.conf:ro" \
+            -v "${RUNNER_TEMP}/certbot:/var/www/certbot:ro" \
+            -v "${RUNNER_TEMP}/certs:/etc/letsencrypt/live/viralinmas.biz.id:ro" \
+            "${NGINX_IMAGE}"
+          trap 'docker rm -f viralinmas-bootstrap-test viralinmas-https-test' EXIT
+          for port in 18080 18081; do
+            for host in viralinmas.biz.id www.viralinmas.biz.id; do
+              test "$(
+                curl \
+                  --fail \
+                  --max-time 5 \
+                  --noproxy "*" \
+                  --retry 5 \
+                  --retry-connrefused \
+                  --silent \
+                  --header "Host: ${host}" \
+                  "http://127.0.0.1:${port}/.well-known/acme-challenge/probe"
+              )" = "acme-ready"
+            done
+          done
