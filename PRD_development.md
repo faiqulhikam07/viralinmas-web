@@ -9,7 +9,12 @@
 - Frontend dependencies ter‑install (`npm install`).
 - Health endpoint mengembalikan status `ok` dan database `ok`.
 - Skrip tes login (`login_test3.py`) berhasil.
-- **Sidebar redesign** – dark theme, icon SVG per menu, collapsible sections (Payment & Management), search bar, user avatar di footer.
+- **Sidebar Redesign** – Dark theme, icon SVG per menu, collapsible sections (Payment & Administration), active route indicator bar ala Windmill Dashboard, user avatar & logout button di footer.
+- **Hapus Fitur Search Bar** – Sesuai permintaan pengguna, fitur search bar pada sidebar telah dihilangkan agar sidebar lebih bersih.
+- **Penyelarasan Tema Gelap & Tipografi (Referensi Windmill Dashboard)**:
+  - Seluruh layout dan halaman web diselaraskan ke tema dark (deep slate `#0b1120`, card surface `#1e293b`, borders `#334155`).
+  - Tipografi dikecilkan dan dirapikan (judul proporsional 20-24px, stat numbers 20px, headers 16px) agar tidak kebesaran dan lebih nyaman dipandang.
+  - Stat cards di dashboard dilengkapi dengan icon badge berwarna (biru, hijau, merah, amber, ungu, teal) serta announcement banner bergaya modern.
 
 ## ⏳ Sedang Dikerjakan (In Progress)
 - **Restart backend** setelah perubahan konfigurasi (dilakukan).  

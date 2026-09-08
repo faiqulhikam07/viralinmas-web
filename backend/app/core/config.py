@@ -27,11 +27,7 @@ class Settings(BaseSettings):
     api_v1_prefix: str = "/api/v1"
 
     database_url: str = Field(
-        default=(
-            "postgresql+psycopg://"
-            "viralinmas:change-me-dev"
-            "@localhost:5432/viralinmas_dev"
-        )
+        env="DATABASE_URL"
     )
 
     frontend_origin: str = (

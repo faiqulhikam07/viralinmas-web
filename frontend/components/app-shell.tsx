@@ -5,16 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { AuthUser, logout } from "@/lib/api";
 
-/* ── tiny inline SVG icons (no extra deps) ────────────────────── */
-
-function IconSearch() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="11" cy="11" r="8" />
-      <line x1="21" y1="21" x2="16.65" y2="16.65" />
-    </svg>
-  );
-}
+/* ── Inline SVG Icons ────────────────────────────────────────── */
 
 function IconDashboard() {
   return (
@@ -165,8 +156,8 @@ function IconConfig() {
 function IconChevron({ open }: { open: boolean }) {
   return (
     <svg
-      width="16"
-      height="16"
+      width="14"
+      height="14"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -193,7 +184,7 @@ function IconLogout() {
   );
 }
 
-/* ── types ──────────────────────────────────────────────────────── */
+/* ── Types ─────────────────────────────────────────────────────── */
 
 type MenuItem = {
   href: string;
@@ -208,21 +199,20 @@ type Props = {
   children: React.ReactNode;
 };
 
-/* ── component ─────────────────────────────────────────────────── */
+/* ── Component ─────────────────────────────────────────────────── */
 
 export function AppShell({ user, title, subtitle, children }: Props) {
   const pathname = usePathname();
   const router = useRouter();
   const [paymentOpen, setPaymentOpen] = useState(true);
   const [ownerOpen, setOwnerOpen] = useState(true);
-  const [searchQuery, setSearchQuery] = useState("");
 
   async function signOut() {
     await logout();
     router.replace("/login");
   }
 
-  /* ── menu definition ── */
+  /* ── Menu Definitions ── */
 
   const mainMenu: MenuItem[] = [
     { href: "/", label: "Dashboard", icon: <IconDashboard /> },
@@ -231,7 +221,7 @@ export function AppShell({ user, title, subtitle, children }: Props) {
   ];
 
   const paymentMenu: MenuItem[] = [
-    { href: "/payment", label: "Payment", icon: <IconPayment /> },
+    { href: "/payment", label: "Payment Overview", icon: <IconPayment /> },
     { href: "/payment/support", label: "Support Inbox", icon: <IconSupport /> },
   ];
 
@@ -255,7 +245,7 @@ export function AppShell({ user, title, subtitle, children }: Props) {
         ]),
   ];
 
-  /* ── active detection ── */
+  /* ── Active Route Detection ── */
 
   function isActive(href: string) {
     if (href === "/") return pathname === "/";
@@ -284,20 +274,6 @@ export function AppShell({ user, title, subtitle, children }: Props) {
     return pathname.startsWith(href);
   }
 
-  /* ── filter menu items by search ── */
-
-  function filterItems(items: MenuItem[]) {
-    if (!searchQuery.trim()) return items;
-    const q = searchQuery.toLowerCase();
-    return items.filter((item) => item.label.toLowerCase().includes(q));
-  }
-
-  const filteredMain = filterItems(mainMenu);
-  const filteredPayment = filterItems(paymentMenu);
-  const filteredOwner = filterItems(ownerMenu);
-
-  /* ── render ── */
-
   return (
     <div className="appLayout">
       <aside className="sidebar">
@@ -307,102 +283,104 @@ export function AppShell({ user, title, subtitle, children }: Props) {
             <span className="brandIcon">V</span>
             <div>
               <strong>VIRALINMAS</strong>
-              <span className="brandSub">Web Management</span>
+              <span className="brandSub">Platform Management</span>
             </div>
           </div>
         </div>
 
-        {/* ── Search ── */}
-        <div className="sidebarSearch">
-          <IconSearch />
-          <input
-            type="text"
-            placeholder="Cari menu..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
-          <kbd>⌘K</kbd>
-        </div>
-
-        {/* ── Main nav ── */}
+        {/* ── Main Nav ── */}
         <nav className="sidebarNav">
-          {filteredMain.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={isActive(item.href) ? "navItem active" : "navItem"}
-            >
-              <span className="navIcon">{item.icon}</span>
-              <span className="navLabel">{item.label}</span>
-            </Link>
-          ))}
+          {mainMenu.map((item) => {
+            const active = isActive(item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={active ? "navItem active" : "navItem"}
+              >
+                {active && <span className="activeIndicator" aria-hidden="true" />}
+                <span className="navIcon">{item.icon}</span>
+                <span className="navLabel">{item.label}</span>
+              </Link>
+            );
+          })}
         </nav>
 
-        {/* ── Payment section ── */}
+        {/* ── Payment Section ── */}
         <div className="sidebarSection">
           <button
             className="sectionHeader"
             onClick={() => setPaymentOpen(!paymentOpen)}
+            type="button"
           >
-            <span>Payment</span>
+            <span>Payment & Billing</span>
             <IconChevron open={paymentOpen} />
           </button>
           {paymentOpen && (
             <nav className="sidebarNav">
-              {filteredPayment.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={isActive(item.href) ? "navItem active" : "navItem"}
-                >
-                  <span className="navIcon">{item.icon}</span>
-                  <span className="navLabel">{item.label}</span>
-                </Link>
-              ))}
+              {paymentMenu.map((item) => {
+                const active = isActive(item.href);
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={active ? "navItem active" : "navItem"}
+                  >
+                    {active && <span className="activeIndicator" aria-hidden="true" />}
+                    <span className="navIcon">{item.icon}</span>
+                    <span className="navLabel">{item.label}</span>
+                  </Link>
+                );
+              })}
             </nav>
           )}
         </div>
 
-        {/* ── Owner / Management section ── */}
+        {/* ── Management Section ── */}
         <div className="sidebarSection">
           <button
             className="sectionHeader"
             onClick={() => setOwnerOpen(!ownerOpen)}
+            type="button"
           >
-            <span>Management</span>
+            <span>Administration</span>
             <IconChevron open={ownerOpen} />
           </button>
           {ownerOpen && (
             <nav className="sidebarNav">
-              {filteredOwner.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={isActive(item.href) ? "navItem active" : "navItem"}
-                >
-                  <span className="navIcon">{item.icon}</span>
-                  <span className="navLabel">{item.label}</span>
-                </Link>
-              ))}
+              {ownerMenu.map((item) => {
+                const active = isActive(item.href);
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={active ? "navItem active" : "navItem"}
+                  >
+                    {active && <span className="activeIndicator" aria-hidden="true" />}
+                    <span className="navIcon">{item.icon}</span>
+                    <span className="navLabel">{item.label}</span>
+                  </Link>
+                );
+              })}
             </nav>
           )}
         </div>
 
-        {/* ── spacer ── */}
+        {/* ── Spacer ── */}
         <div style={{ flex: 1 }} />
 
-        {/* ── Footer ── */}
+        {/* ── Footer / User Profile ── */}
         <div className="sidebarFooter">
           <div className="footerUser">
             <div className="userAvatar">
               {user.username.charAt(0).toUpperCase()}
             </div>
-            <div>
+            <div className="userInfo">
               <strong>{user.username}</strong>
               <span>{user.role}</span>
             </div>
           </div>
-          <button onClick={signOut} className="logoutBtn" title="Logout">
+          <button onClick={signOut} className="logoutBtn" title="Logout" type="button">
             <IconLogout />
           </button>
         </div>
@@ -411,7 +389,6 @@ export function AppShell({ user, title, subtitle, children }: Props) {
       <main className="appContent">
         <header className="pageHeader">
           <div>
-            <p className="brand">VIRALINMAS</p>
             <h1>{title}</h1>
             {subtitle && <p className="subtitle">{subtitle}</p>}
           </div>
