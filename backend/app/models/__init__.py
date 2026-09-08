@@ -47,6 +47,10 @@ from app.models.vip_entitlement import (
     VipEntitlement,
 )
 
+from app.models.expiry_notification import (
+    ExpiryNotification,
+)
+
 from app.models.telegram_action import (
     TelegramAction,
 )
@@ -127,6 +131,7 @@ __all__ = [
     "MemberLink",
     "ManualClaim",
     "VipEntitlement",
+    "ExpiryNotification",
     "TelegramAction",
     "PersonalInviteLink",
     "BotBlocklist",
