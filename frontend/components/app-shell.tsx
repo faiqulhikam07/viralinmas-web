@@ -40,29 +40,50 @@ function IconBot() {
   );
 }
 
-function IconUsers() {
+function IconMedia() {
   return (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-      <circle cx="9" cy="7" r="4" />
-      <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-      <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+      <polygon points="23 7 16 12 23 17 23 7" />
+      <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
     </svg>
   );
 }
 
-function IconLog() {
+function IconMenfess() {
   return (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-      <polyline points="14 2 14 8 20 8" />
-      <line x1="16" y1="13" x2="8" y2="13" />
-      <line x1="16" y1="17" x2="8" y2="17" />
+      <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
     </svg>
   );
 }
 
-function IconPayment() {
+function IconVipPayment() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
+    </svg>
+  );
+}
+
+function IconTelegram() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <line x1="22" y1="2" x2="11" y2="13" />
+      <polygon points="22 2 15 22 11 13 2 9 22 2" />
+    </svg>
+  );
+}
+
+function IconBlock() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="12" r="10" />
+      <line x1="4.93" y1="4.93" x2="19.07" y2="19.07" />
+    </svg>
+  );
+}
+
+function IconCentralPayment() {
   return (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <rect x="1" y="4" width="22" height="16" rx="2" ry="2" />
@@ -75,6 +96,34 @@ function IconSupport() {
   return (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+    </svg>
+  );
+}
+
+function IconChannel() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+    </svg>
+  );
+}
+
+function IconBroadcast() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+      <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+      <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+    </svg>
+  );
+}
+
+function IconStore() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
+      <line x1="3" y1="6" x2="21" y2="6" />
+      <path d="M16 10a4 4 0 0 1-8 0" />
     </svg>
   );
 }
@@ -99,56 +148,53 @@ function IconMembership() {
   );
 }
 
+function IconPublic() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="12" r="10" />
+      <line x1="2" y1="12" x2="22" y2="12" />
+      <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+    </svg>
+  );
+}
+
+function IconProjectFolder() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+      <line x1="12" y1="11" x2="12" y2="17" />
+      <line x1="9" y1="14" x2="15" y2="14" />
+    </svg>
+  );
+}
+
+function IconUsers() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+      <circle cx="9" cy="7" r="4" />
+      <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+      <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+    </svg>
+  );
+}
+
+function IconLog() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+      <polyline points="14 2 14 8 20 8" />
+      <line x1="16" y1="13" x2="8" y2="13" />
+      <line x1="16" y1="17" x2="8" y2="17" />
+    </svg>
+  );
+}
+
 function IconSettings() {
   return (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <circle cx="12" cy="12" r="3" />
       <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
-    </svg>
-  );
-}
-
-function IconChannel() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
-    </svg>
-  );
-}
-
-function IconBroadcast() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-      <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
-      <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
-    </svg>
-  );
-}
-
-function IconTelegram() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <line x1="22" y1="2" x2="11" y2="13" />
-      <polygon points="22 2 15 22 11 13 2 9 22 2" />
-    </svg>
-  );
-}
-
-function IconBlock() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="12" cy="12" r="10" />
-      <line x1="4.93" y1="4.93" x2="19.07" y2="19.07" />
-    </svg>
-  );
-}
-
-function IconConfig() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <polyline points="16 18 22 12 16 6" />
-      <polyline points="8 6 2 12 8 18" />
     </svg>
   );
 }
@@ -190,6 +236,10 @@ type MenuItem = {
   href: string;
   label: string;
   icon: React.ReactNode;
+  badge?: string;
+  badgeColor?: "green" | "blue" | "amber" | "purple";
+  external?: boolean;
+  disabled?: boolean;
 };
 
 type Props = {
@@ -204,74 +254,144 @@ type Props = {
 export function AppShell({ user, title, subtitle, children }: Props) {
   const pathname = usePathname();
   const router = useRouter();
+
+  // Section fold/unfold states
+  const [botsOpen, setBotsOpen] = useState(true);
   const [paymentOpen, setPaymentOpen] = useState(true);
-  const [ownerOpen, setOwnerOpen] = useState(true);
+  const [marketplaceOpen, setMarketplaceOpen] = useState(true);
+  const [projectsOpen, setProjectsOpen] = useState(false);
+  const [systemOpen, setSystemOpen] = useState(true);
 
   async function signOut() {
     await logout();
     router.replace("/login");
   }
 
-  /* ── Menu Definitions ── */
-
-  const mainMenu: MenuItem[] = [
-    { href: "/", label: "Dashboard", icon: <IconDashboard /> },
+  /* ── 1. Overview Menu ── */
+  const overviewMenu: MenuItem[] = [
+    { href: "/", label: "Dashboard Keseluruhan", icon: <IconDashboard /> },
     { href: "/analytics", label: "Revenue Analytics", icon: <IconChart /> },
-    { href: "/bots", label: "Bot Management", icon: <IconBot /> },
   ];
 
-  const paymentMenu: MenuItem[] = [
-    { href: "/payment", label: "Payment Overview", icon: <IconPayment /> },
-    { href: "/payment/support", label: "Support Inbox", icon: <IconSupport /> },
+  /* ── 2. Kelola Bot (Bot Engine) ── */
+  const botsMenu: MenuItem[] = [
+    { href: "/bots", label: "Semua Bot Terdaftar", icon: <IconBot /> },
+    { href: "/bots?type=media", label: "Bot Media", icon: <IconMedia />, badge: "Media", badgeColor: "blue" },
+    { href: "/bots?type=menfess", label: "Bot Menfess", icon: <IconMenfess />, badge: "Token", badgeColor: "purple" },
+    { href: "/bots?type=payment", label: "Bot Payment (VIP)", icon: <IconVipPayment />, badge: "VIP Group", badgeColor: "amber" },
+    { href: "/telegram-actions", label: "Telegram Actions", icon: <IconTelegram /> },
+    { href: "/bot-blocklist", label: "Bot Blocklist", icon: <IconBlock /> },
   ];
 
-  const ownerMenu: MenuItem[] = [
+  /* ── 3. Payment Pusat (Central Billing Hub) ── */
+  const centralPaymentMenu: MenuItem[] = [
+    { href: "/payment", label: "Billing & Mutasi Pusat", icon: <IconCentralPayment />, badge: "Pusat", badgeColor: "blue" },
+    { href: "/payment/support", label: "Support & Klaim Manual", icon: <IconSupport /> },
+    { href: "/payment/channels", label: "Saluran Pembayaran (QRIS/E-Wallet)", icon: <IconChannel /> },
+    { href: "/payment/settings", label: "Pengaturan Gateway", icon: <IconSettings /> },
+    { href: "/payment/broadcast", label: "Broadcast Pembayaran", icon: <IconBroadcast /> },
+    { href: "/payment/broadcast-jobs", label: "Antrean Broadcast", icon: <IconBroadcast /> },
+  ];
+
+  /* ── 4. Jual & Sewa Bot (Marketplace) ── */
+  const marketplaceMenu: MenuItem[] = [
+    { href: "/payment/package-management", label: "Paket Sewa & Beli Source", icon: <IconPackage /> },
+    { href: "/payment/membership-management", label: "Lisensi & Member Sewa", icon: <IconMembership /> },
+    { href: "/store/payment-bot", label: "Tampilan Toko (User Publik)", icon: <IconPublic />, badge: "Publik ↗", badgeColor: "green", external: true },
+  ];
+
+  /* ── 5. Multi-Project / Persiapan Project Lain ── */
+  const otherProjectsMenu: MenuItem[] = [
+    { href: "#", label: "+ Siapkan Project Baru", icon: <IconProjectFolder />, badge: "Baru", badgeColor: "blue", disabled: true },
+    { href: "#", label: "Project Slot Alpha", icon: <IconStore />, badge: "Standby", badgeColor: "amber", disabled: true },
+    { href: "#", label: "Project Slot Beta", icon: <IconStore />, badge: "Standby", badgeColor: "amber", disabled: true },
+  ];
+
+  /* ── 6. Sistem & Owner ── */
+  const systemMenu: MenuItem[] = [
     ...(user.role === "OWNER"
       ? [
-          { href: "/admins", label: "Admin Management", icon: <IconUsers /> },
-          { href: "/audit-logs", label: "Audit Log", icon: <IconLog /> },
-          { href: "/payment/package-management", label: "Package Management", icon: <IconPackage /> },
-          { href: "/payment/membership-management", label: "Membership", icon: <IconMembership /> },
-          { href: "/payment/settings", label: "Payment Settings", icon: <IconSettings /> },
-          { href: "/payment/channels", label: "Payment Channels", icon: <IconChannel /> },
-          { href: "/payment/broadcast", label: "Broadcast", icon: <IconBroadcast /> },
-          { href: "/payment/broadcast-jobs", label: "Broadcast Jobs", icon: <IconBroadcast /> },
-          { href: "/payment/vs-config", label: "VS Config", icon: <IconConfig /> },
-          { href: "/telegram-actions", label: "Telegram Actions", icon: <IconTelegram /> },
-          { href: "/bot-blocklist", label: "Bot Blocklist", icon: <IconBlock /> },
+          { href: "/admins", label: "Admin & Tim Akses", icon: <IconUsers />, badge: "Owner", badgeColor: "purple" as const },
         ]
-      : [
-          { href: "/audit-logs", label: "Audit Log", icon: <IconLog /> },
-        ]),
+      : []),
+    { href: "/audit-logs", label: "Audit Log Aktivitas", icon: <IconLog /> },
+    ...(user.role === "OWNER"
+      ? [
+          { href: "/payment/vs-config", label: "VS System Config", icon: <IconSettings /> },
+        ]
+      : []),
   ];
 
-  /* ── Active Route Detection ── */
-
+  /* ── Active Route Matching ── */
   function isActive(href: string) {
+    if (href === "#") return false;
     if (href === "/") return pathname === "/";
+
+    if (href.startsWith("/bots?")) {
+      return false; // specific subfilters
+    }
+
+    if (href === "/bots") {
+      return pathname === "/bots";
+    }
 
     if (href === "/payment") {
       return (
-        pathname.startsWith("/payment") &&
-        !pathname.startsWith("/payment/support") &&
-        !pathname.startsWith("/payment/package-management") &&
-        !pathname.startsWith("/payment/membership-management") &&
-        !pathname.startsWith("/payment/vs-config") &&
-        !pathname.startsWith("/payment/settings") &&
-        !pathname.startsWith("/payment/channels") &&
-        !pathname.startsWith("/payment/broadcast") &&
-        !pathname.startsWith("/payment/broadcast-jobs")
+        pathname === "/payment" ||
+        (pathname.startsWith("/payment") &&
+          !pathname.startsWith("/payment/support") &&
+          !pathname.startsWith("/payment/package-management") &&
+          !pathname.startsWith("/payment/membership-management") &&
+          !pathname.startsWith("/payment/vs-config") &&
+          !pathname.startsWith("/payment/settings") &&
+          !pathname.startsWith("/payment/channels") &&
+          !pathname.startsWith("/payment/broadcast") &&
+          !pathname.startsWith("/payment/broadcast-jobs"))
       );
     }
 
     if (href === "/payment/broadcast") {
       return (
-        pathname.startsWith("/payment/broadcast") &&
-        !pathname.startsWith("/payment/broadcast-jobs")
+        pathname === "/payment/broadcast" ||
+        (pathname.startsWith("/payment/broadcast") &&
+          !pathname.startsWith("/payment/broadcast-jobs"))
       );
     }
 
     return pathname.startsWith(href);
+  }
+
+  function renderMenuItem(item: MenuItem) {
+    const active = isActive(item.href);
+
+    if (item.disabled) {
+      return (
+        <div key={item.label} className="navItem disabled" title="Persiapan slot project berikutnya">
+          <span className="navIcon">{item.icon}</span>
+          <span className="navLabel">{item.label}</span>
+          {item.badge && (
+            <span className={`menuBadge ${item.badgeColor ?? "blue"}`}>{item.badge}</span>
+          )}
+        </div>
+      );
+    }
+
+    return (
+      <Link
+        key={item.label}
+        href={item.href}
+        target={item.external ? "_blank" : undefined}
+        rel={item.external ? "noopener noreferrer" : undefined}
+        className={active ? "navItem active" : "navItem"}
+      >
+        {active && <span className="activeIndicator" aria-hidden="true" />}
+        <span className="navIcon">{item.icon}</span>
+        <span className="navLabel">{item.label}</span>
+        {item.badge && (
+          <span className={`menuBadge ${item.badgeColor ?? "blue"}`}>{item.badge}</span>
+        )}
+      </Link>
+    );
   }
 
   return (
@@ -283,91 +403,103 @@ export function AppShell({ user, title, subtitle, children }: Props) {
             <span className="brandIcon">V</span>
             <div>
               <strong>VIRALINMAS</strong>
-              <span className="brandSub">Platform Management</span>
+              <span className="brandSub">Multi-Project Management</span>
             </div>
           </div>
         </div>
 
-        {/* ── Main Nav ── */}
+        {/* ── 1. Overview ── */}
         <nav className="sidebarNav">
-          {mainMenu.map((item) => {
-            const active = isActive(item.href);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={active ? "navItem active" : "navItem"}
-              >
-                {active && <span className="activeIndicator" aria-hidden="true" />}
-                <span className="navIcon">{item.icon}</span>
-                <span className="navLabel">{item.label}</span>
-              </Link>
-            );
-          })}
+          {overviewMenu.map(renderMenuItem)}
         </nav>
 
-        {/* ── Payment Section ── */}
+        {/* ── 2. Kelola Bot (Bot Engine) ── */}
+        <div className="sidebarSection">
+          <button
+            className="sectionHeader"
+            onClick={() => setBotsOpen(!botsOpen)}
+            type="button"
+          >
+            <span>Kelola Bot Saya</span>
+            <IconChevron open={botsOpen} />
+          </button>
+          {botsOpen && (
+            <nav className="sidebarNav">
+              {botsMenu.map(renderMenuItem)}
+            </nav>
+          )}
+        </div>
+
+        {/* ── 3. Payment Pusat (Central Billing) ── */}
         <div className="sidebarSection">
           <button
             className="sectionHeader"
             onClick={() => setPaymentOpen(!paymentOpen)}
             type="button"
           >
-            <span>Payment & Billing</span>
+            <span>Payment Pusat</span>
             <IconChevron open={paymentOpen} />
           </button>
           {paymentOpen && (
             <nav className="sidebarNav">
-              {paymentMenu.map((item) => {
-                const active = isActive(item.href);
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className={active ? "navItem active" : "navItem"}
-                  >
-                    {active && <span className="activeIndicator" aria-hidden="true" />}
-                    <span className="navIcon">{item.icon}</span>
-                    <span className="navLabel">{item.label}</span>
-                  </Link>
-                );
-              })}
+              {centralPaymentMenu.map(renderMenuItem)}
             </nav>
           )}
         </div>
 
-        {/* ── Management Section ── */}
+        {/* ── 4. Jual & Sewa Bot (Marketplace) ── */}
         <div className="sidebarSection">
           <button
             className="sectionHeader"
-            onClick={() => setOwnerOpen(!ownerOpen)}
+            onClick={() => setMarketplaceOpen(!marketplaceOpen)}
             type="button"
           >
-            <span>Administration</span>
-            <IconChevron open={ownerOpen} />
+            <span>Jual & Sewa Bot</span>
+            <IconChevron open={marketplaceOpen} />
           </button>
-          {ownerOpen && (
+          {marketplaceOpen && (
             <nav className="sidebarNav">
-              {ownerMenu.map((item) => {
-                const active = isActive(item.href);
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className={active ? "navItem active" : "navItem"}
-                  >
-                    {active && <span className="activeIndicator" aria-hidden="true" />}
-                    <span className="navIcon">{item.icon}</span>
-                    <span className="navLabel">{item.label}</span>
-                  </Link>
-                );
-              })}
+              {marketplaceMenu.map(renderMenuItem)}
+            </nav>
+          )}
+        </div>
+
+        {/* ── 5. Multi-Project (Persiapan Project Lain) ── */}
+        <div className="sidebarSection">
+          <button
+            className="sectionHeader"
+            onClick={() => setProjectsOpen(!projectsOpen)}
+            type="button"
+          >
+            <span>Proyek Lain (Ekspansi)</span>
+            <IconChevron open={projectsOpen} />
+          </button>
+          {projectsOpen && (
+            <nav className="sidebarNav">
+              {otherProjectsMenu.map(renderMenuItem)}
+            </nav>
+          )}
+        </div>
+
+        {/* ── 6. Sistem & Owner ── */}
+        <div className="sidebarSection">
+          <button
+            className="sectionHeader"
+            onClick={() => setSystemOpen(!systemOpen)}
+            type="button"
+          >
+            <span>Sistem & Akses</span>
+            <IconChevron open={systemOpen} />
+          </button>
+          {systemOpen && (
+            <nav className="sidebarNav">
+              {systemMenu.map(renderMenuItem)}
             </nav>
           )}
         </div>
 
         {/* ── Spacer ── */}
-        <div style={{ flex: 1 }} />
+        <div style={{ flex: 1, minHeight: "20px" }} />
 
         {/* ── Footer / User Profile ── */}
         <div className="sidebarFooter">

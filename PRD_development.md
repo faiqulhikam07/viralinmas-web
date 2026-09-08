@@ -9,12 +9,19 @@
 - Frontend dependencies ter‑install (`npm install`).
 - Health endpoint mengembalikan status `ok` dan database `ok`.
 - Skrip tes login (`login_test3.py`) berhasil.
-- **Sidebar Redesign** – Dark theme, icon SVG per menu, collapsible sections (Payment & Administration), active route indicator bar ala Windmill Dashboard, user avatar & logout button di footer.
-- **Hapus Fitur Search Bar** – Sesuai permintaan pengguna, fitur search bar pada sidebar telah dihilangkan agar sidebar lebih bersih.
+- **Sidebar Redesign & Penataan Multi-Project**:
+  - **Overview**: Dashboard Keseluruhan & Revenue Analytics.
+  - **Kelola Bot Saya**: Pemisahan modul masing-masing bot internal (Bot Media, Bot Menfess dengan token, Bot Payment VIP Group) beserta Telegram Actions & Bot Blocklist.
+  - **Payment Pusat (Central Billing Hub)**: Sentralisasi gateway pembayaran untuk semua kebutuhan (VIP group, token menfess, dan sewa bot). Dilengkapi menu Saluran Pembayaran (QRIS/E-Wallet), Pengaturan Gateway, Support/Klaim Manual, dan Antrean Broadcast.
+  - **Jual & Sewa Bot (Marketplace)**: Manajemen paket sewa & beli source, lisensi aktif pelanggan, serta tombol langsung ke Toko Publik (`/store/payment-bot`) khusus calon pembeli/penyewa.
+  - **Persiapan Multi-Project**: Slot standby untuk ekspansi project/bot baru di masa mendatang yang siap diarahkan owner.
+  - **Sistem & Akses**: Manajemen akses khusus Owner (Admin Management, Audit Log, dan VS System Config).
+- **Hapus Fitur Search Bar**: Sesuai permintaan pengguna, fitur search bar pada sidebar telah dihilangkan agar navigasi lebih bersih dan ringkas.
 - **Penyelarasan Tema Gelap & Tipografi (Referensi Windmill Dashboard)**:
   - Seluruh layout dan halaman web diselaraskan ke tema dark (deep slate `#0b1120`, card surface `#1e293b`, borders `#334155`).
-  - Tipografi dikecilkan dan dirapikan (judul proporsional 20-24px, stat numbers 20px, headers 16px) agar tidak kebesaran dan lebih nyaman dipandang.
+  - Tipografi dikecilkan dan dirapikan (judul proporsional 20-24px, stat numbers 20px, headers 16px) agar tidak kebesaran dan nyaman dilihat.
   - Stat cards di dashboard dilengkapi dengan icon badge berwarna (biru, hijau, merah, amber, ungu, teal) serta announcement banner bergaya modern.
+
 
 ## ⏳ Sedang Dikerjakan (In Progress)
 - **Restart backend** setelah perubahan konfigurasi (dilakukan).  
