@@ -1,50 +1,90 @@
 #!/usr/bin/env bash
-set -e
 
-# ==============================================================================
-# Setup Nginx & SSL untuk domain viralinmas.biz.id di VPS Ubuntu 24.04
-# Jalankan script ini di VPS sebagai root atau dengan sudo
-# ==============================================================================
+set -euo pipefail
 
 DOMAIN="viralinmas.biz.id"
-CONF_SOURCE="/root/viralinmas/viralinmas-web/deploy/nginx/viralinmas.biz.id.conf"
+WEB_REPO_DIR="${WEB_REPO_DIR:-/root/viralinmas/viralinmas-web}"
+BOOTSTRAP_SOURCE="${WEB_REPO_DIR}/deploy/nginx/${DOMAIN}.bootstrap.conf"
+HTTPS_SOURCE="${WEB_REPO_DIR}/deploy/nginx/${DOMAIN}.conf"
+RENEWAL_HOOK_SOURCE="${WEB_REPO_DIR}/deploy/scripts/reload-nginx-after-renewal.sh"
 CONF_TARGET="/etc/nginx/sites-available/${DOMAIN}.conf"
 CONF_LINK="/etc/nginx/sites-enabled/${DOMAIN}.conf"
+CERTIFICATE="/etc/letsencrypt/live/${DOMAIN}/fullchain.pem"
+RENEWAL_HOOK="/etc/letsencrypt/renewal-hooks/deploy/reload-nginx.sh"
 
-echo "=== [1/5] Memeriksa instalasi Nginx & Certbot ==="
+certificate_is_ready() {
+    [ -f "${CERTIFICATE}" ] \
+        && openssl x509 \
+            -in "${CERTIFICATE}" \
+            -noout \
+            -checkend 86400 >/dev/null 2>&1 \
+        && openssl x509 \
+            -in "${CERTIFICATE}" \
+            -noout \
+            -checkhost "${DOMAIN}" >/dev/null 2>&1 \
+        && openssl x509 \
+            -in "${CERTIFICATE}" \
+            -noout \
+            -checkhost "www.${DOMAIN}" >/dev/null 2>&1
+}
+
+[ "$(id -u)" -eq 0 ] \
+    || {
+        echo "STOP: Jalankan script sebagai root." >&2
+        exit 1
+    }
+
+echo "=== [1/6] Install Nginx dan Certbot ==="
 apt-get update -y
-apt-get install -y nginx certbot python3-certbot-nginx
+apt-get install -y nginx certbot openssl
 
-echo "=== [2/5] Menyiapkan direktori ACME challenge ==="
-mkdir -p /var/www/certbot
+echo "=== [2/6] Siapkan ACME challenge ==="
+install -d -m 755 /var/www/certbot
+rm -f /etc/nginx/sites-enabled/default
 
-echo "=== [3/5] Memasang konfigurasi Nginx ==="
-cp "${CONF_SOURCE}" "${CONF_TARGET}"
+if ! certificate_is_ready; then
+    [ -n "${CERTBOT_EMAIL:-}" ] \
+        || {
+            echo "STOP: CERTBOT_EMAIL wajib diisi untuk penerbitan sertifikat." >&2
+            exit 1
+        }
 
-if [ ! -f "${CONF_LINK}" ]; then
-    ln -s "${CONF_TARGET}" "${CONF_LINK}"
-    echo "Symlink ke sites-enabled berhasil dibuat."
+    echo "=== [3/6] Aktifkan HTTP bootstrap ==="
+    cp "${BOOTSTRAP_SOURCE}" "${CONF_TARGET}"
+    ln -sfn "${CONF_TARGET}" "${CONF_LINK}"
+    nginx -t
+    systemctl enable --now nginx
+    systemctl reload nginx
+
+    echo "=== [4/6] Terbitkan sertifikat TLS ==="
+    certbot certonly \
+        --webroot \
+        --webroot-path /var/www/certbot \
+        --cert-name "${DOMAIN}" \
+        --domain "${DOMAIN}" \
+        --domain "www.${DOMAIN}" \
+        --email "${CERTBOT_EMAIL}" \
+        --agree-tos \
+        --non-interactive
+else
+    echo "=== [3/6] Sertifikat TLS valid sudah tersedia ==="
+    echo "=== [4/6] Lewati penerbitan sertifikat ==="
 fi
 
-# Hapus default nginx site jika masih aktif
-if [ -f "/etc/nginx/sites-enabled/default" ]; then
-    rm -f "/etc/nginx/sites-enabled/default"
-    echo "Default site dinonaktifkan."
-fi
+certificate_is_ready \
+    || {
+        echo "STOP: Sertifikat TLS belum valid untuk ${DOMAIN} dan www.${DOMAIN}." >&2
+        exit 1
+    }
 
-echo "=== [4/5] Menguji konfigurasi Nginx ==="
+echo "=== [5/6] Aktifkan HTTPS production ==="
+cp "${HTTPS_SOURCE}" "${CONF_TARGET}"
+ln -sfn "${CONF_TARGET}" "${CONF_LINK}"
+install -m 755 "${RENEWAL_HOOK_SOURCE}" "${RENEWAL_HOOK}"
 nginx -t
 
-echo "=== [5/5] Reload Nginx ==="
+echo "=== [6/6] Reload Nginx ==="
+systemctl enable --now nginx
 systemctl reload nginx
 
-echo ""
-echo "=============================================================================="
-echo "Nginx berhasil dikonfigurasi!"
-echo "Langkah berikutnya: Jalankan Certbot untuk mendapatkan sertifikat SSL HTTPS:"
-echo ""
-echo "  certbot --nginx -d ${DOMAIN} -d www.${DOMAIN}"
-echo ""
-echo "Setelah Certbot berhasil, reload nginx sekali lagi:"
-echo "  systemctl reload nginx"
-echo "=============================================================================="
+echo "NGINX TLS SETUP: PASS"
