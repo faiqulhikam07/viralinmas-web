@@ -16,6 +16,9 @@ from app.models import (
     VipEntitlement,
     VipPackage,
 )
+from app.models.vip_entitlement import (
+    active_entitlement_predicate,
+)
 from app.schemas.common import ApiResponse
 from app.schemas.payment_package_write import (
     VipPackageCreate,
@@ -123,8 +126,7 @@ def get_package_usage(
             .where(
                 VipEntitlement.package_id
                 == package_id,
-                VipEntitlement.status
-                == "active",
+                active_entitlement_predicate(),
             )
         )
         or 0

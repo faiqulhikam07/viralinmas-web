@@ -19,6 +19,10 @@ from app.models import (
     VipEntitlement,
     VipPackage,
 )
+from app.models.vip_entitlement import (
+    active_entitlement_predicate,
+    entitlement_is_active,
+)
 from app.schemas.common import ApiResponse
 from app.schemas.payment_membership import (
     MembershipEntitlementData,
@@ -54,8 +58,7 @@ def membership_summary(
             select(func.count())
             .select_from(VipEntitlement)
             .where(
-                VipEntitlement.status
-                == "active"
+                active_entitlement_predicate()
             )
         )
         or 0
@@ -220,7 +223,7 @@ def revoke_membership_preview(
     active_entitlements = [
         item
         for item in all_entitlements
-        if item.status == "active"
+        if entitlement_is_active(item)
     ]
 
     active_member_links = [
@@ -362,7 +365,7 @@ def restore_membership_preview(
     active_entitlements = [
         item
         for item in entitlements
-        if item.status == "active"
+        if entitlement_is_active(item)
     ]
 
     active_member_links = [
@@ -638,7 +641,7 @@ def get_membership(
     entitlements_active = sum(
         1
         for item in entitlements
-        if item.status == "active"
+        if entitlement_is_active(item)
     )
 
     member_links_active = sum(

@@ -12,6 +12,10 @@ from app.models import (
     VipEntitlement,
     VipPackage,
 )
+from app.models.vip_entitlement import (
+    active_entitlement_predicate,
+    entitlement_is_active,
+)
 from app.schemas.payment_membership_write import (
     MembershipRestoreRequest,
     MembershipRevokeRequest,
@@ -85,8 +89,7 @@ def revoke_membership(
                     == user_id,
                     VipEntitlement.package_id
                     == package_id,
-                    VipEntitlement.status
-                    == "active",
+                    active_entitlement_predicate(),
                 )
                 .with_for_update()
             ).all()
@@ -328,7 +331,7 @@ def restore_membership(
         active_entitlements = [
             item
             for item in all_entitlements
-            if item.status == "active"
+            if entitlement_is_active(item)
         ]
 
         active_member_links = [

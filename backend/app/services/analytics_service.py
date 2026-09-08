@@ -5,7 +5,10 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models.transaction import PaymentTransaction
-from app.models.vip_entitlement import VipEntitlement
+from app.models.vip_entitlement import (
+    VipEntitlement,
+    active_entitlement_predicate,
+)
 from app.models.vip_package import VipPackage
 from app.schemas.analytics import (
     AnalyticsOverviewResponse,
@@ -62,7 +65,7 @@ class AnalyticsService:
         # Active members
         active_members_result = self.db.execute(
             select(func.count(VipEntitlement.id)).where(
-                VipEntitlement.status == "active"
+                active_entitlement_predicate()
             )
         )
         active_members = active_members_result.scalar() or 0

@@ -10,6 +10,9 @@ from app.models import (
     VipEntitlement,
     VipPackage,
 )
+from app.models.vip_entitlement import (
+    active_entitlement_predicate,
+)
 from app.schemas.payment import PaymentSummary
 
 
@@ -62,7 +65,7 @@ def payment_summary(db: Session) -> PaymentSummary:
     entitlements_active = db.scalar(
         select(func.count())
         .select_from(VipEntitlement)
-        .where(VipEntitlement.status == "active")
+        .where(active_entitlement_predicate())
     ) or 0
 
     member_links_active = db.scalar(
@@ -244,7 +247,11 @@ def list_entitlements(
 ):
     filters = []
 
-    if status:
+    if status == "active":
+        filters.append(
+            active_entitlement_predicate()
+        )
+    elif status:
         filters.append(VipEntitlement.status == status)
 
     if user_id is not None:
