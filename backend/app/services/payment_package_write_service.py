@@ -19,6 +19,7 @@ def create_package(
     package = VipPackage(
         nama=payload.nama.strip(),
         harga=payload.harga,
+        duration_days=payload.duration_days,
         group_id=payload.group_id,
         link=payload.link,
         banner_file_id=payload.banner_file_id,
@@ -45,6 +46,7 @@ def create_package(
                     "fields": [
                         "nama",
                         "harga",
+                        "duration_days",
                         "group_id",
                         "link",
                         "banner_file_id",

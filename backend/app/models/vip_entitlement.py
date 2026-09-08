@@ -38,6 +38,11 @@ class VipEntitlement(Base):
             "package_id",
             "status",
         ),
+        Index(
+            "ix_vip_entitlements_expiry_queue",
+            "status",
+            "expires_at",
+        ),
     )
 
     id: Mapped[int] = mapped_column(
@@ -80,6 +85,11 @@ class VipEntitlement(Base):
 
     note: Mapped[str | None] = mapped_column(
         Text,
+        nullable=True,
+    )
+
+    expires_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
         nullable=True,
     )
 

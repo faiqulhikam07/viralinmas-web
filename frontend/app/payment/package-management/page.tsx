@@ -59,6 +59,9 @@ export default function PackageManagementPage() {
   const [harga, setHarga] =
     useState("");
 
+  const [durationDays, setDurationDays] =
+    useState("");
+
   const [groupId, setGroupId] =
     useState("");
 
@@ -106,6 +109,7 @@ export default function PackageManagementPage() {
 
     setNama("");
     setHarga("");
+    setDurationDays("");
     setGroupId("");
     setLink("");
     setBannerFileId("");
@@ -155,6 +159,12 @@ export default function PackageManagementPage() {
       setHarga(
         data.harga !== null
           ? String(data.harga)
+          : ""
+      );
+
+      setDurationDays(
+        data.duration_days !== null
+          ? String(data.duration_days)
           : ""
       );
 
@@ -293,6 +303,28 @@ export default function PackageManagementPage() {
         ? null
         : Number(groupId);
 
+    const parsedDurationDays =
+      durationDays.trim() === ""
+        ? null
+        : Number(durationDays);
+
+    if (
+      parsedDurationDays !== null &&
+      (
+        !Number.isInteger(
+          parsedDurationDays
+        ) ||
+        parsedDurationDays < 1 ||
+        parsedDurationDays > 3650
+      )
+    ) {
+      setError(
+        "Durasi harus 1-3650 hari atau kosong untuk lifetime."
+      );
+
+      return;
+    }
+
     if (
       parsedGroupId !== null &&
       !Number.isInteger(
@@ -322,6 +354,9 @@ export default function PackageManagementPage() {
 
               harga:
                 parsedHarga,
+
+              duration_days:
+                parsedDurationDays,
 
               group_id:
                 parsedGroupId,
@@ -366,6 +401,9 @@ export default function PackageManagementPage() {
 
           harga:
             parsedHarga,
+
+          duration_days:
+            parsedDurationDays,
 
           group_id:
             parsedGroupId,
@@ -562,6 +600,13 @@ export default function PackageManagementPage() {
                     </span>
 
                     <span>
+                      Durasi:{" "}
+                      {pkg.duration_days
+                        ? `${pkg.duration_days} hari`
+                        : "Lifetime"}
+                    </span>
+
+                    <span>
                       Group ID:{" "}
                       {pkg.group_id ??
                         "-"}
@@ -663,6 +708,27 @@ export default function PackageManagementPage() {
               placeholder="50000"
               required
             />
+
+            <label>
+              Durasi Akses (hari)
+            </label>
+
+            <input
+              type="number"
+              min="1"
+              max="3650"
+              value={durationDays}
+              onChange={(e) =>
+                setDurationDays(
+                  e.target.value
+                )
+              }
+              placeholder="Kosong = lifetime"
+            />
+
+            <p className="muted">
+              Perubahan durasi hanya berlaku untuk entitlement baru atau perpanjangan berikutnya.
+            </p>
 
             <label>
               Telegram Group ID

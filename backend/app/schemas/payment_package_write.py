@@ -13,6 +13,12 @@ class VipPackageCreate(BaseModel):
         ge=0,
     )
 
+    duration_days: int | None = Field(
+        default=None,
+        ge=1,
+        le=3650,
+    )
+
     group_id: int | None = None
     link: str | None = None
     banner_file_id: str | None = None
@@ -33,6 +39,12 @@ class VipPackageUpdate(BaseModel):
         ge=0,
     )
 
+    duration_days: int | None = Field(
+        default=None,
+        ge=1,
+        le=3650,
+    )
+
     group_id: int | None = None
     link: str | None = None
     banner_file_id: str | None = None
@@ -44,6 +56,7 @@ class VipPackageManageData(BaseModel):
     id: int
     nama: str | None
     harga: int | None
+    duration_days: int | None
     group_id: int | None
     link: str | None
     banner_file_id: str | None

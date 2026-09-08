@@ -53,6 +53,12 @@ class BroadcastJob(Base):
             "status",
             "created_at",
         ),
+        Index(
+            "ix_broadcast_jobs_execution_queue",
+            "status",
+            "execution_requested_at",
+            "created_at",
+        ),
     )
 
     id: Mapped[int] = mapped_column(

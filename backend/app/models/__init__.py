@@ -47,6 +47,10 @@ from app.models.vip_entitlement import (
     VipEntitlement,
 )
 
+from app.models.expiry_notification import (
+    ExpiryNotification,
+)
+
 from app.models.telegram_action import (
     TelegramAction,
 )
@@ -100,6 +104,11 @@ from app.models.payment_vs_config import (
     PaymentVsConfig,
 )
 
+from app.models.payment_bot_runtime import (
+    PaymentBotAdmin,
+    PaymentRuntimeState,
+)
+
 from app.models.product_catalog import (
     Capability,
     CapabilityAvailability,
@@ -127,6 +136,7 @@ __all__ = [
     "MemberLink",
     "ManualClaim",
     "VipEntitlement",
+    "ExpiryNotification",
     "TelegramAction",
     "PersonalInviteLink",
     "BotBlocklist",
@@ -144,6 +154,8 @@ __all__ = [
     "BroadcastJobRecipient",
     "PaymentSupportTicket",
     "PaymentVsConfig",
+    "PaymentBotAdmin",
+    "PaymentRuntimeState",
     "Product",
     "ProductPlan",
     "ProductOffer",

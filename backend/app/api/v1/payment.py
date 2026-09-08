@@ -74,6 +74,7 @@ def package_data(row):
         id=row.id,
         nama=row.nama,
         harga=row.harga,
+        duration_days=row.duration_days,
         group_id=row.group_id,
         banner_file_id=row.banner_file_id,
         caption=row.caption,
@@ -91,6 +92,7 @@ def entitlement_data(row):
         status=row.status,
         approved_by=row.approved_by,
         note=row.note,
+        expires_at=row.expires_at,
         created_at=row.created_at,
         updated_at=row.updated_at,
     )
