@@ -34,6 +34,26 @@ normalize_postgres_url() {
     printf '%s' "${1/postgresql+psycopg:\/\//postgresql:\/\/}"
 }
 
+api_health_is_ready() {
+    python3.12 -c '
+import json
+import sys
+
+body = json.load(sys.stdin)
+data = body.get("data", {})
+database = data.get("database", {})
+
+ready = (
+    body.get("success") is True
+    and data.get("environment") == "production"
+    and data.get("status") == "ok"
+    and database.get("status") == "ok"
+)
+
+raise SystemExit(0 if ready else 1)
+'
+}
+
 load_production_environment() {
     [ -f "${SHARED_ENV}" ] \
         || fail "Environment production belum tersedia: ${SHARED_ENV}"

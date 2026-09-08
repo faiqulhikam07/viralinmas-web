@@ -10,10 +10,12 @@ RENEWAL_HOOK_SOURCE="${WEB_REPO_DIR}/deploy/scripts/reload-nginx-after-renewal.s
 CONF_TARGET="/etc/nginx/sites-available/${DOMAIN}.conf"
 CONF_LINK="/etc/nginx/sites-enabled/${DOMAIN}.conf"
 CERTIFICATE="/etc/letsencrypt/live/${DOMAIN}/fullchain.pem"
+PRIVATE_KEY="/etc/letsencrypt/live/${DOMAIN}/privkey.pem"
 RENEWAL_HOOK="/etc/letsencrypt/renewal-hooks/deploy/reload-nginx.sh"
 
 certificate_is_ready() {
     [ -f "${CERTIFICATE}" ] \
+        && [ -f "${PRIVATE_KEY}" ] \
         && openssl x509 \
             -in "${CERTIFICATE}" \
             -noout \
@@ -49,12 +51,23 @@ if ! certificate_is_ready; then
             exit 1
         }
 
-    echo "=== [3/6] Aktifkan HTTP bootstrap ==="
-    cp "${BOOTSTRAP_SOURCE}" "${CONF_TARGET}"
-    ln -sfn "${CONF_TARGET}" "${CONF_LINK}"
-    nginx -t
-    systemctl enable --now nginx
-    systemctl reload nginx
+    if [ ! -f "${CERTIFICATE}" ] && [ ! -f "${PRIVATE_KEY}" ]; then
+        echo "=== [3/6] Aktifkan HTTP bootstrap ==="
+        cp "${BOOTSTRAP_SOURCE}" "${CONF_TARGET}"
+        ln -sfn "${CONF_TARGET}" "${CONF_LINK}"
+        nginx -t
+        systemctl enable --now nginx
+        systemctl reload nginx
+    else
+        if [ ! -f "${CERTIFICATE}" ] || [ ! -f "${PRIVATE_KEY}" ]; then
+            echo "STOP: File sertifikat TLS tidak lengkap." >&2
+            exit 1
+        fi
+
+        echo "=== [3/6] Pertahankan HTTPS selama perbaikan sertifikat ==="
+        nginx -t
+        systemctl enable --now nginx
+    fi
 
     echo "=== [4/6] Terbitkan sertifikat TLS ==="
     certbot certonly \

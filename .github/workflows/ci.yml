@@ -106,6 +106,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
       - name: Validate deployment scripts
         run: |
           bash -n deploy/scripts/*.sh
@@ -144,6 +149,16 @@ jobs:
           validate_production_environment
           test "${PRODUCTION_POSTGRES_URL}" = \
             "postgresql://user:pass@db/viralinmas"
+          printf '%s' \
+            '{"success":true,"data":{"environment":"production","status":"ok","database":{"status":"ok"}}}' \
+            | api_health_is_ready
+          if printf '%s' \
+            '{"success":true,"data":{"environment":"production","status":"degraded","database":{"status":"error"}}}' \
+            | api_health_is_ready
+          then
+            echo "Degraded API should not pass readiness." >&2
+            exit 1
+          fi
           chmod 644 "${SHARED_ENV}"
           if SHARED_ENV="${SHARED_ENV}" \
             bash -c 'source deploy/scripts/production-common.sh; load_production_environment'

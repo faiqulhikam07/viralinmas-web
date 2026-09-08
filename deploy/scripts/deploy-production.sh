@@ -14,10 +14,16 @@ PM2_CONFIG="${WEB_REPO_DIR}/deploy/pm2/ecosystem.config.js"
 
 update_repository() {
     local repository="$1"
+    local worktree_status
 
-    if ! git -C "${repository}" diff --quiet \
-        || ! git -C "${repository}" diff --cached --quiet; then
-        fail "Ada perubahan tracked yang belum disimpan di ${repository}."
+    worktree_status="$(
+        git -C "${repository}" status \
+            --porcelain \
+            --untracked-files=all
+    )"
+
+    if [ -n "${worktree_status}" ]; then
+        fail "Ada perubahan yang belum disimpan di ${repository}."
     fi
 
     git -C "${repository}" fetch origin main
@@ -31,7 +37,12 @@ wait_for_url() {
     local attempt
 
     for ((attempt = 1; attempt <= 15; attempt++)); do
-        if curl --fail --silent --show-error "${url}" >/dev/null; then
+        if curl \
+            --fail \
+            --max-time 5 \
+            --silent \
+            --show-error \
+            "${url}" >/dev/null; then
             echo "${name}: PASS"
             return 0
         fi
@@ -40,6 +51,30 @@ wait_for_url() {
     done
 
     fail "${name} tidak sehat setelah restart."
+}
+
+wait_for_api() {
+    local name="$1"
+    local url="$2"
+    local attempt
+
+    for ((attempt = 1; attempt <= 15; attempt++)); do
+        if curl \
+            --fail \
+            --max-time 5 \
+            --silent \
+            --show-error \
+            "${url}" \
+            | api_health_is_ready 2>/dev/null
+        then
+            echo "${name}: PASS"
+            return 0
+        fi
+
+        sleep 2
+    done
+
+    fail "${name} tidak siap setelah restart."
 }
 
 echo "=== [1/8] Production preflight ==="
@@ -106,13 +141,13 @@ pm2 startOrReload "${PM2_CONFIG}" \
 pm2 save
 
 echo "=== [8/8] Health checks ==="
-wait_for_url \
+wait_for_api \
     "API health" \
     "http://127.0.0.1:8000/api/v1/health"
 wait_for_url \
     "Frontend health" \
     "http://127.0.0.1:3000/"
-wait_for_url \
+wait_for_api \
     "Public API health" \
     "https://${PRODUCTION_DOMAIN}/api/v1/health"
 

@@ -52,7 +52,7 @@ CERTBOT_EMAIL=admin@example.com \
   /root/viralinmas/viralinmas-web/deploy/scripts/setup-vps-services.sh
 ```
 
-Script memasang konfigurasi HTTP sementara, menerbitkan atau memperbaiki sertifikat untuk domain apex dan `www`, lalu mengaktifkan konfigurasi HTTPS. Jika sertifikat masih valid dan mencakup kedua domain, tahap penerbitan dilewati.
+Script memasang konfigurasi HTTP sementara hanya untuk penerbitan pertama. Saat memperbarui atau memperbaiki sertifikat yang sudah ada, konfigurasi HTTPS tetap aktif sampai sertifikat pengganti tervalidasi. Jika sertifikat masih valid dan mencakup domain apex serta `www`, tahap penerbitan dilewati.
 
 ## Deploy web and bot
 
@@ -69,7 +69,7 @@ Urutan deployment:
 5. Menjalankan Alembic sampai revision terbaru.
 6. Membangun frontend dengan API same-origin.
 7. Start/reload API, frontend, dan payment bot melalui PM2.
-8. Memeriksa API lokal, frontend lokal, API publik, dan proses bot.
+8. Memastikan API lokal/publik berstatus `ok` dengan database operasional, frontend lokal merespons, dan proses bot berjalan.
 
 Telegram membership dan broadcast tetap mengikuti execution gate pada environment. Biarkan gate bernilai `false` sampai aksi live memang disetujui.
 
