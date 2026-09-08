@@ -67,7 +67,6 @@ from app.api.v1.analytics import (
     router as analytics_router,
 )
 
-
 api_router = APIRouter()
 
 

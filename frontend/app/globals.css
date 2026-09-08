@@ -64,6 +64,7 @@ a {
   display: grid;
   grid-template-columns: 264px minmax(0, 1fr);
   min-height: 100vh;
+  transition: grid-template-columns 0.2s ease;
 }
 
 /* ── Sidebar ───────────────────────────────────────────────────── */
@@ -81,6 +82,7 @@ a {
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: #334155 transparent;
+  transition: padding 0.2s ease;
 }
 
 /* ── Brand / Logo ── */
@@ -95,6 +97,7 @@ a {
   display: flex;
   align-items: center;
   gap: 10px;
+  width: 100%;
 }
 
 .brandIcon {
@@ -126,6 +129,27 @@ a {
   color: var(--muted);
   font-size: 10.5px;
   font-weight: 500;
+}
+
+.sidebarToggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  margin-left: auto;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--sidebar-muted);
+  flex-shrink: 0;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.sidebarToggle:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: #f8fafc;
 }
 
 /* ── Nav items ── */
@@ -279,6 +303,58 @@ a {
   gap: 10px;
   padding: 12px 8px 0;
   border-top: 1px solid var(--line-subtle);
+}
+
+@media (min-width: 801px) {
+  .appLayout.sidebarCollapsed {
+    grid-template-columns: 72px minmax(0, 1fr);
+  }
+
+  .sidebarCollapsed .sidebar {
+    padding-right: 10px;
+    padding-left: 10px;
+  }
+
+  .sidebarCollapsed .sidebarBrand {
+    padding-right: 0;
+    padding-left: 0;
+  }
+
+  .sidebarCollapsed .brandLogo {
+    justify-content: center;
+  }
+
+  .sidebarCollapsed .brandLogo > :not(.sidebarToggle),
+  .sidebarCollapsed .navLabel,
+  .sidebarCollapsed .menuBadge,
+  .sidebarCollapsed .sectionHeader,
+  .sidebarCollapsed .userInfo {
+    display: none;
+  }
+
+  .sidebarCollapsed .sidebarToggle {
+    margin-left: 0;
+  }
+
+  .sidebarCollapsed .sidebarNav {
+    gap: 5px;
+  }
+
+  .sidebarCollapsed .navItem {
+    justify-content: center;
+    padding-right: 7px;
+    padding-left: 7px;
+  }
+
+  .sidebarCollapsed .sidebarSection {
+    margin-top: 5px;
+  }
+
+  .sidebarCollapsed .sidebarFooter {
+    justify-content: center;
+    padding-right: 0;
+    padding-left: 0;
+  }
 }
 
 .footerUser {
@@ -830,6 +906,10 @@ h1 {
     padding: 14px 12px;
     border-right: 0;
     border-bottom: 1px solid var(--line);
+  }
+
+  .sidebarToggle {
+    display: none;
   }
 
   .sidebarNav {

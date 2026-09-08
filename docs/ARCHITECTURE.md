@@ -21,7 +21,7 @@
 - CORS hanya mengizinkan `FRONTEND_ORIGIN` yang dikonfigurasi.
 
 Domain API meliputi health, auth, admin, audit, bots, dashboard, analytics,
-payment, package, membership, personal link, settings, channel, VS, support,
+payment, package, membership, personal link, settings, channel, VCS, support,
 broadcast, blocklist, Telegram action, health Telegram, dan product catalog.
 
 ### Payment Bot

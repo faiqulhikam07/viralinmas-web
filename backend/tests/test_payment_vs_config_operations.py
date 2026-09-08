@@ -91,7 +91,7 @@ class FakeDb:
         self.refreshes += 1
 
 
-def test_vs_confirmation_required():
+def test_vcs_confirmation_required():
     with pytest.raises(
         ValidationError
     ):
@@ -104,14 +104,14 @@ def test_vs_confirmation_required():
         )
 
 
-def test_vs_reason_trims_and_validates():
+def test_vcs_reason_trims_and_validates():
     payload = (
         PaymentVsConfigUpdateRequest(
             caption=" Test ",
             image_file_id=" img ",
             prices=[],
             reason=" update config ",
-            confirmation="vs",
+            confirmation="vcs",
         )
     )
 
@@ -126,7 +126,7 @@ def test_vs_reason_trims_and_validates():
     )
     assert (
         payload.confirmation
-        == "VS"
+        == "VCS"
     )
 
 
@@ -167,7 +167,7 @@ def test_vs_update_audit_redacts_values():
                 }
             ],
             reason="update config",
-            confirmation="VS",
+            confirmation="VCS",
         )
     )
 
@@ -241,7 +241,7 @@ def test_vs_noop_has_no_audit():
             ),
             prices=row.prices,
             reason="no changes",
-            confirmation="VS",
+            confirmation="VCS",
         )
     )
 

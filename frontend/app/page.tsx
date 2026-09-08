@@ -10,10 +10,12 @@ import {
   AuditLog,
   BotData,
   DashboardSummary,
+  PaymentSummary,
   getAuditLogs,
   getBots,
   getDashboard,
   getMe,
+  getPaymentSummary,
 } from "@/lib/api";
 
 export default function Home() {
@@ -24,21 +26,26 @@ export default function Home() {
   const [bots, setBots] = useState<BotData[]>([]);
   const [logs, setLogs] = useState<AuditLog[]>([]);
 
+  const [paymentSummary, setPaymentSummary] = useState<PaymentSummary | null>(null);
+
   useEffect(() => {
     Promise.all([
       getMe(),
       getDashboard(),
       getBots(),
       getAuditLogs(),
+      getPaymentSummary(),
     ])
-      .then(([me, dashboard, botList, auditLogs]) => {
+      .then(([me, dashboard, botList, auditLogs, paymentSum]) => {
         setUser(me.data);
         setSummary(dashboard.data);
         setBots(botList.data);
         setLogs(auditLogs.data);
+        setPaymentSummary(paymentSum.data);
       })
       .catch(() => router.replace("/login"));
   }, [router]);
+
 
   if (!user || !summary) {
     return (
@@ -141,7 +148,38 @@ export default function Home() {
           </div>
         </div>
       </section>
-
+<section className="grid dashboardSection">
+  <section className="card">
+    <h2>System Health</h2>
+    <div className="moduleList">
+      <div className="moduleRow">
+        <span>Online</span>
+        <strong>{summary?.bots.online ?? 0}</strong>
+      </div>
+      <div className="moduleRow">
+        <span>Offline</span>
+        <strong>{summary?.bots.offline ?? 0}</strong>
+      </div>
+      <div className="moduleRow">
+        <span>Degraded</span>
+        <strong>{summary?.bots.degraded ?? 0}</strong>
+      </div>
+    </div>
+  </section>
+  <section className="card">
+    <h2>Revenue Overview</h2>
+    <div className="moduleList">
+      <div className="moduleRow">
+        <span>Approved Revenue</span>
+        <strong>{paymentSummary?.revenue_approved ?? 0}</strong>
+      </div>
+      <div className="moduleRow">
+        <span>Pending Manual Claims</span>
+        <strong>{paymentSummary?.manual_claims_pending ?? 0}</strong>
+      </div>
+    </div>
+  </section>
+</section>
       {/* ── Windmill-style Announcement Banner ── */}
       <section className="bannerCard">
         <div>

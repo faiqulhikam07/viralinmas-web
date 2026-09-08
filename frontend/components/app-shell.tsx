@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AuthUser, logout } from "@/lib/api";
 
 /* ── Inline SVG Icons ────────────────────────────────────────── */
@@ -148,33 +148,12 @@ function IconMembership() {
   );
 }
 
-function IconPublic() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="12" cy="12" r="10" />
-      <line x1="2" y1="12" x2="22" y2="12" />
-      <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
-    </svg>
-  );
-}
-
 function IconProjectFolder() {
   return (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
       <line x1="12" y1="11" x2="12" y2="17" />
       <line x1="9" y1="14" x2="15" y2="14" />
-    </svg>
-  );
-}
-
-function IconUsers() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-      <circle cx="9" cy="7" r="4" />
-      <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-      <path d="M16 3.13a4 4 0 0 1 0 7.75" />
     </svg>
   );
 }
@@ -220,6 +199,30 @@ function IconChevron({ open }: { open: boolean }) {
   );
 }
 
+function IconSidebarToggle({ collapsed }: { collapsed: boolean }) {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <line x1="9" y1="4" x2="9" y2="20" />
+      {collapsed ? (
+        <polyline points="13 9 16 12 13 15" />
+      ) : (
+        <polyline points="16 9 13 12 16 15" />
+      )}
+    </svg>
+  );
+}
+
 function IconLogout() {
   return (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -254,13 +257,31 @@ type Props = {
 export function AppShell({ user, title, subtitle, children }: Props) {
   const pathname = usePathname();
   const router = useRouter();
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   // Section fold/unfold states
   const [botsOpen, setBotsOpen] = useState(true);
   const [paymentOpen, setPaymentOpen] = useState(true);
-  const [marketplaceOpen, setMarketplaceOpen] = useState(true);
+  const [vcsOpen, setVcsOpen] = useState(true);
   const [projectsOpen, setProjectsOpen] = useState(false);
   const [systemOpen, setSystemOpen] = useState(true);
+
+  useEffect(() => {
+    setSidebarCollapsed(
+      window.localStorage.getItem("viralinmas-sidebar-collapsed") === "true",
+    );
+  }, []);
+
+  function toggleSidebar() {
+    setSidebarCollapsed((current) => {
+      const next = !current;
+      window.localStorage.setItem(
+        "viralinmas-sidebar-collapsed",
+        String(next),
+      );
+      return next;
+    });
+  }
 
   async function signOut() {
     await logout();
@@ -284,8 +305,10 @@ export function AppShell({ user, title, subtitle, children }: Props) {
   ];
 
   /* ── 3. Payment Pusat (Central Billing Hub) ── */
-  const centralPaymentMenu: MenuItem[] = [
-    { href: "/payment", label: "Billing & Mutasi Pusat", icon: <IconCentralPayment />, badge: "Pusat", badgeColor: "blue" },
+  const paymentBotMenu: MenuItem[] = [
+    { href: "/payment", label: "Billing & Mutasi", icon: <IconCentralPayment />, badge: "VIP", badgeColor: "blue" },
+    { href: "/payment/package-management", label: "Paket VIP", icon: <IconPackage /> },
+    { href: "/payment/membership-management", label: "Membership VIP", icon: <IconMembership /> },
     { href: "/payment/support", label: "Support & Klaim Manual", icon: <IconSupport /> },
     { href: "/payment/channels", label: "Saluran Pembayaran (QRIS/E-Wallet)", icon: <IconChannel /> },
     { href: "/payment/settings", label: "Pengaturan Gateway", icon: <IconSettings /> },
@@ -294,10 +317,8 @@ export function AppShell({ user, title, subtitle, children }: Props) {
   ];
 
   /* ── 4. Jual & Sewa Bot (Marketplace) ── */
-  const marketplaceMenu: MenuItem[] = [
-    { href: "/payment/package-management", label: "Paket Sewa & Beli Source", icon: <IconPackage /> },
-    { href: "/payment/membership-management", label: "Lisensi & Member Sewa", icon: <IconMembership /> },
-    { href: "/store/payment-bot", label: "Tampilan Toko (User Publik)", icon: <IconPublic />, badge: "Publik ↗", badgeColor: "green", external: true },
+  const vcsMenu: MenuItem[] = [
+    { href: "/payment/vs-config", label: "Katalog Talent VCS", icon: <IconMedia /> },
   ];
 
   /* ── 5. Multi-Project / Persiapan Project Lain ── */
@@ -309,17 +330,7 @@ export function AppShell({ user, title, subtitle, children }: Props) {
 
   /* ── 6. Sistem & Owner ── */
   const systemMenu: MenuItem[] = [
-    ...(user.role === "OWNER"
-      ? [
-          { href: "/admins", label: "Admin & Tim Akses", icon: <IconUsers />, badge: "Owner", badgeColor: "purple" as const },
-        ]
-      : []),
     { href: "/audit-logs", label: "Audit Log Aktivitas", icon: <IconLog /> },
-    ...(user.role === "OWNER"
-      ? [
-          { href: "/payment/vs-config", label: "VS System Config", icon: <IconSettings /> },
-        ]
-      : []),
   ];
 
   /* ── Active Route Matching ── */
@@ -383,6 +394,7 @@ export function AppShell({ user, title, subtitle, children }: Props) {
         target={item.external ? "_blank" : undefined}
         rel={item.external ? "noopener noreferrer" : undefined}
         className={active ? "navItem active" : "navItem"}
+        title={sidebarCollapsed ? item.label : undefined}
       >
         {active && <span className="activeIndicator" aria-hidden="true" />}
         <span className="navIcon">{item.icon}</span>
@@ -395,7 +407,11 @@ export function AppShell({ user, title, subtitle, children }: Props) {
   }
 
   return (
-    <div className="appLayout">
+    <div
+      className={
+        sidebarCollapsed ? "appLayout sidebarCollapsed" : "appLayout"
+      }
+    >
       <aside className="sidebar">
         {/* ── Brand ── */}
         <div className="sidebarBrand">
@@ -405,6 +421,18 @@ export function AppShell({ user, title, subtitle, children }: Props) {
               <strong>VIRALINMAS</strong>
               <span className="brandSub">Multi-Project Management</span>
             </div>
+            <button
+              aria-label={
+                sidebarCollapsed ? "Buka sidebar" : "Tutup sidebar"
+              }
+              aria-pressed={sidebarCollapsed}
+              className="sidebarToggle"
+              onClick={toggleSidebar}
+              title={sidebarCollapsed ? "Buka sidebar" : "Tutup sidebar"}
+              type="button"
+            >
+              <IconSidebarToggle collapsed={sidebarCollapsed} />
+            </button>
           </div>
         </div>
 
@@ -437,32 +465,34 @@ export function AppShell({ user, title, subtitle, children }: Props) {
             onClick={() => setPaymentOpen(!paymentOpen)}
             type="button"
           >
-            <span>Payment Pusat</span>
+            <span>Payment Bot & VIP</span>
             <IconChevron open={paymentOpen} />
           </button>
           {paymentOpen && (
             <nav className="sidebarNav">
-              {centralPaymentMenu.map(renderMenuItem)}
+              {paymentBotMenu.map(renderMenuItem)}
             </nav>
           )}
         </div>
 
         {/* ── 4. Jual & Sewa Bot (Marketplace) ── */}
-        <div className="sidebarSection">
+        {user.role === "OWNER" && (
+          <div className="sidebarSection">
           <button
             className="sectionHeader"
-            onClick={() => setMarketplaceOpen(!marketplaceOpen)}
+            onClick={() => setVcsOpen(!vcsOpen)}
             type="button"
           >
-            <span>Jual & Sewa Bot</span>
-            <IconChevron open={marketplaceOpen} />
+            <span>Talent / VCS</span>
+            <IconChevron open={vcsOpen} />
           </button>
-          {marketplaceOpen && (
+          {vcsOpen && (
             <nav className="sidebarNav">
-              {marketplaceMenu.map(renderMenuItem)}
+              {vcsMenu.map(renderMenuItem)}
             </nav>
           )}
-        </div>
+          </div>
+        )}
 
         {/* ── 5. Multi-Project (Persiapan Project Lain) ── */}
         <div className="sidebarSection">
@@ -488,7 +518,7 @@ export function AppShell({ user, title, subtitle, children }: Props) {
             onClick={() => setSystemOpen(!systemOpen)}
             type="button"
           >
-            <span>Sistem & Akses</span>
+            <span>Sistem</span>
             <IconChevron open={systemOpen} />
           </button>
           {systemOpen && (

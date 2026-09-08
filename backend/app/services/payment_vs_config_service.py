@@ -128,7 +128,7 @@ def update_payment_vs_config(
                     config.legacy_admin_id
                 ),
                 description=(
-                    "Payment VS config "
+                    "Payment VCS config "
                     "diperbarui."
                 ),
                 details={

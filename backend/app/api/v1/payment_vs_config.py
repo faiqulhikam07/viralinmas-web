@@ -25,7 +25,7 @@ from app.services.payment_vs_config_service import (
 
 router = APIRouter(
     prefix="/payment/vs-config",
-    tags=["payment-vs-config"],
+    tags=["payment-vcs-config"],
 )
 
 
@@ -84,7 +84,7 @@ def read_vs_config(
                 status.HTTP_404_NOT_FOUND
             ),
             detail=(
-                "Payment VS config "
+                "Payment VCS config "
                 "tidak ditemukan."
             ),
         )
@@ -126,7 +126,7 @@ def replace_vs_config(
                 status.HTTP_404_NOT_FOUND
             ),
             detail=(
-                "Payment VS config "
+                "Payment VCS config "
                 "tidak ditemukan."
             ),
         )

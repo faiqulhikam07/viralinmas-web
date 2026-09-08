@@ -76,10 +76,10 @@ class PaymentVsConfigUpdateRequest(
     ) -> str:
         if (
             value.strip().upper()
-            != "VS"
+            != "VCS"
         ):
             raise ValueError(
-                "Confirmation harus VS."
+                "Confirmation harus VCS."
             )
 
-        return "VS"
+        return "VCS"

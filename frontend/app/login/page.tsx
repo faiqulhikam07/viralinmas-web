@@ -1,8 +1,8 @@
 "use client";
 
-import {FormEvent,useState} from "react";
+import {FormEvent, useState, useEffect} from "react";
 import {useRouter} from "next/navigation";
-import {login} from "@/lib/api";
+import { login, getMe } from "@/lib/api";
 
 export default function LoginPage(){
   const router=useRouter();
@@ -10,10 +10,28 @@ export default function LoginPage(){
   const [password,setPassword]=useState("");
   const [error,setError]=useState("");
   const [loading,setLoading]=useState(false);
+  // If already logged in, redirect to dashboard
+  useEffect(() => {
+    getMe()
+      .then(() => {
+        router.replace("/");
+      })
+      .catch(() => {
+        // stay on login page
+      });
+  }, [router]);
 
   async function submit(e:FormEvent){
     e.preventDefault(); setError(""); setLoading(true);
-    try{await login(username,password);router.replace("/");}
+    try {
+      await login(username, password);
+      // Ensure session is recognized
+      await getMe();
+      // clear credentials
+      setUsername("");
+      setPassword("");
+      router.replace("/");
+    }
     catch(e){setError(e instanceof Error?e.message:"Login gagal.");}
     finally{setLoading(false);}
   }

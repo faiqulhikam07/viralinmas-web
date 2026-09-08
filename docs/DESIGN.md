@@ -85,7 +85,7 @@ Pola layout modular pengganti tabel konvensional untuk keterbacaan tinggi di ber
 │   ├── /users/[user_id]                      (Profil Pelanggan Telegram & Riwayat Akses)
 │   ├── /manual-claims/[claim_code]           (Validasi Klaim Transaksi Manual)
 │   ├── /settings                             (Pengaturan Pembayaran & Rekening)
-│   └── /vs-config                            (Konfigurasi Layanan VS)
+│   └── /vs-config                            (Konfigurasi Layanan VCS)
 ├── /bots                                     (Registry & Health Monitor Bot Telegram)
 ├── /bot-blocklist                            (Daftar Pengguna yang Diblokir)
 ├── /admins                                   (Manajemen Akun Admin & Hak Akses)

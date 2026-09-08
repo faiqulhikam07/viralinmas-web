@@ -85,7 +85,7 @@ export function updatePaymentVsConfig(
 
       body: JSON.stringify({
         ...input,
-        confirmation: "VS",
+        confirmation: "VCS",
       }),
     }
   );

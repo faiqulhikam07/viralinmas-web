@@ -239,7 +239,7 @@ export default function PaymentVsConfigPage() {
             ? e.message
             : (
                 "Gagal memuat "
-                + "VS Config."
+                + "VCS Config."
               )
         );
 
@@ -330,7 +330,7 @@ export default function PaymentVsConfigPage() {
         );
 
       setSuccess(
-        "VS Config berhasil "
+        "VCS Config berhasil "
         + "diperbarui."
       );
 
@@ -345,7 +345,7 @@ export default function PaymentVsConfigPage() {
           ? e.message
           : (
               "Gagal menyimpan "
-              + "VS Config."
+              + "VCS Config."
             )
       );
 
@@ -363,7 +363,7 @@ export default function PaymentVsConfigPage() {
       <main className="loadingPage">
         {error
           ? error
-          : "Memuat VS Config..."}
+          : "Memuat VCS Config..."}
       </main>
     );
   }
@@ -372,9 +372,9 @@ export default function PaymentVsConfigPage() {
   return (
     <AppShell
       user={user}
-      title="VS Config"
+      title="VCS Config"
       subtitle={
-        "Legacy Payment VS config "
+        "Legacy Payment VCS config "
         + "/ OWNER only"
       }
     >
@@ -386,11 +386,11 @@ export default function PaymentVsConfigPage() {
         </p>
 
         <h2>
-          Payment VS Config
+          Payment VCS Config
         </h2>
 
         <p className="muted">
-          Mengelola 3 konfigurasi VS
+          Mengelola konfigurasi VCS
           legacy yang sudah dimigrasikan
           ke PostgreSQL DEV.
         </p>
@@ -438,7 +438,7 @@ export default function PaymentVsConfigPage() {
             {configs.length === 0 && (
               <div className="moduleRow">
                 <span className="muted">
-                  VS Config tidak ditemukan.
+                  VCS Config tidak ditemukan.
                 </span>
               </div>
             )}
@@ -506,7 +506,7 @@ export default function PaymentVsConfigPage() {
 
           {!selected ? (
             <p className="muted">
-              Pilih VS Config.
+              Pilih VCS Config.
             </p>
           ) : (
             <>
@@ -623,7 +623,7 @@ export default function PaymentVsConfigPage() {
                 >
                   {saving
                     ? "Menyimpan..."
-                    : "Simpan VS Config"}
+                    : "Simpan VCS Config"}
                 </button>
               </form>
             </>

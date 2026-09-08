@@ -34,7 +34,7 @@ Repository pasangan:
 
 - Authentication, session, RBAC, dan audit logs.
 - Dashboard, analytics, admin management, bot monitoring, dan blocklist.
-- Payment user, transaction, manual claim, package, channel, settings, VS,
+- Payment user, transaction, manual claim, package, channel, settings, VCS,
   support, personal link, dan membership management.
 - Product catalog.
 - Telegram membership/action workers.
