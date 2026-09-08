@@ -9,13 +9,14 @@
 - Frontend dependencies ter‑install (`npm install`).
 - Health endpoint mengembalikan status `ok` dan database `ok`.
 - Skrip tes login (`login_test3.py`) berhasil.
+- **Sidebar redesign** – dark theme, icon SVG per menu, collapsible sections (Payment & Management), search bar, user avatar di footer.
 
 ## ⏳ Sedang Dikerjakan (In Progress)
 - **Restart backend** setelah perubahan konfigurasi (dilakukan).  
 - **Setup CI/CD** (GitHub Actions) – lint, test, Docker build masih direncanakan.
 - **Penambahan skrip `add_owner`** untuk men‑seed Owner baru melalui CLI (draft selesai, tinggal commit).
 - **Integrasi Google OAuth** – konsep sudah dirancang, implementasi akan datang pada sprint berikutnya.
-
+- Frontend development server berjalan pada http://localhost:3000
 ## 📋 Belum Dimulai / Pending
 - **Google / Email login** (OAuth2, email verification).
 - **Docker & docker‑compose** untuk lingkungan local/production.
