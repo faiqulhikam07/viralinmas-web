@@ -33,9 +33,11 @@ export type BroadcastJob = {
   skipped_count: number;
 
   created_by: number | null;
+  execution_requested_by: number | null;
   reason: string;
 
   created_at: string;
+  execution_requested_at: string | null;
   started_at: string | null;
   completed_at: string | null;
   cancelled_at: string | null;
@@ -122,6 +124,29 @@ export function cancelBroadcastJob(
       body: JSON.stringify({
         reason,
         confirmation: "CANCEL",
+      }),
+    }
+  );
+}
+
+
+export function dispatchBroadcastJob(
+  jobId: number,
+  reason: string
+) {
+  return request<BroadcastJob>(
+    `/payment/broadcast/jobs/${jobId}/dispatch`,
+    {
+      method: "POST",
+
+      headers: {
+        "Content-Type":
+          "application/json",
+      },
+
+      body: JSON.stringify({
+        reason,
+        confirmation: "SEND",
       }),
     }
   );

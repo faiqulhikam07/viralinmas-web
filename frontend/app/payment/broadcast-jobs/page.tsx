@@ -28,6 +28,7 @@ import {
   BroadcastAudience,
   BroadcastJob,
   cancelBroadcastJob,
+  dispatchBroadcastJob,
   getBroadcastJobs,
   planBroadcastJob,
 } from "@/lib/broadcast-jobs";
@@ -318,6 +319,78 @@ export default function BroadcastJobsPage() {
   }
 
 
+  async function dispatchJob(
+    job: BroadcastJob
+  ) {
+    const confirmText =
+      window.prompt(
+        `Kirim Job #${job.id} (${job.template_name}) ke worker queue?\nKetik "SEND" untuk konfirmasi:`
+      );
+
+    if (
+      confirmText === null
+    ) {
+      return;
+    }
+
+    if (
+      confirmText.trim().toUpperCase()
+      !== "SEND"
+    ) {
+      setError(
+        'Konfirmasi pengiriman harus "SEND".'
+      );
+
+      return;
+    }
+
+    const dispatchReason =
+      window.prompt(
+        "Alasan dispatch (minimal 3 karakter):",
+        job.reason || "Dispatch to worker"
+      );
+
+    if (
+      dispatchReason === null
+    ) {
+      return;
+    }
+
+    if (
+      dispatchReason.trim().length < 3
+    ) {
+      setError(
+        "Alasan dispatch minimal 3 karakter."
+      );
+
+      return;
+    }
+
+    setError("");
+    setSuccess("");
+
+    try {
+      await dispatchBroadcastJob(
+        job.id,
+        dispatchReason.trim()
+      );
+
+      setSuccess(
+        `Job #${job.id} berhasil di-dispatch ke worker queue.`
+      );
+
+      await reloadJobs();
+
+    } catch (e) {
+      setError(
+        e instanceof Error
+          ? e.message
+          : "Gagal dispatch broadcast job."
+      );
+    }
+  }
+
+
   if (
     loading
     || !user
@@ -353,15 +426,13 @@ export default function BroadcastJobsPage() {
         </h2>
 
         <p className="muted">
-          Membuat job hanya menyimpan
-          snapshot template dan snapshot
-          recipient di PostgreSQL DEV.
+          Membuat job menyimpan snapshot template dan snapshot
+          recipient di PostgreSQL DEV (status: PLANNED).
         </p>
 
         <p className="muted">
-          Tidak ada tombol Send,
-          Telegram API call, worker,
-          atau perubahan VPS production.
+          Pengiriman ke execution worker memerlukan aksi dispatch eksplisit
+          dengan konfirmasi &quot;SEND&quot;.
         </p>
       </section>
 
@@ -527,7 +598,15 @@ export default function BroadcastJobsPage() {
                     <span>
                       {job.audience}
                       {" / "}
-                      {job.status}
+                      {job.status.toUpperCase()}
+                      {job.execution_requested_at && (
+                        <>
+                          {" • "}
+                          <span style={{ color: "#0284c7", fontWeight: 700 }}>
+                            DISPATCHED
+                          </span>
+                        </>
+                      )}
                     </span>
 
                     <span>
@@ -546,8 +625,16 @@ export default function BroadcastJobsPage() {
                   </div>
 
                   <div className="botActions">
-                    {job.status ===
-                      "planned" && (
+                    {job.status === "planned" && !job.execution_requested_at && (
+                      <button
+                        className="smallButton"
+                        onClick={() => dispatchJob(job)}
+                      >
+                        Dispatch (SEND)
+                      </button>
+                    )}
+
+                    {job.status === "planned" && (
                       <button
                         className={
                           "secondaryButton "
