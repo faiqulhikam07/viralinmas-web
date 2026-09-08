@@ -15,6 +15,7 @@ from app.models import (
 from app.models.vip_entitlement import (
     active_entitlement_predicate,
     entitlement_is_active,
+    entitlement_is_expired,
 )
 from app.schemas.payment_membership_write import (
     MembershipRestoreRequest,
@@ -316,10 +317,29 @@ def restore_membership(
             ).all()
         )
 
+        now = datetime.now(
+            timezone.utc
+        )
+
+        expired_entitlements = [
+            item
+            for item in all_entitlements
+            if entitlement_is_expired(
+                item,
+                reference_time=now,
+            )
+        ]
+
         revoked_entitlements = [
             item
             for item in all_entitlements
-            if item.status == "revoked"
+            if (
+                item.status == "revoked"
+                and not entitlement_is_expired(
+                    item,
+                    reference_time=now,
+                )
+            )
         ]
 
         inactive_member_links = [
@@ -331,7 +351,10 @@ def restore_membership(
         active_entitlements = [
             item
             for item in all_entitlements
-            if entitlement_is_active(item)
+            if entitlement_is_active(
+                item,
+                reference_time=now,
+            )
         ]
 
         active_member_links = [
@@ -339,6 +362,14 @@ def restore_membership(
             for item in all_member_links
             if item.status == "Aktif"
         ]
+
+        if expired_entitlements:
+            raise RestoreBlockedError(
+                "Restore diblokir karena "
+                "entitlement sudah kedaluwarsa. "
+                "Lakukan perpanjangan dengan "
+                "masa berlaku baru."
+            )
 
         if (
             not revoked_entitlements
@@ -387,10 +418,6 @@ def restore_membership(
                     "lain dengan transaction_code "
                     "dan package yang sama."
                 )
-
-        now = datetime.now(
-            timezone.utc
-        )
 
         entitlement_ids: list[int] = []
 

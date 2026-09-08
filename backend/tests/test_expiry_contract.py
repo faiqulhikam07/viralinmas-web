@@ -9,6 +9,7 @@ from app.models.vip_entitlement import (
     VipEntitlement,
     active_entitlement_predicate,
     entitlement_is_active,
+    entitlement_is_expired,
 )
 from app.schemas.payment_package_write import (
     VipPackageCreate,
@@ -81,6 +82,10 @@ def test_expired_entitlement_is_not_active():
     )
 
     assert not entitlement_is_active(
+        entitlement,
+        reference_time=now,
+    )
+    assert entitlement_is_expired(
         entitlement,
         reference_time=now,
     )

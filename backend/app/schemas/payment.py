@@ -73,6 +73,8 @@ class VipEntitlementData(BaseModel):
     approved_by: int | None
     note: str | None
     expires_at: datetime | None
+    is_active: bool
+    is_expired: bool
     created_at: datetime | None
     updated_at: datetime | None
 

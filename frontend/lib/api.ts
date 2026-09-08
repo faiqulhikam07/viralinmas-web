@@ -200,6 +200,8 @@ export type VipEntitlement = {
   approved_by: number | null;
   note: string | null;
   expires_at: string | null;
+  is_active: boolean;
+  is_expired: boolean;
   created_at: string | null;
   updated_at: string | null;
 };
@@ -239,6 +241,10 @@ export type MembershipEntitlement = {
   source: string;
   source_ref: string | null;
   status: string;
+
+  expires_at: string | null;
+  is_active: boolean;
+  is_expired: boolean;
 
   approved_by: number | null;
   note: string | null;

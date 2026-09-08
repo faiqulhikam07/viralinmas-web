@@ -802,34 +802,40 @@ export default function PaymentUserDetailPage() {
 
           <div className="moduleList">
             {entitlements.map(
-              (item) => (
-                <div
-                  className="moduleRow"
-                  key={item.id}
-                >
-                  <div>
-                    <strong>
-                      Package #
-                      {item.package_id}
-                    </strong>
+              (item) => {
+                const displayStatus = item.is_expired
+                  ? "expired"
+                  : item.status;
 
-                    <span>
-                      {item.source}
+                return (
+                  <div
+                    className="moduleRow"
+                    key={item.id}
+                  >
+                    <div>
+                      <strong>
+                        Package #
+                        {item.package_id}
+                      </strong>
+
+                      <span>
+                        {item.source}
+                      </span>
+                    </div>
+
+                    <span
+                      className={`pill ${
+                        displayStatus ===
+                        "active"
+                          ? "online"
+                          : "offline"
+                      }`}
+                    >
+                      {displayStatus}
                     </span>
                   </div>
-
-                  <span
-                    className={`pill ${
-                      item.status ===
-                      "active"
-                        ? "online"
-                        : "offline"
-                    }`}
-                  >
-                    {item.status}
-                  </span>
-                </div>
-              )
+                );
+              }
             )}
           </div>
         </section>

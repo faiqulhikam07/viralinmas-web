@@ -12,6 +12,10 @@ class MembershipEntitlementData(BaseModel):
     source_ref: str | None
     status: str
 
+    expires_at: datetime | None
+    is_active: bool
+    is_expired: bool
+
     approved_by: int | None
     note: str | None
 
@@ -109,6 +113,9 @@ class MembershipRestorePreviewData(BaseModel):
 
     revoked_entitlement_ids: list[int]
     revoked_entitlements_count: int
+
+    expired_entitlement_ids: list[int]
+    expired_entitlements_count: int
 
     inactive_member_link_ids: list[int]
     inactive_member_links_count: int

@@ -1,3 +1,5 @@
+from datetime import datetime, timezone
+
 from fastapi import (
     APIRouter,
     Depends,
@@ -8,7 +10,11 @@ from sqlalchemy.orm import Session
 
 from app.auth.rbac import require_admin_or_owner
 from app.db.session import get_db
-from app.models import AdminUser
+from app.models import AdminUser, VipEntitlement
+from app.models.vip_entitlement import (
+    entitlement_is_active,
+    entitlement_is_expired,
+)
 from app.schemas.common import ApiResponse
 from app.schemas.payment import (
     ManualClaimData,
@@ -82,7 +88,10 @@ def package_data(row):
     )
 
 
-def entitlement_data(row):
+def entitlement_data(
+    row: VipEntitlement,
+    reference_time: datetime | None = None,
+):
     return VipEntitlementData(
         id=row.id,
         user_id=row.user_id,
@@ -93,6 +102,14 @@ def entitlement_data(row):
         approved_by=row.approved_by,
         note=row.note,
         expires_at=row.expires_at,
+        is_active=entitlement_is_active(
+            row,
+            reference_time=reference_time,
+        ),
+        is_expired=entitlement_is_expired(
+            row,
+            reference_time=reference_time,
+        ),
         created_at=row.created_at,
         updated_at=row.updated_at,
     )
@@ -346,10 +363,16 @@ def get_entitlements(
         user_id=user_id,
         package_id=package_id,
     )
+    reference_time = datetime.now(
+        timezone.utc
+    )
 
     return ApiResponse(
         data=[
-            entitlement_data(row)
+            entitlement_data(
+                row,
+                reference_time=reference_time,
+            )
             for row in rows
         ],
         meta={

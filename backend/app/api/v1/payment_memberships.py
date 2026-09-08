@@ -1,3 +1,5 @@
+from datetime import datetime, timezone
+
 from fastapi import (
     APIRouter,
     Depends,
@@ -22,6 +24,7 @@ from app.models import (
 from app.models.vip_entitlement import (
     active_entitlement_predicate,
     entitlement_is_active,
+    entitlement_is_expired,
 )
 from app.schemas.common import ApiResponse
 from app.schemas.payment_membership import (
@@ -350,10 +353,29 @@ def restore_membership_preview(
             ),
         )
 
+    reference_time = datetime.now(
+        timezone.utc
+    )
+
     revoked_entitlements = [
         item
         for item in entitlements
-        if item.status == "revoked"
+        if (
+            item.status == "revoked"
+            and not entitlement_is_expired(
+                item,
+                reference_time=reference_time,
+            )
+        )
+    ]
+
+    expired_entitlements = [
+        item
+        for item in entitlements
+        if entitlement_is_expired(
+            item,
+            reference_time=reference_time,
+        )
     ]
 
     inactive_member_links = [
@@ -365,7 +387,10 @@ def restore_membership_preview(
     active_entitlements = [
         item
         for item in entitlements
-        if entitlement_is_active(item)
+        if entitlement_is_active(
+            item,
+            reference_time=reference_time,
+        )
     ]
 
     active_member_links = [
@@ -419,7 +444,16 @@ def restore_membership_preview(
     if conflict_member_link_ids:
         can_restore = False
 
-    if can_restore:
+    if expired_entitlements:
+        can_restore = False
+
+    if expired_entitlements:
+        warning = (
+            "Restore diblokir karena entitlement "
+            "sudah kedaluwarsa. Lakukan perpanjangan "
+            "dengan masa berlaku baru."
+        )
+    elif can_restore:
         warning = (
             "Restore dapat dijalankan. "
             "Entitlement revoked akan menjadi "
@@ -460,6 +494,13 @@ def restore_membership_preview(
             ],
             revoked_entitlements_count=len(
                 revoked_entitlements
+            ),
+            expired_entitlement_ids=[
+                item.id
+                for item in expired_entitlements
+            ],
+            expired_entitlements_count=len(
+                expired_entitlements
             ),
             inactive_member_link_ids=[
                 item.id
@@ -581,6 +622,9 @@ def get_membership(
             for package in packages
         }
 
+    reference_time = datetime.now(
+        timezone.utc
+    )
     entitlement_data = []
 
     for item in entitlements:
@@ -600,6 +644,23 @@ def get_membership(
                 source=item.source,
                 source_ref=item.source_ref,
                 status=item.status,
+                expires_at=item.expires_at,
+                is_active=(
+                    entitlement_is_active(
+                        item,
+                        reference_time=(
+                            reference_time
+                        ),
+                    )
+                ),
+                is_expired=(
+                    entitlement_is_expired(
+                        item,
+                        reference_time=(
+                            reference_time
+                        ),
+                    )
+                ),
                 approved_by=item.approved_by,
                 note=item.note,
                 created_at=item.created_at,
@@ -641,7 +702,10 @@ def get_membership(
     entitlements_active = sum(
         1
         for item in entitlements
-        if entitlement_is_active(item)
+        if entitlement_is_active(
+            item,
+            reference_time=reference_time,
+        )
     )
 
     member_links_active = sum(

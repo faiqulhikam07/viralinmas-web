@@ -132,6 +132,19 @@ def entitlement_is_active(
     entitlement: VipEntitlement,
     reference_time: datetime | None = None,
 ) -> bool:
+    return (
+        entitlement.status == "active"
+        and not entitlement_is_expired(
+            entitlement,
+            reference_time=reference_time,
+        )
+    )
+
+
+def entitlement_is_expired(
+    entitlement: VipEntitlement,
+    reference_time: datetime | None = None,
+) -> bool:
     effective_time = (
         reference_time
         if reference_time is not None
@@ -154,9 +167,6 @@ def entitlement_is_active(
         )
 
     return (
-        entitlement.status == "active"
-        and (
-            expires_at is None
-            or expires_at > effective_time
-        )
+        expires_at is not None
+        and expires_at <= effective_time
     )
