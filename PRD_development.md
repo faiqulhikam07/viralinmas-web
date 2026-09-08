@@ -21,6 +21,15 @@
   - Seluruh layout dan halaman web diselaraskan ke tema dark (deep slate `#0b1120`, card surface `#1e293b`, borders `#334155`).
   - Tipografi dikecilkan dan dirapikan (judul proporsional 20-24px, stat numbers 20px, headers 16px) agar tidak kebesaran dan nyaman dilihat.
   - Stat cards di dashboard dilengkapi dengan icon badge berwarna (biru, hijau, merah, amber, ungu, teal) serta announcement banner bergaya modern.
+- **Revamp Toko Publik Jual/Sewa Bot (/store/payment-bot)**:
+  - Tampilan publik mandiri tanpa sidebar admin (khusus untuk calon penyewa/pembeli bot).
+  - Tema dark elegan selaras dengan identitas brand VIRALINMAS.
+  - Tipografi proporsional dan bersih (menggantikan font raksasa sebelumnya).
+  - 4 Benefit Card Kepercayaan: Setup Instan, Auto QRIS & DANA, Server 24/7, Full Bantuan Owner.
+  - Pilihan paket interaktif (Rental 30 Hari vs Beli Source Code) untuk plan Basic, Pro, dan Ultimate.
+  - Sticky Bar Pemesanan di bagian bawah dengan tombol langsung ke Telegram Admin/Owner beserta format pesan otomatis.
+  - FAQ interaktif menjawab pertanyaan umum seputar sewa bot dan source code.
+
 
 
 ## ⏳ Sedang Dikerjakan (In Progress)
