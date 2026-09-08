@@ -23,7 +23,7 @@ Web Control Plane **VIRALINMAS** mengadopsi prinsip desain **Clean, Focused, and
 | Status | Warna Teks | Warna Background | Contoh Penggunaan |
 | :--- | :--- | :--- | :--- |
 | **Success / Active** | `#16a34a` (Green 600) | `#dcfce7` (Green 100) | Bot Online, Member Aktif, Job Completed, Transaksi Approved |
-| **Warning / Pending** | `#92400e` (Amber 800) | `#fef3c7` (Amber 100) | Menunggu Verifikasi, Status Degraded, Grace Period |
+| **Warning / Pending** | `#92400e` (Amber 800) | `#fef3c7` (Amber 100) | Menunggu Verifikasi, Status Degraded |
 | **Danger / Failed** | `#b91c1c` (Red 700) | `#fee2e2` (Red 100) | Job Failed, Bot Offline, Spammer Blocklist |
 | **Info / Dispatched** | `#0369a1` (Sky 700) | `#e0f2fe` (Sky 100) | Job Dispatched (Worker Queue), Link Created |
 | **Neutral / Cancelled** | `#64748b` (Slate 500) | `#f1f5f9` (Slate 100) | Job Cancelled, Status Unknown |
@@ -72,6 +72,7 @@ Pola layout modular pengganti tabel konvensional untuk keterbacaan tinggi di ber
 /
 ├── /login                                    (Login sesi Admin / Owner)
 ├── /                                         (Dashboard Overview & Ringkasan Metrik)
+├── /analytics                                (Ringkasan analitik)
 ├── /payment
 │   ├── /broadcast                            (Manajemen Template Siaran)
 │   ├── /broadcast-jobs                       (Antrean Broadcast & Dispatch Control Plane)
@@ -89,5 +90,7 @@ Pola layout modular pengganti tabel konvensional untuk keterbacaan tinggi di ber
 ├── /bot-blocklist                            (Daftar Pengguna yang Diblokir)
 ├── /admins                                   (Manajemen Akun Admin & Hak Akses)
 ├── /audit-logs                               (Log Audit Aktivitas Seluruh Pengguna Web)
-└── /telegram-actions                         (Antrean & Histori Aksi Asinkron Telegram)
+├── /telegram-actions                         (Antrean & Histori Aksi Asinkron Telegram)
+│   └── /[id]                                 (Detail aksi)
+└── /store/payment-bot                        (Product catalog Payment Bot)
 ```

@@ -1,5 +1,12 @@
 # Production deployment
 
+Master project documentation: [`../README.md`](../README.md). Security dan
+deployment boundary: [`../docs/SECURITY.md`](../docs/SECURITY.md) dan
+[`../docs/DEPLOYMENT.md`](../docs/DEPLOYMENT.md).
+
+Status VPS dan process yang sedang online harus diverifikasi langsung; Git
+tidak dapat membuktikan runtime production.
+
 Target layout:
 
 ```text
@@ -12,7 +19,7 @@ Target layout:
 
 ## Prerequisites
 
-- VPS sekitar 4GB RAM.
+- VPS sekitar 4 GB RAM.
 - Python 3.12, Node.js, npm, PM2, Git, curl, PostgreSQL client.
 - Kedua repository tersedia pada path target dan remote `origin/main` dapat diakses.
 - DNS `viralinmas.biz.id` dan `www.viralinmas.biz.id` mengarah ke VPS.
