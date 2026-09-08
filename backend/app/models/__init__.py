@@ -104,6 +104,11 @@ from app.models.payment_vs_config import (
     PaymentVsConfig,
 )
 
+from app.models.payment_bot_runtime import (
+    PaymentBotAdmin,
+    PaymentRuntimeState,
+)
+
 from app.models.product_catalog import (
     Capability,
     CapabilityAvailability,
@@ -149,6 +154,8 @@ __all__ = [
     "BroadcastJobRecipient",
     "PaymentSupportTicket",
     "PaymentVsConfig",
+    "PaymentBotAdmin",
+    "PaymentRuntimeState",
     "Product",
     "ProductPlan",
     "ProductOffer",
