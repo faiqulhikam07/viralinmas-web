@@ -1,0 +1,69 @@
+# Product Requirement Document (PRD) – Development Snapshot
+
+> [!WARNING]
+> This file is *not* the master PRD. The official master PRD resides elsewhere and must not be modified. Treat this document as a **working draft** for the current development sprint. Any changes here should be reviewed before merging into the master.
+
+## ✅ Sudah Selesai (Done)
+- Backend dapat membaca `DATABASE_URL` dari `.env`.
+- Owner `masvir` berhasil di‑seed; login dengan username/password berfungsi (200 response, session cookie set).
+- Frontend dependencies ter‑install (`npm install`).
+- Health endpoint mengembalikan status `ok` dan database `ok`.
+- Skrip tes login (`login_test3.py`) berhasil.
+
+## ⏳ Sedang Dikerjakan (In Progress)
+- **Restart backend** setelah perubahan konfigurasi (dilakukan).  
+- **Setup CI/CD** (GitHub Actions) – lint, test, Docker build masih direncanakan.
+- **Penambahan skrip `add_owner`** untuk men‑seed Owner baru melalui CLI (draft selesai, tinggal commit).
+- **Integrasi Google OAuth** – konsep sudah dirancang, implementasi akan datang pada sprint berikutnya.
+
+## 📋 Belum Dimulai / Pending
+- **Google / Email login** (OAuth2, email verification).
+- **Docker & docker‑compose** untuk lingkungan local/production.
+- **Keamanan**: secret management, HTTPS, CSP, rate‑limit, audit‑log hardening.
+- **Payment bot webhook** dan UI pembayaran.
+- **End‑to‑end testing** (Playwright / Cypress).
+- **Monitoring & Logging** (Prometheus, Grafana, Cloud Logging).
+- **UI/UX refinements**: dark‑mode, responsive design, chart visualisations.
+
+## 💡 Saran Fitur & Perbaikan
+1. **Google OAuth login** – gunakan `Authlib` atau `fastapi-users[google]`; simpan client secret di secret manager.
+2. **Reset password via email** – integrasikan SendGrid atau Gmail API.
+3. **Role‑based access control** – perpanjang `rbac` untuk admin vs owner vs user.
+4. **Dockerize** seluruh stack; buat `docker-compose.yml` yang menyertakan PostgreSQL, backend, frontend.
+5. **CI/CD pipeline** – lint (`ruff`), unit‑test (`pytest`), security scan (`bandit`), dan build image.
+6. **Security hardening** – gunakan `HTTPS` (Let’s Encrypt) pada produksi, aktifkan `SameSite=Strict` untuk cookie, tambahkan CSP header.
+7. **Audit Log** – tingkatkan detail (IP, user‑agent, action).
+8. **Feature toggle** – gunakan environment flag untuk mengaktifkan/menonaktifkan fitur (mis. payment).
+
+## 📁 File Struktur yang Direkomendasikan
+```
+viralinmas-web/
+├─ backend/
+│  ├─ .env            # hanya di local, tidak di repo
+│  ├─ app/
+│  │  ├─ core/
+│  │  ├─ api/
+│  │  └─ services/
+│  ├─ scripts/
+│  │  ├─ seed_dev_owner.py
+│  │  └─ add_owner.py   # <‑ baru
+│  └─ Dockerfile
+├─ frontend/
+│  ├─ pages/
+│  ├─ components/
+│  └─ Dockerfile
+├─ docker-compose.yml   # <‑ baru
+├─ .github/
+│  └─ workflows/
+│     └─ ci.yml
+└─ PRD_development.md   # <‑ ini
+```
+
+## ⚠️ Peringatan Penting
+- **Jangan pernah commit file `.env` atau credential Google OAuth ke repo.** Selalu gunakan *GitHub Secrets* atau *Secret Manager* untuk penyimpanan.
+- **Master PRD** berada di lokasi terpisah (mis. di Google Drive atau Confluence). Pastikan semua tim mengacu pada master PRD untuk keputusan produk final.
+- Perubahan pada skema database harus melalui **Alembic migration** dan **review** sebelum dipush ke production.
+
+---
+
+Jika ada bagian yang ingin Anda perbaharui atau tambahkan, beri tahu saya dan saya akan memperbarui file ini.
