@@ -1,4 +1,5 @@
 import os
+from datetime import datetime, timezone
 
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
@@ -96,6 +97,8 @@ def main() -> int:
             failed_count=0,
             skipped_count=0,
             created_by=1,
+            execution_requested_by=1,
+            execution_requested_at=datetime.now(timezone.utc),
             reason="staging worker smoke",
         )
 
