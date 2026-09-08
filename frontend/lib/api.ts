@@ -316,6 +316,68 @@ export type MembershipRevokePreview = {
   warning: string;
 };
 
+export type RevenueDataPoint = {
+  date: string;
+  revenue: number;
+  transaction_count: number;
+};
+
+export type PackagePerformance = {
+  package_id: number;
+  package_name: string;
+  total_revenue: number;
+  transaction_count: number;
+  percentage: number;
+};
+
+export type RetentionData = {
+  period: string;
+  new_users: number;
+  returning_users: number;
+  churned_users: number;
+  retention_rate: number;
+};
+
+export type TransactionStatusSummary = {
+  status: string;
+  count: number;
+  total_revenue: number;
+};
+
+export type AnalyticsSummary = {
+  total_revenue: number;
+  total_transactions: number;
+  active_members: number;
+  average_transaction_value: number;
+  revenue_today: number;
+  revenue_this_month: number;
+};
+
+export type RevenueChartResponse = {
+  period: string;
+  data: RevenueDataPoint[];
+};
+
+export type PackagePerformanceResponse = {
+  data: PackagePerformance[];
+};
+
+export type RetentionResponse = {
+  data: RetentionData[];
+};
+
+export type TransactionStatusResponse = {
+  data: TransactionStatusSummary[];
+};
+
+export type AnalyticsOverviewResponse = {
+  summary: AnalyticsSummary;
+  revenue_chart: RevenueChartResponse;
+  package_performance: PackagePerformanceResponse;
+  retention: RetentionResponse;
+  transaction_status: TransactionStatusResponse;
+};
+
 export type TransactionQuery = {
   page?: number;
   limit?: number;
@@ -721,4 +783,13 @@ export const getMembershipRevokePreview = (
 ) =>
   request<MembershipRevokePreview>(
     `/payment/memberships/${userId}/packages/${packageId}/revoke-preview`
+  );
+
+export const getAnalyticsOverview = (
+  period: string = "monthly"
+) =>
+  request<AnalyticsOverviewResponse>(
+    `/analytics/overview${buildQuery({
+      period,
+    })}`
   );

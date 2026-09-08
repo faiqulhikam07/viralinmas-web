@@ -63,6 +63,9 @@ from app.api.v1.telegram_health import (
 from app.api.v1.product_catalog import (
     router as product_catalog_router,
 )
+from app.api.v1.analytics import (
+    router as analytics_router,
+)
 
 
 api_router = APIRouter()
@@ -150,4 +153,8 @@ api_router.include_router(
 
 api_router.include_router(
     product_catalog_router
+)
+
+api_router.include_router(
+    analytics_router
 )

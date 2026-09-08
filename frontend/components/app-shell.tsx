@@ -49,6 +49,11 @@ export function AppShell({
     },
 
     {
+      href: "/analytics",
+      label: "Revenue Analytics",
+    },
+
+    {
       href: "/bots",
       label: "Bot Management",
     },

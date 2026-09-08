@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 import { AppShell } from "@/components/app-shell";
 import {
@@ -84,6 +85,17 @@ export default function Home() {
           <span>Audit Log</span>
           <strong>{summary.audit_logs_total}</strong>
         </div>
+      </section>
+
+      <section className="card dashboardSection">
+        <p className="eyebrow">NEW FEATURE</p>
+        <h2>Revenue Analytics</h2>
+        <p>
+          Dashboard analitik pendapatan dengan grafik omzet, performa paket VIP, dan retensi pelanggan.
+        </p>
+        <Link href="/analytics" className="button">
+          Lihat Analytics
+        </Link>
       </section>
 
       <section className="card dashboardSection">

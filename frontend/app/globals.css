@@ -477,6 +477,25 @@ h1 {
   background: #1e40af;
 }
 
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--brand);
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+  transition: 0.15s ease;
+}
+
+.button:hover {
+  background: #1e40af;
+}
+
 @media (max-width: 1100px) {
   .statsGrid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
