@@ -1,0 +1,338 @@
+from datetime import datetime, timezone
+import os
+
+os.environ.setdefault("APP_ENV", "test")
+os.environ.setdefault(
+    "DATABASE_URL",
+    "sqlite+pysqlite:///:memory:",
+)
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import JSON, create_engine, select
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.ext.compiler import compiles
+from sqlalchemy.orm import Session
+from sqlalchemy.pool import StaticPool
+
+from app.auth.rbac import require_owner
+from app.db.session import get_db
+from app.main import app
+from app.models import (
+    AdminRole,
+    AdminUser,
+    AuditLog,
+    BroadcastJob,
+)
+
+
+@compiles(JSONB, "sqlite")
+def _compile_jsonb_sqlite(type_, compiler, **kw):
+    return "JSON"
+
+
+def make_test_session() -> Session:
+    engine = create_engine(
+        "sqlite+pysqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+
+    AdminUser.__table__.create(engine)
+    AuditLog.__table__.create(engine)
+    BroadcastJob.__table__.create(engine)
+
+    return Session(engine)
+
+
+def make_admin_user(*, user_id: int = 1, role: AdminRole = AdminRole.OWNER) -> AdminUser:
+    return AdminUser(
+        id=user_id,
+        username="test-owner" if role == AdminRole.OWNER else "test-admin",
+        password_hash="fake_hash",
+        role=role,
+        is_active=True,
+    )
+
+
+def make_job(
+    *,
+    job_id: int = 1,
+    status: str = "planned",
+    execution_requested_at: datetime | None = None,
+    execution_requested_by: int | None = None,
+) -> BroadcastJob:
+    return BroadcastJob(
+        id=job_id,
+        idempotency_key=f"broadcast-job-{job_id}",
+        template_id=1,
+        audience="all_users",
+        status=status,
+        template_name="Test Template",
+        media_type="text",
+        file_id=None,
+        caption="Broadcast message caption",
+        button_text=None,
+        button_url=None,
+        target_count=10,
+        sent_count=0,
+        failed_count=0,
+        skipped_count=0,
+        created_by=1,
+        execution_requested_by=execution_requested_by,
+        reason="Test broadcast campaign",
+        created_at=datetime.now(timezone.utc),
+        execution_requested_at=execution_requested_at,
+    )
+
+
+def test_dispatch_api_success():
+    with make_test_session() as db:
+        owner = make_admin_user(role=AdminRole.OWNER)
+        db.add(owner)
+        job = make_job(job_id=1, status="planned")
+        db.add(job)
+        db.commit()
+
+        app.dependency_overrides[get_db] = lambda: db
+        app.dependency_overrides[require_owner] = lambda: owner
+
+        try:
+            client = TestClient(app)
+            response = client.post(
+                "/api/v1/payment/broadcast/jobs/1/dispatch",
+                json={
+                    "reason": "Broadcast campaign promo VIP",
+                    "confirmation": "SEND",
+                },
+            )
+
+            assert response.status_code == 200
+            body = response.json()
+            assert body["success"] is True
+            assert body["data"]["id"] == 1
+            assert body["data"]["status"] == "planned"
+            assert body["data"]["execution_requested_by"] == owner.id
+            assert body["data"]["execution_requested_at"] is not None
+            assert body["meta"]["dispatched"] is True
+            assert body["meta"]["telegram_api_called"] is False
+
+            # Verify audit log was created
+            audit = db.scalar(
+                select(AuditLog).where(
+                    AuditLog.action == "payment.broadcast_job.dispatch"
+                )
+            )
+            assert audit is not None
+            assert audit.admin_user_id == owner.id
+            assert audit.resource_id == "1"
+            assert audit.details["telegram_api_called"] is False
+            assert audit.details["reason"] == "Broadcast campaign promo VIP"
+
+        finally:
+            app.dependency_overrides.clear()
+
+
+def test_dispatch_api_idempotent():
+    with make_test_session() as db:
+        owner = make_admin_user(role=AdminRole.OWNER)
+        db.add(owner)
+        job = make_job(job_id=1, status="planned")
+        db.add(job)
+        db.commit()
+
+        app.dependency_overrides[get_db] = lambda: db
+        app.dependency_overrides[require_owner] = lambda: owner
+
+        try:
+            client = TestClient(app)
+
+            # First dispatch: dispatched is True
+            r1 = client.post(
+                "/api/v1/payment/broadcast/jobs/1/dispatch",
+                json={
+                    "reason": "First dispatch",
+                    "confirmation": "SEND",
+                },
+            )
+            assert r1.status_code == 200
+            assert r1.json()["meta"]["dispatched"] is True
+
+            # Second dispatch: idempotent, dispatched is False
+            r2 = client.post(
+                "/api/v1/payment/broadcast/jobs/1/dispatch",
+                json={
+                    "reason": "Repeat dispatch",
+                    "confirmation": "SEND",
+                },
+            )
+            assert r2.status_code == 200
+            assert r2.json()["meta"]["dispatched"] is False
+            assert r2.json()["meta"]["telegram_api_called"] is False
+
+        finally:
+            app.dependency_overrides.clear()
+
+
+def test_dispatch_api_case_insensitive_send_confirmation():
+    with make_test_session() as db:
+        owner = make_admin_user(role=AdminRole.OWNER)
+        db.add(owner)
+        job = make_job(job_id=2, status="planned")
+        db.add(job)
+        db.commit()
+
+        app.dependency_overrides[get_db] = lambda: db
+        app.dependency_overrides[require_owner] = lambda: owner
+
+        try:
+            client = TestClient(app)
+            response = client.post(
+                "/api/v1/payment/broadcast/jobs/2/dispatch",
+                json={
+                    "reason": "Valid reason",
+                    "confirmation": "send",
+                },
+            )
+            assert response.status_code == 200
+            assert response.json()["meta"]["dispatched"] is True
+
+        finally:
+            app.dependency_overrides.clear()
+
+
+def test_dispatch_api_validation_errors():
+    with make_test_session() as db:
+        owner = make_admin_user(role=AdminRole.OWNER)
+        db.add(owner)
+        job = make_job(job_id=1, status="planned")
+        db.add(job)
+        db.commit()
+
+        app.dependency_overrides[get_db] = lambda: db
+        app.dependency_overrides[require_owner] = lambda: owner
+
+        try:
+            client = TestClient(app)
+
+            # Invalid confirmation word
+            r1 = client.post(
+                "/api/v1/payment/broadcast/jobs/1/dispatch",
+                json={
+                    "reason": "Valid reason",
+                    "confirmation": "PLAN",
+                },
+            )
+            assert r1.status_code == 422
+
+            # Reason too short (< 3 chars)
+            r2 = client.post(
+                "/api/v1/payment/broadcast/jobs/1/dispatch",
+                json={
+                    "reason": "no",
+                    "confirmation": "SEND",
+                },
+            )
+            assert r2.status_code == 422
+
+            # Missing confirmation
+            r3 = client.post(
+                "/api/v1/payment/broadcast/jobs/1/dispatch",
+                json={
+                    "reason": "Valid reason without confirmation",
+                },
+            )
+            assert r3.status_code == 422
+
+        finally:
+            app.dependency_overrides.clear()
+
+
+def test_dispatch_api_unauthorized_non_owner():
+    with make_test_session() as db:
+        admin = make_admin_user(user_id=2, role=AdminRole.ADMIN)
+        db.add(admin)
+        job = make_job(job_id=1, status="planned")
+        db.add(job)
+        db.commit()
+
+        app.dependency_overrides[get_db] = lambda: db
+        # If user is admin (not owner), require_owner raises 403
+        from app.auth.session import get_current_admin
+        app.dependency_overrides[get_current_admin] = lambda: admin
+
+        try:
+            client = TestClient(app)
+            response = client.post(
+                "/api/v1/payment/broadcast/jobs/1/dispatch",
+                json={
+                    "reason": "Dispatch attempt by non-owner",
+                    "confirmation": "SEND",
+                },
+            )
+            assert response.status_code == 403
+            assert response.json()["detail"] == "Akses hanya untuk OWNER."
+
+        finally:
+            app.dependency_overrides.clear()
+
+
+def test_dispatch_api_job_not_found():
+    with make_test_session() as db:
+        owner = make_admin_user(role=AdminRole.OWNER)
+        db.add(owner)
+        db.commit()
+
+        app.dependency_overrides[get_db] = lambda: db
+        app.dependency_overrides[require_owner] = lambda: owner
+
+        try:
+            client = TestClient(app)
+            response = client.post(
+                "/api/v1/payment/broadcast/jobs/99999/dispatch",
+                json={
+                    "reason": "Non-existent job",
+                    "confirmation": "SEND",
+                },
+            )
+            assert response.status_code == 404
+            assert response.json()["detail"] == "Broadcast job tidak ditemukan."
+
+        finally:
+            app.dependency_overrides.clear()
+
+
+@pytest.mark.parametrize(
+    "invalid_status",
+    [
+        "processing",
+        "completed",
+        "failed",
+        "cancelled",
+    ],
+)
+def test_dispatch_api_rejects_invalid_status(invalid_status: str):
+    with make_test_session() as db:
+        owner = make_admin_user(role=AdminRole.OWNER)
+        db.add(owner)
+        job = make_job(job_id=1, status=invalid_status)
+        db.add(job)
+        db.commit()
+
+        app.dependency_overrides[get_db] = lambda: db
+        app.dependency_overrides[require_owner] = lambda: owner
+
+        try:
+            client = TestClient(app)
+            response = client.post(
+                "/api/v1/payment/broadcast/jobs/1/dispatch",
+                json={
+                    "reason": "Dispatch invalid status job",
+                    "confirmation": "SEND",
+                },
+            )
+            assert response.status_code == 409
+            assert "Hanya broadcast job PLANNED yang dapat dikirim" in response.json()["detail"]
+
+        finally:
+            app.dependency_overrides.clear()

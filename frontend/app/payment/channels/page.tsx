@@ -1,0 +1,803 @@
+"use client";
+
+import {
+  FormEvent,
+  useEffect,
+  useState,
+} from "react";
+
+import {
+  useRouter,
+} from "next/navigation";
+
+import {
+  AppShell,
+} from "@/components/app-shell";
+
+import {
+  AuthUser,
+  getMe,
+} from "@/lib/api";
+
+import {
+  PaymentChannel,
+  PaymentChannelAccessType,
+  PaymentChannelPurpose,
+  createPaymentChannel,
+  getPaymentChannels,
+  updatePaymentChannel,
+} from "@/lib/payment-channels";
+
+
+function dateTime(
+  value: string | null
+) {
+  if (!value) {
+    return "-";
+  }
+
+  return new Date(
+    value
+  ).toLocaleString(
+    "id-ID"
+  );
+}
+
+
+function statusClass(
+  status: string
+) {
+  if (status === "active") {
+    return "online";
+  }
+
+  if (status === "inactive") {
+    return "offline";
+  }
+
+  return "degraded";
+}
+
+
+export default function PaymentChannelsPage() {
+  const router =
+    useRouter();
+
+  const [
+    user,
+    setUser,
+  ] =
+    useState<AuthUser | null>(
+      null
+    );
+
+  const [
+    channels,
+    setChannels,
+  ] =
+    useState<PaymentChannel[]>(
+      []
+    );
+
+  const [
+    selected,
+    setSelected,
+  ] =
+    useState<PaymentChannel | null>(
+      null
+    );
+
+  const [
+    mode,
+    setMode,
+  ] =
+    useState<"create" | "edit">(
+      "create"
+    );
+
+  const [name, setName] =
+    useState("");
+
+  const [
+    purpose,
+    setPurpose,
+  ] =
+    useState<PaymentChannelPurpose>(
+      "connected"
+    );
+
+  const [
+    accessType,
+    setAccessType,
+  ] =
+    useState<PaymentChannelAccessType>(
+      "private"
+    );
+
+  const [
+    chatId,
+    setChatId,
+  ] =
+    useState("");
+
+  const [
+    username,
+    setUsername,
+  ] =
+    useState("");
+
+  const [
+    link,
+    setLink,
+  ] =
+    useState("");
+
+  const [
+    reason,
+    setReason,
+  ] =
+    useState("");
+
+  const [
+    loading,
+    setLoading,
+  ] =
+    useState(true);
+
+  const [
+    saving,
+    setSaving,
+  ] =
+    useState(false);
+
+  const [
+    error,
+    setError,
+  ] =
+    useState("");
+
+  const [
+    success,
+    setSuccess,
+  ] =
+    useState("");
+
+
+  async function loadChannels() {
+    const response =
+      await getPaymentChannels();
+
+    setChannels(
+      response.data
+    );
+  }
+
+
+  function resetForm() {
+    setSelected(null);
+    setMode("create");
+
+    setName("");
+    setPurpose("connected");
+    setAccessType("private");
+    setChatId("");
+    setUsername("");
+    setLink("");
+    setReason("");
+
+    setError("");
+    setSuccess("");
+  }
+
+
+  function selectChannel(
+    channel: PaymentChannel
+  ) {
+    setSelected(channel);
+    setMode("edit");
+
+    setName(channel.name);
+    setPurpose(
+      channel.purpose
+    );
+    setAccessType(
+      channel.access_type
+    );
+
+    setChatId(
+      channel.chat_id !== null
+        ? String(
+            channel.chat_id
+          )
+        : ""
+    );
+
+    setUsername(
+      channel.username ?? ""
+    );
+
+    setLink(
+      channel.link ?? ""
+    );
+
+    setReason("");
+    setError("");
+    setSuccess("");
+  }
+
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function bootstrap() {
+      try {
+        const me =
+          await getMe();
+
+        if (cancelled) {
+          return;
+        }
+
+        if (
+          me.data.role !==
+          "OWNER"
+        ) {
+          router.replace(
+            "/payment"
+          );
+
+          return;
+        }
+
+        setUser(
+          me.data
+        );
+
+      } catch {
+        router.replace(
+          "/login"
+        );
+
+        return;
+      }
+
+      try {
+        const response =
+          await getPaymentChannels();
+
+        if (cancelled) {
+          return;
+        }
+
+        setChannels(
+          response.data
+        );
+
+      } catch (e) {
+        if (cancelled) {
+          return;
+        }
+
+        setError(
+          e instanceof Error
+            ? e.message
+            : (
+                "Gagal memuat "
+                + "Payment Channels."
+              )
+        );
+
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    }
+
+    bootstrap();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [router]);
+
+
+  async function submit(
+    e: FormEvent
+  ) {
+    e.preventDefault();
+
+    setError("");
+    setSuccess("");
+
+    if (!name.trim()) {
+      setError(
+        "Nama channel wajib diisi."
+      );
+
+      return;
+    }
+
+    if (
+      reason.trim().length < 3
+    ) {
+      setError(
+        "Alasan perubahan minimal "
+        + "3 karakter."
+      );
+
+      return;
+    }
+
+    const parsedChatId =
+      chatId.trim() === ""
+        ? null
+        : Number(chatId);
+
+    if (
+      parsedChatId !== null
+      && !Number.isInteger(
+        parsedChatId
+      )
+    ) {
+      setError(
+        "Chat ID harus berupa "
+        + "angka."
+      );
+
+      return;
+    }
+
+    if (
+      parsedChatId === null
+      && !username.trim()
+      && !link.trim()
+    ) {
+      setError(
+        "Minimal satu identifier "
+        + "Telegram harus diisi."
+      );
+
+      return;
+    }
+
+    setSaving(true);
+
+    try {
+      const payload = {
+        name:
+          name.trim(),
+
+        purpose,
+
+        access_type:
+          accessType,
+
+        chat_id:
+          parsedChatId,
+
+        username:
+          username.trim()
+            || null,
+
+        link:
+          link.trim()
+            || null,
+
+        reason:
+          reason.trim(),
+      };
+
+      if (
+        mode === "edit"
+        && selected
+      ) {
+        await updatePaymentChannel(
+          selected.id,
+          payload
+        );
+
+        setSuccess(
+          "Channel berhasil "
+          + "diperbarui."
+        );
+
+      } else {
+        await createPaymentChannel(
+          payload
+        );
+
+        setSuccess(
+          "Channel berhasil "
+          + "ditambahkan."
+        );
+      }
+
+      await loadChannels();
+
+      setSelected(null);
+      setMode("create");
+
+      setName("");
+      setPurpose("connected");
+      setAccessType("private");
+      setChatId("");
+      setUsername("");
+      setLink("");
+      setReason("");
+
+    } catch (e) {
+      setError(
+        e instanceof Error
+          ? e.message
+          : (
+              "Gagal menyimpan "
+              + "Payment Channel."
+            )
+      );
+
+    } finally {
+      setSaving(false);
+    }
+  }
+
+
+  if (
+    loading
+    || !user
+  ) {
+    return (
+      <main className="loadingPage">
+        {error
+          ? error
+          : "Memuat Payment Channels..."}
+      </main>
+    );
+  }
+
+
+  return (
+    <AppShell
+      user={user}
+      title="Payment Channels"
+      subtitle={
+        "Registry channel/group "
+        + "Payment Bot / OWNER only"
+      }
+    >
+      <section
+        className="card dashboardSection"
+      >
+        <p className="eyebrow">
+          SAFE REGISTRY
+        </p>
+
+        <h2>
+          Telegram Channel Registry
+        </h2>
+
+        <p className="muted">
+          Perubahan di halaman ini
+          hanya mengubah registry
+          PostgreSQL DEV.
+        </p>
+
+        <p className="muted">
+          Tidak ada Telegram API call,
+          transfer ownership,
+          penghapusan OWNER_IDS,
+          atau perubahan VPS production.
+        </p>
+      </section>
+
+      {error && (
+        <div className="errorBox">
+          {error}
+        </div>
+      )}
+
+      {success && (
+        <section
+          className="card dashboardSection"
+        >
+          <strong>
+            {success}
+          </strong>
+        </section>
+      )}
+
+      <section className="grid">
+        <section className="card">
+          <p className="eyebrow">
+            CHANNEL REGISTRY
+          </p>
+
+          <h2>
+            Daftar Channel
+          </h2>
+
+          <button
+            className="secondaryButton"
+            onClick={resetForm}
+            style={{
+              marginBottom: "14px",
+            }}
+          >
+            + Tambah Channel
+          </button>
+
+          <div className="moduleList">
+            {channels.length === 0 && (
+              <div className="moduleRow">
+                <span className="muted">
+                  Belum ada channel.
+                </span>
+              </div>
+            )}
+
+            {channels.map(
+              (channel) => (
+                <div
+                  className="moduleRow"
+                  key={channel.id}
+                >
+                  <div>
+                    <strong>
+                      {channel.name}
+                    </strong>
+
+                    <span>
+                      {channel.purpose}
+                      {" / "}
+                      {channel.access_type}
+                    </span>
+
+                    <span>
+                      Chat ID:{" "}
+                      {channel.chat_id
+                        ?? "-"}
+                    </span>
+
+                    <span>
+                      Username:{" "}
+                      {channel.username
+                        ? (
+                            channel.username.startsWith("@")
+                              ? channel.username
+                              : `@${channel.username}`
+                          )
+                        : "-"}
+                    </span>
+
+                    <span>
+                      Last checked:{" "}
+                      {dateTime(
+                        channel.last_checked_at
+                      )}
+                    </span>
+                  </div>
+
+                  <div className="botActions">
+                    <span
+                      className={`pill ${statusClass(
+                        channel.status
+                      )}`}
+                    >
+                      {channel.status}
+                    </span>
+
+                    <button
+                      className={
+                        "secondaryButton "
+                        + "smallButton"
+                      }
+                      onClick={() =>
+                        selectChannel(
+                          channel
+                        )
+                      }
+                    >
+                      Edit
+                    </button>
+                  </div>
+                </div>
+              )
+            )}
+          </div>
+        </section>
+
+        <section className="card">
+          <p className="eyebrow">
+            {mode === "edit"
+              ? "EDIT CHANNEL"
+              : "CREATE CHANNEL"}
+          </p>
+
+          <h2>
+            {mode === "edit"
+              ? `Edit Channel #${selected?.id}`
+              : "Tambah Channel"}
+          </h2>
+
+          {selected && (
+            <p className="muted">
+              Status verifikasi saat ini:{" "}
+              {selected.status}.
+              Mengubah identifier Telegram
+              akan mengembalikan status
+              menjadi UNKNOWN.
+            </p>
+          )}
+
+          <form
+            className="adminForm"
+            onSubmit={submit}
+          >
+            <label>
+              Nama
+            </label>
+
+            <input
+              value={name}
+              onChange={(e) =>
+                setName(
+                  e.target.value
+                )
+              }
+              required
+            />
+
+            <label>
+              Purpose
+            </label>
+
+            <select
+              value={purpose}
+              onChange={(e) =>
+                setPurpose(
+                  (e.target.value === "testimonial" ? "testimonial" : "connected")
+                )
+              }
+            >
+              <option value="connected">
+                Connected
+              </option>
+
+              <option value="testimonial">
+                Testimonial
+              </option>
+            </select>
+
+            <label>
+              Access Type
+            </label>
+
+            <select
+              value={accessType}
+              onChange={(e) =>
+                setAccessType(
+                  (e.target.value === "public" ? "public" : "private")
+                )
+              }
+            >
+              <option value="private">
+                Private
+              </option>
+
+              <option value="public">
+                Public
+              </option>
+            </select>
+
+            <label>
+              Telegram Chat ID
+            </label>
+
+            <input
+              type="number"
+              value={chatId}
+              onChange={(e) =>
+                setChatId(
+                  e.target.value
+                )
+              }
+              placeholder={
+                "-1001234567890"
+              }
+            />
+
+            <label>
+              Username
+            </label>
+
+            <input
+              value={username}
+              onChange={(e) =>
+                setUsername(
+                  e.target.value
+                )
+              }
+              placeholder={
+                "tanpa @ juga boleh"
+              }
+            />
+
+            <label>
+              Invite / Public Link
+            </label>
+
+            <input
+              value={link}
+              onChange={(e) =>
+                setLink(
+                  e.target.value
+                )
+              }
+              placeholder={
+                "https://t.me/..."
+              }
+            />
+
+            <p className="muted">
+              Public: disarankan
+              username + link.
+              Private: disarankan
+              chat ID + invite link.
+            </p>
+
+            <label>
+              Alasan perubahan
+            </label>
+
+            <textarea
+              value={reason}
+              onChange={(e) =>
+                setReason(
+                  e.target.value
+                )
+              }
+              rows={3}
+              required
+              placeholder={
+                "Jangan masukkan token "
+                + "atau secret."
+              }
+              style={{
+                width: "100%",
+                padding: "12px 13px",
+                border:
+                  "1px solid #e2e8f0",
+                borderRadius: "10px",
+                resize: "vertical",
+                font: "inherit",
+              }}
+            />
+
+            <button
+              disabled={saving}
+            >
+              {saving
+                ? "Menyimpan..."
+                : mode === "edit"
+                  ? "Simpan Perubahan"
+                  : "Tambah Channel"}
+            </button>
+          </form>
+
+          {mode === "edit" && (
+            <button
+              className="secondaryButton"
+              onClick={resetForm}
+              style={{
+                marginTop: "10px",
+                width: "100%",
+              }}
+            >
+              Batal Edit
+            </button>
+          )}
+        </section>
+      </section>
+    </AppShell>
+  );
+}
