@@ -45,11 +45,11 @@ Template harus berisi nilai kosong, local-only, atau placeholder yang jelas.
 
 ## Telegram safety
 
-- `TELEGRAM_MEMBERSHIP_EXECUTION_ENABLED` dan
+- `TELEGRAM_MEMBERSHIP_EXECUTION_ENABLED`, `TELEGRAM_TRANSACTION_EXECUTION_ENABLED`, dan
   `TELEGRAM_BROADCAST_EXECUTION_ENABLED` default off.
 - Broadcast memerlukan explicit OWNER dispatch.
 - HTTP 429 boleh retry terjadwal.
-- Timeout/network ambiguity tidak boleh automatic resend.
+- Timeout/network ambiguity tidak boleh automatic resend. Transaction worker menyimpan delivery-start/checkpoint dan fail-closed bila hasil delivery ambiguous.
 - Expiry reminder di non-production hanya boleh menuju configured test users.
 - Token web health-check dan token runtime bot harus mengidentifikasi bot yang
   sama sesuai production contract.

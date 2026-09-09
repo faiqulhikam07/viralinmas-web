@@ -54,6 +54,8 @@ class Settings(BaseSettings):
 
     telegram_membership_execution_enabled: bool = False
 
+    telegram_transaction_execution_enabled: bool = False
+
     telegram_broadcast_execution_enabled: bool = False
 
     telegram_broadcast_max_attempts: int = 3

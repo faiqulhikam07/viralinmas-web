@@ -316,6 +316,51 @@ class TelegramApiClient:
         return result
 
 
+    def create_chat_invite_link(
+        self,
+        *,
+        chat_id: int | str,
+        name: str | None = None,
+        creates_join_request: bool = True,
+    ) -> dict[str, Any]:
+        payload: dict[str, Any] = {
+            "chat_id": chat_id,
+            "creates_join_request": creates_join_request,
+        }
+        if name:
+            payload["name"] = name
+
+        result = self._request(
+            "createChatInviteLink",
+            payload=payload,
+        )
+        if not isinstance(result, dict):
+            raise TelegramApiError(
+                "Response createChatInviteLink tidak valid."
+            )
+        return result
+
+
+    def revoke_chat_invite_link(
+        self,
+        *,
+        chat_id: int | str,
+        invite_link: str,
+    ) -> dict[str, Any]:
+        result = self._request(
+            "revokeChatInviteLink",
+            payload={
+                "chat_id": chat_id,
+                "invite_link": invite_link,
+            },
+        )
+        if not isinstance(result, dict):
+            raise TelegramApiError(
+                "Response revokeChatInviteLink tidak valid."
+            )
+        return result
+
+
     def ban_chat_member(
         self,
         *,

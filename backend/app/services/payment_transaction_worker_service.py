@@ -1,0 +1,664 @@
+from dataclasses import dataclass
+from datetime import datetime, timezone
+import html
+from typing import Any, Literal
+
+from sqlalchemy import or_, select
+from sqlalchemy.orm import Session
+
+from app.core.config import settings
+from app.db.session import engine
+from app.models import (
+    AuditLog,
+    PaymentTransaction,
+    TelegramAction,
+    TransactionItem,
+    VipPackage,
+)
+from app.services.payment_entitlement_grant_service import (
+    APPROVABLE_PACKAGE_TYPES,
+    grant_transaction_entitlements,
+)
+from app.services.payment_personal_invite_service import provision_personal_invite
+from app.services.payment_promo_finalization_service import (
+    consume_transaction_promo,
+    release_transaction_promo,
+)
+from app.services.telegram_api_client import TelegramApiClient
+from app.services.telegram_worker_service import MAX_TELEGRAM_ACTION_ATTEMPTS
+
+
+TRANSACTION_ACTION_TYPES = (
+    "payment_transaction_approve",
+    "payment_transaction_reject",
+)
+
+ANNOUNCEMENT_ICON = '<tg-emoji emoji-id="5424818078833715060">📣</tg-emoji>'
+WARNING_ICON = '<tg-emoji emoji-id="5445331903496332384">❗️</tg-emoji>'
+
+
+class PaymentTransactionWorkerError(Exception):
+    pass
+
+
+class PaymentTransactionWorkerSafetyError(PaymentTransactionWorkerError):
+    pass
+
+
+class PaymentTransactionAmbiguousDeliveryError(PaymentTransactionWorkerError):
+    pass
+
+
+@dataclass(frozen=True)
+class TransactionBundle:
+    transaction: PaymentTransaction
+    items: list[TransactionItem]
+    packages: list[VipPackage]
+
+
+def load_transaction_bundle(
+    db: Session,
+    *,
+    transaction_id: int,
+    for_update: bool = False,
+    require_items: bool = True,
+) -> TransactionBundle:
+    query = select(PaymentTransaction).where(PaymentTransaction.id == transaction_id)
+    if for_update:
+        query = query.with_for_update()
+    transaction = db.scalar(query)
+    if transaction is None:
+        raise PaymentTransactionWorkerError("Transaksi tidak ditemukan.")
+
+    code = (transaction.transaction_code or "").strip()
+    if not code:
+        raise PaymentTransactionWorkerError("Transaction code tidak tersedia.")
+
+    items = list(
+        db.scalars(
+            select(TransactionItem)
+            .where(TransactionItem.transaction_code == code)
+            .order_by(TransactionItem.id.asc())
+        ).all()
+    )
+    if require_items and not items:
+        raise PaymentTransactionWorkerError(
+            "transaction_items kosong; fuzzy package mapping tidak diperbolehkan."
+        )
+
+    package_ids = sorted({int(item.package_id) for item in items})
+    packages = list(db.scalars(select(VipPackage).where(VipPackage.id.in_(package_ids))).all())
+    package_map = {int(package.id): package for package in packages}
+    missing = [package_id for package_id in package_ids if package_id not in package_map]
+    if missing:
+        raise PaymentTransactionWorkerError(
+            "Package transaksi tidak ditemukan: " + ", ".join(str(value) for value in missing)
+        )
+
+    return TransactionBundle(transaction=transaction, items=items, packages=packages)
+
+
+def validate_transaction_action(action: TelegramAction) -> Literal["approve", "reject"]:
+    if action.bot_key != "payment":
+        raise PaymentTransactionWorkerSafetyError("Action bukan milik payment bot.")
+    if action.action_type not in TRANSACTION_ACTION_TYPES:
+        raise PaymentTransactionWorkerSafetyError("Action type transaction tidak didukung.")
+
+    payload = dict(action.payload or {})
+    if payload.get("contract_version") != 2:
+        raise PaymentTransactionWorkerSafetyError("Contract transaction action bukan version 2.")
+    if payload.get("worker_ready") is not True:
+        raise PaymentTransactionWorkerSafetyError("worker_ready harus true.")
+    if payload.get("execution_enabled") is not True:
+        raise PaymentTransactionWorkerSafetyError("execution_enabled harus true.")
+    if payload.get("environment") != "production":
+        raise PaymentTransactionWorkerSafetyError("Action bukan environment production.")
+
+    decision = payload.get("decision")
+    expected = "approve" if action.action_type.endswith("approve") else "reject"
+    if decision != expected:
+        raise PaymentTransactionWorkerSafetyError("Decision payload tidak cocok dengan action type.")
+    return expected
+
+
+def claim_next_production_transaction_action(
+    db: Session,
+    *,
+    worker_name: str,
+) -> TelegramAction | None:
+    now = datetime.now(timezone.utc)
+    action = db.scalar(
+        select(TelegramAction)
+        .where(
+            TelegramAction.status == "planned",
+            TelegramAction.bot_key == "payment",
+            TelegramAction.action_type.in_(TRANSACTION_ACTION_TYPES),
+            TelegramAction.attempt_count < MAX_TELEGRAM_ACTION_ATTEMPTS,
+            or_(
+                TelegramAction.next_attempt_at.is_(None),
+                TelegramAction.next_attempt_at <= now,
+            ),
+            TelegramAction.payload.contains(
+                {
+                    "environment": "production",
+                    "execution_enabled": True,
+                    "worker_ready": True,
+                    "contract_version": 2,
+                }
+            ),
+        )
+        .order_by(TelegramAction.id.asc())
+        .with_for_update(skip_locked=True)
+        .limit(1)
+    )
+    if action is None:
+        return None
+
+    action.status = "processing"
+    action.attempt_count += 1
+    action.last_error = None
+    action.processed_at = None
+    action.locked_by = worker_name
+    action.locked_at = now
+    action.next_attempt_at = None
+
+    payload = dict(action.payload or {})
+    payload["last_claimed_by"] = worker_name
+    payload["last_claimed_at"] = now.isoformat()
+    action.payload = payload
+    db.flush()
+    return action
+
+
+def _set_action_payload_fields(db: Session, action_id: int, **fields: Any) -> TelegramAction:
+    action = db.scalar(
+        select(TelegramAction)
+        .where(TelegramAction.id == action_id)
+        .with_for_update()
+    )
+    if action is None:
+        raise PaymentTransactionWorkerError("Telegram action tidak ditemukan.")
+    payload = dict(action.payload or {})
+    payload.update(fields)
+    action.payload = payload
+    db.flush()
+    return action
+
+
+def _transaction_id(action: TelegramAction) -> int:
+    try:
+        transaction_id = int((action.payload or {})["transaction_id"])
+    except (KeyError, TypeError, ValueError) as exc:
+        raise PaymentTransactionWorkerError("transaction_id action tidak valid.") from exc
+    if transaction_id <= 0:
+        raise PaymentTransactionWorkerError("transaction_id action tidak valid.")
+    return transaction_id
+
+
+def validate_approval_snapshot(
+    bundle: TransactionBundle,
+    action: TelegramAction,
+) -> None:
+    tx = bundle.transaction
+    payload = dict(action.payload or {})
+    if tx.user_id != action.user_id:
+        raise PaymentTransactionWorkerError("user_id action berbeda dengan transaksi.")
+    if (tx.package_type or "").strip().lower() not in APPROVABLE_PACKAGE_TYPES:
+        raise PaymentTransactionWorkerError(
+            "package_type transaksi tidak didukung oleh approval Payment Bot."
+        )
+    if (payload.get("transaction_code") or "").strip() != (tx.transaction_code or "").strip():
+        raise PaymentTransactionWorkerError(
+            "Transaction code berubah setelah decision diantrikan."
+        )
+    expected_package_ids = sorted({int(value) for value in payload.get("package_ids", [])})
+    actual_package_ids = sorted({int(item.package_id) for item in bundle.items})
+    if expected_package_ids != actual_package_ids:
+        raise PaymentTransactionWorkerError(
+            "transaction_items berubah setelah decision diantrikan; approval diblokir."
+        )
+
+
+def _claim_transaction_processing(db: Session, action: TelegramAction) -> TransactionBundle:
+    bundle = load_transaction_bundle(db, transaction_id=_transaction_id(action), for_update=True)
+    tx = bundle.transaction
+    payload = dict(action.payload or {})
+    validate_approval_snapshot(bundle, action)
+    if tx.status == "pending":
+        tx.status = "processing"
+        db.flush()
+        return bundle
+    if tx.status == "processing" and payload.get("delivery_checkpoint"):
+        return bundle
+    raise PaymentTransactionWorkerError(
+        f"Transaksi tidak dapat di-claim untuk approval. Status saat ini: {tx.status or '-'}"
+    )
+
+
+def _approval_access_message(access_rows: list[tuple[str, str]]) -> str:
+    text = (
+        f"{ANNOUNCEMENT_ICON} <b>PANDUAN AKSES GRUP VIP</b> {ANNOUNCEMENT_ICON}\n"
+        "Mohon baca dulu sebelum masuk grup\n\n"
+        f"{WARNING_ICON} <i>JANGAN MASUK LEWAT LINK KALO SUDAH KLIK LINK VIP</i> {WARNING_ICON}\n"
+        f"{WARNING_ICON} <i>SILAHKAN TERUSKAN PESAN LINK INI KE CATATAN PRIBADI</i> {WARNING_ICON}\n"
+        f"{WARNING_ICON} <i>CARI NAMA VIP NYA, TERUS PIN GRUP VIPNYA</i> {WARNING_ICON}\n\n"
+        "🔗 <b>LINK VIP ANDA :</b>\n\n"
+    )
+    for name, link in access_rows:
+        text += f"NAMA VIP : {html.escape(name)}\nLINK : {html.escape(link)}\n\n"
+    text += (
+        f"{WARNING_ICON} <b>LINK INI ADALAH LINK AKSES PRIBADI ANDA</b>\n"
+        "JIKA MEMERLUKAN REJOIN, BOT AKAN MENGGUNAKAN LINK YANG SAMA "
+        f"SELAMA HAK AKSES MASIH AKTIF {WARNING_ICON}"
+    )
+    return text
+
+
+def _prepare_approval_access(
+    db: Session,
+    *,
+    client: TelegramApiClient,
+    bundle: TransactionBundle,
+    action: TelegramAction,
+) -> tuple[str, list[dict[str, Any]]]:
+    tx = bundle.transaction
+    target_user_id = int(tx.user_id)
+    package_map = {int(package.id): package for package in bundle.packages}
+    access_rows: list[tuple[str, str]] = []
+    access_meta: list[dict[str, Any]] = []
+
+    for item in bundle.items:
+        package = package_map[int(item.package_id)]
+        name = (package.nama or item.package_name_snapshot or f"Package {package.id}").strip()
+        static_link = (package.link or "").strip()
+        if static_link:
+            access_rows.append((name, static_link))
+            access_meta.append(
+                {"package_id": int(package.id), "mode": "static", "reused": True}
+            )
+            continue
+        if package.group_id is None or int(package.group_id) == 0:
+            raise PaymentTransactionWorkerError(
+                f"Package ID {package.id} tidak punya link atau group_id."
+            )
+        provisioned = provision_personal_invite(
+            db,
+            client=client,
+            user_id=target_user_id,
+            package=package,
+            created_by=action.created_by,
+        )
+        access_rows.append((name, provisioned.record.invite_link))
+        access_meta.append(
+            {
+                "package_id": int(package.id),
+                "mode": "personal_invite",
+                "reused": provisioned.reused,
+                "telegram_created": provisioned.telegram_created,
+                "personal_invite_link_id": int(provisioned.record.id),
+            }
+        )
+
+    return _approval_access_message(access_rows), access_meta
+
+
+def _mark_delivery_started(db: Session, *, action_id: int) -> None:
+    action = db.get(TelegramAction, action_id)
+    if action is None:
+        raise PaymentTransactionWorkerError("Telegram action hilang sebelum delivery.")
+    payload = dict(action.payload or {})
+    if payload.get("delivery_checkpoint"):
+        return
+    if payload.get("delivery_started_at"):
+        raise PaymentTransactionAmbiguousDeliveryError(
+            "Delivery pernah dimulai tanpa checkpoint; auto-resend diblokir."
+        )
+    _set_action_payload_fields(
+        db,
+        action_id,
+        delivery_started_at=datetime.now(timezone.utc).isoformat(),
+    )
+    db.commit()
+
+
+def _record_delivery_checkpoint(
+    db: Session,
+    *,
+    action_id: int,
+    telegram_message: dict[str, Any],
+    access_meta: list[dict[str, Any]] | None = None,
+) -> None:
+    checkpoint = {
+        "recorded_at": datetime.now(timezone.utc).isoformat(),
+        "message_id": telegram_message.get("message_id"),
+        "chat_id": (telegram_message.get("chat") or {}).get("id"),
+    }
+    _set_action_payload_fields(
+        db,
+        action_id,
+        delivery_checkpoint=checkpoint,
+        access_provisioning=access_meta or [],
+    )
+    db.commit()
+
+
+def _complete_action_inline(
+    action: TelegramAction,
+    *,
+    worker_name: str,
+    result: dict[str, Any],
+) -> None:
+    now = datetime.now(timezone.utc)
+    final_result = dict(result)
+    final_result["worker"] = worker_name
+    final_result["completed_at"] = now.isoformat()
+    action.status = "completed"
+    action.last_error = None
+    action.result = final_result
+    action.processed_at = now
+    action.locked_by = None
+    action.locked_at = None
+    action.next_attempt_at = None
+
+
+def finalize_approval(
+    db: Session,
+    *,
+    action_id: int,
+    worker_name: str,
+) -> dict[str, Any]:
+    action = db.scalar(
+        select(TelegramAction).where(TelegramAction.id == action_id).with_for_update()
+    )
+    if action is None or action.status != "processing":
+        raise PaymentTransactionWorkerError("Approval action bukan processing.")
+    payload = dict(action.payload or {})
+    if not payload.get("delivery_checkpoint"):
+        raise PaymentTransactionWorkerError("Approval belum punya delivery checkpoint.")
+
+    bundle = load_transaction_bundle(db, transaction_id=_transaction_id(action), for_update=True)
+    tx = bundle.transaction
+    if tx.status != "processing":
+        raise PaymentTransactionWorkerError(
+            f"Approval finalizer membutuhkan status processing, saat ini: {tx.status or '-'}"
+        )
+
+    tx.status = "approved"
+    db.flush()
+    promo_consumed = consume_transaction_promo(db, transaction=tx)
+    entitlements = grant_transaction_entitlements(
+        db,
+        transaction=tx,
+        items=bundle.items,
+        packages=bundle.packages,
+    )
+
+    db.add(
+        AuditLog(
+            admin_user_id=action.created_by,
+            action="payment.transaction.approve.finalize",
+            resource_type="payment_transaction",
+            resource_id=str(tx.id),
+            description="Transaction approved via web transaction worker.",
+            details={
+                "transaction_code": tx.transaction_code,
+                "telegram_action_id": action.id,
+                "entitlement_count": len(entitlements),
+                "promo_consumed": promo_consumed,
+            },
+        )
+    )
+    result = {
+        "success": True,
+        "decision": "approve",
+        "transaction_id": tx.id,
+        "transaction_code": tx.transaction_code,
+        "transaction_status": "approved",
+        "telegram_api_called": True,
+        "delivery_checkpoint": payload.get("delivery_checkpoint"),
+        "entitlement_count": len(entitlements),
+        "promo_consumed": promo_consumed,
+    }
+    _complete_action_inline(action, worker_name=worker_name, result=result)
+    db.commit()
+    return result
+
+
+def execute_approval_action(
+    db: Session,
+    *,
+    action_id: int,
+    worker_name: str,
+    client: TelegramApiClient,
+) -> dict[str, Any]:
+    action = db.get(TelegramAction, action_id)
+    if action is None:
+        raise PaymentTransactionWorkerError("Approval action tidak ditemukan.")
+    validate_transaction_action(action)
+
+    payload = dict(action.payload or {})
+    if payload.get("delivery_started_at") and not payload.get("delivery_checkpoint"):
+        raise PaymentTransactionAmbiguousDeliveryError(
+            "Delivery approval ambiguous; verifikasi Telegram sebelum recovery manual."
+        )
+
+    if not payload.get("delivery_checkpoint"):
+        bundle = _claim_transaction_processing(db, action)
+        db.commit()
+        try:
+            message_text, access_meta = _prepare_approval_access(
+                db,
+                client=client,
+                bundle=bundle,
+                action=action,
+            )
+            target_user_id = int(bundle.transaction.user_id)
+            _mark_delivery_started(db, action_id=action_id)
+            try:
+                telegram_message = client.send_message(
+                    chat_id=target_user_id,
+                    text=message_text,
+                )
+                _record_delivery_checkpoint(
+                    db,
+                    action_id=action_id,
+                    telegram_message=telegram_message,
+                    access_meta=access_meta,
+                )
+            except Exception as exc:
+                raise PaymentTransactionAmbiguousDeliveryError(
+                    "Approval delivery dimulai tetapi checkpoint belum terjamin; "
+                    "auto-resend diblokir sampai verifikasi manual."
+                ) from exc
+        except PaymentTransactionAmbiguousDeliveryError:
+            raise
+        except Exception:
+            db.rollback()
+            # If delivery was not started, return transaction to pending so owner
+            # can retry safely. Once delivery_started_at exists, do not auto-reset.
+            recovery_action = db.get(TelegramAction, action_id)
+            recovery_payload = dict(recovery_action.payload or {}) if recovery_action else {}
+            if not recovery_payload.get("delivery_started_at"):
+                recovery_bundle = load_transaction_bundle(
+                    db, transaction_id=_transaction_id(action), for_update=True
+                )
+                if recovery_bundle.transaction.status == "processing":
+                    recovery_bundle.transaction.status = "pending"
+                    db.commit()
+            raise
+
+    return finalize_approval(db, action_id=action_id, worker_name=worker_name)
+
+
+def _rejection_message(reason: str | None) -> str:
+    reason_text = (reason or "Bukti transfer tidak jelas atau tidak valid").strip()
+    return (
+        "❌ <b>Pembayaran kamu ditolak oleh admin.</b>\n\n"
+        f"Alasan: <b>{html.escape(reason_text)}</b>\n\n"
+        "Silakan hubungi admin jika merasa ada kesalahan."
+    )
+
+
+def _finalize_rejection_decision(db: Session, *, action: TelegramAction) -> PaymentTransaction:
+    bundle = load_transaction_bundle(
+        db,
+        transaction_id=_transaction_id(action),
+        for_update=True,
+        require_items=False,
+    )
+    tx = bundle.transaction
+    payload = dict(action.payload or {})
+
+    if payload.get("decision_finalized") is True:
+        if tx.status != "rejected":
+            raise PaymentTransactionWorkerError("Checkpoint reject ada tetapi status transaksi bukan rejected.")
+        return tx
+
+    if tx.status != "pending":
+        raise PaymentTransactionWorkerError(
+            f"Transaksi tidak dapat ditolak. Status saat ini: {tx.status or '-'}"
+        )
+    tx.status = "rejected"
+    promo_released = release_transaction_promo(db, transaction=tx)
+    db.add(
+        AuditLog(
+            admin_user_id=action.created_by,
+            action="payment.transaction.reject.finalize",
+            resource_type="payment_transaction",
+            resource_id=str(tx.id),
+            description="Transaction rejected via web transaction worker.",
+            details={
+                "transaction_code": tx.transaction_code,
+                "telegram_action_id": action.id,
+                "reason": payload.get("reason"),
+                "promo_released": promo_released,
+            },
+        )
+    )
+    payload["decision_finalized"] = True
+    payload["promo_released"] = promo_released
+    action.payload = payload
+    db.commit()
+    return tx
+
+
+def execute_rejection_action(
+    db: Session,
+    *,
+    action_id: int,
+    worker_name: str,
+    client: TelegramApiClient,
+) -> dict[str, Any]:
+    action = db.get(TelegramAction, action_id)
+    if action is None:
+        raise PaymentTransactionWorkerError("Rejection action tidak ditemukan.")
+    validate_transaction_action(action)
+    payload = dict(action.payload or {})
+
+    tx = _finalize_rejection_decision(db, action=action)
+    action = db.get(TelegramAction, action_id)
+    payload = dict(action.payload or {})
+    if payload.get("delivery_started_at") and not payload.get("delivery_checkpoint"):
+        raise PaymentTransactionAmbiguousDeliveryError(
+            "Delivery rejection ambiguous; verifikasi Telegram sebelum recovery manual."
+        )
+
+    if not payload.get("delivery_checkpoint"):
+        target_user_id = int(tx.user_id)
+        _mark_delivery_started(db, action_id=action_id)
+        try:
+            telegram_message = client.send_message(
+                chat_id=target_user_id,
+                text=_rejection_message(payload.get("reason")),
+            )
+            _record_delivery_checkpoint(
+                db,
+                action_id=action_id,
+                telegram_message=telegram_message,
+            )
+        except Exception as exc:
+            raise PaymentTransactionAmbiguousDeliveryError(
+                "Rejection delivery dimulai tetapi checkpoint belum terjamin; "
+                "auto-resend diblokir sampai verifikasi manual."
+            ) from exc
+
+    action = db.scalar(
+        select(TelegramAction).where(TelegramAction.id == action_id).with_for_update()
+    )
+    if action is None or action.status != "processing":
+        raise PaymentTransactionWorkerError("Rejection action bukan processing saat complete.")
+    payload = dict(action.payload or {})
+    result = {
+        "success": True,
+        "decision": "reject",
+        "transaction_id": tx.id,
+        "transaction_code": tx.transaction_code,
+        "transaction_status": "rejected",
+        "telegram_api_called": True,
+        "delivery_checkpoint": payload.get("delivery_checkpoint"),
+        "promo_released": bool(payload.get("promo_released", False)),
+    }
+    _complete_action_inline(action, worker_name=worker_name, result=result)
+    db.commit()
+    return result
+
+
+def execute_transaction_decision_action(
+    db: Session,
+    *,
+    action_id: int,
+    worker_name: str,
+    client: TelegramApiClient,
+) -> dict[str, Any]:
+    action = db.get(TelegramAction, action_id)
+    if action is None:
+        raise PaymentTransactionWorkerError("Telegram action tidak ditemukan.")
+    decision = validate_transaction_action(action)
+    if decision == "approve":
+        return execute_approval_action(
+            db,
+            action_id=action_id,
+            worker_name=worker_name,
+            client=client,
+        )
+    return execute_rejection_action(
+        db,
+        action_id=action_id,
+        worker_name=worker_name,
+        client=client,
+    )
+
+
+def production_transaction_worker_is_enabled() -> bool:
+    return (
+        settings.app_env == "production"
+        and settings.telegram_live_execution is True
+        and settings.telegram_transaction_execution_enabled is True
+    )
+
+
+def verify_production_transaction_worker_runtime() -> None:
+    database_name = engine.url.database
+    if not engine.url.drivername.startswith("postgresql"):
+        raise PaymentTransactionWorkerSafetyError("Target transaction worker bukan PostgreSQL.")
+    if settings.app_env != "production":
+        raise PaymentTransactionWorkerSafetyError("APP_ENV harus production.")
+    expected_database = settings.payment_import_production_database.strip()
+    if not expected_database:
+        raise PaymentTransactionWorkerSafetyError("Database production belum dikonfigurasi.")
+    if database_name != expected_database:
+        raise PaymentTransactionWorkerSafetyError(
+            "Transaction worker tidak terhubung ke exact production database."
+        )
+    if settings.telegram_live_execution is not True:
+        raise PaymentTransactionWorkerSafetyError("TELEGRAM_LIVE_EXECUTION harus true.")
+    if settings.telegram_transaction_execution_enabled is not True:
+        raise PaymentTransactionWorkerSafetyError(
+            "TELEGRAM_TRANSACTION_EXECUTION_ENABLED harus true."
+        )
+    if settings.telegram_payment_bot_token is None:
+        raise PaymentTransactionWorkerSafetyError("Telegram payment bot token belum tersedia.")
+    if settings.telegram_payment_expected_bot_id <= 0:
+        raise PaymentTransactionWorkerSafetyError(
+            "TELEGRAM_PAYMENT_EXPECTED_BOT_ID belum valid."
+        )

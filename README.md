@@ -38,7 +38,7 @@ Source of truth:
 
 Urutan roadmap aktif:
 1. P0 repository/data migration hygiene + PostgreSQL rehearsal.
-2. P1 Payment Bot owner-panel parity: settings/caption, Talent, transaction approve/reject saga, promo, manual claim, support, rejoin.
+2. P1 Payment Bot owner-panel parity: settings/caption, Talent, transaction decision control-plane (Batch 1), transaction worker/finalizer (Batch 2 implemented locally), recovery/staging harness, promo, manual claim, support, rejoin.
 3. Marketplace/payment-gateway/customer-portal/multi-bot **HOLD** sampai P1 cukup.
 
 ### Authentication
@@ -91,7 +91,7 @@ Frontend production memakai API same-origin `/api/v1`. Detail:
 ## In progress dan planned
 
 - Full PostgreSQL migration rehearsal masih perlu database development/staging yang nyata.
-- Transaction approve/reject web belum boleh dianggap selesai sampai saga/outbox mempertahankan contract final Payment Bot.
+- Transaction approve/reject **Batch 2 worker/finalizer sudah implemented locally**. Development tetap non-live; production execution default off dan belum dimasukkan ke PM2 sampai PostgreSQL/staging rehearsal selesai. Detail: [`docs/BATCH_02_TRANSACTION_WORKER_AUDIT.md`](docs/BATCH_02_TRANSACTION_WORKER_AUDIT.md).
 - Promo, manual sale/claim action, support actions, dan rejoin masih berada di backlog parity.
 - Marketplace, payment gateway publik, customer portal, dan multi-bot tetap HOLD.
 

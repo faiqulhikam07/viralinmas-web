@@ -1,0 +1,286 @@
+from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
+
+import pytest
+
+from app.models import PaymentTransaction, Promo, PromoReservation, TelegramAction, VipPackage
+from app.services.payment_entitlement_grant_service import compute_extended_expiry
+from app.services.payment_personal_invite_service import (
+    PaymentPersonalInviteError,
+    validate_existing_personal_invite,
+)
+from app.services.payment_promo_finalization_service import (
+    consume_transaction_promo,
+    release_transaction_promo,
+)
+from app.services.payment_transaction_worker_service import (
+    PaymentTransactionAmbiguousDeliveryError,
+    PaymentTransactionWorkerSafetyError,
+    _approval_access_message,
+    validate_transaction_action,
+)
+
+
+def transaction_action(**overrides):
+    payload = {
+        "contract_version": 2,
+        "transaction_id": 10,
+        "transaction_code": "TRX-10",
+        "decision": "approve",
+        "environment": "production",
+        "execution_enabled": True,
+        "worker_ready": True,
+    }
+    payload.update(overrides.pop("payload", {}))
+    values = {
+        "id": 9,
+        "bot_key": "payment",
+        "action_type": "payment_transaction_approve",
+        "payload": payload,
+    }
+    values.update(overrides)
+    return SimpleNamespace(**values)
+
+
+def test_validate_transaction_action_requires_v2_explicit_gates():
+    assert validate_transaction_action(transaction_action()) == "approve"
+
+    with pytest.raises(PaymentTransactionWorkerSafetyError):
+        validate_transaction_action(
+            transaction_action(payload={"execution_enabled": False})
+        )
+
+    with pytest.raises(PaymentTransactionWorkerSafetyError):
+        validate_transaction_action(
+            transaction_action(payload={"contract_version": 1})
+        )
+
+
+def test_validate_reject_action_matches_decision():
+    action = transaction_action(
+        action_type="payment_transaction_reject",
+        payload={"decision": "reject"},
+    )
+    assert validate_transaction_action(action) == "reject"
+
+
+def test_entitlement_lifetime_and_extension_match_payment_bot_contract():
+    now = datetime(2026, 9, 10, tzinfo=timezone.utc)
+    assert compute_extended_expiry(
+        existing_expires_at=now + timedelta(days=10),
+        duration_days=None,
+        reference_time=now,
+    ) is None
+
+    extended = compute_extended_expiry(
+        existing_expires_at=now + timedelta(days=10),
+        duration_days=30,
+        reference_time=now,
+    )
+    assert extended == now + timedelta(days=40)
+
+    restarted = compute_extended_expiry(
+        existing_expires_at=now - timedelta(days=1),
+        duration_days=30,
+        reference_time=now,
+    )
+    assert restarted == now + timedelta(days=30)
+
+
+def test_personal_invite_validation_blocks_retired_and_wrong_chat():
+    record = SimpleNamespace(
+        is_retired=False,
+        chat_id=-100123,
+        creates_join_request=True,
+    )
+    validate_existing_personal_invite(record, chat_id=-100123)
+
+    retired = SimpleNamespace(
+        is_retired=True,
+        chat_id=-100123,
+        creates_join_request=True,
+    )
+    with pytest.raises(PaymentPersonalInviteError):
+        validate_existing_personal_invite(retired, chat_id=-100123)
+
+    with pytest.raises(PaymentPersonalInviteError):
+        validate_existing_personal_invite(record, chat_id=-100999)
+
+
+def test_access_message_escapes_package_name_and_link():
+    message = _approval_access_message(
+        [("VIP <A>", "https://example.test/?x=<unsafe>")]
+    )
+    assert "VIP &lt;A&gt;" in message
+    assert "&lt;unsafe&gt;" in message
+    assert "PANDUAN AKSES GRUP VIP" in message
+
+
+class ScalarDb:
+    def __init__(self, values):
+        self.values = list(values)
+        self.flush_count = 0
+
+    def scalar(self, _query):
+        return self.values.pop(0) if self.values else None
+
+    def flush(self):
+        self.flush_count += 1
+
+
+def test_consume_promo_reservation_is_idempotent():
+    tx = PaymentTransaction(transaction_code="TRX-1", promo_used="PROMO")
+    reservation = PromoReservation(
+        transaction_code="TRX-1",
+        promo_code="PROMO",
+        status="reserved",
+    )
+    db = ScalarDb([reservation])
+    assert consume_transaction_promo(db, transaction=tx) is True
+    assert reservation.status == "consumed"
+    assert db.flush_count == 1
+
+    db = ScalarDb([reservation])
+    assert consume_transaction_promo(db, transaction=tx) is False
+
+
+def test_release_promo_decrements_once_and_supports_legacy_missing_reservation():
+    tx = PaymentTransaction(transaction_code="TRX-2", promo_used="PROMO")
+    reservation = PromoReservation(
+        transaction_code="TRX-2",
+        promo_code="PROMO",
+        status="reserved",
+    )
+    promo = Promo(kode="PROMO", type="fixed", terpakai=2)
+    db = ScalarDb([reservation, promo])
+    assert release_transaction_promo(db, transaction=tx) is True
+    assert reservation.status == "released"
+    assert promo.terpakai == 1
+
+    legacy_promo = Promo(kode="PROMO", type="fixed", terpakai=1)
+    db = ScalarDb([None, legacy_promo])
+    assert release_transaction_promo(db, transaction=tx) is True
+    assert legacy_promo.terpakai == 0
+
+
+class InviteDb:
+    def __init__(self, scalar_values):
+        self.scalar_values = list(scalar_values)
+        self.added = []
+        self.commits = 0
+        self.rollbacks = 0
+
+    def scalar(self, _query):
+        return self.scalar_values.pop(0) if self.scalar_values else None
+
+    def add(self, row):
+        self.added.append(row)
+
+    def commit(self):
+        self.commits += 1
+
+    def rollback(self):
+        self.rollbacks += 1
+
+    def refresh(self, row):
+        if getattr(row, "id", None) is None:
+            row.id = 77
+
+
+class InviteClient:
+    def __init__(self):
+        self.created = []
+        self.revoked = []
+
+    def create_chat_invite_link(self, **kwargs):
+        self.created.append(kwargs)
+        return {"invite_link": "https://t.me/+generated"}
+
+    def revoke_chat_invite_link(self, **kwargs):
+        self.revoked.append(kwargs)
+        return {"invite_link": kwargs["invite_link"], "is_revoked": True}
+
+
+def test_personal_invite_provision_creates_join_request_and_persists():
+    from app.services.payment_personal_invite_service import provision_personal_invite
+
+    db = InviteDb([None])
+    client = InviteClient()
+    package = VipPackage(id=5, nama="VIP", group_id=-100123, link=None)
+
+    result = provision_personal_invite(
+        db,
+        client=client,
+        user_id=123,
+        package=package,
+        created_by=9,
+    )
+
+    assert result.reused is False
+    assert result.telegram_created is True
+    assert result.record.invite_link == "https://t.me/+generated"
+    assert result.record.creates_join_request is True
+    assert result.record.source == "payment"
+    assert client.created[0]["creates_join_request"] is True
+    assert db.commits == 1
+
+
+def test_personal_invite_provision_reuses_existing_without_telegram_call():
+    from app.models import PersonalInviteLink
+    from app.services.payment_personal_invite_service import provision_personal_invite
+
+    existing = PersonalInviteLink(
+        id=8,
+        user_id=123,
+        package_id=5,
+        chat_id=-100123,
+        invite_link="https://t.me/+existing",
+        telegram_name="vm-u123-p5",
+        creates_join_request=True,
+        is_retired=False,
+        source="payment",
+    )
+    db = InviteDb([existing])
+    client = InviteClient()
+    package = VipPackage(id=5, nama="VIP", group_id=-100123, link=None)
+
+    result = provision_personal_invite(
+        db,
+        client=client,
+        user_id=123,
+        package=package,
+        created_by=9,
+    )
+
+    assert result.reused is True
+    assert result.telegram_created is False
+    assert result.record is existing
+    assert client.created == []
+
+
+def test_approval_snapshot_blocks_changed_transaction_items():
+    from app.services.payment_transaction_worker_service import (
+        PaymentTransactionWorkerError,
+        TransactionBundle,
+        validate_approval_snapshot,
+    )
+
+    tx = SimpleNamespace(
+        user_id=123,
+        package_type="single",
+        transaction_code="TRX-10",
+    )
+    bundle = TransactionBundle(
+        transaction=tx,
+        items=[SimpleNamespace(package_id=2)],
+        packages=[],
+    )
+    action = transaction_action(
+        user_id=123,
+        payload={
+            "transaction_code": "TRX-10",
+            "package_ids": [1],
+        },
+    )
+    with pytest.raises(PaymentTransactionWorkerError):
+        validate_approval_snapshot(bundle, action)

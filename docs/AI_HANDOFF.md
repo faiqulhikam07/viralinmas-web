@@ -8,15 +8,13 @@ truth. README adalah master map; detail ada di folder ini.
 
 ## Current state
 
-- Branch utama remote memuat expiry management dan deployment hardening.
-- Working task saat dokumen ini dibuat hanya konsolidasi Markdown.
-- Perubahan dokumentasi belum di-commit atau di-push karena owner ingin review.
-- Warning `react-hooks/exhaustive-deps` pada detail Telegram Action telah
-  diperbaiki dengan `useCallback`; lint dan production build frontend lulus.
-- Backend test lokal lulus dengan database memori; test integrasi PostgreSQL
-  bersama bot belum dapat dijalankan karena Docker tidak tersedia lokal.
-- Jangan melanjutkan feature development tanpa instruksi baru.
-- Production deployment belum dijalankan dalam task ini.
+- Payment Bot adalah baseline final business logic.
+- Transaction Decision **Batch 1** sudah selesai lokal: readiness + OWNER confirmation + audited queue-only outbox + transaction detail UI.
+- `payment_transaction_approve/reject` belum punya live worker/finalizer. Jangan menandai transaksi approved/rejected hanya dari API Batch 1.
+- Action Batch 1 selalu `execution_enabled=false` dan `worker_ready=false`.
+- Next task adalah Batch 2 worker/finalizer berdasarkan `payment-bot/services/payment_service.py`.
+- PostgreSQL shared rehearsal masih memerlukan database non-production.
+- Production deployment tidak dilakukan dalam batch ini.
 
 ## Hal yang wajib dipahami
 

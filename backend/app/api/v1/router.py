@@ -54,6 +54,9 @@ from app.api.v1.payment_vs_config import (
 from app.api.v1.payment_talents import (
     router as payment_talents_router,
 )
+from app.api.v1.payment_transaction_decisions import (
+    router as payment_transaction_decisions_router,
+)
 from app.api.v1.bot_blocklist import (
     router as bot_blocklist_router,
 )
@@ -127,6 +130,10 @@ api_router.include_router(
 
 api_router.include_router(
     payment_talents_router
+)
+
+api_router.include_router(
+    payment_transaction_decisions_router
 )
 
 api_router.include_router(

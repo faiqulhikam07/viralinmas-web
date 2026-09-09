@@ -2,48 +2,55 @@
 
 ## ACTIVE TASK
 
-Konsolidasi dokumentasi VIRALINMAS Web dan Payment Bot.
+Payment Bot -> Web migration, per batch.
 
 ## STATUS
 
-`LOCAL VALIDATION IN PROGRESS`
+`BATCH 2 TRANSACTION DECISION WORKER/FINALIZER IMPLEMENTED LOCALLY`
 
-Perubahan dokumentasi dan perbaikan lint frontend berada pada working tree
-lokal. Belum ada commit dan belum ada push.
+## BATCH 2 COMPLETED
 
-## LAST COMPLETED
+- Transaction outbox contract v2 dan `worker_ready=true`.
+- Development tetap `execution_enabled=false`; production gate explicit.
+- Production transaction worker + exact DB/bot allowlist safety.
+- Approval claim `pending -> processing`.
+- Exact `transaction_items`; tidak ada fuzzy package mapping.
+- Static link atau create/reuse personal invite join-request.
+- Delivery-start marker + durable delivery checkpoint.
+- Retry finalization setelah delivery checkpoint tidak mengirim ulang Telegram.
+- Finalize `processing -> approved`, promo consume, expiry-aware entitlement grant/extend.
+- Reject `pending -> rejected`, promo release, reason notification.
+- Ambiguous delivery fail-closed dan tidak automatic resend.
 
-- Expiry-aware active state pada web.
-- Package duration dan persistent expiry reminder contract.
-- Bot reminder H-3/H-1 dengan stale-claim recovery dan safe retry.
-- Production deployment hardening untuk web + bot.
-- Audit dokumentasi terhadap source, config, migration, tests, dan scripts.
+## VALIDATION
 
-## IN PROGRESS
+- Python compileall affected backend/scripts: PASS.
+- Targeted transaction decision/worker/Telegram client + expiry/membership regression pytest: 37 passed.
+- `git diff --check`: PASS.
+- Full pytest collection: blocked by missing `pwdlib` in audit environment.
+- Real PostgreSQL integration: NOT RUN in audit environment.
+- Live Telegram: NOT RUN by design.
+- Frontend full lint/build: NOT RUN because audit ZIP has no `node_modules`.
 
-- Warning lint React pada detail Telegram Action telah diperbaiki.
-- Backend test, frontend lint, dan frontend production build telah dijalankan
-  lokal. Validasi PostgreSQL bersama bot masih memerlukan Docker atau staging
-  non-production.
+## NEXT BATCH RECOMMENDATION
 
-## BLOCKER
+**Batch 03A — Transaction Recovery & Staging Harness**
 
-Tidak ada blocker dokumentasi.
+1. recovery decision for `ambiguous_delivery=true` after owner verifies Telegram state;
+2. disposable PostgreSQL E2E transaction fixtures;
+3. staging test-bot/test-user/test-group allowlist;
+4. approve + reject full E2E without production recipients;
+5. define Telegram owner-panel/web cutover concurrency rule.
 
-Production runtime status tidak dapat diverifikasi dari repository dan dicatat
-sebagai `UNKNOWN`.
+Setelah 03A, lanjut Promo Management.
 
-## KNOWN TECHNICAL FOLLOW-UP
+## STILL OPEN
 
-Sebagian helper entitlement legacy pada bot hanya memfilter
-`status='active'`, tanpa memfilter `expires_at`. Web sudah expiry-aware.
-Verifikasi/fix lintas-repo diperlukan pada task development terpisah setelah
-owner mengizinkan development dilanjutkan.
-
-## NEXT STEP
-
-1. Sediakan PostgreSQL development/staging non-production untuk test integrasi
-   bersama Payment Bot.
-2. Owner review perubahan dokumentasi dan perbaikan lint.
-3. Commit/push hanya bila owner meminta.
-4. Setelah itu, tentukan task development berikutnya secara eksplisit.
+- Fresh production snapshot migration rehearsal dan shared roundtrip.
+- Promo management.
+- Manual sale/claim action.
+- Support reply/close/reopen.
+- Rejoin approval.
+- Package/channel destructive delete policy.
+- Production email-owner auth + OWNER approval for ADMIN tetap roadmap menjelang VPS.
+- Transaction worker belum auto-start di PM2; production enablement menunggu staging/rehearsal + owner approval.

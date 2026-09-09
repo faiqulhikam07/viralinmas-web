@@ -145,3 +145,32 @@ def test_send_video_payload(
     assert payload["video"] == "video-file-id"
     assert payload["caption"] == "Video caption"
     assert payload["parse_mode"] == "HTML"
+
+
+def test_create_and_revoke_invite_link_payload(monkeypatch):
+    client = make_client()
+    calls = []
+
+    def fake_request(method_name, *, payload=None):
+        calls.append((method_name, payload))
+        if method_name == "createChatInviteLink":
+            return {"invite_link": "https://t.me/+personal"}
+        return {"invite_link": "https://t.me/+personal", "is_revoked": True}
+
+    monkeypatch.setattr(client, "_request", fake_request)
+
+    created = client.create_chat_invite_link(
+        chat_id=-100123,
+        name="vm-u1-p2",
+        creates_join_request=True,
+    )
+    assert created["invite_link"] == "https://t.me/+personal"
+    assert calls[0][0] == "createChatInviteLink"
+    assert calls[0][1]["creates_join_request"] is True
+
+    client.revoke_chat_invite_link(
+        chat_id=-100123,
+        invite_link="https://t.me/+personal",
+    )
+    assert calls[1][0] == "revokeChatInviteLink"
+    assert calls[1][1]["invite_link"] == "https://t.me/+personal"
