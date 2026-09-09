@@ -1,0 +1,314 @@
+# VIRALINMAS MASTER CHECKLIST
+
+**Versi acuan PRD:** 3.0  
+**Status:** AKTIF — LIVING CHECKLIST  
+**Terakhir diperbarui:** 10 September 2026
+
+> Checklist ini adalah sumber utama untuk **status implementasi aktual**. Master PRD menentukan arah; checklist ini menentukan apa yang sudah selesai, sedang diverifikasi, direncanakan, atau ditunda.
+
+## Legenda Status
+
+| Status | Arti |
+|---|---|
+| `DONE` | Sudah diimplementasikan dan diverifikasi pada level yang disebutkan |
+| `VERIFY` | Sudah diimplementasikan/dideliver tetapi masih perlu verifikasi owner/local/staging |
+| `IN PROGRESS` | Sedang aktif dikerjakan |
+| `PLANNED` | Scope masa depan yang sudah disetujui |
+| `DEFERRED` | Sengaja ditunda |
+| `BLOCKED` | Belum dapat lanjut karena dependency/keputusan |
+| `N/A` | Tidak berlaku |
+
+Tag verifikasi yang digunakan: `CODED`, `UNIT`, `INTEGRATION`, `LOCAL-SMOKE`, `E2E-STAGING`, `PRODUCTION`.
+
+---
+
+# A. Tata Kelola & Dokumentasi
+
+| ID | Item | Status | Catatan |
+|---|---|---|---|
+| GOV-001 | Master PRD v3.0 menjadi arah utama project | DONE | Disusun ulang dalam Bahasa Indonesia |
+| GOV-002 | Living Master Checklist dibuat | DONE | File ini |
+| GOV-003 | Workflow local-first + Git batch ditetapkan | DONE | PRD v3.0 |
+| GOV-004 | README project wajib diupdate per batch terkait | DONE | Aturan proses |
+| GOV-005 | Struktur docs dirapikan menjadi `prd/`, `architecture/`, `project/`, `audits/`, `archive/` | DONE | Batch docs cleanup lokal |
+| GOV-006 | Dokumen lama ditandai historical/superseded | DONE | Di `docs/archive/` |
+| GOV-007 | DOCX versi PRD disimpan ke Drive | PLANNED | Owner menyimpan artifact |
+
+---
+
+# B. Peran Repository
+
+| ID | Item | Status | Catatan |
+|---|---|---|---|
+| REP-001 | `payment-bot` = final business logic baseline Payment | DONE | Referensi aktif |
+| REP-002 | `refactor-bot` = legacy/reference frozen | DONE | Tidak untuk feature development normal |
+| REP-003 | `viralinmas-web` = project platform/control-plane aktif | DONE | Main development |
+| REP-004 | Setiap repo memiliki Git history lokal | DONE | Mode development sekarang |
+| REP-005 | GitHub remote | DEFERRED | Tidak diperlukan sekarang |
+
+---
+
+# C. Payment Bot → Web Migration
+
+## Riwayat batch
+
+| Batch | Scope | Status | Verifikasi |
+|---|---|---|---|
+| B01 | Transaction decision queue / request approve-reject owner | DONE | Owner menyatakan `lolos`; LOCAL-SMOKE |
+| B02 | Transaction decision worker/finalizer | VERIFY | Sudah dideliver; catat local result sebelum DONE |
+| B03 | Transaction recovery + disposable staging/E2E harness | PLANNED | Next safety batch |
+| B04 | Promo management | PLANNED | API/UI/audit |
+| B05 | Manual Sale / Manual Claim | PLANNED | Full workflow |
+| B06 | Support actions | PLANNED | reply/close/reopen |
+| B07 | Rejoin/restore management | PLANNED | owner workflow |
+| B08 | Package/channel lifecycle policy | PLANNED | retire/delete guard |
+| B09 | Broadcast remaining parity | PLANNED | audit existing implementation |
+| B10 | Payment User Control Center consolidation | PLANNED | detail/actions/history terpadu |
+| B11 | Payment regression + Telegram E2E | PLANNED | retry/idempotency |
+| B12 | PostgreSQL rehearsal/shared roundtrip | PLANNED | isolated environment |
+
+## Functional parity
+
+| ID | Domain | Status | Catatan |
+|---|---|---|---|
+| PAY-001 | Payment users/read management | DONE | Existing baseline |
+| PAY-002 | Transaction list/detail | DONE | Existing baseline |
+| PAY-003 | Transaction approve/reject queue | DONE | B01 |
+| PAY-004 | Transaction approve/reject worker | VERIFY | B02 |
+| PAY-005 | Transaction recovery/manual resolution | PLANNED | B03 |
+| PAY-006 | Package create/edit/visibility | DONE | Existing baseline |
+| PAY-007 | Package safe retire/delete policy | PLANNED | Stable-ID guard |
+| PAY-008 | Payment settings termasuk `main_caption` | DONE | Prior batch |
+| PAY-009 | Membership revoke/restore | DONE | Existing baseline |
+| PAY-010 | Blocklist | DONE | Existing baseline |
+| PAY-011 | Talent management | DONE | Prior batch |
+| PAY-012 | Promo management | PLANNED | B04 |
+| PAY-013 | Manual sales/claims | PLANNED | B05 |
+| PAY-014 | Support read | DONE | Existing baseline |
+| PAY-015 | Support reply/close/reopen | PLANNED | B06 |
+| PAY-016 | Rejoin management | PLANNED | B07 |
+| PAY-017 | Channel management | IN PROGRESS | create/update ada; lifecycle pending |
+| PAY-018 | Broadcast | IN PROGRESS | audit parity sebelum DONE |
+| PAY-019 | Telegram action monitoring | DONE | Existing baseline |
+| PAY-020 | Audit trail | DONE | Existing baseline |
+| PAY-021 | Dangerous recovery tetap guarded | IN PROGRESS | Prefer CLI/owner-only |
+
+### Exit criteria Payment phase
+
+- [ ] Operasi owner penting tidak lagi membutuhkan panel Telegram lama.
+- [ ] Approve/reject transaction aman dan E2E-tested.
+- [ ] Tidak ada fuzzy package matching dalam financial/access finalization.
+- [ ] Retry/idempotency diuji.
+- [ ] Promo/manual/support/rejoin memiliki Web parity.
+- [ ] Failure recovery terdokumentasi.
+- [ ] Local/staging regression lulus.
+- [ ] README dan checklist sesuai implementasi.
+
+---
+
+# D. Auth & Roles
+
+| ID | Item | Status | Catatan |
+|---|---|---|---|
+| AUTH-001 | DEV owner username/password dari environment | DONE | Local development |
+| AUTH-002 | DEV seed menolak production mode | DONE | Safety baseline |
+| AUTH-003 | Production owner login verified email + password | PLANNED | Sebelum VPS production |
+| AUTH-004 | Owner email verification | PLANNED | Production |
+| AUTH-005 | Admin pending/invitation state | PLANNED | Production auth phase |
+| AUTH-006 | Penambahan admin memerlukan owner approval | PLANNED | Approval via owner email |
+| AUTH-007 | Admin verify email + set password | PLANNED | Activation |
+| AUTH-008 | Granular admin permissions | PLANNED | Setelah baseline OWNER/ADMIN |
+| AUTH-009 | Login rate limiting | PLANNED | Production hardening |
+| AUTH-010 | Sensitive-action re-auth | PLANNED | High-risk operation |
+| AUTH-011 | Customer Telegram passwordless identity | PLANNED | Commerce phase |
+
+---
+
+# E. Penguatan Operasional & Monitor Bot
+
+| ID | Item | Status | Catatan |
+|---|---|---|---|
+| OPS-001 | Unified health/heartbeat model | PLANNED | API + bot runtime + worker |
+| OPS-002 | Alert severity model | PLANNED | INFO/WARNING/CRITICAL |
+| OPS-003 | Incident model | PLANNED | ack/resolution/history |
+| OPS-004 | Automated PostgreSQL backup | PLANNED | retention |
+| OPS-005 | Off-server backup | PLANNED | encrypted/Drive policy |
+| OPS-006 | Restore drill | PLANNED | isolated DB |
+| OPS-007 | Queue failure/dead-letter SOP | PLANNED | retry/manual resolution |
+| OPS-008 | Disk/memory/process monitoring | PLANNED | threshold |
+| OPS-009 | TLS/domain expiry monitoring | PLANNED | alert |
+| OPS-010 | Release/version monitoring | PLANNED | detect drift |
+| MON-001 | Monitor Bot skeleton | PLANNED | Internal bot |
+| MON-002 | `/status` | PLANNED | Read-only |
+| MON-003 | `/bots` | PLANNED | Fleet status |
+| MON-004 | `/alerts` | PLANNED | Active alerts |
+| MON-005 | `/queues` | PLANNED | Queue health |
+| MON-006 | `/backups` | PLANNED | Backup status |
+| MON-007 | `/incidents` | PLANNED | Incident list |
+| MON-008 | Critical Telegram notification | PLANNED | Owner/admin |
+| MON-009 | Alert acknowledgement | PLANNED | Audited |
+| MON-010 | Remote destructive controls | DEFERRED | Tidak ada di V1 |
+
+---
+
+# F. Website Publik / Storefront
+
+| ID | Item | Status | Catatan |
+|---|---|---|---|
+| PUB-001 | Public information architecture | PLANNED | `/`, products, pricing, demo |
+| PUB-002 | Brand/home page | PLANNED | SaaS style |
+| PUB-003 | Product catalog | PLANNED | Data-driven |
+| PUB-004 | Payment Bot product page | PLANNED | Flagship |
+| PUB-005 | Plan/capability comparison | BLOCKED | Final plan/capability decision |
+| PUB-006 | Rental offer presentation | PLANNED | Offer, bukan plan |
+| PUB-007 | Source purchase presentation | PLANNED | Offer, bukan plan |
+| PUB-008 | Demo mode | PLANNED | Dummy/sandbox only |
+| PUB-009 | Public docs | PLANNED | Public |
+| PUB-010 | FAQ | PLANNED | Public |
+| PUB-011 | Privacy/terms/legal | PLANNED | Sebelum public commerce |
+| PUB-012 | Responsive/mobile QA | PLANNED | Public pages |
+
+---
+
+# G. Commerce & Portal Customer
+
+| ID | Item | Status | Catatan |
+|---|---|---|---|
+| COM-001 | Customer domain terpisah | PLANNED | Bukan Payment Bot VIP user domain |
+| COM-002 | Product | PLANNED | Definisi produk |
+| COM-003 | ProductPlan | PLANNED | Capability-based |
+| COM-004 | Capability | PLANNED | Stable feature ID |
+| COM-005 | ProductOffer | PLANNED | RENTAL / SOURCE_PURCHASE |
+| COM-006 | Order/OrderItem | PLANNED | Commerce order |
+| COM-007 | Payment abstraction | PLANNED | Provider-neutral |
+| COM-008 | Payment gateway adapter | BLOCKED | Provider belum dipilih |
+| COM-009 | Webhook signature/idempotency | PLANNED | Mandatory |
+| COM-010 | Purchase | PLANNED | Source sale |
+| COM-011 | License/delivery entitlement | PLANNED | Version/support policy |
+| COM-012 | Subscription | PLANNED | Rental |
+| COM-013 | Customer Telegram login request | PLANNED | Short-lived/single-use |
+| COM-014 | Customer session | PLANNED | HttpOnly/SameSite |
+| COM-015 | `/app` dashboard | PLANNED | Customer |
+| COM-016 | Order/payment history | PLANNED | Customer |
+| COM-017 | Purchase/download | PLANNED | Customer |
+| COM-018 | Subscription view | PLANNED | Customer |
+| COM-019 | Customer support | PLANNED | Portal |
+| COM-020 | Refund/cancel/expire lifecycle | PLANNED | State machine |
+
+---
+
+# H. Rental / Fleet Bot
+
+| ID | Item | Status | Catatan |
+|---|---|---|---|
+| RENT-001 | BotDefinition / release model | PLANNED | Runtime metadata |
+| RENT-002 | BotInstance | PLANNED | Customer/internal runtime |
+| RENT-003 | Version/release tracking | PLANNED | Upgrade safety |
+| RENT-004 | Isolated instance provisioning | PLANNED | Preferred V1 |
+| RENT-005 | Secure bot-token intake | PLANNED | Tidak plaintext setelah save |
+| RENT-006 | Customer-safe configuration UI | PLANNED | Capability-driven |
+| RENT-007 | Runtime start/stop/status | PLANNED | Guarded |
+| RENT-008 | Subscription expiry/suspension | PLANNED | Automated state |
+| RENT-009 | Fleet health integration | PLANNED | Monitor Bot |
+| RENT-010 | First rental product: Payment Bot | PLANNED | Setelah foundation siap |
+
+---
+
+# I. Source Sale
+
+| ID | Item | Status | Catatan |
+|---|---|---|---|
+| SRC-001 | Sanitized release artifact process | PLANNED | No internal secret |
+| SRC-002 | Release/version metadata | PLANNED | Auditable |
+| SRC-003 | Source Purchase entity | PLANNED | Commerce |
+| SRC-004 | License model | BLOCKED | Terms belum diputuskan |
+| SRC-005 | Download entitlement | PLANNED | Controlled delivery |
+| SRC-006 | Re-download policy | BLOCKED | Owner decision |
+| SRC-007 | Support/update entitlement | BLOCKED | Owner decision |
+| SRC-008 | Artifact checksum | PLANNED | Integrity |
+
+---
+
+# J. Media Bot
+
+| ID | Item | Status | Catatan |
+|---|---|---|---|
+| MEDIA-001 | Audit source Media Bot | PLANNED | Wajib sebelum coding integration |
+| MEDIA-002 | PRD khusus Media Bot | PLANNED | Setelah audit |
+| MEDIA-003 | Deep-link media | PLANNED | Confirm from source |
+| MEDIA-004 | Force subscribe | PLANNED | Confirm from source |
+| MEDIA-005 | Channel management | PLANNED | Public/private |
+| MEDIA-006 | Media/category CRUD | PLANNED | Confirm model |
+| MEDIA-007 | Staged upload | PLANNED | Confirm flow |
+| MEDIA-008 | Auto-post | PLANNED | Scheduler |
+| MEDIA-009 | Caption/default caption | PLANNED | Management |
+| MEDIA-010 | Broadcast | PLANNED | Management |
+| MEDIA-011 | Auto-delete scheduler | PLANNED | Confirm behavior |
+| MEDIA-012 | Activity log/statistics | PLANNED | Observability |
+| MEDIA-013 | Platform commerce integration | PLANNED | Bila dikomersialkan |
+
+---
+
+# K. Menfess Bot
+
+| ID | Item | Status | Catatan |
+|---|---|---|---|
+| MEN-001 | Dedicated Menfess PRD | PLANNED | Wajib sebelum coding |
+| MEN-002 | Submission lifecycle | BLOCKED | Menunggu PRD |
+| MEN-003 | Moderation | BLOCKED | Menunggu PRD |
+| MEN-004 | Anti-spam/rate limit | BLOCKED | Menunggu PRD |
+| MEN-005 | Privacy/anonymity policy | BLOCKED | Owner decision |
+| MEN-006 | Token/credit/payment model | BLOCKED | Owner decision |
+| MEN-007 | Delivery/channel behavior | BLOCKED | Menunggu PRD |
+| MEN-008 | Admin controls | BLOCKED | Menunggu PRD |
+| MEN-009 | Analytics | BLOCKED | Menunggu PRD |
+
+---
+
+# L. Keputusan Terbuka
+
+- [ ] Nama plan final.
+- [ ] Capability per plan.
+- [ ] Pricing.
+- [ ] Durasi rental.
+- [ ] Source license terms.
+- [ ] Source update/support duration.
+- [ ] Payment gateway/provider.
+- [ ] Refund/cancellation policy.
+- [ ] Bot token onboarding UX.
+- [ ] Model isolation rental setelah prototype pertama.
+- [ ] Final legal/privacy/terms.
+- [ ] Audit source Media Bot.
+- [ ] PRD Menfess detail.
+
+---
+
+# M. Tugas Saat Ini
+
+**Batch berikutnya yang direkomendasikan:** `B03 — Transaction Recovery + Disposable Staging/E2E Harness`
+
+Target:
+
+- safe recovery untuk ambiguous Telegram delivery
+- owner verification flow
+- disposable PostgreSQL E2E
+- test bot/test user/test group saja
+- tidak menggunakan recipient production
+- update audit + checklist setelah hasil local test
+
+---
+
+# N. Aturan Update Checklist per Batch
+
+Setelah setiap batch:
+
+1. Ubah status batch hanya sesuai level verifikasi nyata.
+2. Jangan menulis `DONE` jika hanya selesai coding tetapi belum diuji pada level yang disyaratkan.
+3. Catat test yang dijalankan.
+4. Catat gap/failure yang ditemukan.
+5. Update README project terkait.
+6. Update `CURRENT_TASK.md`.
+7. Buat audit batch baru.
+8. Jalankan `git diff --check`.
+9. Commit lokal dengan message yang jelas.
+10. Baru lanjut ke batch berikutnya.

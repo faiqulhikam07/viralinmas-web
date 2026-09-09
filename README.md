@@ -20,7 +20,7 @@ sedangkan runbook production berada dekat script-nya di `deploy/README.md`.
 | Durasi paket, entitlement expiry, dan reminder H-3/H-1 | Implemented |
 | Deployment production web + bot | Script dan preflight tersedia |
 | Status runtime production saat ini | UNKNOWN — tidak dapat ditentukan dari Git |
-| Task aktif | Payment Bot -> Web management parity; lihat `docs/MIGRATION_PARITY.md` |
+| Task aktif | Payment Bot -> Web management parity; lihat `docs/project/MIGRATION_PARITY.md` |
 
 Jangan memakai jumlah test atau status VPS dari dokumen lama sebagai fakta
 permanen. Verifikasi ulang melalui CI, command lokal, dan server saat diperlukan.
@@ -33,8 +33,8 @@ Repository ini adalah target **management/control plane** untuk `payment-bot`. P
 Source of truth:
 - `payment-bot/README.md` dan source `payment-bot` = final business logic bot.
 - README ini = PRD utama website.
-- [`docs/MIGRATION_PARITY.md`](docs/MIGRATION_PARITY.md) = matriks parity aktif.
-- `PRD_development.md` dan `VIRALINMAS_Master_Project_Checklist_extracted.md` = historical planning, bukan source of truth terbaru.
+- [`docs/project/MIGRATION_PARITY.md`](docs/project/MIGRATION_PARITY.md) = matriks parity aktif.
+- `docs/archive/legacy/PRD_development_legacy.md` dan `docs/archive/legacy/VIRALINMAS_Master_Project_Checklist_legacy.md` = historical planning, bukan source of truth terbaru.
 
 Urutan roadmap aktif:
 1. P0 repository/data migration hygiene + PostgreSQL rehearsal.
@@ -60,7 +60,7 @@ Telegram workers ----/
 
 Production dirancang menggunakan satu PostgreSQL yang sama untuk web dan bot.
 Frontend production memakai API same-origin `/api/v1`. Detail:
-[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+[`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md).
 
 ## Technology stack
 
@@ -91,7 +91,7 @@ Frontend production memakai API same-origin `/api/v1`. Detail:
 ## In progress dan planned
 
 - Full PostgreSQL migration rehearsal masih perlu database development/staging yang nyata.
-- Transaction approve/reject **Batch 2 worker/finalizer sudah implemented locally**. Development tetap non-live; production execution default off dan belum dimasukkan ke PM2 sampai PostgreSQL/staging rehearsal selesai. Detail: [`docs/BATCH_02_TRANSACTION_WORKER_AUDIT.md`](docs/BATCH_02_TRANSACTION_WORKER_AUDIT.md).
+- Transaction approve/reject **Batch 2 worker/finalizer sudah implemented locally**. Development tetap non-live; production execution default off dan belum dimasukkan ke PM2 sampai PostgreSQL/staging rehearsal selesai. Detail: [`docs/audits/BATCH_02_TRANSACTION_WORKER_AUDIT.md`](docs/audits/BATCH_02_TRANSACTION_WORKER_AUDIT.md).
 - Promo, manual sale/claim action, support actions, dan rejoin masih berada di backlog parity.
 - Marketplace, payment gateway publik, customer portal, dan multi-bot tetap HOLD.
 
@@ -179,8 +179,8 @@ Jangan menyalin nilai production ke dokumentasi atau komputer umum.
 | Next.js development | `frontend/.env.local.example` | `NEXT_PUBLIC_API_BASE_URL` |
 | Production web + bot | `deploy/production.env.example` | database bersama, bot, Telegram, expiry, blocklist |
 
-Daftar dan aturan lengkap: [`docs/SECURITY.md`](docs/SECURITY.md) dan
-[`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
+Daftar dan aturan lengkap: [`docs/architecture/SECURITY.md`](docs/architecture/SECURITY.md) dan
+[`docs/architecture/DEPLOYMENT.md`](docs/architecture/DEPLOYMENT.md).
 
 ## Validation
 
@@ -235,16 +235,16 @@ Cara berpindah AI agent dijelaskan di
 | [`AGENTS.md`](AGENTS.md) | Aturan universal developer dan AI agent |
 | [`docs/START_HERE.md`](docs/START_HERE.md) | Setup komputer baru dan workspace sementara |
 | [`docs/PROJECT_CONTEXT.md`](docs/PROJECT_CONTEXT.md) | Tujuan, user, fitur, status |
-| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Komponen dan data flow aktual |
-| [`docs/DATABASE.md`](docs/DATABASE.md) | Tabel, relasi logis, migration, constraints |
-| [`docs/DESIGN.md`](docs/DESIGN.md) | Pola UI yang sudah digunakan |
-| [`docs/SECURITY.md`](docs/SECURITY.md) | Auth, authorization, secret, production safety |
-| [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) | Batas deployment dan link ke runbook |
+| [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md) | Komponen dan data flow aktual |
+| [`docs/architecture/DATABASE.md`](docs/architecture/DATABASE.md) | Tabel, relasi logis, migration, constraints |
+| [`docs/design/DESIGN.md`](docs/design/DESIGN.md) | Pola UI yang sudah digunakan |
+| [`docs/architecture/SECURITY.md`](docs/architecture/SECURITY.md) | Auth, authorization, secret, production safety |
+| [`docs/architecture/DEPLOYMENT.md`](docs/architecture/DEPLOYMENT.md) | Batas deployment dan link ke runbook |
 | [`deploy/README.md`](deploy/README.md) | Runbook production yang executable |
-| [`docs/CURRENT_TASK.md`](docs/CURRENT_TASK.md) | Checkpoint pekerjaan aktif |
+| [`docs/project/CURRENT_TASK.md`](docs/project/CURRENT_TASK.md) | Checkpoint pekerjaan aktif |
 | [`docs/AI_HANDOFF.md`](docs/AI_HANDOFF.md) | Onboarding agent berikutnya |
 | [`docs/CHANGELOG_AI.md`](docs/CHANGELOG_AI.md) | Riwayat batch yang relevan |
-| [`docs/DECISIONS.md`](docs/DECISIONS.md) | Keputusan teknis terverifikasi |
+| [`docs/project/DECISIONS.md`](docs/project/DECISIONS.md) | Keputusan teknis terverifikasi |
 
 ## Troubleshooting
 

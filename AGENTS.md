@@ -11,8 +11,8 @@ Jika informasi bertentangan, gunakan urutan berikut:
 1. Implementasi dan konfigurasi aktual.
 2. Alembic migrations dan model database.
 3. Tests dan CI.
-4. `docs/DECISIONS.md`.
-5. `docs/CURRENT_TASK.md` dan dokumentasi detail.
+4. `docs/project/DECISIONS.md`.
+5. `docs/project/CURRENT_TASK.md` dan dokumentasi detail.
 6. `README.md`.
 7. Percakapan atau ingatan AI.
 
@@ -33,7 +33,7 @@ Baca:
 
 1. `README.md`
 2. `AGENTS.md`
-3. `docs/CURRENT_TASK.md`
+3. `docs/project/CURRENT_TASK.md`
 4. `docs/AI_HANDOFF.md`
 5. Dokumen domain dan source terkait
 6. Status repository `bot-payment` jika contract lintas-repo terdampak
@@ -143,10 +143,10 @@ Development dilarang menggunakan database atau `bot.db` production.
 
 Update hanya dokumen yang terdampak:
 
-- status/task: `docs/CURRENT_TASK.md`;
+- status/task: `docs/project/CURRENT_TASK.md`;
 - handoff: `docs/AI_HANDOFF.md`;
 - behavior/architecture: dokumen domain terkait;
-- keputusan penting: `docs/DECISIONS.md`;
+- keputusan penting: `docs/project/DECISIONS.md`;
 - ringkasan batch: `docs/CHANGELOG_AI.md`.
 
 Handoff harus menyebut scope, changed files, migration/API impact, tests,
