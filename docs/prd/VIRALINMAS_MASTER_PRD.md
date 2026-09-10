@@ -28,11 +28,12 @@ Satu batch coding yang selesai **tidak otomatis mengubah arah produk**. Perubaha
 
 Selama masa development:
 
-- Development bersifat **local-first**.
-- Setiap project memiliki Git history lokal masing-masing.
-- Pola wajib: **1 batch → coding → audit → test → update README/PRD/checklist → Git commit lokal → local smoke check → batch berikutnya**.
-- GitHub bersifat opsional selama development dan dapat diaktifkan kembali nanti.
-- Google Drive digunakan untuk menyimpan versi dokumen PRD/DOCX/checklist dan backup arsip yang aman.
+- Development tetap bersifat **local-first** melalui VS Code.
+- Setiap project memiliki Git history masing-masing dan repository aktif menggunakan GitHub sebagai development remote/continuity layer.
+- Repository platform aktif adalah `viralinmas/viralinmas-web`.
+- Pola wajib: **1 batch ? coding ? audit ? test ? update dokumentasi terkait ? Git commit ? owner checkpoint ? push development remote ? batch berikutnya**.
+- Push, merge, deployment production, perubahan production database, dan live Telegram side effect tetap memerlukan checkpoint/approval owner sesuai tingkat risikonya.
+- Google Drive dapat digunakan untuk menyimpan versi dokumen/artifact dan backup arsip yang aman.
 - VPS/production **bukan** tempat development.
 - Secret, `.env` production, bot token, Telegram session, private key, database production, dan recovery credential tidak boleh masuk PRD, Git, atau ZIP yang dibagikan.
 

@@ -8,13 +8,15 @@ layer; percakapan AI bukan source of truth.
 
 Jika informasi bertentangan, gunakan urutan berikut:
 
-1. Implementasi dan konfigurasi aktual.
-2. Alembic migrations dan model database.
-3. Tests dan CI.
-4. `docs/project/DECISIONS.md`.
-5. `docs/project/CURRENT_TASK.md` dan dokumentasi detail.
-6. `README.md`.
-7. Percakapan atau ingatan AI.
+1. Keputusan terbaru owner yang dinyatakan eksplisit.
+2. `docs/prd/VIRALINMAS_MASTER_PRD.md`.
+3. `docs/prd/VIRALINMAS_MASTER_CHECKLIST.md`.
+4. `docs/project/CURRENT_TASK.md`.
+5. `docs/project/DECISIONS.md`.
+6. `docs/project/MIGRATION_PARITY.md`.
+7. Dokumentasi teknis terkait.
+8. Source code, migration, konfigurasi, dan automated test sebagai fakta implementasi aktual.
+9. `docs/archive/` dan percakapan AI hanya sebagai referensi historis/konteks.
 
 Dokumentasikan ketidakpastian dengan `UNKNOWN` atau `TODO: NEED TO VERIFY`.
 Jangan mengubah ketidakpastian menjadi klaim implemented.
@@ -31,12 +33,15 @@ git log --oneline -10
 
 Baca:
 
-1. `README.md`
-2. `AGENTS.md`
-3. `docs/project/CURRENT_TASK.md`
-4. `docs/AI_HANDOFF.md`
-5. Dokumen domain dan source terkait
-6. Status repository `bot-payment` jika contract lintas-repo terdampak
+1. `AGENTS.md`
+2. `docs/prd/VIRALINMAS_MASTER_PRD.md`
+3. `docs/prd/VIRALINMAS_MASTER_CHECKLIST.md`
+4. `docs/project/CURRENT_TASK.md`
+5. `docs/project/DECISIONS.md`
+6. `docs/project/MIGRATION_PARITY.md`
+7. `README.md`
+8. Dokumentasi teknis dan source terkait
+9. Repository `payment-bot` jika contract Payment Bot lintas-repo terdampak
 
 Jangan otomatis pull/rebase jika terdapat perubahan lokal. Jangan mulai
 implementasi sebelum memastikan pekerjaan yang sama belum ada.
@@ -106,7 +111,7 @@ Jangan mengubah test hanya agar implementasi salah terlihat lulus.
 - Jangan menimpa perubahan lokal yang bukan milik task.
 - Gunakan staging path-spesifik; hindari `git add .`.
 - Commit dan push hanya jika diminta oleh owner/task.
-- Jangan push langsung ke `main`.
+- Jangan push otomatis. Push ke branch yang dipilih owner hanya setelah checkpoint, test, dan approval owner.
 - Sebelum commit/push, periksa `git diff --check`, `git diff`, dan `git status`.
 - Conflict substantif harus diklarifikasi, bukan ditebak.
 
@@ -143,22 +148,23 @@ Development dilarang menggunakan database atau `bot.db` production.
 
 Update hanya dokumen yang terdampak:
 
-- status/task: `docs/project/CURRENT_TASK.md`;
-- handoff: `docs/AI_HANDOFF.md`;
-- behavior/architecture: dokumen domain terkait;
+- status implementasi/batch: `docs/prd/VIRALINMAS_MASTER_CHECKLIST.md`;
+- status/task aktif: `docs/project/CURRENT_TASK.md`;
+- audit batch: `docs/audits/`;
+- behavior/architecture: dokumentasi teknis/domain terkait;
 - keputusan penting: `docs/project/DECISIONS.md`;
-- ringkasan batch: `docs/CHANGELOG_AI.md`.
+- Master PRD hanya bila arah produk, architecture, scope, role, security, atau model bisnis berubah.
 
 Handoff harus menyebut scope, changed files, migration/API impact, tests,
 known issues, next step, dan Git status. Jangan mengklaim `DONE` bila validasi
 belum selesai.
 
-## Switching AI agents
+## Switching sessions or AI agents
 
-Agent baru harus menjalankan prosedur start-of-task dan membaca repository.
-Agent lama tidak perlu menyalin seluruh percakapan; simpan fakta penting dalam
-Git, docs, tests, dan handoff. Prompt onboarding tersedia di
-`docs/AI_HANDOFF.md`.
+Sesi atau agent baru harus menjalankan prosedur start-of-task dan membaca
+repository. Tidak perlu menyalin seluruh percakapan lama. Simpan continuity
+dalam Git history, Master PRD, Master Checklist, CURRENT_TASK, DECISIONS,
+audit, source code, dan tests.
 
 ## Definition of done
 

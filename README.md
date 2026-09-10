@@ -3,7 +3,7 @@
 Control plane internal untuk operasional Payment Bot dan membership Telegram
 VIRALINMAS. Repository ini berisi FastAPI API, dashboard Next.js, migrasi
 PostgreSQL, worker Telegram, serta tooling deployment untuk web dan
-`bot-payment`.
+`payment-bot`.
 
 `README.md` adalah peta utama. Detail yang mudah berubah berada di `docs/`,
 sedangkan runbook production berada dekat script-nya di `deploy/README.md`.
@@ -31,19 +31,24 @@ permanen. Verifikasi ulang melalui CI, command lokal, dan server saat diperlukan
 Repository ini adalah target **management/control plane** untuk `payment-bot`. Payment Bot tetap menjadi Telegram runtime customer; website mengambil alih pekerjaan owner/admin secara bertahap melalui FastAPI, PostgreSQL, dan Telegram outbox/worker.
 
 Source of truth:
-- `payment-bot/README.md` dan source `payment-bot` = final business logic bot.
-- README ini = PRD utama website.
-- [`docs/project/MIGRATION_PARITY.md`](docs/project/MIGRATION_PARITY.md) = matriks parity aktif.
-- `docs/archive/legacy/PRD_development_legacy.md` dan `docs/archive/legacy/VIRALINMAS_Master_Project_Checklist_legacy.md` = historical planning, bukan source of truth terbaru.
+1. keputusan terbaru owner;
+2. [`docs/prd/VIRALINMAS_MASTER_PRD.md`](docs/prd/VIRALINMAS_MASTER_PRD.md) = arah produk utama;
+3. [`docs/prd/VIRALINMAS_MASTER_CHECKLIST.md`](docs/prd/VIRALINMAS_MASTER_CHECKLIST.md) = status implementasi dan batch;
+4. [`docs/project/CURRENT_TASK.md`](docs/project/CURRENT_TASK.md) = fokus kerja aktif;
+5. [`docs/project/DECISIONS.md`](docs/project/DECISIONS.md) = keputusan teknis/produk penting;
+6. [`docs/project/MIGRATION_PARITY.md`](docs/project/MIGRATION_PARITY.md) = matriks parity Payment Bot;
+7. dokumentasi teknis terkait;
+8. source code dan automated test = fakta implementasi aktual;
+9. `docs/archive/` = historical reference, bukan source of truth aktif.
 
 Urutan roadmap aktif:
 1. P0 repository/data migration hygiene + PostgreSQL rehearsal.
-2. P1 Payment Bot owner-panel parity: settings/caption, Talent, transaction decision control-plane (Batch 1), transaction worker/finalizer (Batch 2 implemented locally), recovery/staging harness, promo, manual claim, support, rejoin.
+2. P1 Payment Bot owner-panel parity: settings/caption, Talent, transaction decision control-plane (Batch 1), transaction worker/finalizer (Batch 2 implemented + automated verification passed; LOCAL-SMOKE pending), recovery/staging harness, promo, manual claim, support, rejoin.
 3. Marketplace/payment-gateway/customer-portal/multi-bot **HOLD** sampai P1 cukup.
 
 ### Authentication
 
-Selama development, login username + password dummy diperbolehkan. Gunakan `DEV_OWNER_USERNAME`/`DEV_OWNER_PASSWORD`; jangan hardcode password aktual ke source. Production target adalah **OWNER login by email + password + email verification**. Penambahan ADMIN menjadi pending dan memerlukan approval/verifikasi OWNER via email. Detail: [`docs/AUTH_ROADMAP.md`](docs/AUTH_ROADMAP.md).
+Selama development, login username + password dummy diperbolehkan. Gunakan `DEV_OWNER_USERNAME`/`DEV_OWNER_PASSWORD`; jangan hardcode password aktual ke source. Production target adalah **OWNER login by email + password + email verification**. Penambahan ADMIN menjadi pending dan memerlukan approval/verifikasi OWNER via email. Detail keamanan dan arah authentication aktif: [`docs/architecture/SECURITY.md`](docs/architecture/SECURITY.md) dan Master PRD.
 
 ## Arsitektur singkat
 
@@ -68,7 +73,7 @@ Frontend production memakai API same-origin `/api/v1`. Detail:
 - Frontend: Next.js 15, React 19, TypeScript, ESLint.
 - Database: PostgreSQL; Docker Compose memakai PostgreSQL 16 untuk development.
 - Bot: repository terpisah
-  [`bot-payment`](https://github.com/faiqulhikam07/bot-payment), Python dan
+  [`payment-bot`](https://github.com/viralinmas/payment-bot), Python dan
   `python-telegram-bot` 20.7.
 - Production target: Nginx, PM2, Certbot, PostgreSQL client, domain
   `viralinmas.biz.id`.
@@ -77,8 +82,9 @@ Frontend production memakai API same-origin `/api/v1`. Detail:
 
 - Login admin dengan session cookie, role `OWNER`/`ADMIN`, dan audit log.
 - Dashboard, analytics, bot registry/heartbeat, admin management, dan blocklist.
-- Pengelolaan user, transaksi, manual claim, paket, channel, payment settings,
-  VS configuration, support ticket, personal invite link, dan membership.
+- Pengelolaan user, transaksi, paket, payment settings, VS configuration,
+  support read, personal invite link, dan membership; channel management masih
+  diselesaikan bertahap sesuai Master Checklist.
 - Product catalog dan offer/plan metadata.
 - Telegram action outbox serta worker membership.
 - Broadcast template/job, snapshot recipient, explicit confirmation `"SEND"`,
@@ -91,7 +97,7 @@ Frontend production memakai API same-origin `/api/v1`. Detail:
 ## In progress dan planned
 
 - Full PostgreSQL migration rehearsal masih perlu database development/staging yang nyata.
-- Transaction approve/reject **Batch 2 worker/finalizer sudah implemented locally**. Development tetap non-live; production execution default off dan belum dimasukkan ke PM2 sampai PostgreSQL/staging rehearsal selesai. Detail: [`docs/audits/BATCH_02_TRANSACTION_WORKER_AUDIT.md`](docs/audits/BATCH_02_TRANSACTION_WORKER_AUDIT.md).
+- Transaction approve/reject **Batch 2 worker/finalizer sudah implemented dan automated verification lulus (18 targeted + 54 related regression); LOCAL-SMOKE masih pending**. Development tetap non-live; production execution default off dan belum dimasukkan ke PM2 sampai PostgreSQL/staging rehearsal selesai. Detail: [`docs/audits/BATCH_02_TRANSACTION_WORKER_AUDIT.md`](docs/audits/BATCH_02_TRANSACTION_WORKER_AUDIT.md).
 - Promo, manual sale/claim action, support actions, dan rejoin masih berada di backlog parity.
 - Marketplace, payment gateway publik, customer portal, dan multi-bot tetap HOLD.
 
@@ -124,7 +130,7 @@ Prasyarat: Git, Python 3.12, Node.js/npm, dan Docker.
 ### Windows PowerShell
 
 ```powershell
-git clone https://github.com/faiqulhikam07/viralinmas-web.git
+git clone https://github.com/viralinmas/viralinmas-web.git
 Set-Location viralinmas-web
 .\scripts\setup-dev.ps1
 ```
@@ -132,7 +138,7 @@ Set-Location viralinmas-web
 ### Manual, lintas platform
 
 ```bash
-git clone https://github.com/faiqulhikam07/viralinmas-web.git
+git clone https://github.com/viralinmas/viralinmas-web.git
 cd viralinmas-web
 cp .env.example .env
 cp backend/.env.example backend/.env
@@ -225,8 +231,8 @@ inspect Git + docs
 
 Branch `main` adalah branch utama. Jangan menganggap nama branch lama sebagai
 kebijakan permanen; ikuti instruksi owner dan kondisi remote saat task dimulai.
-Cara berpindah AI agent dijelaskan di
-[`docs/AI_HANDOFF.md`](docs/AI_HANDOFF.md).
+Saat berpindah sesi atau AI, gunakan repository, Master PRD, Master Checklist,
+`CURRENT_TASK.md`, `DECISIONS.md`, dan Git history sebagai continuity layer.
 
 ## Documentation map
 
@@ -242,9 +248,10 @@ Cara berpindah AI agent dijelaskan di
 | [`docs/architecture/DEPLOYMENT.md`](docs/architecture/DEPLOYMENT.md) | Batas deployment dan link ke runbook |
 | [`deploy/README.md`](deploy/README.md) | Runbook production yang executable |
 | [`docs/project/CURRENT_TASK.md`](docs/project/CURRENT_TASK.md) | Checkpoint pekerjaan aktif |
-| [`docs/AI_HANDOFF.md`](docs/AI_HANDOFF.md) | Onboarding agent berikutnya |
-| [`docs/CHANGELOG_AI.md`](docs/CHANGELOG_AI.md) | Riwayat batch yang relevan |
-| [`docs/project/DECISIONS.md`](docs/project/DECISIONS.md) | Keputusan teknis terverifikasi |
+| [`docs/prd/VIRALINMAS_MASTER_PRD.md`](docs/prd/VIRALINMAS_MASTER_PRD.md) | Arah produk utama |
+| [`docs/prd/VIRALINMAS_MASTER_CHECKLIST.md`](docs/prd/VIRALINMAS_MASTER_CHECKLIST.md) | Status implementasi dan batch |
+| [`docs/project/MIGRATION_PARITY.md`](docs/project/MIGRATION_PARITY.md) | Matriks parity Payment Bot |
+| [`docs/project/DECISIONS.md`](docs/project/DECISIONS.md) | Keputusan teknis/produk terverifikasi |
 
 ## Troubleshooting
 
