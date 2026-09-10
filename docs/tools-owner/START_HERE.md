@@ -1,150 +1,243 @@
-# START HERE — VIRALINMAS / PAYMENT-BOT
+# VIRALINMAS — START HERE
+## Setup Fresh PC / Warnet sampai Siap Mulai Kerja
 
-Dokumen ini adalah panduan utama saat bekerja dari **PC baru / warnet / komputer sementara**.
+Dokumen ini adalah panduan utama ketika owner pindah ke PC baru, warnet, laptop teman,
+atau Windows fresh install.
 
-Target workflow:
+Target akhir:
 
 ```text
-Buka Chrome
-→ buka GitHub / Project VIRALINMAS
-→ buka START_HERE.md
-→ buka PowerShell
-→ install tools
-→ clone repo
-→ setup backend/frontend
-→ buka CURRENT_TASK.md
-→ lanjut batch aktif
+Chrome
+  → GPT Chat
+  → Technical Lead / Orchestrator / Reviewer
+
+ChatGPT Windows
+  → GPT Work
+  → Local Executor
+
+VS Code
+  → source + terminal + manual review + Git control
+
+GitHub
+  → remote source history + checkpoint + continuity
 ```
 
-> Prinsip utama: jangan menyentuh production, jangan memakai secret production, jangan aktifkan Telegram live, dan jangan melakukan commit/push otomatis.
+Project aktif:
+
+```text
+C:\dev-vir\viralinmas-web
+```
+
+Repository aktif:
+
+```text
+https://github.com/viralinmas/viralinmas-web.git
+```
+
+Jangan membuat `.git` di `C:\dev-vir`.
 
 ---
 
-## 1. Software Wajib
+# 0. ATURAN SAFETY
 
-Install lewat **Windows PowerShell** menggunakan `winget`.
+PC warnet dianggap komputer sementara.
 
-```powershell
-winget install --id Microsoft.VisualStudioCode -e --accept-package-agreements --accept-source-agreements
-winget install --id Git.Git -e --accept-package-agreements --accept-source-agreements
-winget install --id Python.Python.3.12 -e --accept-package-agreements --accept-source-agreements
-winget install --id OpenJS.NodeJS.LTS -e --accept-package-agreements --accept-source-agreements
-winget install --id 9NT1R1C2HH7J --source msstore -e --accept-package-agreements --accept-source-agreements
+Jangan:
+- membawa `.env` production;
+- menggunakan production database;
+- memasukkan bot token production;
+- memasukkan Telegram session;
+- menyimpan SSH/private key;
+- menyalin database dump production;
+- mengaktifkan Telegram live tanpa approval;
+- menjalankan deploy production;
+- menggunakan `git add .`;
+- force push / destructive reset;
+- menyimpan password production di source atau docs.
+
+Development harus memakai data dan credential lokal/dev.
+
+Bedakan status:
+
+```text
+CODED
+AUTOMATED TESTED
+LOCAL PASS
+STAGING PASS
+PRODUCTION VERIFIED
 ```
 
-Jika ChatGPT Desktop gagal dipasang karena Microsoft Store diblokir, gunakan **ChatGPT dari Chrome**. Itu bukan blocker.
-
-### Docker Desktop — hanya jika batch butuh PostgreSQL / Docker
-
-```powershell
-winget install --id Docker.DockerDesktop -e --accept-package-agreements --accept-source-agreements
-```
-
-Untuk batch non-Docker, Docker boleh dilewati.
+Jangan menyebut DONE/STAGING/PRODUCTION tanpa evidence.
 
 ---
 
-## 2. Refresh PATH Setelah Install
+# 1. SOFTWARE YANG DIBUTUHKAN
 
-```powershell
-$MachinePath = [System.Environment]::GetEnvironmentVariable("Path", "Machine")
-$UserPath = [System.Environment]::GetEnvironmentVariable("Path", "User")
-$env:Path = "$MachinePath;$UserPath"
+Wajib:
+
+```text
+Chrome
+Git for Windows
+VS Code
+Python 3.12 x64
+Node.js
+PostgreSQL
+ChatGPT Windows
 ```
 
-Kalau command masih belum terbaca, tutup PowerShell lalu buka lagi.
+PostgreSQL diperlukan untuk local development VIRALINMAS karena backend development
+menggunakan database lokal `viralinmas_dev`.
+
+Fresh-PC validation September 2026 berhasil memakai PostgreSQL 18 lokal.
+
+Kondisional:
+
+```text
+Docker Desktop
+```
+
+Install Docker hanya ketika batch aktif memang membutuhkan container atau Docker-specific test.
+
+Opsional:
+
+```text
+WinSCP
+Telegram Desktop
+GitLens
+PostgreSQL VS Code extension
+```
 
 ---
 
-## 3. Verifikasi Tools
+# 2. JIKA `winget` TIDAK ADA
+
+Cek:
 
 ```powershell
-code.cmd --version
-git.exe --version
+winget --version
+```
+
+Jika tidak dikenali, jangan berhenti. Gunakan installer offline/Drive owner atau installer
+resmi vendor untuk Git, VS Code, Python 3.12, Node.js, PostgreSQL, dan ChatGPT Windows.
+
+Setelah install, tutup terminal lama lalu buka PowerShell baru agar PATH ter-refresh.
+
+---
+
+# 3. VERIFY SOFTWARE
+
+```powershell
+git --version
+code --version
 
 if (Get-Command py.exe -ErrorAction SilentlyContinue) {
-    py.exe -3.12 --version
-} else {
-    python.exe --version
+    py -3.12 --version
+}
+else {
+    python --version
 }
 
-node.exe --version
+node --version
 npm.cmd --version
+
+Get-Service -ErrorAction SilentlyContinue |
+    Where-Object { $_.Name -match "postgres" -or $_.DisplayName -match "postgres" } |
+    Select-Object Name,Status,DisplayName
+
+Test-NetConnection 127.0.0.1 -Port 5432 |
+    Select-Object ComputerName,RemotePort,TcpTestSucceeded
 ```
 
-Jika memakai Docker:
-
-```powershell
-docker.exe --version
-wsl.exe --version
-```
-
-Kalau Docker gagal karena WSL/virtualization diblokir warnet, jangan memaksa konfigurasi mesin. Kerjakan batch non-Docker atau pindah ke PC yang mendukung Docker.
+Target: Git, VS Code, Python 3.12, Node/npm tersedia; PostgreSQL Running; port 5432 True.
 
 ---
 
-## 4. Install VS Code Extensions
-
-### Wajib
+# 4. INSTALL EXTENSION VS CODE
 
 ```powershell
-code.cmd --install-extension ms-python.python
-code.cmd --install-extension ms-python.vscode-pylance
-code.cmd --install-extension dbaeumer.vscode-eslint
-code.cmd --install-extension ms-azuretools.vscode-docker
+code --install-extension ms-python.python
+code --install-extension ms-python.vscode-pylance
+code --install-extension dbaeumer.vscode-eslint
 ```
 
-### Opsional
+Opsional:
 
 ```powershell
-code.cmd --install-extension eamodio.gitlens
-code.cmd --install-extension esbenp.prettier-vscode
-code.cmd --install-extension ms-ossdata.vscode-pgsql
+code --install-extension eamodio.gitlens
+code --install-extension esbenp.prettier-vscode
+code --install-extension ms-ossdata.vscode-pgsql
 ```
 
-Tidak perlu menjadikan Cursor, Antigravity, Devin, Codex standalone, Cline, Claude extension, ZeroLimit, atau AI agent lain sebagai requirement resmi.
+Docker extension hanya jika Docker dipakai:
+
+```powershell
+code --install-extension ms-azuretools.vscode-docker
+```
 
 ---
 
-## 5. Folder Development
+# 5. BUAT DEV ROOT
 
 ```powershell
 New-Item -ItemType Directory -Force -Path C:\dev-vir | Out-Null
-Set-Location C:\dev-vir
+cd C:\dev-vir
 ```
 
-Jika tidak punya izin menulis ke `C:\dev-vir`, gunakan folder user profile.
+`C:\dev-vir` hanya folder induk. Jangan menjalankan `git init` di sini.
 
 ---
 
-# BAGIAN A — VIRALINMAS WEB / CONTROL PLANE
-
-## 6. Clone `viralinmas-web`
+# 6. CLONE VIRALINMAS
 
 ```powershell
 cd C:\dev-vir
-git clone https://github.com/viralinmas/viralinmas-web.git
-cd C:\dev-vir\viralinmas-web
+
+if (Test-Path "C:\dev-vir\viralinmas-web\.git") {
+    Write-Host "Repo sudah ada. Tidak clone ulang."
+}
+elseif (Test-Path "C:\dev-vir\viralinmas-web") {
+    Write-Host "STOP: folder viralinmas-web sudah ada tetapi bukan Git repo."
+}
+else {
+    git clone https://github.com/viralinmas/viralinmas-web.git
+}
 ```
 
-Jika GitHub meminta autentikasi, gunakan browser / Git Credential Manager. Jangan taruh token di command.
-
----
-
-## 7. Verifikasi Repository
+Verify:
 
 ```powershell
+cd C:\dev-vir\viralinmas-web
+
 git status --short
 git branch --show-current
-git log --oneline -5
+git log --oneline -7
 git remote -v
 ```
 
-Jangan otomatis menjalankan `reset`, `rebase`, atau command destruktif.
+Harus branch `main`, remote `viralinmas/viralinmas-web`, dan fresh clone normalnya clean.
 
 ---
 
-## 8. Copy ENV Template Lokal
+# 7. BUKA PROJECT DI VS CODE
+
+```powershell
+cd C:\dev-vir\viralinmas-web
+code .
+```
+
+Gunakan minimal 3 terminal:
+
+```text
+Terminal 1 = BE-RUN
+Terminal 2 = FE-RUN
+Terminal 3 = DEV/CHECK
+```
+
+DEV/CHECK dipakai untuk setup, migration, seed, test, Git, dan command dari GPT Chat.
+
+---
+
+# 8. COPY ENV TEMPLATE
 
 ```powershell
 cd C:\dev-vir\viralinmas-web
@@ -160,250 +253,390 @@ if ((Test-Path ".\backend\.env.example") -and -not (Test-Path ".\backend\.env"))
 if ((Test-Path ".\frontend\.env.local.example") -and -not (Test-Path ".\frontend\.env.local")) {
     Copy-Item ".\frontend\.env.local.example" ".\frontend\.env.local"
 }
+
+git status --short
 ```
 
-Jangan copy nilai production ke PC warnet.
+Jangan copy `.env` production dan jangan paste isi `.env` ke Chat.
 
 ---
 
-## 9. Setup Backend
-
-Jangan bergantung pada `Activate.ps1`.
+# 9. BACKEND VIRTUALENV
 
 ```powershell
 cd C:\dev-vir\viralinmas-web\backend
 
-if (-not (Test-Path ".\.venv")) {
+if (-not (Test-Path ".\.venv\Scripts\python.exe")) {
     if (Get-Command py.exe -ErrorAction SilentlyContinue) {
-        py.exe -3.12 -m venv .venv
-    } else {
-        python.exe -m venv .venv
+        py -3.12 -m venv .venv
+    }
+    else {
+        python -m venv .venv
     }
 }
 
+.\.venv\Scripts\python.exe --version
 .\.venv\Scripts\python.exe -m pip install --upgrade pip
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe --version
 ```
+
+Tidak perlu menjalankan `Activate.ps1`.
 
 ---
 
-## 10. Setup Frontend
-
-Gunakan `npm.cmd`, bukan `npm`.
+# 10. FRONTEND DEPENDENCIES
 
 ```powershell
 cd C:\dev-vir\viralinmas-web\frontend
+
+if (-not (Test-Path ".\package-lock.json")) {
+    throw "STOP: frontend/package-lock.json tidak ditemukan."
+}
+
 npm.cmd ci
 ```
 
-Verifikasi:
+Gunakan `npm.cmd`, bukan `npm`, untuk menghindari masalah `npm.ps1` di warnet.
+
+---
+
+# 11. SETUP POSTGRESQL LOCAL DEV
+
+Target:
+
+```text
+host     = 127.0.0.1
+port     = 5432
+database = viralinmas_dev
+APP_ENV  = development
+```
+
+Cek:
 
 ```powershell
-node.exe --version
-npm.cmd --version
-Test-Path .\node_modules\.bin\next.cmd
+Test-NetConnection 127.0.0.1 -Port 5432 |
+    Select-Object ComputerName,RemotePort,TcpTestSucceeded
+```
+
+Cari `psql.exe`:
+
+```powershell
+$psql = Get-ChildItem "C:\Program Files\PostgreSQL" `
+    -Filter psql.exe `
+    -Recurse `
+    -ErrorAction SilentlyContinue |
+    Select-Object -First 1 -ExpandProperty FullName
+
+$psql
 ```
 
 ---
 
-## 11. Baca Source of Truth
-
-```powershell
-cd C:\dev-vir\viralinmas-web
-
-Get-Content .\AGENTS.md
-Get-Content .\docs\project\CURRENT_TASK.md
-Get-Content .\docs\prd\VIRALINMAS_MASTER_PRD.md
-Get-Content .\docs\prd\VIRALINMAS_MASTER_CHECKLIST.md
-```
-
-Urutan source of truth:
-1. keputusan terbaru owner;
-2. `AGENTS.md`;
-3. `docs/project/CURRENT_TASK.md`;
-4. Master PRD;
-5. Master Checklist;
-6. `docs/project/MIGRATION_PARITY.md`;
-7. source code + automated tests;
-8. archive = historical only.
-
----
-
-## 12. Jalankan Backend Dev
-
-Terminal khusus `BE-RUN`:
+# 12. CREATE DATABASE `viralinmas_dev`
 
 ```powershell
 cd C:\dev-vir\viralinmas-web\backend
-$env:APP_ENV="development"
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+
+$psql = Get-ChildItem "C:\Program Files\PostgreSQL" `
+    -Filter psql.exe `
+    -Recurse `
+    -ErrorAction SilentlyContinue |
+    Select-Object -First 1 -ExpandProperty FullName
+
+if (-not $psql) {
+    throw "psql.exe tidak ditemukan."
+}
+
+$secure = Read-Host "Password PostgreSQL local DEV" -AsSecureString
+$ptr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
+
+try {
+    $pgPassword = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr)
+    $env:PGPASSWORD = $pgPassword
+
+    $dbExists = & $psql `
+        -h 127.0.0.1 `
+        -p 5432 `
+        -U postgres `
+        -d postgres `
+        -tAc "SELECT 1 FROM pg_database WHERE datname='viralinmas_dev';"
+
+    if ($LASTEXITCODE -ne 0) {
+        throw "Login PostgreSQL gagal."
+    }
+
+    if ([string]::IsNullOrWhiteSpace($dbExists)) {
+        & $psql `
+            -h 127.0.0.1 `
+            -p 5432 `
+            -U postgres `
+            -d postgres `
+            -c "CREATE DATABASE viralinmas_dev;"
+
+        if ($LASTEXITCODE -ne 0) {
+            throw "Gagal membuat database viralinmas_dev."
+        }
+
+        Write-Host "Database viralinmas_dev dibuat."
+    }
+    else {
+        Write-Host "Database viralinmas_dev sudah ada."
+    }
+}
+finally {
+    $env:PGPASSWORD = $null
+    if ($ptr -ne [IntPtr]::Zero) {
+        [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr)
+    }
+}
 ```
 
-Endpoint dev:
+Jangan memanggil `.Trim()` pada hasil query sebelum memastikan nilainya bukan `$null`.
+
+---
+
+# 13. CONFIGURE `backend/.env`
+
+Username DEV owner default owner:
+
 ```text
-http://localhost:8000/docs
-http://localhost:8000/api/v1/health
+masvir
+```
+
+Password DEV harus dibuat lokal dan minimum 12 karakter. Jangan simpan password aktual di docs.
+
+Gunakan script berikut agar database password tidak dicetak:
+
+```powershell
+cd C:\dev-vir\viralinmas-web\backend
+
+$secure = Read-Host "Password PostgreSQL local DEV" -AsSecureString
+$ptr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
+
+try {
+    $pgPassword = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr)
+    $encodedPassword = [System.Uri]::EscapeDataString($pgPassword)
+    $dbUrl = "postgresql+psycopg://postgres:$encodedPassword@127.0.0.1:5432/viralinmas_dev"
+
+    function Set-DotEnvValue {
+        param([string]$Path,[string]$Key,[string]$Value)
+
+        $lines = @()
+        if (Test-Path $Path) { $lines = @(Get-Content $Path) }
+
+        $pattern = '^\s*' + [regex]::Escape($Key) + '='
+        $found = $false
+
+        $newLines = foreach ($line in $lines) {
+            if ($line -match $pattern) {
+                "$Key=$Value"
+                $found = $true
+            } else {
+                $line
+            }
+        }
+
+        if (-not $found) { $newLines += "$Key=$Value" }
+
+        Set-Content -Path $Path -Value $newLines -Encoding UTF8
+    }
+
+    Set-DotEnvValue ".\.env" "APP_ENV" "development"
+    Set-DotEnvValue ".\.env" "DATABASE_URL" $dbUrl
+    Set-DotEnvValue ".\.env" "DEV_OWNER_USERNAME" "masvir"
+
+    $devOwnerPassword = Read-Host "DEV owner password lokal (minimal 12 karakter)"
+    if ($devOwnerPassword.Length -lt 12) {
+        throw "DEV owner password minimal 12 karakter."
+    }
+
+    Set-DotEnvValue ".\.env" "DEV_OWNER_PASSWORD" $devOwnerPassword
+    Set-DotEnvValue ".\.env" "TELEGRAM_LIVE_EXECUTION" "false"
+    Set-DotEnvValue ".\.env" "TELEGRAM_TRANSACTION_EXECUTION_ENABLED" "false"
+    Set-DotEnvValue ".\.env" "TELEGRAM_MEMBERSHIP_EXECUTION_ENABLED" "false"
+    Set-DotEnvValue ".\.env" "TELEGRAM_BROADCAST_EXECUTION_ENABLED" "false"
+    Set-DotEnvValue ".\.env" "TELEGRAM_HEALTHCHECK_ENABLED" "false"
+
+    Write-Host "backend/.env local DEV configured."
+}
+finally {
+    $pgPassword = $null
+    $dbUrl = $null
+    if ($ptr -ne [IntPtr]::Zero) {
+        [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr)
+    }
+}
+```
+
+Jangan `git add backend/.env`.
+
+---
+
+# 14. LOAD BACKEND ENV KE TERMINAL
+
+```powershell
+cd C:\dev-vir\viralinmas-web\backend
+
+Get-Content .\.env | ForEach-Object {
+    $line = $_.Trim()
+
+    if ($line -and -not $line.StartsWith("#") -and $line.Contains("=")) {
+        $parts = $line.Split("=", 2)
+        $name = $parts[0].Trim()
+        $value = $parts[1].Trim().Trim('"').Trim("'")
+        Set-Item -Path "Env:$name" -Value $value
+    }
+}
+
+Write-Host "APP_ENV:" $env:APP_ENV
+Write-Host "DEV_OWNER_USERNAME configured:" (-not [string]::IsNullOrWhiteSpace($env:DEV_OWNER_USERNAME))
+Write-Host "DEV_OWNER_PASSWORD configured:" (-not [string]::IsNullOrWhiteSpace($env:DEV_OWNER_PASSWORD))
+```
+
+Target:
+
+```text
+APP_ENV: development
+DEV_OWNER_USERNAME configured: True
+DEV_OWNER_PASSWORD configured: True
 ```
 
 ---
 
-## 13. Jalankan Frontend Dev
+# 15. ALEMBIC + SEED DEV OWNER
 
-Terminal khusus `FE-RUN`:
+```powershell
+cd C:\dev-vir\viralinmas-web\backend
+
+.\.venv\Scripts\python.exe -m alembic upgrade head
+
+if ($LASTEXITCODE -ne 0) {
+    throw "STOP: Alembic gagal."
+}
+
+.\.venv\Scripts\python.exe -m scripts.seed_dev_owner
+
+if ($LASTEXITCODE -ne 0) {
+    throw "STOP: seed DEV owner gagal."
+}
+```
+
+Seed dev owner dilarang pada `APP_ENV=production`.
+
+---
+
+# 16. RUN BACKEND + FRONTEND
+
+Buka 3 terminal VS Code.
+
+Terminal 1 — BE-RUN:
+
+```powershell
+cd C:\dev-vir\viralinmas-web\backend
+```
+
+Load `.env` seperti Tahap 14, lalu jalankan exact command backend development yang berlaku
+pada repository/README menggunakan Python venv.
+
+Terminal 2 — FE-RUN:
 
 ```powershell
 cd C:\dev-vir\viralinmas-web\frontend
 npm.cmd run dev
 ```
 
-Dashboard:
-```text
-http://localhost:3000
+Terminal 3 — DEV/CHECK:
+
+```powershell
+cd C:\dev-vir\viralinmas-web
 ```
 
 ---
 
-# BAGIAN B — PAYMENT-BOT
+# 17. TEST DEV LOGIN
 
-Bagian khusus `payment-bot` tetap dipertahankan karena dokumen asalnya memang berasal dari repo bot. Repo aktif yang digunakan sekarang adalah `viralinmas/payment-bot`.
+Buka frontend pada alamat yang ditampilkan `npm.cmd run dev`.
 
-## 14. Clone Payment Bot
+Gunakan DEV owner hasil seed.
 
-```powershell
-cd C:\dev-vir
-git clone https://github.com/viralinmas/payment-bot.git
-cd C:\dev-vir\payment-bot
-
-git status
-git branch --show-current
-git log --oneline -10
-```
-
-Sebelum mengubah bot, baca onboarding/task yang tersedia di repo tersebut, misalnya:
-```text
-README.md
-AGENTS.md
-docs/CURRENT_TASK.md
-docs/AI_HANDOFF.md
-```
-
----
-
-## 15. Setup Payment Bot
-
-```powershell
-cd C:\dev-vir\payment-bot
-
-if (-not (Test-Path ".\.venv")) {
-    if (Get-Command py.exe -ErrorAction SilentlyContinue) {
-        py.exe -3.12 -m venv .venv
-    } else {
-        python.exe -m venv .venv
-    }
-}
-
-.\.venv\Scripts\python.exe -m pip install --upgrade pip
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-```
-
-Copy env template hanya jika belum ada:
-
-```powershell
-if ((Test-Path ".\.env.example") -and -not (Test-Path ".\.env")) {
-    Copy-Item ".\.env.example" ".\.env"
-}
-```
-
-Isi hanya development/test values.
-
----
-
-## 16. Payment Bot Preflight dan Test
-
-```powershell
-$env:TOKEN="test-only-not-a-real-token"
-
-.\.venv\Scripts\python.exe scripts\check_payment_storage.py
-.\.venv\Scripts\python.exe -m unittest discover -s tests -q
-```
-
-Menjalankan bot live tetap membutuhkan development/test bot token yang valid.
-
----
-
-## 17. Shared Repository Rule
-
-Jika task `payment-bot` menyentuh schema, package, entitlement, blocklist, broadcast, deployment, atau migration PostgreSQL, cek juga repo sibling:
+Jika login gagal, cek:
 
 ```text
-C:\dev-vir\viralinmas-web
+PostgreSQL Running
+5432 reachable
+viralinmas_dev exists
+Alembic sukses
+seed_dev_owner sukses
+BE sudah direstart setelah env berubah
 ```
 
-Migration PostgreSQL dibuat di web/control-plane, bukan di payment-bot.
-
 ---
 
-# WORKFLOW CHATGPT / WORK / VS CODE
-
-## 18. Pembagian Jobdesk
-
-```text
-ChatGPT Chat
-= analysis / planning / architecture / audit / review / technical decision
-
-ChatGPT Work
-= local execution / edit file / run test / inspect diff / update CURRENT_TASK
-  jika Work tersedia
-
-VS Code
-= source / terminal / owner review / Git commit / Git push
-
-GitHub
-= remote / source history / checkpoint
-```
-
-Saat Work limit, project tetap lanjut lewat Chat + VS Code.
-
----
-
-## 19. Gaya Development Owner
-
-Gunakan **incremental batch-based development**.
-
-Default satu batch:
-- satu feature slice; atau
-- sekitar 2–5 file yang terkait.
-
-Patch besar diperbolehkan jika scope jelas, coherent, testable, dan tidak rewrite area unrelated.
-
-Prioritaskan kualitas dan ketelitian daripada kecepatan.
-
----
-
-## 20. Validation Gate
-
-Sebelum batch dianggap selesai:
+# 18. FINAL PRE-WORK CHECK
 
 ```powershell
-git diff --check
+cd C:\dev-vir\viralinmas-web
+
 git status --short
-git diff --stat
+git branch --show-current
+git log --oneline -7
+git remote -v
+
+Write-Host "`n===== SOFTWARE ====="
+git --version
+code --version
+
+if (Get-Command py.exe -ErrorAction SilentlyContinue) {
+    py -3.12 --version
+}
+else {
+    python --version
+}
+
+node --version
+npm.cmd --version
+
+Write-Host "`n===== POSTGRES ====="
+Test-NetConnection 127.0.0.1 -Port 5432 |
+    Select-Object ComputerName,RemotePort,TcpTestSucceeded
 ```
 
-Lalu jalankan test relevan.
+Ready-to-work berarti repo, dependencies, PostgreSQL, database, migration, seed, BE-RUN,
+FE-RUN, dan login DEV semuanya berfungsi.
 
-Bedakan level:
-```text
-CODED
-AUTOMATED TESTED
-LOCAL PASS
-STAGING PASS
-PRODUCTION VERIFIED
-```
+---
 
-Setiap batch wajib direkap:
+# 19. GPT CHAT — CHROME
+
+Prompt pembuka:
+
 ```text
+Lanjutkan VIRALINMAS.
+
+Kamu adalah GPT Chat / Technical Lead / Orchestrator / Reviewer.
+
+Repository:
+viralinmas/viralinmas-web
+
+Baca sendiri aturan dan task terbaru:
+- AGENTS.md
+- docs/project/CURRENT_TASK.md
+- docs/tools-owner/CHAT_WORK_PROMPTS.md
+- docs/tools-owner/START_HERE.md
+- Master PRD
+- Master Checklist
+- MIGRATION_PARITY.md jika relevan
+
+Pahami kondisi project dahulu.
+Jangan mengulang batch yang sudah selesai.
+
+Tentukan satu checkpoint/batch berikutnya berdasarkan source of truth.
+Berikan PowerShell copy-paste-ready jika owner harus menjalankan command.
+Nilai hasil hanya dari evidence nyata.
+
+GPT Work Desktop akan menjadi Local Executor bila diperlukan.
+
+Mulai dengan:
 SUDAH
 PROSES
 BELUM
@@ -411,97 +644,187 @@ BELUM
 
 ---
 
-## 21. Git Rules
+# 20. GPT WORK — CHATGPT WINDOWS
 
-Jangan:
-```powershell
-git add .
+Prompt pembuka:
+
+```text
+Lanjutkan VIRALINMAS.
+
+Kamu adalah GPT Work / Local Executor.
+
+Repository lokal:
+C:\dev-vir\viralinmas-web
+
+Baca sendiri jobdesk dan task terbaru dari:
+- AGENTS.md
+- docs/project/CURRENT_TASK.md
+- docs/tools-owner/CHAT_WORK_PROMPTS.md
+- docs/tools-owner/START_HERE.md
+- Master PRD
+- Master Checklist
+
+Sebelum edit:
+- git status
+- git branch --show-current
+- git log --oneline -7
+
+Kerjakan hanya batch aktif yang sudah jelas dari GPT Chat/owner.
+Jangan broaden scope.
+Jangan git add .
+Jangan commit/push.
+Jangan deploy.
+Jangan production DB.
+Jangan Telegram live.
+Jangan reset/overwrite local changes.
+
+Setelah bekerja laporkan:
+- changed files
+- test + hasil
+- git diff --check
+- git status --short
+- git diff --stat
+- SUDAH / PROSES / BELUM
+
+STOP sebelum commit/push.
 ```
 
-Stage file secara spesifik:
+---
 
-```powershell
-git add path\file1.py
-git add path\file2.py
+# 21. WORKFLOW KERJA HARIAN
+
+```text
+Chrome / GPT Chat
+        ↓
+baca GitHub + source of truth
+        ↓
+tentukan batch + acceptance criteria
+        ↓
+ChatGPT Windows / GPT Work
+        ↓
+inspect/edit/test lokal
+        ↓
+hasil Work / terminal
+        ↓
+kembali ke GPT Chat
+        ↓
+review PASS / FAIL
+        ↓
+owner / VS Code
+        ↓
+stage path-spesifik
+        ↓
+commit
+        ↓
+push
+        ↓
+GitHub = checkpoint baru
 ```
+
+Jika GPT Work limit:
+
+```text
+GPT Chat → PowerShell → owner jalankan → kirim output → GPT Chat review
+```
+
+---
+
+# 22. GIT RULES
 
 Sebelum commit:
 
 ```powershell
-git diff --cached --check
+git diff --check
 git status --short
-git diff --cached --stat
+git diff --stat
 ```
 
-Commit/push hanya setelah checkpoint owner.
-
----
-
-# SAFETY
-
-## 22. PC Warnet / Komputer Sementara
-
-Jangan simpan atau gunakan:
-- production Telegram token;
-- production `.env`;
-- production database URL;
-- private key;
-- Telegram session;
-- database dump;
-- recovery CSV;
-- backup sensitif;
-- credential permanent jika tidak diperlukan.
-
-Setelah selesai:
-1. pastikan perubahan approved sudah committed/pushed;
-2. cek `git status`;
-3. logout GitHub;
-4. logout ChatGPT;
-5. logout Chrome profile;
-6. hapus `.env` lokal;
-7. hapus checkout project bila komputer bukan milik sendiri;
-8. hapus credential Git jika tersimpan;
-9. cek active sessions dari perangkat tepercaya.
-
----
-
-# QUICK START — VERSI SINGKAT
-
-```text
-1. Buka Chrome
-2. Buka GitHub → repo VIRALINMAS
-3. Buka START_HERE.md
-4. Buka PowerShell
-5. Install VS Code + Git + Python + Node + ChatGPT
-6. Install Docker hanya jika batch membutuhkan PostgreSQL
-7. Install VS Code extensions
-8. Clone repo ke C:\dev-vir
-9. Setup backend
-10. npm.cmd ci frontend
-11. Copy env template lokal
-12. Baca CURRENT_TASK.md
-13. Buka project di VS Code
-14. Buka ChatGPT Chat
-15. Lanjut batch aktif
-```
-
-Untuk membuka project:
+Stage path-spesifik:
 
 ```powershell
-code.cmd C:\dev-vir\viralinmas-web
-code.cmd C:\dev-vir\viralinmas-web\docs\project\CURRENT_TASK.md
+git add path\file1
+git add path\file2
+```
+
+Jangan gunakan:
+
+```powershell
+git add .
 ```
 
 ---
 
-# FINAL REMINDER
+# 23. DOCKER — HANYA JIKA BATCH MEMBUTUHKAN
 
-```text
-Production DB    = NO
-Telegram Live    = NO
-Automatic Deploy = NO
-Automatic Commit = NO
-Automatic Push   = NO
+Jangan install Docker hanya karena project pernah memakai Docker.
+
+Jika dibutuhkan:
+
+```powershell
+docker --version
+docker compose version
 ```
 
-Gunakan source of truth project dan lanjutkan hanya batch aktif.
+Jika warnet memblokir WSL/virtualization/admin, STOP Docker-specific task dan gunakan mesin
+yang mendukung.
+
+---
+
+# 24. SEBELUM PULANG DARI WARNET
+
+Pastikan checkpoint penting sudah di-commit/push.
+
+```powershell
+cd C:\dev-vir\viralinmas-web
+git status --short
+git log --oneline -5
+```
+
+Setelah remote aman:
+- logout GitHub;
+- logout ChatGPT Chrome;
+- logout ChatGPT Windows;
+- logout Google/Drive bila dipakai;
+- hapus credential browser;
+- hapus `.env` lokal;
+- hapus folder project setelah source penting aman di remote;
+- jangan tinggalkan password manager/session login.
+
+---
+
+# 25. CHECKLIST CEPAT
+
+```text
+[ ] Chrome tersedia
+[ ] Git terinstall
+[ ] VS Code terinstall
+[ ] Python 3.12 terinstall
+[ ] Node/npm terinstall
+[ ] PostgreSQL terinstall + Running
+[ ] ChatGPT Windows terinstall
+[ ] C:\dev-vir dibuat
+[ ] viralinmas-web clone berhasil
+[ ] branch = main
+[ ] remote benar
+[ ] env template dicopy
+[ ] backend/.venv dibuat
+[ ] requirements terinstall
+[ ] npm.cmd ci berhasil
+[ ] viralinmas_dev dibuat
+[ ] backend/.env local DEV configured
+[ ] Alembic upgrade head berhasil
+[ ] DEV owner seed berhasil
+[ ] BE-RUN hidup
+[ ] FE-RUN hidup
+[ ] login DEV berhasil
+[ ] GPT Chat Chrome siap
+[ ] GPT Work Windows siap
+[ ] CURRENT_TASK dibaca
+[ ] siap mulai batch berikutnya
+```
+
+Jika semua bagian penting lolos:
+
+```text
+VIRALINMAS FRESH-PC / WARNET SETUP = READY
+```
