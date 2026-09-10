@@ -2,7 +2,7 @@
 
 **Versi acuan PRD:** 3.0  
 **Status:** AKTIF — LIVING CHECKLIST  
-**Terakhir diperbarui:** 10 September 2026
+**Terakhir diperbarui:** 11 September 2026
 
 > Checklist ini adalah sumber utama untuk **status implementasi aktual**. Master PRD menentukan arah; checklist ini menentukan apa yang sudah selesai, sedang diverifikasi, direncanakan, atau ditunda.
 
@@ -33,7 +33,7 @@ Tag verifikasi yang digunakan: `CODED`, `UNIT`, `INTEGRATION`, `LOCAL-SMOKE`, `E
 | GOV-005 | Struktur docs dirapikan menjadi `prd/`, `architecture/`, `project/`, `audits/`, `archive/` | DONE | Batch docs cleanup lokal |
 | GOV-006 | Dokumen lama ditandai historical/superseded | DONE | Di `docs/archive/` |
 | GOV-007 | DOCX versi PRD disimpan ke Drive | PLANNED | Owner menyimpan artifact |
-| GOV-008 | Fresh-PC bootstrap + Chat/Work prompt owner | VERIFY | `docs/tools-owner/START_HERE.md` + `CHAT_WORK_PROMPTS.md` tersedia; validasi warnet/fresh PC masih pending |
+| GOV-008 | Fresh-PC bootstrap + Chat/Work prompt owner | DONE | LOCAL PASS, konfirmasi owner 2026-09-11: PostgreSQL lokal, `viralinmas_dev`, Alembic head, seed DEV owner, backend/frontend, dan DEV login berhasil |
 
 ---
 
@@ -58,11 +58,12 @@ Tag verifikasi yang digunakan: `CODED`, `UNIT`, `INTEGRATION`, `LOCAL-SMOKE`, `E
 | B00 | Documentation cleanup & PRD baseline | DONE | Master PRD/checklist, README, AGENTS, CURRENT_TASK, dan GitHub development remote sudah disinkronkan |
 | B01 | Transaction decision queue / request approve-reject owner | DONE | Owner menyatakan `lolos`; LOCAL-SMOKE |
 | B02 | Transaction decision worker/finalizer | DONE | CODED; targeted 18 passed; related regression 54 passed; diff-check clean; LOCAL-SMOKE PASS; staging/production belum diklaim |
-| B03 | Transaction recovery + disposable staging/E2E harness | IN PROGRESS | B03A-D sudah pushed; B03E disposable PostgreSQL LOCAL PASS, commit checkpoint pending; Telegram E2E/staging/production belum |
+| B03 | Transaction recovery + disposable staging/E2E harness | IN PROGRESS | B03A-E selesai pada level masing-masing; B03F readiness audit selesai; implementasi/eksekusi Telegram staging serta production verification/enablement belum |
 | B03A | Ambiguous retry guard | DONE | Commit `3d5cefa`; pushed menurut handoff owner |
 | B03B | Transaction recovery readiness | DONE | Commit `11c8e86`; pushed menurut handoff owner |
 | B03C+D | Manual recovery + OWNER API | DONE | LOCAL PASS (automated), reviewed + pushed pada commit `d8f6383`; staging/production tidak diklaim |
-| B03E | Disposable PostgreSQL staging/E2E harness | VERIFY | PostgreSQL 16 disposable + Alembic head; Gate 1/2/3/4 Safety+Liveness PASS; 9 PG tests + 93 related regression passed; commit pending; Telegram live/staging/production belum |
+| B03E | Disposable PostgreSQL recovery harness | DONE | CODED / AUTOMATED TESTED / LOCAL PASS: PostgreSQL 16 + Alembic head; JSONB/SKIP LOCKED/retry cap/Safety/Liveness PASS; historical 9 PG tests + 93 regression; commit `fcc4b2e` dalam `origin/main`; Telegram staging terpisah di B03F |
+| B03F | Telegram Staging / Non-Production E2E | IN PROGRESS | Readiness audit selesai, 97 tests non-live passed + negative CLI guard PASS; proposed implementation scope siap review; implementasi dan actual Telegram staging belum |
 | B04 | Promo management | PLANNED | API/UI/audit |
 | B05 | Manual Sale / Manual Claim | PLANNED | Full workflow |
 | B06 | Support actions | PLANNED | reply/close/reopen |
@@ -291,11 +292,12 @@ Tag verifikasi yang digunakan: `CODED`, `UNIT`, `INTEGRATION`, `LOCAL-SMOKE`, `E
 
 # M. Tugas Saat Ini
 
-**Checkpoint saat ini:** `B03E — Disposable PostgreSQL Recovery Harness`.
+**Checkpoint berikutnya:** `B03F Telegram Staging / Non-Production E2E implementation`.
 
 Status aktual:
 
 - B03C+D sudah reviewed + pushed pada commit `d8f6383`;
+- B03E sudah pada commit `fcc4b2e`, tercakup dalam `origin/main`;
 - PostgreSQL disposable memakai PostgreSQL 16 pada database
   `viralinmas_b03e_test`;
 - Alembic mencapai `8e2f91c6b4a0 (head)`;
@@ -309,10 +311,14 @@ Status aktual:
 - diff-check clean;
 - Telegram E2E/staging/production belum diverifikasi.
 
-**Next checkpoint:** sinkronisasi docs → specific staging → commit/push B03E.
+**Fresh-PC local setup: LOCAL PASS**, dikonfirmasi owner 2026-09-11:
 
-Setelah remote sudah memuat checkpoint terbaru, owner melakukan
-**fresh-PC/warnet setup test** memakai:
+- PostgreSQL lokal berjalan dan `viralinmas_dev` tersedia;
+- Alembic upgrade head dan seed DEV owner berhasil;
+- backend/frontend dapat dijalankan dan DEV login berhasil;
+- repository lokal dapat diakses.
+
+Panduan owner:
 
 - `docs/tools-owner/START_HERE.md`;
 - `docs/tools-owner/CHAT_WORK_PROMPTS.md`.
@@ -321,13 +327,14 @@ GPT Chat menjadi Technical Lead/Reviewer; GPT Work dapat dipakai sebagai Local
 Executor jika tersedia. Commit/push tetap berada pada checkpoint owner melalui
 VS Code/Git lokal.
 
-Target setelah fresh-PC validation:
+Final docs-sync dan [readiness audit B03F](../audits/BATCH_03F_TELEGRAM_STAGING_READINESS_AUDIT.md)
+selesai. Verifikasi audit ini: 97 non-live tests passed, 3 warnings; negative CLI
+safety smoke PASS. PostgreSQL suite di atas adalah evidence historical B03E.
 
-- clone repo dari kondisi remote terbaru;
-- backend/frontend setup reproducible;
-- `CURRENT_TASK.md` dapat dibaca sebagai titik lanjut;
-- Work dapat melanjutkan satu batch terdefinisi bila tersedia;
-- Chat tetap menentukan scope/review berdasarkan evidence nyata.
+**Next checkpoint:** persetujuan scope B03F untuk jalur staging, isolasi
+database/bot/target, dan non-live acceptance tests. Actual Telegram E2E memerlukan
+checkpoint owner tersendiri. B04 belum dimulai. Telegram staging, production
+verification, dan production enablement tetap **BELUM**.
 
 ---
 

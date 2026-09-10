@@ -1,17 +1,20 @@
 # VIRALINMAS — Current Task
 
 Status: AKTIF
-Terakhir diperbarui: 2026-09-10
+Terakhir diperbarui: 2026-09-11
 
 ## Fokus Saat Ini
 
 B03 — Transaction Recovery + Disposable PostgreSQL Harness masih **IN PROGRESS**
-pada checkpoint dokumentasi/commit.
+pada tahap **B03F Telegram Staging / Non-Production E2E implementation**.
+Final docs-sync dan readiness audit selesai; implementasi berikutnya menunggu
+persetujuan scope GPT Chat/owner. Telegram staging, production verification,
+dan production enablement tetap BELUM. B04 belum dimulai.
 
 B03C+D Manual Transaction Recovery + OWNER API sudah **DONE pada level LOCAL PASS
 (automated)** dan sudah dipush pada commit `d8f6383`.
 
-B03E Disposable PostgreSQL Recovery Harness sudah mencapai **LOCAL PASS**
+B03E Disposable PostgreSQL Recovery Harness **DONE pada level LOCAL PASS**
 berdasarkan PostgreSQL nyata lokal yang disposable, setelah B03E-1D menutup
 liveness gap stale manual-finalization reclaim.
 
@@ -31,22 +34,36 @@ Bukti verifikasi B03E:
 - `git diff --check`: clean;
 - Telegram live/staging/production: **BELUM diverifikasi**.
 
-Perubahan B03E lokal pada checkpoint ini belum di-commit/push. Jangan pindah ke
-PC/warnet baru untuk melanjutkan source terbaru sebelum checkpoint ini
-di-commit dan dipush, karena fresh clone hanya melihat kondisi remote.
+Implementasi B03E sudah berada pada commit `fcc4b2e`; B03C+D (`d8f6383`) dan
+B03E tercakup dalam referensi `origin/main`. Fresh-PC local development setup
+sudah **LOCAL PASS** berdasarkan konfirmasi owner 2026-09-11.
 
 ## Immediate Next Step
 
-1. sinkronkan dokumentasi B03E dan owner workflow;
-2. review diff + `git diff --check`;
-3. stage hanya file yang direview;
-4. commit dan push checkpoint B03E;
-5. setelah remote bersih, lakukan **fresh-PC/warnet setup test** memakai
-   `docs/tools-owner/START_HERE.md`;
-6. gunakan `docs/tools-owner/CHAT_WORK_PROMPTS.md` untuk membagi tugas GPT Chat
-   dan GPT Work;
-7. setelah bootstrap warnet terverifikasi, lanjutkan batch produk berikutnya
-   dari source of truth terbaru.
+1. GPT Chat/owner review [audit B03F](../audits/BATCH_03F_TELEGRAM_STAGING_READINESS_AUDIT.md)
+   dan proposed implementation scope lima file: config, decision service,
+   transaction worker service, staging CLI baru, serta test staging non-live baru.
+2. Implementasikan jalur `APP_ENV=staging` dengan guard database/bot/user/chat/link,
+   default non-live, dan contract recovery yang sama; jangan menyamarkan staging
+   sebagai production atau mengubah production gates.
+3. Siapkan PostgreSQL staging terpisah, data sintetis, bot dan target khusus;
+   jalankan acceptance tests non-live sebelum checkpoint izin eksekusi Telegram.
+4. Actual Telegram E2E hanya setelah approval owner tersendiri; B04 belum dimulai.
+   Git staging, commit, dan push tetap oleh owner setelah review.
+
+## B03F Readiness Audit
+
+- Audit source selesai; belum ada implementasi staging atau request Telegram.
+- Worker, enqueue, action validation, dan manual recovery saat ini memakai
+  contract production; `APP_ENV=staging` saja belum cukup.
+- Isolasi memerlukan exact PostgreSQL endpoint/database/role serta allowlist
+  bot, user, package/channel, dan link akses. Provisioning target: belum diverifikasi.
+- No-resend ketika delivery ambiguous wajib dipertahankan; exactly-once delivery
+  universal tidak diklaim. Crash sebelum delivery marker dan orphan personal
+  invite perlu diuji/diselesaikan sebelum kasus terkait dijalankan live.
+- Verifikasi sesi 2026-09-11: **97 passed, 3 warnings** untuk transaction/recovery
+  dan mock Telegram client; negative CLI safety smoke menolak tanpa explicit flag.
+- Test matrix, blockers, exact paths, command, dan acceptance criteria ada di audit B03F.
 
 ## Baseline Dokumentasi
 
@@ -146,6 +163,10 @@ Telegram staging/live/production tetap belum diklaim.
 
 ## Checkpoint B03E
 
+Implementasi: commit `fcc4b2e`. Status: **DONE / CODED / AUTOMATED TESTED / LOCAL PASS**
+untuk disposable PostgreSQL recovery harness. Hasil test berikut merupakan
+evidence historical audit B03E; PostgreSQL suite tidak diulang pada audit B03F.
+
 ### B03E-1A — Disposable PostgreSQL + Alembic + Gate 1
 
 Status: LOCAL PASS
@@ -225,14 +246,17 @@ GPT Chat + VS Code tanpa mengubah workflow safety.
 Dokumen bootstrap:
 `docs/tools-owner/START_HERE.md`.
 
-Tujuan validasi warnet:
+Status: **LOCAL PASS**, dikonfirmasi owner 2026-09-11:
 
-`Chrome → GitHub → START_HERE.md → PowerShell → install tools → clone repo →
-setup backend/frontend → baca CURRENT_TASK.md → buka VS Code → lanjut task`.
+- PostgreSQL lokal berjalan dan database `viralinmas_dev` tersedia;
+- Alembic upgrade head berhasil;
+- DEV owner berhasil di-seed;
+- backend dan frontend dapat dijalankan;
+- DEV login berhasil;
+- repository lokal dapat diakses.
 
-Jika setup menemukan error, simpan output command/screenshot. Jangan improvisasi
-destruktif. GPT Chat menilai error dari output nyata; GPT Work dapat dipakai
-untuk inspeksi/eksekusi lokal setelah repo siap jika tersedia.
+Validasi ini membuktikan setup development lokal. Telegram staging tetap
+**BELUM** dan production verification tetap **BELUM**.
 
 ## Larangan
 

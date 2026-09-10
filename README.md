@@ -98,7 +98,10 @@ Frontend production memakai API same-origin `/api/v1`. Detail:
 
 - Full PostgreSQL migration rehearsal masih perlu database development/staging yang nyata.
 - Transaction approve/reject **Batch 2 worker/finalizer sudah LOCAL PASS: implemented, 18 targeted tests + 54 related regression tests lulus, dan local safety smoke lulus; staging/E2E masih pending**. Development tetap non-live; production execution default off dan belum dimasukkan ke PM2 sampai PostgreSQL/staging rehearsal selesai. Detail: [`docs/audits/BATCH_02_TRANSACTION_WORKER_AUDIT.md`](docs/audits/BATCH_02_TRANSACTION_WORKER_AUDIT.md).
-- Transaction recovery **B03A/B sudah selesai; B03C+D CODED / LOCAL PASS (automated)**: OWNER API `POST /api/v1/telegram-actions/{action_id}/transaction-recovery`, confirmation `RECOVER`, recovery + audit atomik, dan finalisasi `DELIVERED` tanpa resend. Verifikasi 2026-09-10: 47 API tests baru; 139 total related tests passed, 3 warnings. Belum commit/push; PostgreSQL/Telegram staging dan production belum diverifikasi. Berikutnya B03E setelah checkpoint owner. Detail: [`docs/audits/BATCH_03CD_TRANSACTION_RECOVERY_AUDIT.md`](docs/audits/BATCH_03CD_TRANSACTION_RECOVERY_AUDIT.md).
+- Transaction recovery **B03A/B sudah selesai; B03C+D DONE / LOCAL PASS (automated)** pada commit `d8f6383`: OWNER API `POST /api/v1/telegram-actions/{action_id}/transaction-recovery`, confirmation `RECOVER`, recovery + audit atomik, dan finalisasi `DELIVERED` tanpa resend. Verifikasi 2026-09-10: 47 API tests baru; 139 total related tests passed, 3 warnings. Detail: [`audit B03C+D`](docs/audits/BATCH_03CD_TRANSACTION_RECOVERY_AUDIT.md).
+- **B03E DONE / LOCAL PASS** pada commit `fcc4b2e`: disposable PostgreSQL membuktikan JSONB, SKIP LOCKED, retry cap, recovery safety, dan recovery liveness; 9 PG tests + 93 related regression passed merupakan evidence historical. B03C+D dan B03E sudah tercakup dalam referensi `origin/main`. Detail: [`audit B03E`](docs/audits/BATCH_03E_POSTGRES_RECOVERY_AUDIT.md).
+- **Fresh-PC local setup LOCAL PASS**, dikonfirmasi owner 2026-09-11: PostgreSQL lokal dan `viralinmas_dev` tersedia, Alembic upgrade head serta seed DEV owner berhasil, backend/frontend berjalan, dan DEV login berhasil.
+- **B03F readiness audit selesai**; 97 automated tests non-live passed, 3 warnings. Berikutnya implementasi Telegram Staging / Non-Production E2E di dalam B03: worker transaksi saat ini hanya menerima production, sehingga perlu jalur staging dan isolasi target sebelum eksekusi. Telegram staging, production verification, dan production enablement tetap **BELUM**; B04 belum dimulai. Detail: [`audit B03F`](docs/audits/BATCH_03F_TELEGRAM_STAGING_READINESS_AUDIT.md).
 - Promo, manual sale/claim action, support actions, dan rejoin masih berada di backlog parity.
 - Marketplace, payment gateway publik, customer portal, dan multi-bot tetap HOLD.
 
@@ -126,7 +129,9 @@ scripts/            helper development PowerShell
 
 ## Quick start
 
-Prasyarat: Git, Python 3.12, Node.js/npm, dan Docker.
+Prasyarat: Git, Python 3.12, Node.js/npm, dan PostgreSQL lokal.
+Docker diperlukan hanya untuk jalur Docker Compose atau batch khusus container.
+Panduan fresh-PC yang sudah tervalidasi: [`START_HERE`](docs/tools-owner/START_HERE.md).
 
 ### Windows PowerShell
 
@@ -173,7 +178,7 @@ Endpoint development:
 - Health: `http://localhost:8000/api/v1/health`
 
 Panduan komputer baru dan cleanup credential:
-[`docs/START_HERE.md`](docs/START_HERE.md).
+[`docs/tools-owner/START_HERE.md`](docs/tools-owner/START_HERE.md).
 
 ## Environment variables
 
@@ -240,8 +245,7 @@ Saat berpindah sesi atau AI, gunakan repository, Master PRD, Master Checklist,
 | Dokumen | Fungsi |
 |---|---|
 | [`AGENTS.md`](AGENTS.md) | Aturan universal developer dan AI agent |
-| [`docs/START_HERE.md`](docs/START_HERE.md) | Setup komputer baru dan workspace sementara |
-| [`docs/PROJECT_CONTEXT.md`](docs/PROJECT_CONTEXT.md) | Tujuan, user, fitur, status |
+| [`docs/tools-owner/START_HERE.md`](docs/tools-owner/START_HERE.md) | Setup komputer baru dan workspace sementara |
 | [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md) | Komponen dan data flow aktual |
 | [`docs/architecture/DATABASE.md`](docs/architecture/DATABASE.md) | Tabel, relasi logis, migration, constraints |
 | [`docs/design/DESIGN.md`](docs/design/DESIGN.md) | Pola UI yang sudah digunakan |
