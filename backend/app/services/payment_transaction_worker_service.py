@@ -168,6 +168,125 @@ def build_transaction_recovery_readiness(
     )
 
 
+
+def recover_ambiguous_transaction_action(
+    db: Session,
+    *,
+    action_id: int,
+    recovered_by: int,
+    resolution: Literal["DELIVERED", "NOT_DELIVERED"],
+    reason: str,
+    telegram_message_id: int | None = None,
+    telegram_chat_id: int | None = None,
+) -> TelegramAction:
+    action = db.scalar(
+        select(TelegramAction)
+        .where(TelegramAction.id == action_id)
+        .with_for_update()
+    )
+    if action is None:
+        raise PaymentTransactionWorkerError("Telegram action tidak ditemukan.")
+    readiness = build_transaction_recovery_readiness(action)
+    if not readiness.can_manual_recover:
+        raise PaymentTransactionWorkerError(
+            "Manual transaction recovery diblokir. " + " ".join(readiness.blockers)
+        )
+    validate_transaction_action(action)
+    clean_reason = reason.strip()
+    if not 3 <= len(clean_reason) <= 500:
+        raise PaymentTransactionWorkerError("Alasan manual recovery harus 3-500 karakter.")
+    payload = dict(action.payload or {})
+    # A durable checkpoint contradicts an ambiguous/no-checkpoint recovery.
+    if payload.get("delivery_checkpoint"):
+        raise PaymentTransactionWorkerError("Delivery checkpoint sudah tersedia; recovery diblokir.")
+    if resolution == "DELIVERED":
+        if type(telegram_message_id) is not int or telegram_message_id <= 0:
+            raise PaymentTransactionWorkerError("telegram_message_id wajib positif untuk DELIVERED.")
+        if type(telegram_chat_id) is not int or telegram_chat_id <= 0:
+            raise PaymentTransactionWorkerError("telegram_chat_id wajib positif untuk DELIVERED.")
+    elif resolution == "NOT_DELIVERED":
+        if action.attempt_count >= MAX_TELEGRAM_ACTION_ATTEMPTS:
+            raise PaymentTransactionWorkerError("Retry limit tercapai; NOT_DELIVERED diblokir.")
+    else:
+        raise PaymentTransactionWorkerError("Resolution manual recovery tidak didukung.")
+
+    tx = db.scalar(
+        select(PaymentTransaction)
+        .where(PaymentTransaction.id == readiness.transaction_id)
+        .with_for_update()
+    )
+    if tx is None:
+        raise PaymentTransactionWorkerError("Transaksi tidak ditemukan.")
+    if tx.user_id is None or tx.user_id != action.user_id:
+        raise PaymentTransactionWorkerError("user_id action berbeda dengan transaksi.")
+    code = (tx.transaction_code or "").strip()
+    if not code or code != (payload.get("transaction_code") or "").strip():
+        raise PaymentTransactionWorkerError("Transaction code berbeda dengan transaksi.")
+    if resolution == "DELIVERED" and telegram_chat_id != tx.user_id:
+        raise PaymentTransactionWorkerError("telegram_chat_id berbeda dengan penerima transaksi.")
+    if readiness.decision == "approve":
+        if tx.status != "processing":
+            raise PaymentTransactionWorkerError("Recovery approval membutuhkan transaksi processing.")
+    elif tx.status != "rejected" or payload.get("decision_finalized") is not True:
+        raise PaymentTransactionWorkerError("Recovery reject membutuhkan keputusan rejected yang final.")
+
+    now = datetime.now(timezone.utc)
+    history_entry = {
+        "recovered_at": now.isoformat(),
+        "recovered_by": recovered_by,
+        "resolution": resolution,
+        "reason": clean_reason,
+        "previous_status": action.status,
+        "previous_transaction_status": tx.status,
+        "attempt_count": action.attempt_count,
+        "previous_result": dict(action.result or {}),
+        "previous_delivery_started_at": payload.get("delivery_started_at"),
+    }
+    history = list(payload.get("manual_recovery_history", []))
+    if resolution == "DELIVERED":
+        payload["delivery_checkpoint"] = {
+            "recorded_at": now.isoformat(),
+            "message_id": telegram_message_id,
+            "chat_id": telegram_chat_id,
+            "manual_recovery": True,
+            "recovered_by": recovered_by,
+            "reason": clean_reason,
+        }
+        # One owner-authorized finalization claim, even at the delivery retry cap.
+        # Consumed by claim; never grants another Telegram delivery attempt.
+        payload["manual_finalization_pending"] = True
+        history_entry.update(
+            telegram_message_id=telegram_message_id,
+            telegram_chat_id=telegram_chat_id,
+        )
+    else:
+        payload.pop("delivery_started_at", None)
+        payload.pop("delivery_checkpoint", None)
+        payload.pop("manual_finalization_pending", None)
+        if readiness.decision == "approve":
+            tx.status = "pending"
+        # Reject decision/promo finalization is preserved; only notification retries.
+    history_entry["new_transaction_status"] = tx.status
+    history.append(history_entry)
+    payload["manual_recovery_history"] = history[-20:]
+    payload["manual_recovery_last"] = {
+        "recovered_at": now.isoformat(),
+        "recovered_by": recovered_by,
+        "resolution": resolution,
+    }
+    action.payload = payload
+    action.status = "planned"
+    action.last_error = None
+    action.result = None
+    action.processed_at = None
+    action.locked_by = None
+    action.locked_at = None
+    action.next_attempt_at = None
+    # Caller commits recovery and AuditLog together.
+    db.flush()
+    return action
+
+
 def validate_transaction_action(action: TelegramAction) -> Literal["approve", "reject"]:
     if action.bot_key != "payment":
         raise PaymentTransactionWorkerSafetyError("Action bukan milik payment bot.")
@@ -203,7 +322,13 @@ def claim_next_production_transaction_action(
             TelegramAction.status == "planned",
             TelegramAction.bot_key == "payment",
             TelegramAction.action_type.in_(TRANSACTION_ACTION_TYPES),
-            TelegramAction.attempt_count < MAX_TELEGRAM_ACTION_ATTEMPTS,
+            or_(
+                TelegramAction.attempt_count < MAX_TELEGRAM_ACTION_ATTEMPTS,
+                TelegramAction.payload.contains({
+                    "manual_finalization_pending": True,
+                    "delivery_checkpoint": {"manual_recovery": True},
+                }),
+            ),
             or_(
                 TelegramAction.next_attempt_at.is_(None),
                 TelegramAction.next_attempt_at <= now,
@@ -224,15 +349,26 @@ def claim_next_production_transaction_action(
     if action is None:
         return None
 
+    payload = dict(action.payload or {})
+    finalization_only = payload.pop("manual_finalization_pending", False) is True
+    if finalization_only:
+        checkpoint = payload.get("delivery_checkpoint") or {}
+        if (
+            checkpoint.get("manual_recovery") is not True
+            or type(checkpoint.get("message_id")) is not int
+            or checkpoint["message_id"] <= 0
+            or checkpoint.get("chat_id") != action.user_id
+        ):
+            raise PaymentTransactionWorkerSafetyError("Manual finalization checkpoint tidak valid.")
     action.status = "processing"
-    action.attempt_count += 1
+    if not finalization_only:
+        action.attempt_count += 1
     action.last_error = None
     action.processed_at = None
     action.locked_by = worker_name
     action.locked_at = now
     action.next_attempt_at = None
 
-    payload = dict(action.payload or {})
     payload["last_claimed_by"] = worker_name
     payload["last_claimed_at"] = now.isoformat()
     action.payload = payload
@@ -448,6 +584,7 @@ def finalize_approval(
 
     bundle = load_transaction_bundle(db, transaction_id=_transaction_id(action), for_update=True)
     tx = bundle.transaction
+    validate_approval_snapshot(bundle, action)
     if tx.status != "processing":
         raise PaymentTransactionWorkerError(
             f"Approval finalizer membutuhkan status processing, saat ini: {tx.status or '-'}"

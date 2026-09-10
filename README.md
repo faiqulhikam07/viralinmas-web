@@ -98,6 +98,7 @@ Frontend production memakai API same-origin `/api/v1`. Detail:
 
 - Full PostgreSQL migration rehearsal masih perlu database development/staging yang nyata.
 - Transaction approve/reject **Batch 2 worker/finalizer sudah LOCAL PASS: implemented, 18 targeted tests + 54 related regression tests lulus, dan local safety smoke lulus; staging/E2E masih pending**. Development tetap non-live; production execution default off dan belum dimasukkan ke PM2 sampai PostgreSQL/staging rehearsal selesai. Detail: [`docs/audits/BATCH_02_TRANSACTION_WORKER_AUDIT.md`](docs/audits/BATCH_02_TRANSACTION_WORKER_AUDIT.md).
+- Transaction recovery **B03A/B sudah selesai; B03C+D CODED / LOCAL PASS (automated)**: OWNER API `POST /api/v1/telegram-actions/{action_id}/transaction-recovery`, confirmation `RECOVER`, recovery + audit atomik, dan finalisasi `DELIVERED` tanpa resend. Verifikasi 2026-09-10: 47 API tests baru; 139 total related tests passed, 3 warnings. Belum commit/push; PostgreSQL/Telegram staging dan production belum diverifikasi. Berikutnya B03E setelah checkpoint owner. Detail: [`docs/audits/BATCH_03CD_TRANSACTION_RECOVERY_AUDIT.md`](docs/audits/BATCH_03CD_TRANSACTION_RECOVERY_AUDIT.md).
 - Promo, manual sale/claim action, support actions, dan rejoin masih berada di backlog parity.
 - Marketplace, payment gateway publik, customer portal, dan multi-bot tetap HOLD.
 

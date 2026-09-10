@@ -456,3 +456,143 @@ def test_transaction_recovery_readiness_rejects_non_transaction_action():
         match="bukan transaction decision action",
     ):
         build_transaction_recovery_readiness(action)
+
+
+def test_transaction_recovery_api_route_registered():
+    from app.main import app
+
+    paths = app.openapi()["paths"]
+    recovery_path = (
+        "/api/v1/telegram-actions/{action_id}/transaction-recovery"
+    )
+
+    assert recovery_path in paths, "Endpoint transaction recovery belum terdaftar."
+    assert "post" in paths[recovery_path], "Endpoint recovery harus mendukung POST."
+
+def recovery_action_for_test(*, attempt_count=1):
+    return TelegramAction(
+        id=99,
+        bot_key="payment",
+        action_type="payment_transaction_approve",
+        user_id=123,
+        status="failed",
+        attempt_count=attempt_count,
+        payload={
+            "contract_version": 2,
+            "transaction_id": 10,
+            "transaction_code": "TRX-10",
+            "decision": "approve",
+            "environment": "production",
+            "execution_enabled": True,
+            "worker_ready": True,
+            "delivery_started_at": "2026-09-10T10:00:00+00:00",
+        },
+        result={"ambiguous_delivery": True},
+    )
+
+
+def test_manual_recovery_delivered_records_checkpoint_and_history():
+    from app.services.payment_transaction_worker_service import (
+        recover_ambiguous_transaction_action,
+    )
+
+    action = recovery_action_for_test()
+    db = ScalarDb([action, PaymentTransaction(id=10, user_id=123, transaction_code="TRX-10", status="processing")])
+
+    recovered = recover_ambiguous_transaction_action(
+        db,
+        action_id=99,
+        recovered_by=7,
+        resolution="DELIVERED",
+        reason="Pesan telah diverifikasi owner",
+        telegram_message_id=456,
+        telegram_chat_id=123,
+    )
+
+    assert recovered is action
+    assert action.status == "planned"
+    checkpoint = action.payload["delivery_checkpoint"]
+    assert checkpoint["message_id"] == 456
+    assert checkpoint["chat_id"] == 123
+    assert checkpoint["manual_recovery"] is True
+    history = action.payload["manual_recovery_history"]
+    assert history[-1]["recovered_by"] == 7
+    assert history[-1]["previous_result"]["ambiguous_delivery"] is True
+    assert action.payload["manual_recovery_last"]["resolution"] == "DELIVERED"
+    assert action.result is None
+
+
+def test_manual_recovery_not_delivered_clears_delivery_markers():
+    from app.services.payment_transaction_worker_service import (
+        recover_ambiguous_transaction_action,
+    )
+
+    action = recovery_action_for_test()
+    db = ScalarDb([action, PaymentTransaction(id=10, user_id=123, transaction_code="TRX-10", status="processing")])
+
+    recover_ambiguous_transaction_action(
+        db,
+        action_id=99,
+        recovered_by=7,
+        resolution="NOT_DELIVERED",
+        reason="Owner memastikan pesan tidak terkirim",
+    )
+
+    assert action.status == "planned"
+    assert "delivery_started_at" not in action.payload
+    assert "delivery_checkpoint" not in action.payload
+    assert action.attempt_count == 1
+    assert action.payload["manual_recovery_last"]["resolution"] == "NOT_DELIVERED"
+
+
+def test_manual_recovery_delivered_requires_message_identity():
+    from app.services.payment_transaction_worker_service import (
+        PaymentTransactionWorkerError,
+        recover_ambiguous_transaction_action,
+    )
+
+    for identity in ({}, {"telegram_message_id": 456}):
+        action = recovery_action_for_test()
+        db = ScalarDb([action])
+        previous_payload = dict(action.payload)
+
+        with pytest.raises(PaymentTransactionWorkerError):
+            recover_ambiguous_transaction_action(
+                db,
+                action_id=99,
+                recovered_by=7,
+                resolution="DELIVERED",
+                reason="Owner memverifikasi delivery",
+                **identity,
+            )
+
+        assert action.status == "failed"
+        assert action.payload == previous_payload
+        assert db.flush_count == 0
+
+
+def test_manual_recovery_not_delivered_respects_retry_limit():
+    from app.services.payment_transaction_worker_service import (
+        PaymentTransactionWorkerError,
+        recover_ambiguous_transaction_action,
+    )
+    from app.services.telegram_worker_service import MAX_TELEGRAM_ACTION_ATTEMPTS
+
+    action = recovery_action_for_test(
+        attempt_count=MAX_TELEGRAM_ACTION_ATTEMPTS,
+    )
+    db = ScalarDb([action])
+    previous_payload = dict(action.payload)
+
+    with pytest.raises(PaymentTransactionWorkerError, match="Retry limit"):
+        recover_ambiguous_transaction_action(
+            db,
+            action_id=99,
+            recovered_by=7,
+            resolution="NOT_DELIVERED",
+            reason="Owner memastikan pesan tidak terkirim",
+        )
+
+    assert action.status == "failed"
+    assert action.payload == previous_payload
+    assert db.flush_count == 0

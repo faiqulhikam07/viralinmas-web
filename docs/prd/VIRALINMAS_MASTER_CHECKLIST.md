@@ -57,7 +57,11 @@ Tag verifikasi yang digunakan: `CODED`, `UNIT`, `INTEGRATION`, `LOCAL-SMOKE`, `E
 | B00 | Documentation cleanup & PRD baseline | DONE | Master PRD/checklist, README, AGENTS, CURRENT_TASK, dan GitHub development remote sudah disinkronkan |
 | B01 | Transaction decision queue / request approve-reject owner | DONE | Owner menyatakan `lolos`; LOCAL-SMOKE |
 | B02 | Transaction decision worker/finalizer | DONE | CODED; targeted 18 passed; related regression 54 passed; diff-check clean; LOCAL-SMOKE PASS; staging/production belum diklaim |
-| B03 | Transaction recovery + disposable staging/E2E harness | PLANNED | Next safety batch |
+| B03 | Transaction recovery + disposable staging/E2E harness | IN PROGRESS | B03A/B selesai; B03C+D LOCAL PASS (automated); B03E belum |
+| B03A | Ambiguous retry guard | DONE | Commit `3d5cefa`; pushed menurut handoff owner |
+| B03B | Transaction recovery readiness | DONE | Commit `11c8e86`; pushed menurut handoff owner |
+| B03C+D | Manual recovery + OWNER API | VERIFY | CODED; LOCAL PASS (automated): 47 API tests, 139 total related tests passed; belum commit/push; checkpoint owner pending; staging/production belum |
+| B03E | Disposable PostgreSQL staging/E2E harness | PLANNED | JSONB, row locks, concurrency, retry cap, crash recovery; Telegram live perlu checkpoint owner |
 | B04 | Promo management | PLANNED | API/UI/audit |
 | B05 | Manual Sale / Manual Claim | PLANNED | Full workflow |
 | B06 | Support actions | PLANNED | reply/close/reopen |
@@ -76,7 +80,7 @@ Tag verifikasi yang digunakan: `CODED`, `UNIT`, `INTEGRATION`, `LOCAL-SMOKE`, `E
 | PAY-002 | Transaction list/detail | DONE | Existing baseline |
 | PAY-003 | Transaction approve/reject queue | DONE | B01 |
 | PAY-004 | Transaction approve/reject worker | DONE | B02 LOCAL PASS; automated tests + local safety smoke lulus; staging/production pending |
-| PAY-005 | Transaction recovery/manual resolution | PLANNED | B03 |
+| PAY-005 | Transaction recovery/manual resolution | VERIFY | B03C+D OWNER API + worker regression LOCAL PASS (automated); 139 passed; PostgreSQL/Telegram E2E belum |
 | PAY-006 | Package create/edit/visibility | DONE | Existing baseline |
 | PAY-007 | Package safe retire/delete policy | PLANNED | Stable-ID guard |
 | PAY-008 | Payment settings termasuk `main_caption` | DONE | Prior batch |
@@ -92,7 +96,7 @@ Tag verifikasi yang digunakan: `CODED`, `UNIT`, `INTEGRATION`, `LOCAL-SMOKE`, `E
 | PAY-018 | Broadcast | IN PROGRESS | audit parity sebelum DONE |
 | PAY-019 | Telegram action monitoring | DONE | Existing baseline |
 | PAY-020 | Audit trail | DONE | Existing baseline |
-| PAY-021 | Dangerous recovery tetap guarded | IN PROGRESS | Prefer CLI/owner-only |
+| PAY-021 | Dangerous recovery tetap guarded | IN PROGRESS | B03C+D OWNER-only, RECOVER, validated identity, atomic audit; LOCAL PASS; staging belum |
 
 ### Exit criteria Payment phase
 
@@ -286,13 +290,16 @@ Tag verifikasi yang digunakan: `CODED`, `UNIT`, `INTEGRATION`, `LOCAL-SMOKE`, `E
 
 # M. Tugas Saat Ini
 
-**Batch berikutnya yang direkomendasikan:** `B03 — Transaction Recovery + Disposable Staging/E2E Harness`
+**Checkpoint saat ini:** `B03C+D — Manual Transaction Recovery + OWNER API`,
+CODED / LOCAL PASS (automated), belum commit/push. Audit:
+[`BATCH_03CD_TRANSACTION_RECOVERY_AUDIT.md`](../audits/BATCH_03CD_TRANSACTION_RECOVERY_AUDIT.md).
+
+**Batch berikutnya setelah checkpoint owner:** `B03E — Disposable PostgreSQL Staging/E2E Harness`
 
 Target:
 
-- safe recovery untuk ambiguous Telegram delivery
-- owner verification flow
-- disposable PostgreSQL E2E
+- disposable PostgreSQL E2E untuk recovery yang sudah tersedia lokal
+- JSONB claim, row locks, concurrency, retry cap, dan crash recovery
 - test bot/test user/test group saja
 - tidak menggunakan recipient production
 - update audit + checklist setelah hasil local test

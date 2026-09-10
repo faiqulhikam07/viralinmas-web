@@ -12,10 +12,11 @@ Status ini mengikuti `payment-bot` sebagai baseline final business logic.
 - Talent Payment Bot (`payment_bot_admins`) punya API/UI terpisah dari akun ADMIN website.
 - Transaction decision Batch 1: readiness API, OWNER-only explicit `APPROVE`/`REJECT`, audited outbox, dan UI detail transaksi.
 - Transaction decision Batch 2: worker/finalizer contract v2, exact transaction items, personal/static access, delivery checkpoint, approved/rejected finalization, promo finalization, expiry-aware entitlement, dan production safety gates. Development tetap non-live.
+- Transaction recovery B03A/B: ambiguous retry guard dan recovery readiness selesai. B03C+D OWNER API/manual resolution CODED / LOCAL PASS (automated), 139 related tests passed; belum commit/push. Endpoint menyimpan recovery + audit atomik dan tidak mengirim Telegram; DELIVERED memberi satu claim finalisasi tanpa resend. Detail: [audit B03C+D](../audits/BATCH_03CD_TRANSACTION_RECOVERY_AUDIT.md).
 
 ## Sedang dipersiapkan
 
-- Transaction recovery/staging harness untuk ambiguous-delivery manual recovery dan PostgreSQL/Telegram E2E sebelum production enablement.
+- B03E disposable PostgreSQL/Telegram staging harness sebelum production enablement; JSONB, row locks, concurrency, retry cap, dan crash recovery belum diverifikasi.
 - Final PostgreSQL migration rehearsal dari snapshot production terbaru.
 - Shared schema/user/payment roundtrip pada database development/staging.
 
@@ -41,7 +42,7 @@ Web tidak boleh menganggap transaksi selesai hanya karena `status=approved`. App
 ## Audit setelah Transaction Decision Batch 2
 
 Prioritas berikutnya:
-1. **Batch 03A transaction recovery + staging harness** — manual recovery untuk ambiguous delivery dan E2E PostgreSQL/Telegram non-production.
+1. **Checkpoint B03C+D lalu B03E staging harness** — manual recovery sudah LOCAL PASS (automated); E2E PostgreSQL/Telegram non-production belum.
 2. PostgreSQL migration rehearsal + shared schema/user/payment roundtrip.
 3. Promo management owner API/UI.
 4. Manual sale/claim actions.

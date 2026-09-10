@@ -54,6 +54,31 @@ Template harus berisi nilai kosong, local-only, atau placeholder yang jelas.
 - Token web health-check dan token runtime bot harus mengidentifikasi bot yang
   sama sesuai production contract.
 
+### Manual transaction recovery (B03C+D)
+
+- `POST /api/v1/telegram-actions/{action_id}/transaction-recovery` memakai
+  `require_owner`; tanpa login 401, ADMIN 403.
+- Confirmation harus persis `RECOVER`; resolution `DELIVERED`/`NOT_DELIVERED`;
+  reason 3–500 karakter setelah trim. DELIVERED wajib `telegram_message_id` dan
+  `telegram_chat_id` sebagai integer positif; boolean, string, dan float ditolak.
+- Request invalid menghasilkan 422; konflik action/transaction/recipient atau
+  retry cap menghasilkan 409. Action/transaksi yang tidak ditemukan juga 409
+  pada endpoint recovery ini.
+- Service mengunci action lalu transaksi; hanya action failed/ambiguous dengan
+  contract valid yang dapat direcover. Checkpoint existing tidak dapat dihapus
+  lewat recovery ambiguous. Recipient dan transaction code harus cocok.
+- Recovery di-flush lalu AuditLog ditambahkan dan di-commit oleh API dalam satu
+  transaksi. Kegagalan audit me-rollback keduanya. Tidak ada Telegram call dari API.
+- DELIVERED membuat manual delivery checkpoint dan permission satu claim
+  finalisasi, termasuk saat retry cap tercapai. Claim mengonsumsi permission
+  tanpa menaikkan/mereset attempt_count; worker finalize tanpa resend.
+- NOT_DELIVERED tetap mengikuti retry cap. Approval kembali processing → pending;
+  rejection tetap rejected dengan decision/promo finalization dipertahankan.
+- `telegram_api_called` pada hasil worker adalah field legacy, bukan bukti
+  panggilan pada eksekusi recovery. Test memeriksa mock client/HTTP secara langsung.
+- LOCAL PASS hanya mencakup SQLite API integration dan worker regression tiruan;
+  PostgreSQL locks/concurrency dan Telegram E2E tetap menunggu B03E.
+
 ## Database dan deployment
 
 - Jangan menjalankan destructive SQL tanpa persetujuan, backup, dan rollback

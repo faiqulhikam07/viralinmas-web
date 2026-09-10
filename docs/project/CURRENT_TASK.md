@@ -5,9 +5,16 @@ Terakhir diperbarui: 2026-09-10
 
 ## Fokus Saat Ini
 
-Batch 02 Transaction Decision Worker / Finalizer sudah mencapai LOCAL PASS.
-Fokus berikutnya adalah audit scope sebelum memulai B03 Transaction Recovery +
-Disposable Staging/E2E Harness.
+B03C+D Manual Transaction Recovery + OWNER API mencapai **CODED / LOCAL PASS
+(automated)** pada 2026-09-10. Review dan test API lokal selesai; perubahan belum
+di-commit/push. Checkpoint owner berikutnya adalah meninjau hasil batch ini,
+kemudian B03E Disposable PostgreSQL Staging/E2E Harness.
+
+Hasil: 47 test API baru lulus; suite transaction + regression terkait **139
+passed, 3 warnings** (termasuk 46 test transaction yang sudah ada). PostgreSQL,
+Telegram E2E, staging, dan production belum diverifikasi. Detail scope, file,
+command, dan batas verifikasi:
+[`BATCH_03CD_TRANSACTION_RECOVERY_AUDIT.md`](../audits/BATCH_03CD_TRANSACTION_RECOVERY_AUDIT.md).
 
 ## Baseline Dokumentasi
 
@@ -80,22 +87,44 @@ Status verifikasi aktual:
 Batch 02 telah dinyatakan LOCAL PASS oleh owner. Staging Telegram E2E dan
 production verification tetap belum dilakukan dan bukan bagian dari klaim LOCAL PASS.
 
-## Kandidat Batch Berikutnya
+## Checkpoint B03
 
 ### B03 — Transaction Recovery + Disposable Staging/E2E Harness
 
-Status: PLANNED
+Status: IN PROGRESS; sub-batch dipisahkan berdasarkan hasil aktual.
 
-Sebelum coding:
+| Sub-batch | Status |
+|---|---|
+| B03A ambiguous retry guard | DONE + PUSHED menurut handoff owner; commit `3d5cefa` tersedia lokal |
+| B03B recovery readiness | DONE + PUSHED menurut handoff owner; commit `11c8e86` tersedia lokal |
+| B03C+D manual recovery + OWNER API | CODED / LOCAL PASS (automated); belum commit/push, checkpoint owner pending |
+| B03E disposable PostgreSQL staging/E2E | BELUM dijalankan |
 
-1. audit recovery flow yang sudah ada;
-2. pastikan tidak menghidupkan kembali recovery endpoint eksperimental yang ditolak;
-3. definisikan owner-only/manual resolution untuk ambiguous Telegram delivery;
-4. definisikan disposable PostgreSQL staging harness;
-5. gunakan test bot/test user/test group saja;
-6. jangan menggunakan recipient atau database production.
+B03C+D menyediakan `POST /api/v1/telegram-actions/{action_id}/transaction-recovery`:
+OWNER, confirmation `RECOVER`, reason 3–500 karakter setelah trim, resolution
+`DELIVERED`/`NOT_DELIVERED`. `DELIVERED` wajib ID pesan/chat berupa integer
+positif asli. Request tidak valid 422; konflik recovery 409. Recovery dan audit
+atomik; endpoint tidak memanggil Telegram. Finalisasi manual memakai checkpoint
+dan satu permission claim tanpa resend atau perubahan attempt_count.
 
-B03 belum dianggap aktif sampai scope audit selesai direview owner.
+Bug request coercion ID telah ditutup; test membuktikan rollback setelah
+recovery di-flush lalu INSERT audit gagal. Auth OWNER/ADMIN pada test API memakai
+stub `get_current_admin` dengan `require_owner` asli; test tanpa login memakai
+dependency auth asli. Login/session roundtrip belum menjadi klaim batch ini.
+
+Next step B03E setelah checkpoint:
+
+1. disposable PostgreSQL dengan data test untuk JSONB claim, row locks,
+   concurrency, retry cap, dan crash recovery setelah claim finalisasi dikonsumsi;
+2. dedicated test bot/user/group; tanpa database atau recipient production;
+3. pertahankan semua production safety gates;
+4. Telegram live hanya setelah checkpoint owner dan environment test khusus.
+
+Git lokal: branch `main`, HEAD `11c8e86`; perubahan handoff dipertahankan, tidak
+ada staging/commit/push. Virtualenv `backend/.venv` dibuat dengan
+`--system-site-packages` karena virtualenv BE-DEV lama belum ditemukan; runtime
+test memakai SQLite in-memory dan execution gates false. Ini belum membuktikan
+reproducibility dependency pada virtualenv bersih.
 
 ## Larangan
 

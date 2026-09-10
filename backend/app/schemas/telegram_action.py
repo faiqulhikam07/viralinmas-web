@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 
 class TelegramActionData(BaseModel):
@@ -70,3 +70,42 @@ class TelegramActionRetryRequest(BaseModel):
         min_length=3,
         max_length=500,
     )
+
+
+class TelegramTransactionRecoveryRequest(
+    BaseModel
+):
+    confirmation: Literal["RECOVER"]
+
+    resolution: Literal[
+        "DELIVERED",
+        "NOT_DELIVERED",
+    ]
+
+    reason: str = Field(
+        min_length=3,
+        max_length=500,
+    )
+
+    telegram_message_id: int | None = (
+        Field(
+            default=None,
+            gt=0,
+            strict=True,
+        )
+    )
+
+    telegram_chat_id: int | None = Field(default=None, gt=0, strict=True)
+
+    @field_validator("reason", mode="before")
+    @classmethod
+    def trim_reason(cls, value: Any) -> Any:
+        return value.strip() if isinstance(value, str) else value
+
+    @model_validator(mode="after")
+    def require_delivered_identity(self) -> "TelegramTransactionRecoveryRequest":
+        if self.resolution == "DELIVERED" and (
+            self.telegram_message_id is None or self.telegram_chat_id is None
+        ):
+            raise ValueError("DELIVERED membutuhkan telegram_message_id dan telegram_chat_id.")
+        return self

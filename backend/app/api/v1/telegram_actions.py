@@ -26,6 +26,11 @@ from app.schemas.telegram_action import (
     TelegramActionListData,
     TelegramActionRetryRequest,
     TelegramActionSummaryData,
+    TelegramTransactionRecoveryRequest,
+)
+from app.services.payment_transaction_worker_service import (
+    PaymentTransactionWorkerError,
+    recover_ambiguous_transaction_action,
 )
 from app.services.telegram_worker_service import (
     InvalidTelegramActionTransitionError,
@@ -628,6 +633,124 @@ def retry_telegram_action(
         )
 
     except InvalidTelegramActionTransitionError as exc:
+        db.rollback()
+
+        raise HTTPException(
+            status_code=(
+                status.HTTP_409_CONFLICT
+            ),
+            detail=str(
+                exc
+            ),
+        )
+
+    except Exception:
+        db.rollback()
+        raise
+
+
+@router.post(
+    "/{action_id}/transaction-recovery",
+    response_model=ApiResponse[
+        TelegramActionData
+    ],
+)
+def recover_transaction_action(
+    action_id: int,
+    payload: TelegramTransactionRecoveryRequest,
+    db: Session = Depends(
+        get_db
+    ),
+    owner: AdminUser = Depends(
+        require_owner
+    ),
+):
+    try:
+        action = (
+            recover_ambiguous_transaction_action(
+                db,
+                action_id=action_id,
+                recovered_by=owner.id,
+                resolution=payload.resolution,
+                reason=payload.reason,
+                telegram_message_id=(
+                    payload.telegram_message_id
+                ),
+                telegram_chat_id=(
+                    payload.telegram_chat_id
+                ),
+            )
+        )
+
+        db.add(
+            AuditLog(
+                admin_user_id=(
+                    owner.id
+                ),
+                action=(
+                    "payment.transaction."
+                    "manual_recovery"
+                ),
+                resource_type=(
+                    "telegram_action"
+                ),
+                resource_id=str(
+                    action.id
+                ),
+                description=(
+                    "Transaction Telegram "
+                    f"action {action.id} "
+                    "manual recovery."
+                ),
+                details={
+                    "telegram_action_id": (
+                        action.id
+                    ),
+                    "action_type": (
+                        action.action_type
+                    ),
+                    "user_id": (
+                        action.user_id
+                    ),
+                    "package_id": (
+                        action.package_id
+                    ),
+                    "resolution": (
+                        payload.resolution
+                    ),
+                    "reason": (
+                        payload.reason.strip()
+                    ),
+                    "new_status": (
+                        "planned"
+                    ),
+                    "telegram_api_called": (
+                        False
+                    ),
+                    "manual_recovery": (
+                        True
+                    ),
+                },
+            )
+        )
+
+        db.commit()
+
+        db.refresh(
+            action
+        )
+
+        return ApiResponse(
+            data=serialize_action(
+                action,
+                package_name_for_action(
+                    db,
+                    action,
+                ),
+            )
+        )
+
+    except PaymentTransactionWorkerError as exc:
         db.rollback()
 
         raise HTTPException(
