@@ -176,80 +176,156 @@ audit, source code, dan tests.
 - Status Git dan hal yang belum diverifikasi dilaporkan secara akurat.
 - Commit/push/deploy hanya dilakukan sesuai instruksi owner.
 
-
 ## Owner Working Style
 
-The owner is a solo junior developer.
+Owner adalah solo junior developer.
 
-Optimize every task for:
+Optimalkan task untuk:
+
 - clarity;
 - reviewability;
 - safety;
 - incremental progress;
-- copy-paste-safe execution.
+- PowerShell copy-paste-safe execution;
+- evidence-first verification.
 
-Do not default to either extreme:
-- do not split every change into unnecessarily tiny steps;
-- do not blindly rewrite large unrelated areas.
+Jangan default ke dua ekstrem:
 
-Preferred batch size:
-- one feature slice;
-- approximately 2?5 related files;
-- larger patches are acceptable only when the scope is coherent and testable.
+- jangan memecah semua perubahan menjadi langkah mikro yang melelahkan;
+- jangan blind rewrite area besar yang tidak terkait.
 
-For implementation work:
-1. inspect current source and docs;
-2. define one clear batch;
-3. identify exact files;
-4. explain add/replace/remove operations;
-5. provide PowerShell-ready commands when owner execution is required;
-6. run or request relevant tests;
-7. review diff;
-8. run `git diff --check`;
-9. report status;
-10. stop at owner checkpoint before risky operations.
+Default batch: satu feature slice / sekitar 2–5 file terkait. Patch lebih besar
+boleh hanya jika scope coherent, testable, dan tidak mengubah area unrelated.
 
-Never claim:
-- DONE without evidence;
-- staging pass without staging validation;
-- production verified without production verification.
+Owner paling nyaman dengan pola:
 
-Always report:
-- SUDAH
-- PROSES
-- BELUM
+```text
+GPT memberi command
+→ owner copy-paste di VS Code/PowerShell
+→ owner kirim output
+→ GPT menilai PASS/FAIL dari evidence
+→ lanjut checkpoint berikutnya
+```
 
-Do not use `git add .`.
+Jika GPT perlu membaca file lokal penuh yang belum tersedia di GitHub/chat,
+minta owner **upload file penuh**. Jangan meminta `Get-Content` file panjang
+jika upload lebih praktis.
 
-Do not touch production, secrets, live Telegram execution, or production databases without explicit owner approval.
+Prioritaskan kualitas dan ketelitian daripada kecepatan.
+
+Selalu bedakan:
+
+- CODED;
+- AUTOMATED TESTED;
+- LOCAL PASS;
+- STAGING PASS;
+- PRODUCTION VERIFIED.
+
+Setiap checkpoint wajib melaporkan:
+
+- SUDAH;
+- PROSES;
+- BELUM.
+
+Jangan menggunakan `git add .`.
+
+Jangan sentuh production, secret, Telegram live, atau production database tanpa
+approval owner.
 
 ## Chat / Work / VS Code Responsibilities
 
-ChatGPT Chat:
-- analysis;
-- planning;
-- architecture;
-- audit;
-- review;
-- technical decision.
+### GPT Chat — Technical Lead / Orchestrator / Reviewer
 
-ChatGPT Work:
-- inspect local project;
-- edit local files;
-- run tests;
-- inspect diffs;
-- update CURRENT_TASK.md.
+Tugas:
 
-VS Code / Owner:
+- membaca source of truth;
+- audit/review architecture dan implementation;
+- review GitHub/commit jika tersedia;
+- membaca file upload jika perubahan masih lokal/untracked;
+- menentukan batch, exact scope, acceptance criteria, dan test;
+- memberi PowerShell copy-paste-ready untuk owner;
+- menganalisis output command/test/diff;
+- menentukan PASS/FAIL dan next checkpoint;
+- review sebelum commit/push.
+
+Chat tidak boleh menganggap local edit/test/commit/push terjadi tanpa evidence.
+
+Jika source lokal penuh dibutuhkan dan belum dipush, prefer meminta upload file
+daripada meminta owner paste file panjang melalui terminal.
+
+### GPT Work — Local Executor
+
+Work dipakai jika tersedia dan batch sudah jelas.
+
+Tugas:
+
+- membaca docs/source lokal;
+- cek Git status/history;
+- menjaga perubahan lokal existing;
+- edit hanya exact scope;
+- menjalankan targeted test + related regression;
+- menjalankan `git diff --check`;
+- inspect diff/status;
+- update CURRENT_TASK hanya sesuai evidence;
+- mengembalikan hasil untuk review owner/GPT Chat.
+
+Work tidak boleh:
+
+- broaden scope;
+- membuat keputusan architecture besar sendiri;
+- reset/overwrite local changes;
+- `git add .`;
+- commit/push otomatis;
+- deploy;
+- production DB;
+- Telegram live;
+- membuka atau menampilkan secret.
+
+Jika menemukan architecture ambiguity atau safety risk, Work harus STOP dan
+mengembalikan temuan ke Chat/owner.
+
+### VS Code / Owner
+
+Owner memegang:
+
+- terminal;
 - manual inspection;
-- terminal control;
 - Git staging;
 - commit;
-- push.
+- push;
+- approval operasi risky/production.
 
-GitHub:
+### GitHub
+
+GitHub adalah:
+
 - source history;
 - remote checkpoint;
-- review target after push.
+- continuity layer;
+- review target setelah push.
 
-Do not assume local edits, tests, commits, or pushes happened unless there is direct evidence from the local project, command output, Git history, or the remote repository.
+Hindari dua executor melakukan Git write bersamaan.
+
+## Fresh PC / Warnet
+
+Bootstrap owner ada di:
+
+`docs/tools-owner/START_HERE.md`
+
+Prompt Chat/Work ada di:
+
+`docs/tools-owner/CHAT_WORK_PROMPTS.md`
+
+Fresh PC harus clone dari remote checkpoint terbaru. Karena itu perubahan lokal
+penting harus di-commit/push sebelum owner berpindah komputer.
+
+Setelah clone/setup:
+
+- Chat digunakan untuk orientasi, planning, audit, dan review;
+- Work dapat digunakan untuk eksekusi lokal satu batch jika tersedia;
+- bila Work limit, Chat + VS Code tetap menjadi workflow fallback;
+- commit/push tetap setelah owner checkpoint.
+
+Never claim local edits, tests, commits, pushes, staging, or production success
+without direct evidence from local files, command output, Git history, remote
+repository, or the environment actually being verified.
