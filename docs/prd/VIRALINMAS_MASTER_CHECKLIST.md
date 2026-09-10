@@ -33,6 +33,7 @@ Tag verifikasi yang digunakan: `CODED`, `UNIT`, `INTEGRATION`, `LOCAL-SMOKE`, `E
 | GOV-005 | Struktur docs dirapikan menjadi `prd/`, `architecture/`, `project/`, `audits/`, `archive/` | DONE | Batch docs cleanup lokal |
 | GOV-006 | Dokumen lama ditandai historical/superseded | DONE | Di `docs/archive/` |
 | GOV-007 | DOCX versi PRD disimpan ke Drive | PLANNED | Owner menyimpan artifact |
+| GOV-008 | Fresh-PC bootstrap + Chat/Work prompt owner | VERIFY | `docs/tools-owner/START_HERE.md` + `CHAT_WORK_PROMPTS.md` tersedia; validasi warnet/fresh PC masih pending |
 
 ---
 
@@ -57,11 +58,11 @@ Tag verifikasi yang digunakan: `CODED`, `UNIT`, `INTEGRATION`, `LOCAL-SMOKE`, `E
 | B00 | Documentation cleanup & PRD baseline | DONE | Master PRD/checklist, README, AGENTS, CURRENT_TASK, dan GitHub development remote sudah disinkronkan |
 | B01 | Transaction decision queue / request approve-reject owner | DONE | Owner menyatakan `lolos`; LOCAL-SMOKE |
 | B02 | Transaction decision worker/finalizer | DONE | CODED; targeted 18 passed; related regression 54 passed; diff-check clean; LOCAL-SMOKE PASS; staging/production belum diklaim |
-| B03 | Transaction recovery + disposable staging/E2E harness | IN PROGRESS | B03A/B selesai; B03C+D LOCAL PASS (automated); B03E belum |
+| B03 | Transaction recovery + disposable staging/E2E harness | IN PROGRESS | B03A-D sudah pushed; B03E disposable PostgreSQL LOCAL PASS, commit checkpoint pending; Telegram E2E/staging/production belum |
 | B03A | Ambiguous retry guard | DONE | Commit `3d5cefa`; pushed menurut handoff owner |
 | B03B | Transaction recovery readiness | DONE | Commit `11c8e86`; pushed menurut handoff owner |
-| B03C+D | Manual recovery + OWNER API | VERIFY | CODED; LOCAL PASS (automated): 47 API tests, 139 total related tests passed; belum commit/push; checkpoint owner pending; staging/production belum |
-| B03E | Disposable PostgreSQL staging/E2E harness | PLANNED | JSONB, row locks, concurrency, retry cap, crash recovery; Telegram live perlu checkpoint owner |
+| B03C+D | Manual recovery + OWNER API | DONE | LOCAL PASS (automated), reviewed + pushed pada commit `d8f6383`; staging/production tidak diklaim |
+| B03E | Disposable PostgreSQL staging/E2E harness | VERIFY | PostgreSQL 16 disposable + Alembic head; Gate 1/2/3/4 Safety+Liveness PASS; 9 PG tests + 93 related regression passed; commit pending; Telegram live/staging/production belum |
 | B04 | Promo management | PLANNED | API/UI/audit |
 | B05 | Manual Sale / Manual Claim | PLANNED | Full workflow |
 | B06 | Support actions | PLANNED | reply/close/reopen |
@@ -80,7 +81,7 @@ Tag verifikasi yang digunakan: `CODED`, `UNIT`, `INTEGRATION`, `LOCAL-SMOKE`, `E
 | PAY-002 | Transaction list/detail | DONE | Existing baseline |
 | PAY-003 | Transaction approve/reject queue | DONE | B01 |
 | PAY-004 | Transaction approve/reject worker | DONE | B02 LOCAL PASS; automated tests + local safety smoke lulus; staging/production pending |
-| PAY-005 | Transaction recovery/manual resolution | VERIFY | B03C+D OWNER API + worker regression LOCAL PASS (automated); 139 passed; PostgreSQL/Telegram E2E belum |
+| PAY-005 | Transaction recovery/manual resolution | VERIFY | B03C+D pushed; B03E real PostgreSQL recovery safety/liveness LOCAL PASS; Telegram E2E/staging/production belum |
 | PAY-006 | Package create/edit/visibility | DONE | Existing baseline |
 | PAY-007 | Package safe retire/delete policy | PLANNED | Stable-ID guard |
 | PAY-008 | Payment settings termasuk `main_caption` | DONE | Prior batch |
@@ -96,7 +97,7 @@ Tag verifikasi yang digunakan: `CODED`, `UNIT`, `INTEGRATION`, `LOCAL-SMOKE`, `E
 | PAY-018 | Broadcast | IN PROGRESS | audit parity sebelum DONE |
 | PAY-019 | Telegram action monitoring | DONE | Existing baseline |
 | PAY-020 | Audit trail | DONE | Existing baseline |
-| PAY-021 | Dangerous recovery tetap guarded | IN PROGRESS | B03C+D OWNER-only, RECOVER, validated identity, atomic audit; LOCAL PASS; staging belum |
+| PAY-021 | Dangerous recovery tetap guarded | VERIFY | OWNER-only + RECOVER + validated identity + atomic audit; real PostgreSQL retry-cap/crash recovery PASS; staging/live belum |
 
 ### Exit criteria Payment phase
 
@@ -290,19 +291,43 @@ Tag verifikasi yang digunakan: `CODED`, `UNIT`, `INTEGRATION`, `LOCAL-SMOKE`, `E
 
 # M. Tugas Saat Ini
 
-**Checkpoint saat ini:** `B03C+D — Manual Transaction Recovery + OWNER API`,
-CODED / LOCAL PASS (automated), belum commit/push. Audit:
-[`BATCH_03CD_TRANSACTION_RECOVERY_AUDIT.md`](../audits/BATCH_03CD_TRANSACTION_RECOVERY_AUDIT.md).
+**Checkpoint saat ini:** `B03E — Disposable PostgreSQL Recovery Harness`.
 
-**Batch berikutnya setelah checkpoint owner:** `B03E — Disposable PostgreSQL Staging/E2E Harness`
+Status aktual:
 
-Target:
+- B03C+D sudah reviewed + pushed pada commit `d8f6383`;
+- PostgreSQL disposable memakai PostgreSQL 16 pada database
+  `viralinmas_b03e_test`;
+- Alembic mencapai `8e2f91c6b4a0 (head)`;
+- Gate 1 JSONB: PASS;
+- Gate 2 `FOR UPDATE SKIP LOCKED`: PASS;
+- Gate 3 retry-cap finalization: PASS;
+- Gate 4 Safety: PASS;
+- Gate 4 Liveness: PASS setelah corrective microbatch B03E-1D;
+- full PostgreSQL suite: 9 passed;
+- related regression: 93 passed;
+- diff-check clean;
+- Telegram E2E/staging/production belum diverifikasi.
 
-- disposable PostgreSQL E2E untuk recovery yang sudah tersedia lokal
-- JSONB claim, row locks, concurrency, retry cap, dan crash recovery
-- test bot/test user/test group saja
-- tidak menggunakan recipient production
-- update audit + checklist setelah hasil local test
+**Next checkpoint:** sinkronisasi docs → specific staging → commit/push B03E.
+
+Setelah remote sudah memuat checkpoint terbaru, owner melakukan
+**fresh-PC/warnet setup test** memakai:
+
+- `docs/tools-owner/START_HERE.md`;
+- `docs/tools-owner/CHAT_WORK_PROMPTS.md`.
+
+GPT Chat menjadi Technical Lead/Reviewer; GPT Work dapat dipakai sebagai Local
+Executor jika tersedia. Commit/push tetap berada pada checkpoint owner melalui
+VS Code/Git lokal.
+
+Target setelah fresh-PC validation:
+
+- clone repo dari kondisi remote terbaru;
+- backend/frontend setup reproducible;
+- `CURRENT_TASK.md` dapat dibaca sebagai titik lanjut;
+- Work dapat melanjutkan satu batch terdefinisi bila tersedia;
+- Chat tetap menentukan scope/review berdasarkan evidence nyata.
 
 ---
 

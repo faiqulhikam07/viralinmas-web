@@ -1,9 +1,9 @@
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import html
 from typing import Any, Literal
 
-from sqlalchemy import or_, select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -25,7 +25,10 @@ from app.services.payment_promo_finalization_service import (
     release_transaction_promo,
 )
 from app.services.telegram_api_client import TelegramApiClient
-from app.services.telegram_worker_service import MAX_TELEGRAM_ACTION_ATTEMPTS
+from app.services.telegram_worker_service import (
+    DEFAULT_STALE_SECONDS,
+    MAX_TELEGRAM_ACTION_ATTEMPTS,
+)
 
 
 TRANSACTION_ACTION_TYPES = (
@@ -316,22 +319,55 @@ def claim_next_production_transaction_action(
     worker_name: str,
 ) -> TelegramAction | None:
     now = datetime.now(timezone.utc)
+    stale_cutoff = now - timedelta(
+        seconds=DEFAULT_STALE_SECONDS
+    )
+
+    planned_candidate = and_(
+        TelegramAction.status == "planned",
+        or_(
+            TelegramAction.attempt_count
+            < MAX_TELEGRAM_ACTION_ATTEMPTS,
+            TelegramAction.payload.contains(
+                {
+                    "manual_finalization_pending": True,
+                    "delivery_checkpoint": {
+                        "manual_recovery": True,
+                    },
+                }
+            ),
+        ),
+        or_(
+            TelegramAction.next_attempt_at.is_(None),
+            TelegramAction.next_attempt_at <= now,
+        ),
+    )
+
+    stale_manual_finalization_candidate = and_(
+        TelegramAction.status == "processing",
+        TelegramAction.attempt_count
+        >= MAX_TELEGRAM_ACTION_ATTEMPTS,
+        TelegramAction.locked_at.is_not(None),
+        TelegramAction.locked_at <= stale_cutoff,
+        TelegramAction.payload.contains(
+            {
+                "delivery_checkpoint": {
+                    "manual_recovery": True,
+                },
+            }
+        ),
+    )
+
     action = db.scalar(
         select(TelegramAction)
         .where(
-            TelegramAction.status == "planned",
             TelegramAction.bot_key == "payment",
-            TelegramAction.action_type.in_(TRANSACTION_ACTION_TYPES),
-            or_(
-                TelegramAction.attempt_count < MAX_TELEGRAM_ACTION_ATTEMPTS,
-                TelegramAction.payload.contains({
-                    "manual_finalization_pending": True,
-                    "delivery_checkpoint": {"manual_recovery": True},
-                }),
+            TelegramAction.action_type.in_(
+                TRANSACTION_ACTION_TYPES
             ),
             or_(
-                TelegramAction.next_attempt_at.is_(None),
-                TelegramAction.next_attempt_at <= now,
+                planned_candidate,
+                stale_manual_finalization_candidate,
             ),
             TelegramAction.payload.contains(
                 {
@@ -346,23 +382,50 @@ def claim_next_production_transaction_action(
         .with_for_update(skip_locked=True)
         .limit(1)
     )
+
     if action is None:
         return None
 
+    stale_manual_finalization = (
+        action.status == "processing"
+    )
+
     payload = dict(action.payload or {})
-    finalization_only = payload.pop("manual_finalization_pending", False) is True
+
+    manual_finalization_pending = (
+        payload.pop(
+            "manual_finalization_pending",
+            False,
+        )
+        is True
+    )
+
+    finalization_only = (
+        manual_finalization_pending
+        or stale_manual_finalization
+    )
+
     if finalization_only:
-        checkpoint = payload.get("delivery_checkpoint") or {}
+        checkpoint = (
+            payload.get("delivery_checkpoint")
+            or {}
+        )
+
         if (
             checkpoint.get("manual_recovery") is not True
             or type(checkpoint.get("message_id")) is not int
             or checkpoint["message_id"] <= 0
             or checkpoint.get("chat_id") != action.user_id
         ):
-            raise PaymentTransactionWorkerSafetyError("Manual finalization checkpoint tidak valid.")
+            raise PaymentTransactionWorkerSafetyError(
+                "Manual finalization checkpoint tidak valid."
+            )
+
     action.status = "processing"
+
     if not finalization_only:
         action.attempt_count += 1
+
     action.last_error = None
     action.processed_at = None
     action.locked_by = worker_name
@@ -371,8 +434,11 @@ def claim_next_production_transaction_action(
 
     payload["last_claimed_by"] = worker_name
     payload["last_claimed_at"] = now.isoformat()
+
     action.payload = payload
+
     db.flush()
+
     return action
 
 

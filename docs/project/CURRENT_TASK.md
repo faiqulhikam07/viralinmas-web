@@ -5,16 +5,48 @@ Terakhir diperbarui: 2026-09-10
 
 ## Fokus Saat Ini
 
-B03C+D Manual Transaction Recovery + OWNER API mencapai **CODED / LOCAL PASS
-(automated)** pada 2026-09-10. Review dan test API lokal selesai; perubahan belum
-di-commit/push. Checkpoint owner berikutnya adalah meninjau hasil batch ini,
-kemudian B03E Disposable PostgreSQL Staging/E2E Harness.
+B03 — Transaction Recovery + Disposable PostgreSQL Harness masih **IN PROGRESS**
+pada checkpoint dokumentasi/commit.
 
-Hasil: 47 test API baru lulus; suite transaction + regression terkait **139
-passed, 3 warnings** (termasuk 46 test transaction yang sudah ada). PostgreSQL,
-Telegram E2E, staging, dan production belum diverifikasi. Detail scope, file,
-command, dan batas verifikasi:
-[`BATCH_03CD_TRANSACTION_RECOVERY_AUDIT.md`](../audits/BATCH_03CD_TRANSACTION_RECOVERY_AUDIT.md).
+B03C+D Manual Transaction Recovery + OWNER API sudah **DONE pada level LOCAL PASS
+(automated)** dan sudah dipush pada commit `d8f6383`.
+
+B03E Disposable PostgreSQL Recovery Harness sudah mencapai **LOCAL PASS**
+berdasarkan PostgreSQL nyata lokal yang disposable, setelah B03E-1D menutup
+liveness gap stale manual-finalization reclaim.
+
+Bukti verifikasi B03E:
+
+- PostgreSQL disposable: `postgres:16-alpine`;
+- target lokal: `127.0.0.1:55432`;
+- database khusus test: `viralinmas_b03e_test`;
+- Alembic: `8e2f91c6b4a0 (head)`;
+- Gate 1 JSONB claim: PASS;
+- Gate 2 `FOR UPDATE SKIP LOCKED`: PASS;
+- Gate 3 retry-cap manual finalization: PASS;
+- Gate 4 Safety: PASS;
+- Gate 4 Liveness: PASS setelah corrective microbatch B03E-1D;
+- full B03E PostgreSQL suite: **9 passed, 1 warning**;
+- related transaction/recovery regression: **93 passed, 3 warnings**;
+- `git diff --check`: clean;
+- Telegram live/staging/production: **BELUM diverifikasi**.
+
+Perubahan B03E lokal pada checkpoint ini belum di-commit/push. Jangan pindah ke
+PC/warnet baru untuk melanjutkan source terbaru sebelum checkpoint ini
+di-commit dan dipush, karena fresh clone hanya melihat kondisi remote.
+
+## Immediate Next Step
+
+1. sinkronkan dokumentasi B03E dan owner workflow;
+2. review diff + `git diff --check`;
+3. stage hanya file yang direview;
+4. commit dan push checkpoint B03E;
+5. setelah remote bersih, lakukan **fresh-PC/warnet setup test** memakai
+   `docs/tools-owner/START_HERE.md`;
+6. gunakan `docs/tools-owner/CHAT_WORK_PROMPTS.md` untuk membagi tugas GPT Chat
+   dan GPT Work;
+7. setelah bootstrap warnet terverifikasi, lanjutkan batch produk berikutnya
+   dari source of truth terbaru.
 
 ## Baseline Dokumentasi
 
@@ -55,8 +87,8 @@ Repository aktif:
 
 `viralinmas/viralinmas-web`
 
-Development tetap dilakukan lokal melalui VS Code. GitHub digunakan sebagai
-remote development, backup history, dan continuity layer antar sesi.
+Development dilakukan lokal melalui VS Code. GitHub digunakan sebagai remote
+development, source history, backup history, dan continuity layer antar sesi.
 
 `payment-bot` tetap menjadi baseline FINAL business logic Payment Bot.
 
@@ -80,51 +112,127 @@ Status verifikasi aktual:
 - targeted automated test: 18 passed;
 - related regression test: 54 passed;
 - `git diff --check`: clean;
-- LOCAL-SMOKE: PASS — production worker menolak tanpa explicit flag dan tetap menolak SQLite/development runtime;
+- LOCAL-SMOKE: PASS — production worker menolak tanpa explicit flag dan tetap
+  menolak SQLite/development runtime;
 - E2E-STAGING: belum dilakukan;
 - PRODUCTION: belum diverifikasi.
 
-Batch 02 telah dinyatakan LOCAL PASS oleh owner. Staging Telegram E2E dan
-production verification tetap belum dilakukan dan bukan bagian dari klaim LOCAL PASS.
+### B03A — Ambiguous Retry Guard
 
-## Checkpoint B03
+Status: DONE + PUSHED
 
-### B03 — Transaction Recovery + Disposable Staging/E2E Harness
+Commit: `3d5cefa`.
 
-Status: IN PROGRESS; sub-batch dipisahkan berdasarkan hasil aktual.
+### B03B — Transaction Recovery Readiness
 
-| Sub-batch | Status |
-|---|---|
-| B03A ambiguous retry guard | DONE + PUSHED menurut handoff owner; commit `3d5cefa` tersedia lokal |
-| B03B recovery readiness | DONE + PUSHED menurut handoff owner; commit `11c8e86` tersedia lokal |
-| B03C+D manual recovery + OWNER API | CODED / LOCAL PASS (automated); belum commit/push, checkpoint owner pending |
-| B03E disposable PostgreSQL staging/E2E | BELUM dijalankan |
+Status: DONE + PUSHED
 
-B03C+D menyediakan `POST /api/v1/telegram-actions/{action_id}/transaction-recovery`:
-OWNER, confirmation `RECOVER`, reason 3–500 karakter setelah trim, resolution
-`DELIVERED`/`NOT_DELIVERED`. `DELIVERED` wajib ID pesan/chat berupa integer
-positif asli. Request tidak valid 422; konflik recovery 409. Recovery dan audit
-atomik; endpoint tidak memanggil Telegram. Finalisasi manual memakai checkpoint
-dan satu permission claim tanpa resend atau perubahan attempt_count.
+Commit: `11c8e86`.
 
-Bug request coercion ID telah ditutup; test membuktikan rollback setelah
-recovery di-flush lalu INSERT audit gagal. Auth OWNER/ADMIN pada test API memakai
-stub `get_current_admin` dengan `require_owner` asli; test tanpa login memakai
-dependency auth asli. Login/session roundtrip belum menjadi klaim batch ini.
+### B03C+D — Manual Transaction Recovery + OWNER API
 
-Next step B03E setelah checkpoint:
+Status: DONE pada level LOCAL PASS (automated) + PUSHED
 
-1. disposable PostgreSQL dengan data test untuk JSONB claim, row locks,
-   concurrency, retry cap, dan crash recovery setelah claim finalisasi dikonsumsi;
-2. dedicated test bot/user/group; tanpa database atau recipient production;
-3. pertahankan semua production safety gates;
-4. Telegram live hanya setelah checkpoint owner dan environment test khusus.
+Commit: `d8f6383`.
 
-Git lokal: branch `main`, HEAD `11c8e86`; perubahan handoff dipertahankan, tidak
-ada staging/commit/push. Virtualenv `backend/.venv` dibuat dengan
-`--system-site-packages` karena virtualenv BE-DEV lama belum ditemukan; runtime
-test memakai SQLite in-memory dan execution gates false. Ini belum membuktikan
-reproducibility dependency pada virtualenv bersih.
+Endpoint OWNER:
+`POST /api/v1/telegram-actions/{action_id}/transaction-recovery`.
+
+Recovery `DELIVERED` membentuk durable manual delivery checkpoint dan
+finalization permission tanpa Telegram resend. Recovery `NOT_DELIVERED` hanya
+boleh kembali ke retry-safe path sebelum retry cap.
+
+Telegram staging/live/production tetap belum diklaim.
+
+## Checkpoint B03E
+
+### B03E-1A — Disposable PostgreSQL + Alembic + Gate 1
+
+Status: LOCAL PASS
+
+- PostgreSQL 16 disposable dan database test khusus;
+- Alembic upgrade sampai head;
+- fail-closed PostgreSQL safety guard;
+- real PostgreSQL JSONB claim;
+- retry-cap negative claim guard.
+
+### B03E-1B — PostgreSQL Row Locking
+
+Status: LOCAL PASS
+
+Real PostgreSQL membuktikan `FOR UPDATE SKIP LOCKED`:
+
+- dua row eligible dapat di-claim worker berbeda tanpa double claim;
+- satu row tidak dapat di-claim dua worker bersamaan.
+
+### B03E-1C — Retry Cap + Crash Semantics
+
+Status: LOCAL PASS
+
+- manual finalization pada retry cap tidak menambah attempt;
+- Telegram client tidak dipanggil ketika checkpoint delivery sudah ada;
+- crash sebelum claim commit dapat rollback dan reclaim;
+- crash setelah claim commit terbukti fail-safe;
+- stale diagnostic membuktikan generic recovery tidak melakukan Telegram resend.
+
+### B03E-1D — Stale Manual-Finalization Reclaim
+
+Status: LOCAL PASS
+
+Real PostgreSQL awalnya mereproduksi liveness gap:
+
+`processing + retry cap + manual recovery delivery checkpoint + stale lock`
+tidak dapat di-claim kembali.
+
+Corrective microbatch mengizinkan reclaim **finalization-only** untuk state
+tersebut tanpa:
+
+- mengurangi `attempt_count`;
+- menghidupkan kembali `manual_finalization_pending`;
+- membuka generic retry;
+- memberikan Telegram delivery attempt baru.
+
+Setelah fix:
+
+- Gate 4 Safety: PASS;
+- Gate 4 Liveness: PASS;
+- full PostgreSQL suite: 9 passed;
+- related regression: 93 passed.
+
+## Owner Workflow — Chat / Work / VS Code
+
+Dokumen prompt paten:
+`docs/tools-owner/CHAT_WORK_PROMPTS.md`.
+
+Ringkas:
+
+- **GPT Chat** = Technical Lead / Orchestrator / Reviewer.
+  Chat menentukan scope, menganalisis source/output, memberi command
+  PowerShell siap copas, dan memutuskan checkpoint berdasarkan evidence.
+- **GPT Work** = Local Executor.
+  Work membaca repo lokal, mengedit file dalam batch yang sudah jelas,
+  menjalankan test/diff-check, lalu mengembalikan evidence. Work berhenti
+  sebelum commit/push kecuali owner memberi instruksi eksplisit.
+- **VS Code / Owner** = terminal, manual review, staging, commit, push.
+- **GitHub** = source history + remote checkpoint + continuity.
+
+Jika Work tersedia, gunakan untuk eksekusi lokal yang sudah memiliki scope dan
+acceptance criteria. Jika Work sedang limit/tidak tersedia, lanjutkan dengan
+GPT Chat + VS Code tanpa mengubah workflow safety.
+
+## Fresh PC / Warnet Validation
+
+Dokumen bootstrap:
+`docs/tools-owner/START_HERE.md`.
+
+Tujuan validasi warnet:
+
+`Chrome → GitHub → START_HERE.md → PowerShell → install tools → clone repo →
+setup backend/frontend → baca CURRENT_TASK.md → buka VS Code → lanjut task`.
+
+Jika setup menemukan error, simpan output command/screenshot. Jangan improvisasi
+destruktif. GPT Chat menilai error dari output nyata; GPT Work dapat dipakai
+untuk inspeksi/eksekusi lokal setelah repo siap jika tersedia.
 
 ## Larangan
 
@@ -132,4 +240,7 @@ reproducibility dependency pada virtualenv bersih.
 - jangan menyentuh production database;
 - jangan menampilkan atau mengubah credential/token production;
 - jangan menjalankan Telegram live side effect untuk pengujian tanpa environment khusus;
-- jangan memperluas scope ke Public Web, Rental, Media Bot, Monitor Bot, atau Menfess sebelum dependency roadmap terpenuhi.
+- jangan menggunakan `git add .`;
+- jangan menyatakan DONE/STAGING/PRODUCTION tanpa evidence;
+- jangan memperluas scope ke Public Web, Rental, Media Bot, Monitor Bot, atau
+  Menfess sebelum dependency roadmap terpenuhi.

@@ -1,0 +1,28 @@
+name: viralinmas-b03e
+
+services:
+  postgres-b03e:
+    image: postgres:16-alpine
+    container_name: viralinmas-postgres-b03e-test
+    restart: "no"
+
+    environment:
+      POSTGRES_DB: viralinmas_b03e_test
+      POSTGRES_USER: viralinmas_b03e
+      POSTGRES_PASSWORD: b03e-local-only
+
+    ports:
+      - "127.0.0.1:55432:5432"
+
+    tmpfs:
+      - /var/lib/postgresql/data
+
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U viralinmas_b03e -d viralinmas_b03e_test"
+        ]
+      interval: 2s
+      timeout: 3s
+      retries: 20
