@@ -1,7 +1,7 @@
 # B03F — Telegram Staging Readiness Audit
 
 Tanggal: 2026-09-11. Baseline: `main`, HEAD `64ae265`.
-Status: **readiness audit selesai; implementasi staging belum**.
+Status: **B03F-1 CODED / AUTOMATED TESTED / LOCAL PASS — OFFLINE / NON-LIVE FOUNDATION**.
 
 ## Tujuan dan batas evidence
 
@@ -68,10 +68,10 @@ default Settings adalah true, tidak tercantum dalam backend template; endpoint
 health OWNER dapat memanggil getMe/getChat walau mutation flags false jika token
 tersedia. Untuk audit non-live health harus false; tidak memanggil endpoint ini.
 
-`APP_ENV=staging` saja belum cukup: enqueue tetap non-executable, claim/validator
-menolak staging, recovery memanggil validator yang sama. Tidak ada transaction
-staging entrypoint yang setara ditemukan. Jangan memakai APP_ENV=production atau
-mengganti payload menjadi production sebagai jalan pintas staging.
+`APP_ENV=staging` saja belum cukup: staging membutuhkan global live flag, staging
+execution flag, exact runtime database identity, bot identity, dan target allowlist.
+Jangan memakai APP_ENV=production atau mengganti payload menjadi production sebagai
+jalan pintas staging.
 
 ## Safety invariants dan batas no-duplicate
 
@@ -165,18 +165,19 @@ network failure tak terkontrol terhadap Telegram nyata.
 - Tidak ada perubahan arsitektur/safety fix dilakukan dalam audit. Temuan di atas
   dikembalikan ke GPT Chat/owner; jangan menutupnya dengan reset state/payload manual.
 
-## Proposed implementation scope B03F (belum diterapkan)
+## Implementation scope B03F-1 (diterapkan pada working tree)
 
-Satu slice staging transaction, maksimal lima file utama; perlu persetujuan owner.
-Nama file baru berikut adalah proposal, bukan file existing.
+Table berikut adalah implementation scope B03F-1 yang sekarang sudah diterapkan
+pada working tree. Status ini tidak menyatakan perubahan sudah committed atau
+pushed.
 
 | File | Perubahan yang diusulkan |
 |---|---|
 | `backend/app/core/config.py` | Settings staging transaction terpisah: opt-in default false, exact DB endpoint/role, expected test bot ID dan allowlists user/chat/package/link; tidak mengubah default production |
 | `backend/app/services/payment_transaction_decision_service.py` | Enqueue staging hanya untuk fixture/target tervalidasi dan gates staging; payload tetap staging. Development tetap non-live; production behavior dipertahankan |
 | `backend/app/services/payment_transaction_worker_service.py` | Runtime/claim/action/recovery staging eksplisit; reuse finalizer, guard snapshot + client boundary; production wrapper tetap strict. Tidak menambahkan automatic resend/unsafe stale reset |
-| `backend/scripts/telegram_transaction_worker_staging_e2e.py` (baru) | CLI dry-run default, seed fixture sintetis saat non-live, explicit execute-staging opt-in, one-action/run, bot identity/target preflight, evidence redacted; tidak auto-reset data/action |
-| `backend/tests/test_payment_transaction_staging_e2e.py` (baru) | Mock-only gate matrix + opt-in disposable PostgreSQL state/concurrency/crash fixtures. Test default tidak menghubungi Telegram; actual Telegram execution memakai CLI dan checkpoint owner |
+| `backend/scripts/telegram_transaction_worker_staging_e2e.py` (baru) | CLI dry-run default, explicit execute-staging opt-in, bounded jobs/run, bot identity preflight, evidence redacted; tidak auto-reset data/action |
+| `backend/tests/test_payment_transaction_staging_e2e.py` | Offline/mock staging gate, environment propagation, DB identity verifier, target drift, dry-run, recovery environment, dan invite persistence-failure coverage. Real PostgreSQL JSONB/concurrency/crash verification ditunda ke B03F-2A |
 
 Reuse recovery OWNER API existing; tidak perlu schema migration/frontend/PM2 change.
 Jika reproduksi crash memerlukan fix di luar lima file ini, kembalikan sebagai
@@ -228,8 +229,71 @@ $env:B03E_POSTGRES_TEST='0'
 - PostgreSQL B03E suite tidak diulang. Membership/broadcast live smoke dan Telegram
   healthcheck tidak dijalankan. Tidak ada klaim test staging yang belum dilakukan.
 
+## B03F-1 evidence checkpoint
+
+Owner menjalankan evidence offline berikut:
+
+- focused recovery environment tests: **2 passed, 1 warning**;
+- final combined offline suite: **126 passed, 3 warnings**;
+- `git diff --check`: **PASS**.
+
+Status B03F-1: **CODED / AUTOMATED TESTED / LOCAL PASS — OFFLINE /
+NON-LIVE FOUNDATION**.
+
+Status ini tidak berarti STAGING PASS, Telegram E2E PASS, PRODUCTION READY,
+PRODUCTION VERIFIED, atau EXACTLY-ONCE VERIFIED.
+
+## Open gaps carried into B03F-2
+
+1. **Database isolation boundary.** Exact staging DB identity guard
+   (host/port/database/role) sudah **IMPLEMENTED dan OFFLINE-TESTED** pada worker
+   runtime verifier. Belum dibuktikan terhadap disposable PostgreSQL B03F-2A.
+   Queue/recovery API mutation boundary belum memiliki equivalent exact DB
+   identity guard. Worker akan fail-closed terhadap DB mismatch, tetapi API-side
+   DB contamination risk masih perlu diverifikasi dan ditutup sebelum actual
+   staging execution.
+2. **Target TOCTOU.** Execution-time target drift sebelum validation memiliki
+   offline coverage. Race antara validasi current package/link/group, DB commit,
+   dan prepare/use access target belum dibuktikan dengan real PostgreSQL
+   concurrency. Ini adalah item verifikasi B03F-2A, bukan gap yang dianggap
+   resolved.
+3. **Recovery after disabling execution.** Staging
+   `validate_transaction_action` membutuhkan `TELEGRAM_LIVE_EXECUTION=true` dan
+   `TELEGRAM_TRANSACTION_STAGING_EXECUTION_ENABLED=true`; manual recovery staging
+   memakai validator tersebut. Perlu keputusan policy apakah owner harus dapat
+   melakukan manual recovery tanpa Telegram setelah execution flags dimatikan.
+   Ini adalah recovery liveness/policy gap dan belum diperbaiki.
+
 ## Explicitly NOT DONE
 
 Telegram staging execution, staging E2E PASS, production verification, production
 enablement, dan B04 **BELUM**. Readiness audit selesai bukan izin menjalankan
 Telegram. Git add, commit, push, dan deployment tidak dilakukan pada batch ini.
+
+## B03F-1 checkpoint
+
+B03F-1 telah diimplementasikan pada level source dengan staging environment,
+database, bot, user, chat, package, dan static-link gates yang fail-closed; jalur
+production tetap terpisah. Runner staging default dry-run dan tidak melakukan claim
+atau request Telegram tanpa flag eksplisit. Evidence owner untuk test offline telah
+memenuhi status `AUTOMATED TESTED` dan `LOCAL PASS — OFFLINE / NON-LIVE FOUNDATION`.
+PostgreSQL B03F-2A disposable verification dan actual Telegram staging masih
+BELUM.
+
+## B03F-2 next batch
+
+**B03F-2A — Verification first**, disposable PostgreSQL + fake Telegram only:
+
+- production/staging claim isolation;
+- JSONB staging contract;
+- real `FOR UPDATE SKIP LOCKED`;
+- retry cap;
+- crash before marker dan crash after marker;
+- exact DB boundary;
+- deterministic target TOCTOU/concurrency;
+- recovery behavior saat execution flags disabled;
+- zero Telegram mutation.
+
+Tidak ada corrective source change pada awal B03F-2A. Jika verification
+membuktikan defect, corrective source/policy masuk **B03F-2B**. Actual Telegram
+staging tetap checkpoint terpisah setelahnya. B04 tetap BELUM.

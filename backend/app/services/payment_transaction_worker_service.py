@@ -59,6 +59,64 @@ class TransactionBundle:
     packages: list[VipPackage]
 
 
+def _csv_values(raw: str) -> set[str]:
+    return {value.strip() for value in str(raw or "").split(",") if value.strip()}
+
+
+def _validate_staging_target(
+    bundle: TransactionBundle,
+    action: TelegramAction,
+) -> None:
+    payload = dict(action.payload or {})
+    allowed_users = _csv_values(settings.telegram_transaction_staging_user_ids)
+    allowed_packages = _csv_values(settings.telegram_transaction_staging_package_ids)
+    allowed_chats = _csv_values(settings.telegram_transaction_staging_chat_ids)
+    allowed_links = _csv_values(settings.telegram_transaction_staging_static_links)
+    tx = bundle.transaction
+    if int(payload.get("transaction_id", 0)) != int(tx.id):
+        raise PaymentTransactionWorkerSafetyError(
+            "Transaction identity berubah setelah decision diantrikan."
+        )
+    if (payload.get("transaction_code") or "").strip() != (tx.transaction_code or "").strip():
+        raise PaymentTransactionWorkerSafetyError(
+            "Transaction code berubah setelah decision diantrikan."
+        )
+    package_ids = sorted({int(item.package_id) for item in bundle.items})
+    payload_package_ids = sorted({int(value) for value in payload.get("package_ids", [])})
+    if str(tx.user_id) not in allowed_users or tx.user_id != action.user_id:
+        raise PaymentTransactionWorkerSafetyError(
+            "Target staging user tidak cocok dengan allowlist."
+        )
+    if not allowed_packages or any(str(package_id) not in allowed_packages for package_id in package_ids):
+        raise PaymentTransactionWorkerSafetyError(
+            "Target staging package tidak cocok dengan allowlist."
+        )
+    if payload_package_ids != package_ids:
+        raise PaymentTransactionWorkerSafetyError(
+            "Package transaksi berubah setelah decision diantrikan."
+        )
+    package_map = {int(package.id): package for package in bundle.packages}
+    for package_id in package_ids:
+        package = package_map.get(package_id)
+        if package is None:
+            raise PaymentTransactionWorkerSafetyError("Package staging tidak ditemukan.")
+        static_link = (package.link or "").strip()
+        if static_link:
+            if static_link not in allowed_links:
+                raise PaymentTransactionWorkerSafetyError(
+                    "Static link staging tidak cocok dengan allowlist."
+                )
+            continue
+        if package.group_id is None or int(package.group_id) == 0:
+            raise PaymentTransactionWorkerSafetyError(
+                "Package staging tidak memiliki group_id valid."
+            )
+        if str(int(package.group_id)) not in allowed_chats:
+            raise PaymentTransactionWorkerSafetyError(
+                "Group staging tidak cocok dengan allowlist."
+            )
+
+
 def load_transaction_bundle(
     db: Session,
     *,
@@ -181,6 +239,7 @@ def recover_ambiguous_transaction_action(
     reason: str,
     telegram_message_id: int | None = None,
     telegram_chat_id: int | None = None,
+    expected_environment: Literal["production", "staging"] = "production",
 ) -> TelegramAction:
     action = db.scalar(
         select(TelegramAction)
@@ -194,7 +253,7 @@ def recover_ambiguous_transaction_action(
         raise PaymentTransactionWorkerError(
             "Manual transaction recovery diblokir. " + " ".join(readiness.blockers)
         )
-    validate_transaction_action(action)
+    validate_transaction_action(action, expected_environment=expected_environment)
     clean_reason = reason.strip()
     if not 3 <= len(clean_reason) <= 500:
         raise PaymentTransactionWorkerError("Alasan manual recovery harus 3-500 karakter.")
@@ -220,6 +279,15 @@ def recover_ambiguous_transaction_action(
     )
     if tx is None:
         raise PaymentTransactionWorkerError("Transaksi tidak ditemukan.")
+    if expected_environment == "staging":
+        _validate_staging_target(
+            load_transaction_bundle(
+                db,
+                transaction_id=readiness.transaction_id,
+                for_update=False,
+            ),
+            action,
+        )
     if tx.user_id is None or tx.user_id != action.user_id:
         raise PaymentTransactionWorkerError("user_id action berbeda dengan transaksi.")
     code = (tx.transaction_code or "").strip()
@@ -290,7 +358,11 @@ def recover_ambiguous_transaction_action(
     return action
 
 
-def validate_transaction_action(action: TelegramAction) -> Literal["approve", "reject"]:
+def validate_transaction_action(
+    action: TelegramAction,
+    *,
+    expected_environment: Literal["production", "staging"] = "production",
+) -> Literal["approve", "reject"]:
     if action.bot_key != "payment":
         raise PaymentTransactionWorkerSafetyError("Action bukan milik payment bot.")
     if action.action_type not in TRANSACTION_ACTION_TYPES:
@@ -303,8 +375,21 @@ def validate_transaction_action(action: TelegramAction) -> Literal["approve", "r
         raise PaymentTransactionWorkerSafetyError("worker_ready harus true.")
     if payload.get("execution_enabled") is not True:
         raise PaymentTransactionWorkerSafetyError("execution_enabled harus true.")
-    if payload.get("environment") != "production":
-        raise PaymentTransactionWorkerSafetyError("Action bukan environment production.")
+    if payload.get("environment") != expected_environment:
+        raise PaymentTransactionWorkerSafetyError(
+            f"Action bukan environment {expected_environment}."
+        )
+    if expected_environment == "staging":
+        if payload.get("staging_target_validated") is not True:
+            raise PaymentTransactionWorkerSafetyError("Target staging belum tervalidasi.")
+        if settings.telegram_live_execution is not True:
+            raise PaymentTransactionWorkerSafetyError(
+                "TELEGRAM_LIVE_EXECUTION harus true untuk staging."
+            )
+        if settings.telegram_transaction_staging_execution_enabled is not True:
+            raise PaymentTransactionWorkerSafetyError(
+                "TELEGRAM_TRANSACTION_STAGING_EXECUTION_ENABLED harus true."
+            )
 
     decision = payload.get("decision")
     expected = "approve" if action.action_type.endswith("approve") else "reject"
@@ -313,10 +398,11 @@ def validate_transaction_action(action: TelegramAction) -> Literal["approve", "r
     return expected
 
 
-def claim_next_production_transaction_action(
+def _claim_next_transaction_action(
     db: Session,
     *,
     worker_name: str,
+    environment: Literal["production", "staging"],
 ) -> TelegramAction | None:
     now = datetime.now(timezone.utc)
     stale_cutoff = now - timedelta(
@@ -371,7 +457,7 @@ def claim_next_production_transaction_action(
             ),
             TelegramAction.payload.contains(
                 {
-                    "environment": "production",
+                    "environment": environment,
                     "execution_enabled": True,
                     "worker_ready": True,
                     "contract_version": 2,
@@ -442,6 +528,26 @@ def claim_next_production_transaction_action(
     return action
 
 
+def claim_next_production_transaction_action(
+    db: Session,
+    *,
+    worker_name: str,
+) -> TelegramAction | None:
+    return _claim_next_transaction_action(
+        db, worker_name=worker_name, environment="production"
+    )
+
+
+def claim_next_staging_transaction_action(
+    db: Session,
+    *,
+    worker_name: str,
+) -> TelegramAction | None:
+    return _claim_next_transaction_action(
+        db, worker_name=worker_name, environment="staging"
+    )
+
+
 def _set_action_payload_fields(db: Session, action_id: int, **fields: Any) -> TelegramAction:
     action = db.scalar(
         select(TelegramAction)
@@ -491,11 +597,18 @@ def validate_approval_snapshot(
         )
 
 
-def _claim_transaction_processing(db: Session, action: TelegramAction) -> TransactionBundle:
+def _claim_transaction_processing(
+    db: Session,
+    action: TelegramAction,
+    *,
+    expected_environment: Literal["production", "staging"] = "production",
+) -> TransactionBundle:
     bundle = load_transaction_bundle(db, transaction_id=_transaction_id(action), for_update=True)
     tx = bundle.transaction
     payload = dict(action.payload or {})
     validate_approval_snapshot(bundle, action)
+    if expected_environment == "staging":
+        _validate_staging_target(bundle, action)
     if tx.status == "pending":
         tx.status = "processing"
         db.flush()
@@ -703,11 +816,12 @@ def execute_approval_action(
     action_id: int,
     worker_name: str,
     client: TelegramApiClient,
+    expected_environment: Literal["production", "staging"] = "production",
 ) -> dict[str, Any]:
     action = db.get(TelegramAction, action_id)
     if action is None:
         raise PaymentTransactionWorkerError("Approval action tidak ditemukan.")
-    validate_transaction_action(action)
+    validate_transaction_action(action, expected_environment=expected_environment)
 
     payload = dict(action.payload or {})
     if payload.get("delivery_started_at") and not payload.get("delivery_checkpoint"):
@@ -716,7 +830,20 @@ def execute_approval_action(
         )
 
     if not payload.get("delivery_checkpoint"):
-        bundle = _claim_transaction_processing(db, action)
+        bundle = _claim_transaction_processing(
+            db,
+            action,
+            expected_environment=expected_environment,
+        )
+        if expected_environment == "staging":
+            _validate_staging_target(
+                load_transaction_bundle(
+                    db,
+                    transaction_id=_transaction_id(action),
+                    for_update=True,
+                ),
+                action,
+            )
         db.commit()
         try:
             message_text, access_meta = _prepare_approval_access(
@@ -821,13 +948,23 @@ def execute_rejection_action(
     action_id: int,
     worker_name: str,
     client: TelegramApiClient,
+    expected_environment: Literal["production", "staging"] = "production",
 ) -> dict[str, Any]:
     action = db.get(TelegramAction, action_id)
     if action is None:
         raise PaymentTransactionWorkerError("Rejection action tidak ditemukan.")
-    validate_transaction_action(action)
+    validate_transaction_action(action, expected_environment=expected_environment)
     payload = dict(action.payload or {})
 
+    if expected_environment == "staging":
+        _validate_staging_target(
+            load_transaction_bundle(
+                db,
+                transaction_id=_transaction_id(action),
+                for_update=True,
+            ),
+            action,
+        )
     tx = _finalize_rejection_decision(db, action=action)
     action = db.get(TelegramAction, action_id)
     payload = dict(action.payload or {})
@@ -882,23 +1019,28 @@ def execute_transaction_decision_action(
     action_id: int,
     worker_name: str,
     client: TelegramApiClient,
+    expected_environment: Literal["production", "staging"] = "production",
 ) -> dict[str, Any]:
     action = db.get(TelegramAction, action_id)
     if action is None:
         raise PaymentTransactionWorkerError("Telegram action tidak ditemukan.")
-    decision = validate_transaction_action(action)
+    decision = validate_transaction_action(
+        action, expected_environment=expected_environment
+    )
     if decision == "approve":
         return execute_approval_action(
             db,
             action_id=action_id,
             worker_name=worker_name,
             client=client,
+            expected_environment=expected_environment,
         )
     return execute_rejection_action(
         db,
         action_id=action_id,
         worker_name=worker_name,
         client=client,
+        expected_environment=expected_environment,
     )
 
 
@@ -934,4 +1076,49 @@ def verify_production_transaction_worker_runtime() -> None:
     if settings.telegram_payment_expected_bot_id <= 0:
         raise PaymentTransactionWorkerSafetyError(
             "TELEGRAM_PAYMENT_EXPECTED_BOT_ID belum valid."
+        )
+
+
+def verify_staging_transaction_worker_runtime() -> None:
+    database_name = engine.url.database
+    if not engine.url.drivername.startswith("postgresql"):
+        raise PaymentTransactionWorkerSafetyError("Target staging worker bukan PostgreSQL.")
+    if settings.app_env != "staging":
+        raise PaymentTransactionWorkerSafetyError("APP_ENV harus staging.")
+    expected_database = settings.payment_import_staging_database.strip()
+    expected_host = settings.payment_import_staging_host.strip()
+    expected_user = settings.payment_import_staging_user.strip()
+    expected_port = settings.payment_import_staging_port
+    if (
+        not expected_database
+        or not expected_host
+        or not expected_user
+        or expected_port <= 0
+    ):
+        raise PaymentTransactionWorkerSafetyError(
+            "Exact staging database identity belum dikonfigurasi."
+        )
+    if (
+        database_name != expected_database
+        or engine.url.host != expected_host
+        or engine.url.port != expected_port
+        or engine.url.username != expected_user
+    ):
+        raise PaymentTransactionWorkerSafetyError(
+            "Transaction worker tidak terhubung ke exact staging database identity."
+        )
+    if settings.telegram_live_execution is not True:
+        raise PaymentTransactionWorkerSafetyError("TELEGRAM_LIVE_EXECUTION harus true untuk opt-in staging.")
+    if settings.telegram_transaction_staging_execution_enabled is not True:
+        raise PaymentTransactionWorkerSafetyError(
+            "TELEGRAM_TRANSACTION_STAGING_EXECUTION_ENABLED harus true."
+        )
+    if (
+        settings.telegram_payment_bot_token is None
+        or not settings.telegram_payment_bot_token.get_secret_value().strip()
+    ):
+        raise PaymentTransactionWorkerSafetyError("Telegram staging payment bot token belum tersedia.")
+    if settings.telegram_transaction_staging_expected_bot_id <= 0:
+        raise PaymentTransactionWorkerSafetyError(
+            "TELEGRAM_TRANSACTION_STAGING_EXPECTED_BOT_ID belum valid."
         )

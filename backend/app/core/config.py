@@ -56,6 +56,18 @@ class Settings(BaseSettings):
 
     telegram_transaction_execution_enabled: bool = False
 
+    telegram_transaction_staging_execution_enabled: bool = False
+
+    telegram_transaction_staging_expected_bot_id: int = 0
+
+    telegram_transaction_staging_user_ids: str = ""
+
+    telegram_transaction_staging_chat_ids: str = ""
+
+    telegram_transaction_staging_package_ids: str = ""
+
+    telegram_transaction_staging_static_links: str = ""
+
     telegram_broadcast_execution_enabled: bool = False
 
     telegram_broadcast_max_attempts: int = 3
@@ -71,6 +83,14 @@ class Settings(BaseSettings):
     telegram_request_timeout_seconds: float = 10.0
 
     payment_import_production_database: str = ""
+
+    payment_import_staging_database: str = ""
+
+    payment_import_staging_host: str = ""
+
+    payment_import_staging_port: int = 0
+
+    payment_import_staging_user: str = ""
 
     payment_import_allow_production: bool = False
 

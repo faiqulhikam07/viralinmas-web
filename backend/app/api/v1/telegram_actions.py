@@ -12,6 +12,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.auth.rbac import require_owner
+from app.core.config import settings
 from app.db.session import get_db
 from app.models import (
     AdminUser,
@@ -678,6 +679,11 @@ def recover_transaction_action(
                 ),
                 telegram_chat_id=(
                     payload.telegram_chat_id
+                ),
+                expected_environment=(
+                    "staging"
+                    if settings.app_env == "staging"
+                    else "production"
                 ),
             )
         )

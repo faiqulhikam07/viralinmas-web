@@ -63,7 +63,7 @@ Tag verifikasi yang digunakan: `CODED`, `UNIT`, `INTEGRATION`, `LOCAL-SMOKE`, `E
 | B03B | Transaction recovery readiness | DONE | Commit `11c8e86`; pushed menurut handoff owner |
 | B03C+D | Manual recovery + OWNER API | DONE | LOCAL PASS (automated), reviewed + pushed pada commit `d8f6383`; staging/production tidak diklaim |
 | B03E | Disposable PostgreSQL recovery harness | DONE | CODED / AUTOMATED TESTED / LOCAL PASS: PostgreSQL 16 + Alembic head; JSONB/SKIP LOCKED/retry cap/Safety/Liveness PASS; historical 9 PG tests + 93 regression; commit `fcc4b2e` dalam `origin/main`; Telegram staging terpisah di B03F |
-| B03F | Telegram Staging / Non-Production E2E | IN PROGRESS | Readiness audit selesai, 97 tests non-live passed + negative CLI guard PASS; proposed implementation scope siap review; implementasi dan actual Telegram staging belum |
+| B03F | Telegram Staging / Non-Production E2E | IN PROGRESS | B03F-1 CODED / AUTOMATED TESTED / LOCAL PASS — OFFLINE / NON-LIVE FOUNDATION; final offline suite 126 passed, 3 warnings; staging E2E, PostgreSQL B03F-2A, dan production verification belum |
 | B04 | Promo management | PLANNED | API/UI/audit |
 | B05 | Manual Sale / Manual Claim | PLANNED | Full workflow |
 | B06 | Support actions | PLANNED | reply/close/reopen |
@@ -98,7 +98,7 @@ Tag verifikasi yang digunakan: `CODED`, `UNIT`, `INTEGRATION`, `LOCAL-SMOKE`, `E
 | PAY-018 | Broadcast | IN PROGRESS | audit parity sebelum DONE |
 | PAY-019 | Telegram action monitoring | DONE | Existing baseline |
 | PAY-020 | Audit trail | DONE | Existing baseline |
-| PAY-021 | Dangerous recovery tetap guarded | VERIFY | OWNER-only + RECOVER + validated identity + atomic audit; real PostgreSQL retry-cap/crash recovery PASS; staging/live belum |
+| PAY-021 | Dangerous recovery tetap guarded | VERIFY | OWNER-only + RECOVER + validated identity + atomic audit; real PostgreSQL retry-cap/crash recovery PASS; B03F-1 offline foundation LOCAL PASS; recovery-after-flags-disabled policy masih open |
 
 ### Exit criteria Payment phase
 

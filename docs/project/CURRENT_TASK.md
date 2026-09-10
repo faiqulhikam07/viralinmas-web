@@ -6,10 +6,12 @@ Terakhir diperbarui: 2026-09-11
 ## Fokus Saat Ini
 
 B03 — Transaction Recovery + Disposable PostgreSQL Harness masih **IN PROGRESS**
-pada tahap **B03F Telegram Staging / Non-Production E2E implementation**.
-Final docs-sync dan readiness audit selesai; implementasi berikutnya menunggu
-persetujuan scope GPT Chat/owner. Telegram staging, production verification,
-dan production enablement tetap BELUM. B04 belum dimulai.
+pada tahap **B03F Telegram Staging / Non-Production E2E**.
+B03F-1 berstatus **CODED / AUTOMATED TESTED / LOCAL PASS — OFFLINE /
+NON-LIVE FOUNDATION** berdasarkan evidence owner: focused recovery environment
+tests 2 passed, 1 warning; final combined offline suite 126 passed, 3 warnings;
+`git diff --check` PASS. Telegram staging, production verification, dan
+production enablement tetap BELUM. B04 belum dimulai.
 
 B03C+D Manual Transaction Recovery + OWNER API sudah **DONE pada level LOCAL PASS
 (automated)** dan sudah dipush pada commit `d8f6383`.
@@ -40,30 +42,52 @@ sudah **LOCAL PASS** berdasarkan konfirmasi owner 2026-09-11.
 
 ## Immediate Next Step
 
-1. GPT Chat/owner review [audit B03F](../audits/BATCH_03F_TELEGRAM_STAGING_READINESS_AUDIT.md)
-   dan proposed implementation scope lima file: config, decision service,
-   transaction worker service, staging CLI baru, serta test staging non-live baru.
-2. Implementasikan jalur `APP_ENV=staging` dengan guard database/bot/user/chat/link,
+1. Jalankan **B03F-2A — Verification first** dengan disposable PostgreSQL dan fake
+   Telegram only: claim isolation production/staging, JSONB staging contract,
+   real `SKIP LOCKED`, retry cap, crash-before/after-marker, exact DB boundary,
+   deterministic target TOCTOU/concurrency, recovery saat execution flags disabled,
+   dan zero Telegram mutation.
+2. Jangan melakukan corrective source change pada awal B03F-2A. Jika verification
+   membuktikan defect, buat batch **B03F-2B** untuk corrective source/policy.
+3. Pertahankan jalur `APP_ENV=staging` dengan guard database/bot/user/chat/link,
    default non-live, dan contract recovery yang sama; jangan menyamarkan staging
    sebagai production atau mengubah production gates.
-3. Siapkan PostgreSQL staging terpisah, data sintetis, bot dan target khusus;
-   jalankan acceptance tests non-live sebelum checkpoint izin eksekusi Telegram.
 4. Actual Telegram E2E hanya setelah approval owner tersendiri; B04 belum dimulai.
    Git staging, commit, dan push tetap oleh owner setelah review.
 
 ## B03F Readiness Audit
 
-- Audit source selesai; belum ada implementasi staging atau request Telegram.
-- Worker, enqueue, action validation, dan manual recovery saat ini memakai
-  contract production; `APP_ENV=staging` saja belum cukup.
-- Isolasi memerlukan exact PostgreSQL endpoint/database/role serta allowlist
-  bot, user, package/channel, dan link akses. Provisioning target: belum diverifikasi.
+- Audit source selesai; B03F-1 implementation ada tanpa request Telegram.
+- Worker, enqueue, dan action validation kini memiliki contract staging eksplisit;
+  manual recovery semantics tetap dipakai dan jalur production terpisah.
+- Exact staging DB identity guard (host/port/database/role) sudah **IMPLEMENTED
+  dan OFFLINE-TESTED** pada worker runtime verifier, tetapi belum dibuktikan
+  terhadap disposable PostgreSQL B03F-2A. Queue/recovery API mutation boundary
+  belum memiliki equivalent exact DB identity guard. Isolasi juga memerlukan
+  allowlist bot, user, package/channel, dan link akses. Provisioning target:
+  belum diverifikasi.
 - No-resend ketika delivery ambiguous wajib dipertahankan; exactly-once delivery
   universal tidak diklaim. Crash sebelum delivery marker dan orphan personal
   invite perlu diuji/diselesaikan sebelum kasus terkait dijalankan live.
-- Verifikasi sesi 2026-09-11: **97 passed, 3 warnings** untuk transaction/recovery
-  dan mock Telegram client; negative CLI safety smoke menolak tanpa explicit flag.
+- Evidence owner 2026-09-11: focused recovery environment **2 passed, 1 warning**;
+  final combined offline suite **126 passed, 3 warnings**; `git diff --check`
+  PASS. Status B03F-1 adalah LOCAL PASS offline/non-live foundation, bukan staging
+  E2E atau production verification.
 - Test matrix, blockers, exact paths, command, dan acceptance criteria ada di audit B03F.
+
+### B03F-1 Open gaps
+
+- **Database isolation boundary:** exact staging DB identity guard
+  (host/port/database/role) sudah **IMPLEMENTED dan OFFLINE-TESTED** pada worker
+  runtime verifier, tetapi belum dibuktikan terhadap disposable PostgreSQL
+  B03F-2A. Queue/recovery API mutation boundary belum memiliki equivalent exact DB
+  identity guard.
+- **Target TOCTOU:** drift sebelum validation sudah memiliki offline coverage;
+  race validasi → commit → prepare/use access target belum dibuktikan dengan real
+  PostgreSQL concurrency. Ini item B03F-2A.
+- **Recovery liveness/policy:** staging recovery memakai validator yang mensyaratkan
+  kedua execution flags aktif; perlu keputusan apakah owner boleh melakukan
+  no-Telegram manual recovery setelah flags dimatikan.
 
 ## Baseline Dokumentasi
 

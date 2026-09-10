@@ -24,6 +24,37 @@ APPROVABLE_PACKAGE_TYPES = {"single", "take_several", "take_all"}
 ACTIVE_DECISION_STATUSES = {"planned", "processing", "failed", "completed"}
 
 
+def _csv_values(raw: str) -> set[str]:
+    return {value.strip() for value in str(raw or "").split(",") if value.strip()}
+
+
+def _staging_target_is_allowed(context: "TransactionDecisionContext") -> bool:
+    allowed_users = _csv_values(settings.telegram_transaction_staging_user_ids)
+    allowed_packages = _csv_values(settings.telegram_transaction_staging_package_ids)
+    allowed_chats = _csv_values(settings.telegram_transaction_staging_chat_ids)
+    allowed_links = _csv_values(settings.telegram_transaction_staging_static_links)
+    tx = context.transaction
+    if str(tx.user_id) not in allowed_users:
+        return False
+    if not allowed_packages or any(str(int(item.package_id)) not in allowed_packages for item in context.items):
+        return False
+    package_map = {int(package.id): package for package in context.packages}
+    for item in context.items:
+        package = package_map.get(int(item.package_id))
+        if package is None:
+            return False
+        static_link = (package.link or "").strip()
+        if static_link:
+            if static_link not in allowed_links:
+                return False
+            continue
+        if package.group_id is None or int(package.group_id) == 0:
+            return False
+        if str(int(package.group_id)) not in allowed_chats:
+            return False
+    return True
+
+
 class PaymentTransactionDecisionNotFoundError(Exception):
     pass
 
@@ -178,6 +209,23 @@ def queue_transaction_decision(
     assert tx.transaction_code is not None
     assert tx.user_id is not None
 
+    is_staging = settings.app_env == "staging"
+    staging_target_validated = False
+    if is_staging:
+        if settings.telegram_transaction_staging_execution_enabled is not True:
+            raise PaymentTransactionDecisionConflictError(
+                "Transaction staging memerlukan explicit staging execution opt-in."
+            )
+        if settings.telegram_live_execution is not True:
+            raise PaymentTransactionDecisionConflictError(
+                "Transaction staging memerlukan live execution gate."
+            )
+        staging_target_validated = _staging_target_is_allowed(context)
+        if not staging_target_validated:
+            raise PaymentTransactionDecisionConflictError(
+                "Target transaction staging tidak cocok dengan allowlist user/package/chat/link."
+            )
+
     action = enqueue_telegram_action(
         db,
         action_type=f"payment_transaction_{decision}",
@@ -194,10 +242,17 @@ def queue_transaction_decision(
             "package_ids": [int(item.package_id) for item in context.items],
             "environment": settings.app_env,
             "execution_enabled": (
-                settings.app_env == "production"
-                and settings.telegram_live_execution is True
-                and settings.telegram_transaction_execution_enabled is True
+                (settings.app_env == "production"
+                 and settings.telegram_live_execution is True
+                 and settings.telegram_transaction_execution_enabled is True)
+                or (
+                    is_staging
+                    and settings.telegram_live_execution is True
+                    and settings.telegram_transaction_staging_execution_enabled is True
+                    and staging_target_validated
+                )
             ),
+            "staging_target_validated": staging_target_validated,
             "worker_ready": True,
             "requested_via": "web",
         },

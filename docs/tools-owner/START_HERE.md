@@ -15,6 +15,9 @@ ChatGPT Windows
   → GPT Work
   → Local Executor
 
+GitHub Copilot di VS Code
+  → lightweight coding assistant
+
 VS Code
   → source + terminal + manual review + Git control
 
@@ -105,6 +108,7 @@ WinSCP
 Telegram Desktop
 GitLens
 PostgreSQL VS Code extension
+GitHub Copilot (publisher: GitHub)
 ```
 
 ---
@@ -158,6 +162,7 @@ Target: Git, VS Code, Python 3.12, Node/npm tersedia; PostgreSQL Running; port 5
 code --install-extension ms-python.python
 code --install-extension ms-python.vscode-pylance
 code --install-extension dbaeumer.vscode-eslint
+code --install-extension GitHub.copilot
 ```
 
 Opsional:
@@ -173,6 +178,16 @@ Docker extension hanya jika Docker dipakai:
 ```powershell
 code --install-extension ms-azuretools.vscode-docker
 ```
+
+GitHub Copilot dipakai owner sebagai bantuan ringan untuk autocomplete, menjelaskan
+kode, edit kecil/lokal, dan error ringan. Install extension resmi dari publisher
+GitHub lalu login dengan GitHub account owner yang memiliki akses repo. GPT Chat
+tetap Technical Lead/Reviewer; GPT Work/Luna menangani eksekusi lokal yang berat.
+Copilot bukan source of truth. Jangan menjalankan Copilot agent bersamaan dengan
+Work/Luna pada file yang sama; hanya satu AI executor boleh mengedit repo pada satu
+waktu. Commit dan push tetap dilakukan owner. Jangan izinkan AI menulis secret atau
+`.env`. Pada PC warnet, sign out GitHub/Copilot dan bersihkan credential sesuai
+langkah cleanup di tutorial ini setelah selesai.
 
 ---
 
