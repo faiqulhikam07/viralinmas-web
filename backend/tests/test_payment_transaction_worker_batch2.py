@@ -284,3 +284,73 @@ def test_approval_snapshot_blocks_changed_transaction_items():
     )
     with pytest.raises(PaymentTransactionWorkerError):
         validate_approval_snapshot(bundle, action)
+
+
+def test_generic_retry_blocks_ambiguous_transaction_delivery():
+    from app.services.telegram_worker_service import (
+        InvalidTelegramActionTransitionError,
+        ensure_failed_action_retry_is_safe,
+    )
+
+    ambiguous_result = SimpleNamespace(
+        action_type="payment_transaction_approve",
+        payload={},
+        result={"ambiguous_delivery": True},
+    )
+
+    with pytest.raises(
+        InvalidTelegramActionTransitionError,
+        match="ambiguous Telegram delivery",
+    ):
+        ensure_failed_action_retry_is_safe(
+            ambiguous_result
+        )
+
+    ambiguous_payload = SimpleNamespace(
+        action_type="payment_transaction_reject",
+        payload={
+            "delivery_started_at": "2026-09-10T10:00:00+00:00",
+        },
+        result={},
+    )
+
+    with pytest.raises(
+        InvalidTelegramActionTransitionError,
+        match="ambiguous Telegram delivery",
+    ):
+        ensure_failed_action_retry_is_safe(
+            ambiguous_payload
+        )
+
+
+def test_generic_retry_guard_allows_safe_failed_actions():
+    from app.services.telegram_worker_service import (
+        ensure_failed_action_retry_is_safe,
+    )
+
+    transaction_with_checkpoint = SimpleNamespace(
+        action_type="payment_transaction_approve",
+        payload={
+            "delivery_started_at": "2026-09-10T10:00:00+00:00",
+            "delivery_checkpoint": {
+                "message_id": 123,
+                "chat_id": 456,
+            },
+        },
+        result={},
+    )
+
+    membership_action = SimpleNamespace(
+        action_type="membership_revoke",
+        payload={
+            "delivery_started_at": "ignored-for-non-transaction",
+        },
+        result={"ambiguous_delivery": True},
+    )
+
+    ensure_failed_action_retry_is_safe(
+        transaction_with_checkpoint
+    )
+    ensure_failed_action_retry_is_safe(
+        membership_action
+    )

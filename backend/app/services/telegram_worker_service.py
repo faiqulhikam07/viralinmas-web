@@ -274,6 +274,34 @@ def fail_processing_action(
     return action
 
 
+PAYMENT_TRANSACTION_ACTION_TYPES = {
+    "payment_transaction_approve",
+    "payment_transaction_reject",
+}
+
+
+def ensure_failed_action_retry_is_safe(
+    action: TelegramAction,
+) -> None:
+    if action.action_type not in PAYMENT_TRANSACTION_ACTION_TYPES:
+        return
+
+    payload = dict(action.payload or {})
+    result = dict(action.result or {})
+
+    ambiguous_result = result.get("ambiguous_delivery") is True
+    ambiguous_payload = (
+        bool(payload.get("delivery_started_at"))
+        and not payload.get("delivery_checkpoint")
+    )
+
+    if ambiguous_result or ambiguous_payload:
+        raise InvalidTelegramActionTransitionError(
+            "Transaction action memiliki ambiguous Telegram delivery. "
+            "Generic retry diblokir; gunakan manual transaction recovery."
+        )
+
+
 def retry_failed_action(
     db: Session,
     *,
@@ -305,6 +333,10 @@ def retry_failed_action(
             "berstatus failed yang "
             "dapat di-retry."
         )
+
+    ensure_failed_action_retry_is_safe(
+        action
+    )
 
     if (
         action.attempt_count
