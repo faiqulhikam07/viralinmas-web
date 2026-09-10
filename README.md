@@ -267,3 +267,93 @@ Saat berpindah sesi atau AI, gunakan repository, Master PRD, Master Checklist,
   yang sama dan storage backend harus `postgres`.
 - Script deployment berhenti pada worktree: commit/stash secara aman atau
   selesaikan file yang belum dilacak; script sengaja menolak checkout kotor.
+
+
+## Development Workflow
+
+VIRALINMAS dikembangkan dengan pendekatan incremental dan batch-based.
+
+Owner adalah solo junior developer, sehingga setiap perubahan harus:
+- memiliki scope yang jelas;
+- mudah direview;
+- aman untuk dicopy-paste;
+- tidak mengubah area unrelated;
+- mempunyai checkpoint sebelum batch berikutnya.
+
+Default scope satu batch:
+- satu feature slice; atau
+- sekitar 2?5 file yang saling terkait.
+
+Patch besar diperbolehkan jika scope tetap jelas, koheren, dan dapat diuji sebagai satu batch.
+
+### Change Instructions
+
+Setiap perubahan harus menjelaskan:
+1. file/path yang diubah;
+2. apakah kode ditambah, diganti, atau dihapus;
+3. lokasi perubahan;
+4. command yang harus dijalankan;
+5. hasil yang diharapkan;
+6. test/check yang wajib dilakukan.
+
+Untuk Windows, command owner-facing harus PowerShell dan siap copy-paste.
+
+### Validation Gate
+
+Sebelum batch dianggap selesai:
+1. jalankan test relevan;
+2. jalankan `git diff --check`;
+3. review `git status`;
+4. review diff perubahan;
+5. pastikan tidak ada secret/env/token ikut berubah;
+6. commit hanya setelah checkpoint;
+7. push setelah owner menyetujui.
+
+Jangan menyatakan sebuah batch DONE hanya karena kodenya sudah ditulis.
+
+Bedakan status:
+- CODED
+- AUTOMATED TESTED
+- LOCAL PASS
+- STAGING PASS
+- PRODUCTION VERIFIED
+
+### Git Rules
+
+- Jangan gunakan `git add .`.
+- Stage file secara spesifik.
+- Jangan melakukan destructive Git command tanpa persetujuan owner.
+- Jangan commit `.env`, token, password, private key, database dump, atau secret lain.
+- Commit/push dilakukan setelah test dan checkpoint.
+
+### Safety Rules
+
+- Jangan menyentuh production tanpa approval owner.
+- Jangan memakai database production untuk development/test.
+- Jangan mengaktifkan Telegram live execution hanya untuk testing.
+- Jangan rewrite area besar yang tidak terkait.
+- Jangan mengganti arsitektur yang sudah disetujui tanpa review.
+
+### Batch Reporting
+
+Setelah setiap batch selalu laporkan:
+
+**SUDAH**
+- pekerjaan yang sudah selesai beserta level verifikasinya.
+
+**PROSES**
+- pekerjaan/batch yang sedang aktif.
+
+**BELUM**
+- pekerjaan yang belum dimulai atau masih menunggu test/staging/production.
+
+### AI / Assistant Workflow
+
+Pembagian peran:
+
+- ChatGPT Chat: analysis, planning, architecture, audit, review, technical decision.
+- ChatGPT Work: local execution, file edits, tests, dan diff inspection.
+- VS Code: owner control, terminal, manual review, Git commit/push.
+- GitHub: source history dan checkpoint hasil yang sudah dipush.
+
+AI tidak boleh menganggap perubahan lokal sudah terjadi tanpa bukti dari source, diff, atau output command.

@@ -175,3 +175,81 @@ audit, source code, dan tests.
 - Dokumentasi yang terdampak diperbarui.
 - Status Git dan hal yang belum diverifikasi dilaporkan secara akurat.
 - Commit/push/deploy hanya dilakukan sesuai instruksi owner.
+
+
+## Owner Working Style
+
+The owner is a solo junior developer.
+
+Optimize every task for:
+- clarity;
+- reviewability;
+- safety;
+- incremental progress;
+- copy-paste-safe execution.
+
+Do not default to either extreme:
+- do not split every change into unnecessarily tiny steps;
+- do not blindly rewrite large unrelated areas.
+
+Preferred batch size:
+- one feature slice;
+- approximately 2?5 related files;
+- larger patches are acceptable only when the scope is coherent and testable.
+
+For implementation work:
+1. inspect current source and docs;
+2. define one clear batch;
+3. identify exact files;
+4. explain add/replace/remove operations;
+5. provide PowerShell-ready commands when owner execution is required;
+6. run or request relevant tests;
+7. review diff;
+8. run `git diff --check`;
+9. report status;
+10. stop at owner checkpoint before risky operations.
+
+Never claim:
+- DONE without evidence;
+- staging pass without staging validation;
+- production verified without production verification.
+
+Always report:
+- SUDAH
+- PROSES
+- BELUM
+
+Do not use `git add .`.
+
+Do not touch production, secrets, live Telegram execution, or production databases without explicit owner approval.
+
+## Chat / Work / VS Code Responsibilities
+
+ChatGPT Chat:
+- analysis;
+- planning;
+- architecture;
+- audit;
+- review;
+- technical decision.
+
+ChatGPT Work:
+- inspect local project;
+- edit local files;
+- run tests;
+- inspect diffs;
+- update CURRENT_TASK.md.
+
+VS Code / Owner:
+- manual inspection;
+- terminal control;
+- Git staging;
+- commit;
+- push.
+
+GitHub:
+- source history;
+- remote checkpoint;
+- review target after push.
+
+Do not assume local edits, tests, commits, or pushes happened unless there is direct evidence from the local project, command output, Git history, or the remote repository.
