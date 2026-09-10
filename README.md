@@ -43,7 +43,7 @@ Source of truth:
 
 Urutan roadmap aktif:
 1. P0 repository/data migration hygiene + PostgreSQL rehearsal.
-2. P1 Payment Bot owner-panel parity: settings/caption, Talent, transaction decision control-plane (Batch 1), transaction worker/finalizer (Batch 2 implemented + automated verification passed; LOCAL-SMOKE pending), recovery/staging harness, promo, manual claim, support, rejoin.
+2. P1 Payment Bot owner-panel parity: settings/caption, Talent, transaction decision control-plane (Batch 1), transaction worker/finalizer (Batch 2 LOCAL PASS; staging/E2E pending), recovery/staging harness, promo, manual claim, support, rejoin.
 3. Marketplace/payment-gateway/customer-portal/multi-bot **HOLD** sampai P1 cukup.
 
 ### Authentication
@@ -97,7 +97,7 @@ Frontend production memakai API same-origin `/api/v1`. Detail:
 ## In progress dan planned
 
 - Full PostgreSQL migration rehearsal masih perlu database development/staging yang nyata.
-- Transaction approve/reject **Batch 2 worker/finalizer sudah implemented dan automated verification lulus (18 targeted + 54 related regression); LOCAL-SMOKE masih pending**. Development tetap non-live; production execution default off dan belum dimasukkan ke PM2 sampai PostgreSQL/staging rehearsal selesai. Detail: [`docs/audits/BATCH_02_TRANSACTION_WORKER_AUDIT.md`](docs/audits/BATCH_02_TRANSACTION_WORKER_AUDIT.md).
+- Transaction approve/reject **Batch 2 worker/finalizer sudah LOCAL PASS: implemented, 18 targeted tests + 54 related regression tests lulus, dan local safety smoke lulus; staging/E2E masih pending**. Development tetap non-live; production execution default off dan belum dimasukkan ke PM2 sampai PostgreSQL/staging rehearsal selesai. Detail: [`docs/audits/BATCH_02_TRANSACTION_WORKER_AUDIT.md`](docs/audits/BATCH_02_TRANSACTION_WORKER_AUDIT.md).
 - Promo, manual sale/claim action, support actions, dan rejoin masih berada di backlog parity.
 - Marketplace, payment gateway publik, customer portal, dan multi-bot tetap HOLD.
 

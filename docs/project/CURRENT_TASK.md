@@ -1,16 +1,17 @@
-# VIRALINMAS ? Current Task
+# VIRALINMAS — Current Task
 
 Status: AKTIF
 Terakhir diperbarui: 2026-09-10
 
 ## Fokus Saat Ini
 
-Finalisasi konsistensi dokumentasi setelah aktivasi GitHub development remote
-dan verifikasi Batch 02 Transaction Decision Worker / Finalizer.
+Batch 02 Transaction Decision Worker / Finalizer sudah mencapai LOCAL PASS.
+Fokus berikutnya adalah audit scope sebelum memulai B03 Transaction Recovery +
+Disposable Staging/E2E Harness.
 
-## Batch Aktif
+## Baseline Dokumentasi
 
-### Batch 00-DOCS ? Documentation Cleanup & PRD Baseline
+### Batch 00-DOCS — Documentation Cleanup & PRD Baseline
 
 Status: DONE
 
@@ -56,15 +57,15 @@ remote development, backup history, dan continuity layer antar sesi.
 
 ## Status Batch Sebelumnya
 
-### Batch 01 ? Transaction Decision Queue
+### Batch 01 — Transaction Decision Queue
 
 Status: LOCAL PASS
 
 Owner sudah melakukan local verification dan menyatakan batch lolos.
 
-### Batch 02 ? Transaction Decision Worker / Finalizer
+### Batch 02 — Transaction Decision Worker / Finalizer
 
-Status: VERIFY
+Status: LOCAL PASS
 
 Status verifikasi aktual:
 
@@ -72,21 +73,29 @@ Status verifikasi aktual:
 - targeted automated test: 18 passed;
 - related regression test: 54 passed;
 - `git diff --check`: clean;
-- LOCAL-SMOKE: pending;
+- LOCAL-SMOKE: PASS — production worker menolak tanpa explicit flag dan tetap menolak SQLite/development runtime;
 - E2E-STAGING: belum dilakukan;
 - PRODUCTION: belum diverifikasi.
 
-Batch 02 belum boleh disebut LOCAL PASS atau DONE sampai local smoke benar-benar
-dijalankan dan dinyatakan lolos oleh owner.
+Batch 02 telah dinyatakan LOCAL PASS oleh owner. Staging Telegram E2E dan
+production verification tetap belum dilakukan dan bukan bagian dari klaim LOCAL PASS.
 
-## Setelah Batch 00-DOCS
+## Kandidat Batch Berikutnya
 
-1. final review diff dokumentasi;
-2. jika konsisten, tandai Batch 00-DOCS selesai;
-3. lakukan local smoke Batch 02;
-4. jika local smoke lolos, update status Batch 02 sesuai level verifikasi nyata;
-5. audit scope B03;
-6. baru mulai `B03 ? Transaction Recovery + Disposable Staging/E2E Harness`.
+### B03 — Transaction Recovery + Disposable Staging/E2E Harness
+
+Status: PLANNED
+
+Sebelum coding:
+
+1. audit recovery flow yang sudah ada;
+2. pastikan tidak menghidupkan kembali recovery endpoint eksperimental yang ditolak;
+3. definisikan owner-only/manual resolution untuk ambiguous Telegram delivery;
+4. definisikan disposable PostgreSQL staging harness;
+5. gunakan test bot/test user/test group saja;
+6. jangan menggunakan recipient atau database production.
+
+B03 belum dianggap aktif sampai scope audit selesai direview owner.
 
 ## Larangan
 

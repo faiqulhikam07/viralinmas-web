@@ -56,7 +56,7 @@ Tag verifikasi yang digunakan: `CODED`, `UNIT`, `INTEGRATION`, `LOCAL-SMOKE`, `E
 |---|---|---|---|
 | B00 | Documentation cleanup & PRD baseline | DONE | Master PRD/checklist, README, AGENTS, CURRENT_TASK, dan GitHub development remote sudah disinkronkan |
 | B01 | Transaction decision queue / request approve-reject owner | DONE | Owner menyatakan `lolos`; LOCAL-SMOKE |
-| B02 | Transaction decision worker/finalizer | VERIFY | CODED; targeted 18 passed; related regression 54 passed; diff-check clean; LOCAL-SMOKE pending |
+| B02 | Transaction decision worker/finalizer | DONE | CODED; targeted 18 passed; related regression 54 passed; diff-check clean; LOCAL-SMOKE PASS; staging/production belum diklaim |
 | B03 | Transaction recovery + disposable staging/E2E harness | PLANNED | Next safety batch |
 | B04 | Promo management | PLANNED | API/UI/audit |
 | B05 | Manual Sale / Manual Claim | PLANNED | Full workflow |
@@ -75,7 +75,7 @@ Tag verifikasi yang digunakan: `CODED`, `UNIT`, `INTEGRATION`, `LOCAL-SMOKE`, `E
 | PAY-001 | Payment users/read management | DONE | Existing baseline |
 | PAY-002 | Transaction list/detail | DONE | Existing baseline |
 | PAY-003 | Transaction approve/reject queue | DONE | B01 |
-| PAY-004 | Transaction approve/reject worker | VERIFY | B02 coded + automated tests passed; LOCAL-SMOKE pending |
+| PAY-004 | Transaction approve/reject worker | DONE | B02 LOCAL PASS; automated tests + local safety smoke lulus; staging/production pending |
 | PAY-005 | Transaction recovery/manual resolution | PLANNED | B03 |
 | PAY-006 | Package create/edit/visibility | DONE | Existing baseline |
 | PAY-007 | Package safe retire/delete policy | PLANNED | Stable-ID guard |
