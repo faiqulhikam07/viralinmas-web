@@ -354,3 +354,105 @@ def test_generic_retry_guard_allows_safe_failed_actions():
     ensure_failed_action_retry_is_safe(
         membership_action
     )
+
+
+def test_transaction_recovery_readiness_accepts_failed_ambiguous_action():
+    from app.services.payment_transaction_worker_service import (
+        build_transaction_recovery_readiness,
+    )
+
+    action = SimpleNamespace(
+        id=99,
+        action_type="payment_transaction_approve",
+        status="failed",
+        payload={
+            "transaction_id": 10,
+            "delivery_started_at": "2026-09-10T10:00:00+00:00",
+        },
+        result={
+            "ambiguous_delivery": True,
+        },
+    )
+
+    readiness = build_transaction_recovery_readiness(action)
+
+    assert readiness.action_id == 99
+    assert readiness.transaction_id == 10
+    assert readiness.decision == "approve"
+    assert readiness.ambiguous_delivery is True
+    assert readiness.can_manual_recover is True
+    assert readiness.blockers == []
+
+
+def test_transaction_recovery_readiness_blocks_non_failed_action():
+    from app.services.payment_transaction_worker_service import (
+        build_transaction_recovery_readiness,
+    )
+
+    action = SimpleNamespace(
+        id=100,
+        action_type="payment_transaction_reject",
+        status="processing",
+        payload={
+            "transaction_id": 11,
+            "delivery_started_at": "2026-09-10T10:00:00+00:00",
+        },
+        result={},
+    )
+
+    readiness = build_transaction_recovery_readiness(action)
+
+    assert readiness.decision == "reject"
+    assert readiness.ambiguous_delivery is True
+    assert readiness.can_manual_recover is False
+    assert "Action harus berstatus failed." in readiness.blockers
+
+
+def test_transaction_recovery_readiness_blocks_non_ambiguous_failure():
+    from app.services.payment_transaction_worker_service import (
+        build_transaction_recovery_readiness,
+    )
+
+    action = SimpleNamespace(
+        id=101,
+        action_type="payment_transaction_approve",
+        status="failed",
+        payload={
+            "transaction_id": 12,
+        },
+        result={
+            "success": False,
+        },
+    )
+
+    readiness = build_transaction_recovery_readiness(action)
+
+    assert readiness.ambiguous_delivery is False
+    assert readiness.can_manual_recover is False
+    assert (
+        "Action tidak memiliki ambiguous Telegram delivery."
+        in readiness.blockers
+    )
+
+
+def test_transaction_recovery_readiness_rejects_non_transaction_action():
+    from app.services.payment_transaction_worker_service import (
+        PaymentTransactionWorkerError,
+        build_transaction_recovery_readiness,
+    )
+
+    action = SimpleNamespace(
+        id=102,
+        action_type="membership_revoke",
+        status="failed",
+        payload={
+            "transaction_id": 12,
+        },
+        result={},
+    )
+
+    with pytest.raises(
+        PaymentTransactionWorkerError,
+        match="bukan transaction decision action",
+    ):
+        build_transaction_recovery_readiness(action)

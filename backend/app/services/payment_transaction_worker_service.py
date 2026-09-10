@@ -98,6 +98,76 @@ def load_transaction_bundle(
     return TransactionBundle(transaction=transaction, items=items, packages=packages)
 
 
+
+@dataclass(frozen=True)
+class TransactionRecoveryReadiness:
+    action_id: int
+    transaction_id: int
+    decision: Literal["approve", "reject"]
+    ambiguous_delivery: bool
+    can_manual_recover: bool
+    blockers: list[str]
+
+
+def build_transaction_recovery_readiness(
+    action: TelegramAction,
+) -> TransactionRecoveryReadiness:
+    blockers: list[str] = []
+
+    if action.action_type not in TRANSACTION_ACTION_TYPES:
+        raise PaymentTransactionWorkerError(
+            "Action bukan transaction decision action."
+        )
+
+    decision: Literal["approve", "reject"] = (
+        "approve"
+        if action.action_type == "payment_transaction_approve"
+        else "reject"
+    )
+
+    payload = dict(action.payload or {})
+    result = dict(action.result or {})
+
+    try:
+        transaction_id = int(payload["transaction_id"])
+    except (KeyError, TypeError, ValueError) as exc:
+        raise PaymentTransactionWorkerError(
+            "transaction_id action tidak valid."
+        ) from exc
+
+    if transaction_id <= 0:
+        raise PaymentTransactionWorkerError(
+            "transaction_id action tidak valid."
+        )
+
+    ambiguous_delivery = (
+        result.get("ambiguous_delivery") is True
+        or (
+            bool(payload.get("delivery_started_at"))
+            and not payload.get("delivery_checkpoint")
+        )
+    )
+
+    if action.status != "failed":
+        blockers.append(
+            "Action harus berstatus failed."
+        )
+
+    if not ambiguous_delivery:
+        blockers.append(
+            "Action tidak memiliki ambiguous Telegram delivery."
+        )
+
+    return TransactionRecoveryReadiness(
+        action_id=int(action.id),
+        transaction_id=transaction_id,
+        decision=decision,
+        ambiguous_delivery=ambiguous_delivery,
+        can_manual_recover=not blockers,
+        blockers=blockers,
+    )
+
+
 def validate_transaction_action(action: TelegramAction) -> Literal["approve", "reject"]:
     if action.bot_key != "payment":
         raise PaymentTransactionWorkerSafetyError("Action bukan milik payment bot.")
