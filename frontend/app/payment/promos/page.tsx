@@ -38,6 +38,10 @@ function formatType(type: PaymentPromoType) {
   return type === "fixed" ? "Potongan tetap" : "Persentase";
 }
 
+const PROMO_CODE_PATTERN = /^[A-Z0-9_-]+$/;
+const INVALID_PROMO_CODE_MESSAGE =
+  "Kode promo hanya boleh berisi huruf A-Z, angka, tanda - dan _.";
+
 export default function PaymentPromosPage() {
   const router = useRouter();
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -55,6 +59,8 @@ export default function PaymentPromosPage() {
   const [pendingLifecycle, setPendingLifecycle] = useState("");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const interactionPending =
+    detailLoading || saving || pendingLifecycle !== "";
 
   function applyPromo(promo: PaymentPromo) {
     setSelected(promo);
@@ -114,6 +120,7 @@ export default function PaymentPromosPage() {
   }, [router]);
 
   async function selectPromo(promo: PaymentPromo) {
+    if (interactionPending) return;
     setError("");
     setSuccess("");
     setDetailLoading(true);
@@ -157,12 +164,16 @@ export default function PaymentPromosPage() {
 
   async function submit(event: FormEvent) {
     event.preventDefault();
+    if (interactionPending) return;
     setError("");
     setSuccess("");
 
     try {
       const parsedKode = kode.trim().toUpperCase();
       if (!parsedKode) throw new Error("Kode promo wajib diisi.");
+      if (!PROMO_CODE_PATTERN.test(parsedKode)) {
+        throw new Error(INVALID_PROMO_CODE_MESSAGE);
+      }
       const values = getDiscountValues();
       const parsedKuota = parseNonNegativeInteger(kuota, "Kuota");
 
@@ -201,6 +212,7 @@ export default function PaymentPromosPage() {
   }
 
   async function toggleLifecycle(promo: PaymentPromo) {
+    if (interactionPending) return;
     const nextState = !promo.is_active;
     const action = nextState ? "mengaktifkan" : "menonaktifkan";
     if (!window.confirm(`Yakin ingin ${action} promo ${promo.kode}?`)) return;
@@ -238,8 +250,8 @@ export default function PaymentPromosPage() {
 
   return (
     <AppShell user={user} title="Promo Management" subtitle="Kelola promo pembayaran dan lifecycle-nya.">
-      {error && <div className="errorBox">{error}</div>}
-      {success && <div className="successBox">{success}</div>}
+      {error && <div className="errorBox" role="alert">{error}</div>}
+      {success && <div className="successBox" role="status">{success}</div>}
 
       <section className="pageHeaderRow">
         <div>
@@ -247,7 +259,7 @@ export default function PaymentPromosPage() {
           <h1>Promo Management</h1>
           <p className="muted">Promo inactive tidak menerima reservation baru. Kuota tetap merepresentasikan kuota.</p>
         </div>
-        <button className="secondaryButton" onClick={resetForm} type="button">+ Buat Promo</button>
+        <button className="secondaryButton" disabled={interactionPending} onClick={resetForm} type="button">+ Buat Promo</button>
       </section>
 
       <section className="promoSummary">
@@ -271,15 +283,15 @@ export default function PaymentPromosPage() {
             )}
             {promos.map((promo) => (
               <div className={`moduleRow promoRow ${selected?.kode === promo.kode ? "promoRowSelected" : ""} ${!promo.is_active ? "promoRowInactive" : ""}`} key={promo.kode}>
-                <button className="promoSelect" onClick={() => selectPromo(promo)} type="button">
+                <button className="promoSelect" disabled={interactionPending} onClick={() => selectPromo(promo)} type="button">
                   <span className="promoCode">{promo.kode}</span>
                   <span>{formatType(promo.type)} · {promoValue(promo)}</span>
                   <span>{quotaLabel(promo)}</span>
                 </button>
                 <div className="botActions promoActions">
                   <span className={`pill ${promo.is_active ? "online" : "offline"}`}>{promo.is_active ? "Aktif" : "Nonaktif"}</span>
-                  <button className="secondaryButton smallButton" disabled={detailLoading} onClick={() => selectPromo(promo)} type="button">Edit</button>
-                  <button className="secondaryButton smallButton" disabled={pendingLifecycle !== ""} onClick={() => toggleLifecycle(promo)} type="button">
+                  <button className="secondaryButton smallButton" disabled={interactionPending} onClick={() => selectPromo(promo)} type="button">Edit</button>
+                  <button className="secondaryButton smallButton" disabled={interactionPending} onClick={() => toggleLifecycle(promo)} type="button">
                     {pendingLifecycle === promo.kode ? "Memproses..." : promo.is_active ? "Nonaktifkan" : "Aktifkan"}
                   </button>
                 </div>
@@ -293,11 +305,11 @@ export default function PaymentPromosPage() {
           <h2>{mode === "edit" ? `Edit ${selected?.kode}` : "Buat Promo Baru"}</h2>
           <form className="adminForm" onSubmit={submit}>
             <label htmlFor="promo-code">Kode promo</label>
-            <input id="promo-code" maxLength={100} disabled={mode === "edit" || saving} onChange={(event) => setKode(event.target.value)} placeholder="Contoh: HEMAT10" value={kode} />
+            <input id="promo-code" maxLength={100} disabled={mode === "edit" || interactionPending} onChange={(event) => setKode(event.target.value)} placeholder="Contoh: HEMAT10" value={kode} />
             {mode === "edit" && <p className="fieldHint">Kode promo tidak dapat diubah setelah dibuat.</p>}
 
             <label htmlFor="promo-type">Tipe promo</label>
-            <select id="promo-type" disabled={saving} onChange={(event) => setType(event.target.value as PaymentPromoType)} value={type}>
+            <select id="promo-type" disabled={interactionPending} onChange={(event) => setType(event.target.value as PaymentPromoType)} value={type}>
               <option value="fixed">Fixed — potongan nominal</option>
               <option value="percent">Percent — potongan persentase</option>
             </select>
@@ -305,24 +317,24 @@ export default function PaymentPromosPage() {
             {type === "fixed" ? (
               <>
                 <label htmlFor="promo-harga">Harga potongan</label>
-                <input id="promo-harga" min="0" step="1" type="number" disabled={saving} onChange={(event) => setHarga(event.target.value)} placeholder="5000" value={harga} />
+                <input id="promo-harga" min="0" step="1" type="number" disabled={interactionPending} onChange={(event) => setHarga(event.target.value)} placeholder="5000" value={harga} />
                 <p className="fieldHint">Masukkan nominal Rupiah tanpa desimal.</p>
               </>
             ) : (
               <>
                 <label htmlFor="promo-persen">Persentase potongan</label>
-                <div className="inputSuffix"><input id="promo-persen" min="0" max="100" step="1" type="number" disabled={saving} onChange={(event) => setPersen(event.target.value)} placeholder="10" value={persen} /><span>%</span></div>
+                <div className="inputSuffix"><input id="promo-persen" min="0" max="100" step="1" type="number" disabled={interactionPending} onChange={(event) => setPersen(event.target.value)} placeholder="10" value={persen} /><span>%</span></div>
                 <p className="fieldHint">Nilai harus berada di antara 0 dan 100.</p>
               </>
             )}
 
             <label htmlFor="promo-kuota">Kuota</label>
-            <input id="promo-kuota" min="0" step="1" type="number" disabled={saving} onChange={(event) => setKuota(event.target.value)} placeholder="Kosong = tidak terbatas" value={kuota} />
+            <input id="promo-kuota" min="0" step="1" type="number" disabled={interactionPending} onChange={(event) => setKuota(event.target.value)} placeholder="Kosong = tidak terbatas" value={kuota} />
             <p className="fieldHint">Kosongkan jika promo tidak memiliki batas kuota. Jangan gunakan 0 untuk menonaktifkan.</p>
 
-            <button disabled={saving} type="submit">{saving ? "Menyimpan..." : mode === "edit" ? "Simpan Perubahan" : "Buat Promo"}</button>
+            <button disabled={interactionPending} type="submit">{saving ? "Menyimpan..." : mode === "edit" ? "Simpan Perubahan" : "Buat Promo"}</button>
           </form>
-          {mode === "edit" && <button className="secondaryButton promoCancel" onClick={resetForm} type="button">Batal Edit</button>}
+          {mode === "edit" && <button className="secondaryButton promoCancel" disabled={interactionPending} onClick={resetForm} type="button">Batal Edit</button>}
         </section>
       </section>
     </AppShell>

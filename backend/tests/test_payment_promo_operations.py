@@ -93,15 +93,45 @@ class FakeDb:
         self.refreshes += 1
 
 
-def test_create_schema_normalizes_code():
+@pytest.mark.parametrize(
+    "code",
+    [
+        "B04SMOKE",
+        "PROMO10",
+        "VIP-20",
+        "NEW_USER",
+    ],
+)
+def test_create_schema_accepts_allowed_code_formats(code):
     payload = PaymentPromoCreate(
-        kode="  hemat  ",
+        kode=code,
         kuota=10,
         harga=5000,
         persen=None,
         type="fixed",
     )
-    assert payload.kode == "HEMAT"
+    assert payload.kode == code.upper()
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        "PROMO 10",
+        "ABC/DEF",
+        "C:\\DEV",
+        "PROMO@10",
+        "PROMO.TEST",
+    ],
+)
+def test_create_schema_rejects_invalid_code_formats(code):
+    with pytest.raises(ValidationError):
+        PaymentPromoCreate(
+            kode=code,
+            kuota=10,
+            harga=5000,
+            persen=None,
+            type="fixed",
+        )
 
 
 @pytest.mark.parametrize(

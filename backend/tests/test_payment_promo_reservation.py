@@ -85,6 +85,22 @@ def test_reservation_increments_quota_and_is_transaction_scoped():
     assert db.flushes == 1
 
 
+def test_unlimited_quota_can_be_reserved():
+    unlimited = promo(used=25, quota=None)
+    db = ReservationDb([None, unlimited])
+
+    row = reserve_transaction_promo(
+        db,
+        transaction=transaction(),
+        promo_code="HEMAT",
+    )
+
+    assert row.status == "reserved"
+    assert unlimited.terpakai == 26
+    assert db.added == [row]
+    assert db.flushes == 1
+
+
 def test_reservation_is_idempotent_for_reserved_or_consumed_row():
     existing = PromoReservation(
         transaction_code="TRX-1",

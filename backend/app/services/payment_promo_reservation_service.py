@@ -97,8 +97,10 @@ def reserve_transaction_promo(
         )
 
     used = int(promo.terpakai or 0)
-    quota = int(promo.kuota or 0)
-    if used >= quota:
+    if (
+        promo.kuota is not None
+        and used >= int(promo.kuota)
+    ):
         raise PaymentPromoUnavailableError(
             "Kuota promo sudah habis."
         )

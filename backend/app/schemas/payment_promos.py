@@ -1,3 +1,4 @@
+import re
 from typing import Literal
 
 from pydantic import (
@@ -6,6 +7,8 @@ from pydantic import (
     field_validator,
     model_validator,
 )
+
+PROMO_CODE_PATTERN = re.compile(r"^[A-Z0-9_-]+$")
 
 
 class PaymentPromoValues(BaseModel):
@@ -62,6 +65,10 @@ class PaymentPromoCreate(PaymentPromoValues):
         if not normalized:
             raise ValueError(
                 "Kode promo tidak boleh kosong."
+            )
+        if not PROMO_CODE_PATTERN.fullmatch(normalized):
+            raise ValueError(
+                "Kode promo hanya boleh berisi huruf A-Z, angka, tanda - dan _."
             )
         return normalized
 
