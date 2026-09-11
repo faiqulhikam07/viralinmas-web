@@ -815,6 +815,168 @@ h1 {
   font-size: 12.5px;
 }
 
+.successBox {
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  border-radius: 8px;
+  background: rgba(16, 185, 129, 0.1);
+  color: #34d399;
+  font-size: 12.5px;
+}
+
+.pageHeaderRow {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 18px;
+}
+
+.pageHeaderRow h1 {
+  margin: 0;
+  font-size: 24px;
+  letter-spacing: -0.02em;
+}
+
+.pageHeaderRow p {
+  margin: 4px 0 0;
+}
+
+.promoSummary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.promoSummary div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 15px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.promoSummary span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.promoSummary strong {
+  color: var(--ink);
+  font-size: 18px;
+}
+
+.promoLayout {
+  align-items: start;
+}
+
+.promoListHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.promoListHeader h2 {
+  margin: 0;
+}
+
+.promoRow {
+  align-items: flex-start;
+  padding: 14px 0;
+  transition: background 0.15s ease;
+}
+
+.promoRowSelected {
+  margin: 0 -10px;
+  padding-right: 10px;
+  padding-left: 10px;
+  border-radius: 8px;
+  background: rgba(59, 130, 246, 0.08);
+}
+
+.promoRowInactive {
+  opacity: 0.72;
+}
+
+.promoSelect {
+  display: block;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+}
+
+.promoSelect:hover .promoCode {
+  color: #60a5fa;
+}
+
+.promoCode {
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.promoSelect span:not(.promoCode) {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.promoActions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.emptyState {
+  display: grid;
+  gap: 5px;
+  padding: 30px 0;
+  color: var(--muted);
+  text-align: center;
+}
+
+.emptyState strong {
+  color: var(--ink-secondary);
+}
+
+.fieldHint {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.inputSuffix {
+  position: relative;
+}
+
+.inputSuffix input {
+  padding-right: 34px;
+}
+
+.inputSuffix span {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  color: var(--muted);
+  transform: translateY(-50%);
+}
+
+.promoCancel {
+  width: 100%;
+  margin-top: 10px;
+}
+
 /* ── Login Shell ── */
 
 .loginShell {
@@ -930,6 +1092,15 @@ h1 {
   }
 
   .grid {
+    grid-template-columns: 1fr;
+  }
+
+  .pageHeaderRow {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .promoSummary {
     grid-template-columns: 1fr;
   }
 

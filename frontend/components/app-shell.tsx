@@ -308,6 +308,7 @@ export function AppShell({ user, title, subtitle, children }: Props) {
   const paymentBotMenu: MenuItem[] = [
     { href: "/payment", label: "Billing & Mutasi", icon: <IconCentralPayment />, badge: "VIP", badgeColor: "blue" },
     { href: "/payment/package-management", label: "Paket VIP", icon: <IconPackage /> },
+    { href: "/payment/promos", label: "Promo Management", icon: <IconPackage /> },
     { href: "/payment/membership-management", label: "Membership VIP", icon: <IconMembership /> },
     { href: "/payment/support", label: "Support & Klaim Manual", icon: <IconSupport /> },
     { href: "/payment/channels", label: "Saluran Pembayaran (QRIS/E-Wallet)", icon: <IconChannel /> },
@@ -352,6 +353,7 @@ export function AppShell({ user, title, subtitle, children }: Props) {
         pathname === "/payment" ||
         (pathname.startsWith("/payment") &&
           !pathname.startsWith("/payment/support") &&
+          !pathname.startsWith("/payment/promos") &&
           !pathname.startsWith("/payment/package-management") &&
           !pathname.startsWith("/payment/membership-management") &&
           !pathname.startsWith("/payment/vs-config") &&

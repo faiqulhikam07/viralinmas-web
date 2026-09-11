@@ -1,10 +1,13 @@
 from unittest.mock import MagicMock
 
 import pytest
+from fastapi.testclient import TestClient
 from fastapi.routing import APIRoute
 from pydantic import ValidationError
 from sqlalchemy.exc import IntegrityError
 
+from app.core.config import settings
+from app.main import app
 from app.api.v1.payment_promos import router
 from app.auth.rbac import require_owner
 from app.models import (
@@ -358,3 +361,41 @@ def test_all_promo_routes_require_owner():
             dependency.call
             for dependency in route.dependant.dependencies
         }
+
+
+@pytest.mark.parametrize(
+    ("path", "method"),
+    [
+        ("/api/v1/payment/promos/HEMAT", "PUT"),
+        (
+            "/api/v1/payment/promos/HEMAT/lifecycle",
+            "PATCH",
+        ),
+    ],
+)
+def test_promo_mutation_cors_preflight(
+    path,
+    method,
+):
+    response = TestClient(app).options(
+        path,
+        headers={
+            "Origin": settings.frontend_origin,
+            "Access-Control-Request-Method": method,
+            "Access-Control-Request-Headers": "content-type",
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.headers[
+        "access-control-allow-origin"
+    ] == settings.frontend_origin
+    assert response.headers[
+        "access-control-allow-credentials"
+    ] == "true"
+    assert method in {
+        item.strip()
+        for item in response.headers[
+            "access-control-allow-methods"
+        ].split(",")
+    }
