@@ -489,7 +489,7 @@ Lanjutkan VIRALINMAS.
 
 Kamu adalah GPT Chat / Technical Lead / Orchestrator / Reviewer.
 
-Repository: viralinmas/viralinmas-web
+Repository: faiqulhikam07/viralinmas-web
 
 Baca sendiri aturan dan task terbaru dari repository:
 - AGENTS.md
@@ -519,7 +519,7 @@ Lanjutkan VIRALINMAS.
 Kamu adalah GPT Work / Local Executor.
 
 Repository lokal: C:\dev-vir\viralinmas-web
-Repository GitHub: viralinmas/viralinmas-web
+Repository GitHub: faiqulhikam07/viralinmas-web
 
 Baca sendiri aturan dan task terbaru dari repository:
 - AGENTS.md

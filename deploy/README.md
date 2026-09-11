@@ -1,8 +1,9 @@
 # Production deployment
 
 Master project documentation: [`../README.md`](../README.md). Security dan
-deployment boundary: [`../docs/SECURITY.md`](../docs/SECURITY.md) dan
-[`../docs/DEPLOYMENT.md`](../docs/DEPLOYMENT.md).
+deployment boundary:
+[`../docs/architecture/SECURITY.md`](../docs/architecture/SECURITY.md) dan
+[`../docs/architecture/DEPLOYMENT.md`](../docs/architecture/DEPLOYMENT.md).
 
 Status VPS dan process yang sedang online harus diverifikasi langsung; Git
 tidak dapat membuktikan runtime production.

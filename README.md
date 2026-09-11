@@ -72,10 +72,9 @@ Frontend production memakai API same-origin `/api/v1`. Detail:
 - Backend: Python 3.12, FastAPI, SQLAlchemy 2, Alembic, Pydantic Settings.
 - Frontend: Next.js 15, React 19, TypeScript, ESLint.
 - Database: PostgreSQL; Docker Compose memakai PostgreSQL 16 untuk development.
-- Bot: repository terpisah `payment-bot`, Python dan `python-telegram-bot`
-  20.7. Origin masih
-  [`faiqulhikam07/bot-payment`](https://github.com/faiqulhikam07/bot-payment)
-  sampai rename GitHub dilakukan owner secara terkontrol.
+- Bot: repository terpisah
+  [`faiqulhikam07/payment-bot`](https://github.com/faiqulhikam07/payment-bot),
+  Python dan `python-telegram-bot` 20.7.
 - Production target: Nginx, PM2, Certbot, PostgreSQL client, domain
   `viralinmas.biz.id`.
 
@@ -137,7 +136,7 @@ Panduan fresh-PC yang sudah tervalidasi: [`START_HERE`](docs/tools-owner/START_H
 ### Windows PowerShell
 
 ```powershell
-git clone https://github.com/viralinmas/viralinmas-web.git
+git clone https://github.com/faiqulhikam07/viralinmas-web.git
 Set-Location viralinmas-web
 .\scripts\setup-dev.ps1
 ```
@@ -145,7 +144,7 @@ Set-Location viralinmas-web
 ### Manual, lintas platform
 
 ```bash
-git clone https://github.com/viralinmas/viralinmas-web.git
+git clone https://github.com/faiqulhikam07/viralinmas-web.git
 cd viralinmas-web
 cp .env.example .env
 cp backend/.env.example backend/.env

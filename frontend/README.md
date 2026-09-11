@@ -2,7 +2,7 @@
 
 Dashboard Next.js untuk control plane internal VIRALINMAS. Baca
 [`../README.md`](../README.md) untuk project overview dan
-[`../docs/DESIGN.md`](../docs/DESIGN.md) untuk pola UI.
+[`../docs/design/DESIGN.md`](../docs/design/DESIGN.md) untuk pola UI.
 
 ## Stack
 

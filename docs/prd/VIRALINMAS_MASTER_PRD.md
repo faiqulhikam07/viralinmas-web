@@ -30,7 +30,7 @@ Selama masa development:
 
 - Development tetap bersifat **local-first** melalui VS Code.
 - Setiap project memiliki Git history masing-masing dan repository aktif menggunakan GitHub sebagai development remote/continuity layer.
-- Repository platform aktif adalah `viralinmas/viralinmas-web`.
+- Repository platform aktif adalah `faiqulhikam07/viralinmas-web`.
 - Pola wajib: **1 batch ? coding ? audit ? test ? update dokumentasi terkait ? Git commit ? owner checkpoint ? push development remote ? batch berikutnya**.
 - Push, merge, deployment production, perubahan production database, dan live Telegram side effect tetap memerlukan checkpoint/approval owner sesuai tingkat risikonya.
 - Google Drive dapat digunakan untuk menyimpan versi dokumen/artifact dan backup arsip yang aman.

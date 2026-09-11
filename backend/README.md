@@ -2,7 +2,7 @@
 
 FastAPI API untuk control plane VIRALINMAS. Baca master overview di
 [`../README.md`](../README.md) dan database contract di
-[`../docs/DATABASE.md`](../docs/DATABASE.md).
+[`../docs/architecture/DATABASE.md`](../docs/architecture/DATABASE.md).
 
 ## Stack
 

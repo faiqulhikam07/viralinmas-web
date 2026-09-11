@@ -34,7 +34,7 @@ C:\dev-vir\viralinmas-web
 Repository aktif:
 
 ```text
-https://github.com/viralinmas/viralinmas-web.git
+https://github.com/faiqulhikam07/viralinmas-web.git
 ```
 
 Jangan membuat `.git` di `C:\dev-vir`.
@@ -214,7 +214,7 @@ elseif (Test-Path "C:\dev-vir\viralinmas-web") {
     Write-Host "STOP: folder viralinmas-web sudah ada tetapi bukan Git repo."
 }
 else {
-    git clone https://github.com/viralinmas/viralinmas-web.git
+    git clone https://github.com/faiqulhikam07/viralinmas-web.git
 }
 ```
 
@@ -229,7 +229,7 @@ git log --oneline -7
 git remote -v
 ```
 
-Harus branch `main`, remote `viralinmas/viralinmas-web`, dan fresh clone normalnya clean.
+Harus branch `main`, remote `faiqulhikam07/viralinmas-web`, dan fresh clone normalnya clean.
 
 ---
 
@@ -631,7 +631,7 @@ Lanjutkan VIRALINMAS.
 Kamu adalah GPT Chat / Technical Lead / Orchestrator / Reviewer.
 
 Repository:
-viralinmas/viralinmas-web
+faiqulhikam07/viralinmas-web
 
 Baca sendiri aturan dan task terbaru:
 - AGENTS.md

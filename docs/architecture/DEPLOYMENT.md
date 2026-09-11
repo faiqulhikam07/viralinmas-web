@@ -1,7 +1,7 @@
 # Deployment
 
 Dokumen ini menjelaskan boundary deployment. Command production terperinci dan
-terkini berada di [`../deploy/README.md`](../deploy/README.md).
+terkini berada di [`../../deploy/README.md`](../../deploy/README.md).
 
 ## Status
 
