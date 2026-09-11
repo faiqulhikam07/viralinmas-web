@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AuthUser, logout } from "@/lib/api";
 
 /* ── Inline SVG Icons ────────────────────────────────────────── */
@@ -223,6 +223,14 @@ function IconSidebarToggle({ collapsed }: { collapsed: boolean }) {
   );
 }
 
+function IconClose() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M5 5l14 14M19 5L5 19" />
+    </svg>
+  );
+}
+
 function IconLogout() {
   return (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -252,12 +260,26 @@ type Props = {
   children: React.ReactNode;
 };
 
+type SidebarMode = "expanded" | "collapsed" | "hidden";
+type ThemeMode = "system" | "light" | "dark";
+
+const SIDEBAR_MODE_KEY = "viralinmas-sidebar-mode";
+const THEME_KEY = "viralinmas-theme-mode";
+
 /* ── Component ─────────────────────────────────────────────────── */
 
 export function AppShell({ user, title, subtitle, children }: Props) {
   const pathname = usePathname();
   const router = useRouter();
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [sidebarMode, setSidebarMode] = useState<SidebarMode>("expanded");
+  const [overlayOpen, setOverlayOpen] = useState(false);
+  const [overlayMounted, setOverlayMounted] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [themeMode, setThemeMode] = useState<ThemeMode>("system");
+  const [resolvedTheme, setResolvedTheme] = useState<"light" | "dark">("dark");
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const overlayUnmountTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const openAnimationFrame = useRef<number | null>(null);
 
   // Section fold/unfold states
   const [botsOpen, setBotsOpen] = useState(true);
@@ -267,20 +289,147 @@ export function AppShell({ user, title, subtitle, children }: Props) {
   const [systemOpen, setSystemOpen] = useState(true);
 
   useEffect(() => {
-    setSidebarCollapsed(
-      window.localStorage.getItem("viralinmas-sidebar-collapsed") === "true",
-    );
+    const savedMode = window.localStorage.getItem(SIDEBAR_MODE_KEY);
+
+    if (savedMode === "expanded" || savedMode === "collapsed" || savedMode === "hidden") {
+      setSidebarMode(savedMode);
+    } else {
+      const legacyCollapsed = window.localStorage.getItem("viralinmas-sidebar-collapsed");
+      if (legacyCollapsed === "true") {
+        setSidebarMode("collapsed");
+      }
+    }
+
+    const savedTheme = window.localStorage.getItem(THEME_KEY);
+    if (savedTheme === "system" || savedTheme === "light" || savedTheme === "dark") {
+      setThemeMode(savedTheme);
+    }
   }, []);
 
-  function toggleSidebar() {
-    setSidebarCollapsed((current) => {
-      const next = !current;
-      window.localStorage.setItem(
-        "viralinmas-sidebar-collapsed",
-        String(next),
-      );
-      return next;
+  useEffect(() => {
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+
+    const updateResolvedTheme = () => {
+      setResolvedTheme(themeMode === "system" ? (media.matches ? "dark" : "light") : themeMode);
+    };
+
+    updateResolvedTheme();
+
+    if (typeof media.addEventListener === "function") {
+      media.addEventListener("change", updateResolvedTheme);
+      return () => media.removeEventListener("change", updateResolvedTheme);
+    }
+
+    media.addListener(updateResolvedTheme);
+    return () => media.removeListener(updateResolvedTheme);
+  }, [themeMode]);
+
+  useEffect(() => {
+    window.localStorage.setItem(SIDEBAR_MODE_KEY, sidebarMode);
+  }, [sidebarMode]);
+
+  useEffect(() => {
+    window.localStorage.setItem(THEME_KEY, themeMode);
+  }, [themeMode]);
+
+  useEffect(() => {
+    return () => {
+      if (closeTimer.current) {
+        clearTimeout(closeTimer.current);
+      }
+      if (overlayUnmountTimer.current) {
+        clearTimeout(overlayUnmountTimer.current);
+      }
+      if (openAnimationFrame.current !== null) {
+        cancelAnimationFrame(openAnimationFrame.current);
+      }
+    };
+  }, []);
+
+  function setSidebar(next: SidebarMode) {
+    setSidebarMode(next);
+    setOverlayOpen(false);
+    setOverlayMounted(false);
+    setMobileOpen(false);
+  }
+
+  function openPeek() {
+    if (closeTimer.current) {
+      clearTimeout(closeTimer.current);
+      closeTimer.current = null;
+    }
+
+    if (overlayUnmountTimer.current) {
+      clearTimeout(overlayUnmountTimer.current);
+      overlayUnmountTimer.current = null;
+    }
+
+    if (openAnimationFrame.current !== null) {
+      cancelAnimationFrame(openAnimationFrame.current);
+      openAnimationFrame.current = null;
+    }
+
+    if (overlayMounted) {
+      setOverlayOpen(true);
+      return;
+    }
+
+    setOverlayMounted(true);
+
+    openAnimationFrame.current = requestAnimationFrame(() => {
+      openAnimationFrame.current = requestAnimationFrame(() => {
+        setOverlayOpen(true);
+        openAnimationFrame.current = null;
+      });
     });
+  }
+
+  function closePeek() {
+    if (closeTimer.current) {
+      clearTimeout(closeTimer.current);
+      closeTimer.current = null;
+    }
+
+    if (openAnimationFrame.current !== null) {
+      cancelAnimationFrame(openAnimationFrame.current);
+      openAnimationFrame.current = null;
+    }
+
+    setOverlayOpen(false);
+
+    if (overlayUnmountTimer.current) {
+      clearTimeout(overlayUnmountTimer.current);
+    }
+
+    const exitDelay = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 20 : 190;
+    overlayUnmountTimer.current = setTimeout(() => {
+      setOverlayMounted(false);
+      overlayUnmountTimer.current = null;
+    }, exitDelay);
+  }
+
+  function schedulePeekClose() {
+    if (closeTimer.current) {
+      clearTimeout(closeTimer.current);
+    }
+
+    closeTimer.current = setTimeout(() => {
+      closePeek();
+      closeTimer.current = null;
+    }, 300);
+  }
+
+  const sidebarCollapsed = sidebarMode === "collapsed";
+  const sidebarHidden = sidebarMode === "hidden";
+  const appLayoutClassName =
+    sidebarMode === "hidden"
+      ? "appLayout sidebarHidden"
+      : sidebarMode === "collapsed"
+        ? "appLayout sidebarCollapsed"
+        : "appLayout";
+
+  function toggleSidebar() {
+    setSidebar(sidebarMode === "collapsed" ? "expanded" : "collapsed");
   }
 
   async function signOut() {
@@ -411,145 +560,320 @@ export function AppShell({ user, title, subtitle, children }: Props) {
 
   return (
     <div
-      className={
-        sidebarCollapsed ? "appLayout sidebarCollapsed" : "appLayout"
-      }
+      className={`${appLayoutClassName} ${resolvedTheme === "dark" ? "themeDark" : "themeLight"}`}
     >
-      <aside className="sidebar">
-        {/* ── Brand ── */}
-        <div className="sidebarBrand">
-          <div className="brandLogo">
-            <span className="brandIcon">V</span>
-            <div>
-              <strong>VIRALINMAS</strong>
-              <span className="brandSub">Multi-Project Management</span>
+      {sidebarHidden && (
+        <button
+          aria-label="Open sidebar"
+          className="peekTrigger"
+          onClick={() => {
+            if (overlayMounted) {
+              setOverlayOpen((current) => !current);
+            } else {
+              openPeek();
+            }
+          }}
+          onMouseEnter={openPeek}
+          title="Open sidebar"
+          type="button"
+        >
+          <span aria-hidden="true" />
+        </button>
+      )}
+
+      {sidebarHidden && overlayMounted && (
+        <>
+          <button
+            aria-label="Close sidebar overlay"
+            className={overlayOpen ? "overlayBackdrop overlayBackdropOpen" : "overlayBackdrop"}
+            onClick={closePeek}
+            type="button"
+          />
+          <aside
+            aria-label="Temporary sidebar overlay"
+            className={overlayOpen ? "sidebar sidebarOverlay overlayOpen" : "sidebar sidebarOverlay"}
+            onMouseEnter={openPeek}
+            onMouseLeave={schedulePeekClose}
+          >
+            <div className="sidebarBrand">
+              <div className="brandLogo">
+                <span className="brandIcon">V</span>
+                <div>
+                  <strong>VIRALINMAS</strong>
+                  <span className="brandSub">Owner Control Panel</span>
+                </div>
+                <div className="sidebarActions">
+                  <button
+                    aria-label="Pin sidebar"
+                    className="sidebarToggle"
+                    onClick={() => setSidebar("expanded")}
+                    title="Pin sidebar"
+                    type="button"
+                  >
+                    <IconSidebarToggle collapsed={false} />
+                  </button>
+                  <button
+                    aria-label="Close sidebar"
+                    className="sidebarHide"
+                    onClick={closePeek}
+                    title="Close sidebar"
+                    type="button"
+                  >
+                    <IconClose />
+                  </button>
+                </div>
+              </div>
             </div>
+
+            <nav className="sidebarNav" aria-label="Navigation overlay">
+              {overviewMenu.map(renderMenuItem)}
+            </nav>
+            <div className="sidebarSection">
+              <button className="sectionHeader" onClick={() => setBotsOpen(!botsOpen)} type="button">
+                <span>Kelola Bot Saya</span>
+                <IconChevron open={botsOpen} />
+              </button>
+              {botsOpen && (
+                <nav className="sidebarNav">
+                  {botsMenu.map(renderMenuItem)}
+                </nav>
+              )}
+            </div>
+            <div className="sidebarSection">
+              <button className="sectionHeader" onClick={() => setPaymentOpen(!paymentOpen)} type="button">
+                <span>Payment Bot & VIP</span>
+                <IconChevron open={paymentOpen} />
+              </button>
+              {paymentOpen && (
+                <nav className="sidebarNav">
+                  {paymentBotMenu.map(renderMenuItem)}
+                </nav>
+              )}
+            </div>
+            {user.role === "OWNER" && (
+              <div className="sidebarSection">
+                <button className="sectionHeader" onClick={() => setVcsOpen(!vcsOpen)} type="button">
+                  <span>Talent / VCS</span>
+                  <IconChevron open={vcsOpen} />
+                </button>
+                {vcsOpen && (
+                  <nav className="sidebarNav">
+                    {vcsMenu.map(renderMenuItem)}
+                  </nav>
+                )}
+              </div>
+            )}
+            <div className="sidebarSection">
+              <button className="sectionHeader" onClick={() => setProjectsOpen(!projectsOpen)} type="button">
+                <span>Proyek Lain (Ekspansi)</span>
+                <IconChevron open={projectsOpen} />
+              </button>
+              {projectsOpen && (
+                <nav className="sidebarNav">
+                  {otherProjectsMenu.map(renderMenuItem)}
+                </nav>
+              )}
+            </div>
+            <div className="sidebarSection">
+              <button className="sectionHeader" onClick={() => setSystemOpen(!systemOpen)} type="button">
+                <span>Sistem</span>
+                <IconChevron open={systemOpen} />
+              </button>
+              {systemOpen && (
+                <nav className="sidebarNav">
+                  {systemMenu.map(renderMenuItem)}
+                </nav>
+              )}
+            </div>
+            <div style={{ flex: 1, minHeight: "20px" }} />
+            <div className="sidebarFooter">
+              <div className="themeSwitcher" aria-label="Theme selector">
+                {(["system", "light", "dark"] as ThemeMode[]).map((option) => (
+                  <button
+                    className={themeMode === option ? "themeOption themeOptionActive" : "themeOption"}
+                    key={option}
+                    onClick={() => setThemeMode(option)}
+                    type="button"
+                  >
+                    {option === "system" ? "System" : option === "light" ? "Light" : "Dark"}
+                  </button>
+                ))}
+              </div>
+              <div className="footerUser">
+                <div className="userAvatar">
+                  {user.username.charAt(0).toUpperCase()}
+                </div>
+                <div className="userInfo">
+                  <strong>{user.username}</strong>
+                  <span>{user.role}</span>
+                </div>
+              </div>
+              <button onClick={signOut} className="logoutBtn" title="Logout" type="button">
+                <IconLogout />
+              </button>
+            </div>
+          </aside>
+        </>
+      )}
+
+      {sidebarMode !== "hidden" && (
+        <aside className="sidebar">
+          {/* ── Brand ── */}
+          <div className="sidebarBrand">
+            <div className="brandLogo">
+              <span className="brandIcon">V</span>
+              <div>
+                <strong>VIRALINMAS</strong>
+                <span className="brandSub">Multi-Project Management</span>
+              </div>
+              <div className="sidebarActions">
+                <button
+                  aria-label={sidebarCollapsed ? "Buka sidebar" : "Tutup sidebar"}
+                  aria-pressed={sidebarCollapsed}
+                  className="sidebarToggle"
+                  onClick={toggleSidebar}
+                  title={sidebarCollapsed ? "Buka sidebar" : "Tutup sidebar"}
+                  type="button"
+                >
+                  <IconSidebarToggle collapsed={sidebarCollapsed} />
+                </button>
+                <button
+                  aria-label="Hide sidebar"
+                  className="sidebarHide"
+                  onClick={() => setSidebar("hidden")}
+                  title="Hide sidebar"
+                  type="button"
+                >
+                  <IconClose />
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* ── 1. Overview ── */}
+          <nav className="sidebarNav">
+            {overviewMenu.map(renderMenuItem)}
+          </nav>
+
+          {/* ── 2. Kelola Bot (Bot Engine) ── */}
+          <div className="sidebarSection">
             <button
-              aria-label={
-                sidebarCollapsed ? "Buka sidebar" : "Tutup sidebar"
-              }
-              aria-pressed={sidebarCollapsed}
-              className="sidebarToggle"
-              onClick={toggleSidebar}
-              title={sidebarCollapsed ? "Buka sidebar" : "Tutup sidebar"}
+              className="sectionHeader"
+              onClick={() => setBotsOpen(!botsOpen)}
               type="button"
             >
-              <IconSidebarToggle collapsed={sidebarCollapsed} />
+              <span>Kelola Bot Saya</span>
+              <IconChevron open={botsOpen} />
+            </button>
+            {botsOpen && (
+              <nav className="sidebarNav">
+                {botsMenu.map(renderMenuItem)}
+              </nav>
+            )}
+          </div>
+
+          {/* ── 3. Payment Pusat (Central Billing) ── */}
+          <div className="sidebarSection">
+            <button
+              className="sectionHeader"
+              onClick={() => setPaymentOpen(!paymentOpen)}
+              type="button"
+            >
+              <span>Payment Bot & VIP</span>
+              <IconChevron open={paymentOpen} />
+            </button>
+            {paymentOpen && (
+              <nav className="sidebarNav">
+                {paymentBotMenu.map(renderMenuItem)}
+              </nav>
+            )}
+          </div>
+
+          {/* ── 4. Jual & Sewa Bot (Marketplace) ── */}
+          {user.role === "OWNER" && (
+            <div className="sidebarSection">
+              <button
+                className="sectionHeader"
+                onClick={() => setVcsOpen(!vcsOpen)}
+                type="button"
+              >
+                <span>Talent / VCS</span>
+                <IconChevron open={vcsOpen} />
+              </button>
+              {vcsOpen && (
+                <nav className="sidebarNav">
+                  {vcsMenu.map(renderMenuItem)}
+                </nav>
+              )}
+            </div>
+          )}
+
+          {/* ── 5. Multi-Project (Persiapan Project Lain) ── */}
+          <div className="sidebarSection">
+            <button
+              className="sectionHeader"
+              onClick={() => setProjectsOpen(!projectsOpen)}
+              type="button"
+            >
+              <span>Proyek Lain (Ekspansi)</span>
+              <IconChevron open={projectsOpen} />
+            </button>
+            {projectsOpen && (
+              <nav className="sidebarNav">
+                {otherProjectsMenu.map(renderMenuItem)}
+              </nav>
+            )}
+          </div>
+
+          {/* ── 6. Sistem & Owner ── */}
+          <div className="sidebarSection">
+            <button
+              className="sectionHeader"
+              onClick={() => setSystemOpen(!systemOpen)}
+              type="button"
+            >
+              <span>Sistem</span>
+              <IconChevron open={systemOpen} />
+            </button>
+            {systemOpen && (
+              <nav className="sidebarNav">
+                {systemMenu.map(renderMenuItem)}
+              </nav>
+            )}
+          </div>
+
+          {/* ── Spacer ── */}
+          <div style={{ flex: 1, minHeight: "20px" }} />
+
+          {/* ── Footer / User Profile ── */}
+          <div className="sidebarFooter">
+            <div className="themeSwitcher" aria-label="Theme selector">
+              {(["system", "light", "dark"] as ThemeMode[]).map((option) => (
+                <button
+                  className={themeMode === option ? "themeOption themeOptionActive" : "themeOption"}
+                  key={option}
+                  onClick={() => setThemeMode(option)}
+                  type="button"
+                >
+                  {option === "system" ? "System" : option === "light" ? "Light" : "Dark"}
+                </button>
+              ))}
+            </div>
+            <div className="footerUser">
+              <div className="userAvatar">
+                {user.username.charAt(0).toUpperCase()}
+              </div>
+              <div className="userInfo">
+                <strong>{user.username}</strong>
+                <span>{user.role}</span>
+              </div>
+            </div>
+            <button onClick={signOut} className="logoutBtn" title="Logout" type="button">
+              <IconLogout />
             </button>
           </div>
-        </div>
-
-        {/* ── 1. Overview ── */}
-        <nav className="sidebarNav">
-          {overviewMenu.map(renderMenuItem)}
-        </nav>
-
-        {/* ── 2. Kelola Bot (Bot Engine) ── */}
-        <div className="sidebarSection">
-          <button
-            className="sectionHeader"
-            onClick={() => setBotsOpen(!botsOpen)}
-            type="button"
-          >
-            <span>Kelola Bot Saya</span>
-            <IconChevron open={botsOpen} />
-          </button>
-          {botsOpen && (
-            <nav className="sidebarNav">
-              {botsMenu.map(renderMenuItem)}
-            </nav>
-          )}
-        </div>
-
-        {/* ── 3. Payment Pusat (Central Billing) ── */}
-        <div className="sidebarSection">
-          <button
-            className="sectionHeader"
-            onClick={() => setPaymentOpen(!paymentOpen)}
-            type="button"
-          >
-            <span>Payment Bot & VIP</span>
-            <IconChevron open={paymentOpen} />
-          </button>
-          {paymentOpen && (
-            <nav className="sidebarNav">
-              {paymentBotMenu.map(renderMenuItem)}
-            </nav>
-          )}
-        </div>
-
-        {/* ── 4. Jual & Sewa Bot (Marketplace) ── */}
-        {user.role === "OWNER" && (
-          <div className="sidebarSection">
-          <button
-            className="sectionHeader"
-            onClick={() => setVcsOpen(!vcsOpen)}
-            type="button"
-          >
-            <span>Talent / VCS</span>
-            <IconChevron open={vcsOpen} />
-          </button>
-          {vcsOpen && (
-            <nav className="sidebarNav">
-              {vcsMenu.map(renderMenuItem)}
-            </nav>
-          )}
-          </div>
-        )}
-
-        {/* ── 5. Multi-Project (Persiapan Project Lain) ── */}
-        <div className="sidebarSection">
-          <button
-            className="sectionHeader"
-            onClick={() => setProjectsOpen(!projectsOpen)}
-            type="button"
-          >
-            <span>Proyek Lain (Ekspansi)</span>
-            <IconChevron open={projectsOpen} />
-          </button>
-          {projectsOpen && (
-            <nav className="sidebarNav">
-              {otherProjectsMenu.map(renderMenuItem)}
-            </nav>
-          )}
-        </div>
-
-        {/* ── 6. Sistem & Owner ── */}
-        <div className="sidebarSection">
-          <button
-            className="sectionHeader"
-            onClick={() => setSystemOpen(!systemOpen)}
-            type="button"
-          >
-            <span>Sistem</span>
-            <IconChevron open={systemOpen} />
-          </button>
-          {systemOpen && (
-            <nav className="sidebarNav">
-              {systemMenu.map(renderMenuItem)}
-            </nav>
-          )}
-        </div>
-
-        {/* ── Spacer ── */}
-        <div style={{ flex: 1, minHeight: "20px" }} />
-
-        {/* ── Footer / User Profile ── */}
-        <div className="sidebarFooter">
-          <div className="footerUser">
-            <div className="userAvatar">
-              {user.username.charAt(0).toUpperCase()}
-            </div>
-            <div className="userInfo">
-              <strong>{user.username}</strong>
-              <span>{user.role}</span>
-            </div>
-          </div>
-          <button onClick={signOut} className="logoutBtn" title="Logout" type="button">
-            <IconLogout />
-          </button>
-        </div>
-      </aside>
+        </aside>
+      )}
 
       <main className="appContent">
         <header className="pageHeader">
