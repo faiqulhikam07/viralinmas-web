@@ -408,6 +408,14 @@ def _claim_next_transaction_action(
     stale_cutoff = now - timedelta(
         seconds=DEFAULT_STALE_SECONDS
     )
+    required_payload = {
+        "environment": environment,
+        "execution_enabled": True,
+        "worker_ready": True,
+        "contract_version": 2,
+    }
+    if environment == "staging":
+        required_payload["staging_target_validated"] = True
 
     planned_candidate = and_(
         TelegramAction.status == "planned",
@@ -455,14 +463,7 @@ def _claim_next_transaction_action(
                 planned_candidate,
                 stale_manual_finalization_candidate,
             ),
-            TelegramAction.payload.contains(
-                {
-                    "environment": environment,
-                    "execution_enabled": True,
-                    "worker_ready": True,
-                    "contract_version": 2,
-                }
-            ),
+            TelegramAction.payload.contains(required_payload),
         )
         .order_by(TelegramAction.id.asc())
         .with_for_update(skip_locked=True)

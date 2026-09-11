@@ -122,14 +122,20 @@ def test_b03f_pg_staging_jsonb_contract_requires_metadata(db):
             ),
         )
     ) == valid.id
+    claimed = service.claim_next_staging_transaction_action(db, worker_name="b03f-jsonb-valid")
+    assert claimed.id == valid.id
 
-    valid.status = "completed"
-    invalid = _add_action(db, key="jsonb-missing-marker", validated=False)
+    claimed.status = "completed"
+    missing = _add_action(db, key="jsonb-missing-marker", validated=False)
+    false_marker = _add_action(db, key="jsonb-false-marker", validated=True)
+    false_marker.payload = {
+        **false_marker.payload,
+        "staging_target_validated": False,
+    }
     db.commit()
-    claimed = service.claim_next_staging_transaction_action(db, worker_name="b03f-jsonb")
-    # Characterizes the current claim-layer gap if this unexpectedly returns invalid.
-    assert claimed is None, "staging claim must require staging_target_validated in JSONB"
-    assert invalid.id is not None
+    assert service.claim_next_staging_transaction_action(db, worker_name="b03f-jsonb-invalid") is None
+    assert db.get(TelegramAction, missing.id).status == "planned"
+    assert db.get(TelegramAction, false_marker.id).status == "planned"
 
 
 def test_b03f_pg_production_claim_does_not_take_staging_action(db):
