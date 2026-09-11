@@ -26,7 +26,7 @@ broadcast, blocklist, Telegram action, health Telegram, dan product catalog.
 
 ### Payment Bot
 
-Repository `bot-payment` adalah proses Python terpisah. Pada production,
+Repository `payment-bot` adalah proses Python terpisah. Pada production,
 deployment contract mewajibkan storage PostgreSQL dan database URL yang sama
 dengan web. Bot menangani Telegram update, payment flow, provisioning/recovery,
 blocklist, dan expiry reminders.

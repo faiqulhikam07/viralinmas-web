@@ -72,9 +72,10 @@ Frontend production memakai API same-origin `/api/v1`. Detail:
 - Backend: Python 3.12, FastAPI, SQLAlchemy 2, Alembic, Pydantic Settings.
 - Frontend: Next.js 15, React 19, TypeScript, ESLint.
 - Database: PostgreSQL; Docker Compose memakai PostgreSQL 16 untuk development.
-- Bot: repository terpisah
-  [`payment-bot`](https://github.com/viralinmas/payment-bot), Python dan
-  `python-telegram-bot` 20.7.
+- Bot: repository terpisah `payment-bot`, Python dan `python-telegram-bot`
+  20.7. Origin masih
+  [`faiqulhikam07/bot-payment`](https://github.com/faiqulhikam07/bot-payment)
+  sampai rename GitHub dilakukan owner secara terkontrol.
 - Production target: Nginx, PM2, Certbot, PostgreSQL client, domain
   `viralinmas.biz.id`.
 

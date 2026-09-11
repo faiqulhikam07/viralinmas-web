@@ -11,7 +11,7 @@ Target layout:
 
 ```text
 /root/viralinmas/
-├── bot-payment/
+├── payment-bot/
 ├── viralinmas-web/
 ├── shared/web.env
 └── backups/postgres/

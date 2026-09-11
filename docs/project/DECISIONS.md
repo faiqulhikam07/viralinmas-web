@@ -66,4 +66,23 @@ Keputusan:
 
 `payment-bot` tetap menjadi referensi final perilaku bisnis Payment Bot selama proses migrasi owner management ke `viralinmas-web`.
 
-`refactor-bot` bersifat legacy/reference only dan tidak digunakan untuk pengembangan fitur baru.
+Snapshot repository Payment lama bersifat legacy/reference only, disimpan di
+`_archive/`, dan tidak digunakan untuk pengembangan fitur baru.
+
+---
+
+## 2026-09-11 — Standard Nama Repository dan Runtime
+
+Keputusan:
+
+- project Web menggunakan nama `viralinmas-web`;
+- canonical Payment menggunakan nama `payment-bot`;
+- Media Bot kelak menggunakan nama `media-bot` setelah source tersedia;
+- bot berikutnya mengikuti pola `<nama>-bot`;
+- nama legacy hanya boleh muncul sebagai history, current remote sementara, atau
+  current VPS path sebelum migrasi terkontrol.
+
+Status:
+
+Normalisasi folder lokal selesai. Rename/transfer GitHub dan rename path VPS
+belum dilakukan; keduanya memerlukan checkpoint owner terpisah.

@@ -16,6 +16,11 @@ production enablement tetap BELUM. B04 belum dimulai.
 B03C+D Manual Transaction Recovery + OWNER API sudah **DONE pada level LOCAL PASS
 (automated)** dan sudah dipush pada commit `d8f6383`.
 
+Normalisasi nama workspace lokal selesai pada 2026-09-11: canonical Payment
+berada di `C:\dev-vir\payment-bot`, sedangkan repository Payment legacy disimpan
+di `_archive/2026-09-11-normalization/`. Rename/transfer GitHub dan rename path
+VPS belum dilakukan dan tetap memerlukan checkpoint owner terpisah.
+
 B03E Disposable PostgreSQL Recovery Harness **DONE pada level LOCAL PASS**
 berdasarkan PostgreSQL nyata lokal yang disposable, setelah B03E-1D menutup
 liveness gap stale manual-finalization reclaim.
@@ -131,9 +136,9 @@ Repository aktif:
 Development dilakukan lokal melalui VS Code. GitHub digunakan sebagai remote
 development, source history, backup history, dan continuity layer antar sesi.
 
-`payment-bot` tetap menjadi baseline FINAL business logic Payment Bot.
-
-`refactor-bot` tetap legacy/reference dan tidak dikembangkan untuk fitur baru.
+`payment-bot` adalah canonical Payment Bot aktif dan tetap menjadi baseline FINAL
+business logic Payment Bot. Snapshot legacy hanya digunakan dari `_archive/`
+untuk audit/read-only bila diperlukan.
 
 ## Status Batch Sebelumnya
 

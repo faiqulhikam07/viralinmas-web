@@ -41,11 +41,12 @@ Tag verifikasi yang digunakan: `CODED`, `UNIT`, `INTEGRATION`, `LOCAL-SMOKE`, `E
 
 | ID | Item | Status | Catatan |
 |---|---|---|---|
-| REP-001 | `payment-bot` = final business logic baseline Payment | DONE | Referensi aktif |
-| REP-002 | `refactor-bot` = legacy/reference frozen | DONE | Tidak untuk feature development normal |
+| REP-001 | `payment-bot` = canonical Payment Bot aktif | DONE | Local canonical `C:\dev-vir\payment-bot`, HEAD `b2f2fc3` saat normalisasi |
+| REP-002 | Repository Payment legacy diarsipkan lokal | DONE | History Git dan perubahan owner dipertahankan di `_archive/2026-09-11-normalization/` |
 | REP-003 | `viralinmas-web` = project platform/control-plane aktif | DONE | Main development |
 | REP-004 | Setiap repo memiliki Git history lokal | DONE | Mode development sekarang |
-| REP-005 | GitHub remote | DONE | `viralinmas/viralinmas-web` aktif sebagai development remote dan continuity layer |
+| REP-005 | GitHub remote | VERIFY | Remote saat ini tetap digunakan; rename/ownership normalization menunggu owner dan tidak dilakukan pada batch lokal |
+| REP-006 | Standard nama local project aktif | DONE | `viralinmas-web`, `payment-bot`, lalu `<nama>-bot`; `media-bot` belum dibuat karena source belum ada |
 
 ---
 

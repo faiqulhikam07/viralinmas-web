@@ -30,7 +30,7 @@ module.exports = {
     },
     {
       name: "payment-bot",
-      cwd: "/root/viralinmas/bot-payment",
+      cwd: "/root/viralinmas/payment-bot",
       script: ".venv/bin/python",
       args: "main.py",
       max_memory_restart: "400M",

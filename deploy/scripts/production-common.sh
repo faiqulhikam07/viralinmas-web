@@ -4,7 +4,7 @@ set -euo pipefail
 
 VIRALINMAS_ROOT="${VIRALINMAS_ROOT:-/root/viralinmas}"
 WEB_REPO_DIR="${WEB_REPO_DIR:-${VIRALINMAS_ROOT}/viralinmas-web}"
-BOT_REPO_DIR="${BOT_REPO_DIR:-${VIRALINMAS_ROOT}/bot-payment}"
+BOT_REPO_DIR="${BOT_REPO_DIR:-${VIRALINMAS_ROOT}/payment-bot}"
 SHARED_ENV="${SHARED_ENV:-${VIRALINMAS_ROOT}/shared/web.env}"
 PRODUCTION_DOMAIN="${PRODUCTION_DOMAIN:-viralinmas.biz.id}"
 

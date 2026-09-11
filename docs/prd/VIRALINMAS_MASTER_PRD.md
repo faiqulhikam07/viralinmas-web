@@ -1,8 +1,8 @@
 # VIRALINMAS MASTER DOKUMEN KEBUTUHAN PRODUK (PRD)
 
-**Versi:** 3.0  
+**Versi:** 3.0.1
 **Status:** AKTIF — ARAH PRODUK UTAMA  
-**Tanggal berlaku:** 10 September 2026  
+**Tanggal berlaku:** 11 September 2026
 **Cakupan:** Platform VIRALINMAS — operasi internal, produk bot, website publik, portal customer, commerce, rental bot, penjualan source code, monitoring, dan ekspansi bot di masa depan.
 
 > Dokumen ini adalah acuan utama untuk **apa yang dibangun VIRALINMAS, mengapa dibangun, batas produk, arah arsitektur, roadmap, dan keputusan besar**. Status implementasi harian/batch dipantau di `docs/prd/VIRALINMAS_MASTER_CHECKLIST.md`.
@@ -1002,13 +1002,14 @@ Arah:
 - expiry-aware entitlement merupakan baseline final
 - Web mengikuti rule Payment Bot, bukan membuat versi konflik
 
-## `refactor-bot`
+## Legacy Payment snapshots
 
 Peran:
 
 - legacy production/reference
 - migration/recovery reference
-- frozen untuk feature development normal
+- disimpan di `_archive/` pada workspace lokal
+- frozen untuk feature development normal dan tidak masuk active workspace
 
 ## `viralinmas-web`
 
