@@ -65,7 +65,7 @@ Tag verifikasi yang digunakan: `CODED`, `UNIT`, `INTEGRATION`, `LOCAL-SMOKE`, `E
 | B03C+D | Manual recovery + OWNER API | DONE | LOCAL PASS (automated), reviewed + pushed pada commit `d8f6383`; staging/production tidak diklaim |
 | B03E | Disposable PostgreSQL recovery harness | DONE | CODED / AUTOMATED TESTED / LOCAL PASS: PostgreSQL 16 + Alembic head; JSONB/SKIP LOCKED/retry cap/Safety/Liveness PASS; historical 9 PG tests + 93 regression; commit `fcc4b2e` dalam `origin/main`; Telegram staging terpisah di B03F |
 | B03F | Telegram Staging / Non-Production E2E | DONE | STAGING HAPPY-PATH E2E PASS: `viralinmas_staging`, dedicated bot/allowlists, exact-one candidate, `Processed: 1`, exit `0`, pesan diterima, transaction approved, action completed, entitlement/audit PASS; bukan production verification atau universal exactly-once proof |
-| B04 | Promo management | IN PROGRESS | Backend/API foundation LOCAL PASS: OWNER list/detail/create/update + audit, 11 targeted tests passed; frontend dan lifecycle eksplisit belum |
+| B04 | Promo management | IN PROGRESS | B04-H lifecycle + reservation integrity local unit PASS: migration `b04f1a2c3d4e`, Web 18 passed + Payment reference 8 passed; PostgreSQL race group gated; frontend belum |
 | B05 | Manual Sale / Manual Claim | PLANNED | Full workflow |
 | B06 | Support actions | PLANNED | reply/close/reopen |
 | B07 | Rejoin/restore management | PLANNED | owner workflow |
@@ -90,7 +90,7 @@ Tag verifikasi yang digunakan: `CODED`, `UNIT`, `INTEGRATION`, `LOCAL-SMOKE`, `E
 | PAY-009 | Membership revoke/restore | DONE | Existing baseline |
 | PAY-010 | Blocklist | DONE | Existing baseline |
 | PAY-011 | Talent management | DONE | Prior batch |
-| PAY-012 | Promo management | IN PROGRESS | B04 backend/API foundation selesai lokal; frontend dan lifecycle enable/disable masih belum |
+| PAY-012 | Promo management | IN PROGRESS | B04-H backend/lifecycle/reservation integrity telah terbukti pada evidence lokal/non-production: `is_active`, owner lifecycle endpoint, AuditLog activate/deactivate, reservation idempotency, quota consistency, migration `b04f1a2c3d4e` berhasil dijalankan pada disposable local real PostgreSQL; frontend promo management masih tersisa |
 | PAY-013 | Manual sales/claims | PLANNED | B05 |
 | PAY-014 | Support read | DONE | Existing baseline |
 | PAY-015 | Support reply/close/reopen | PLANNED | B06 |
@@ -293,7 +293,7 @@ Tag verifikasi yang digunakan: `CODED`, `UNIT`, `INTEGRATION`, `LOCAL-SMOKE`, `E
 
 # M. Tugas Saat Ini
 
-**Checkpoint berikutnya:** `B04 Promo Management — frontend owner dan lifecycle policy`.
+**Checkpoint berikutnya:** `B04 Promo Management — frontend owner (Builder.io + FREE Copilot)`.
 
 Status aktual:
 
@@ -301,10 +301,14 @@ Status aktual:
   happy-path E2E PASS;
 - production verification tetap BELUM dan universal exactly-once tidak diklaim;
 - optional no-resend rerun dijadwalkan pada B11;
-- B04 backend/API foundation selesai lokal: OWNER list/detail/create/update,
-  validasi fixed/percent, dan mutation audit;
-- targeted B04 tests: 11 passed, 1 warning;
-- frontend promo management dan lifecycle enable/disable masih BELUM.
+- B04-H backend selesai pada level LOCAL/non-production evidence: lifecycle
+  `is_active`, OWNER list/detail/create/update/lifecycle, reservation
+  quota/idempotency guard, mutation audit, dan legacy promo-release hardening;
+- evidence B04-H: Web **18 passed, 1 skipped, 1 warning**; Payment reference
+  **14 passed**; migration `b04f1a2c3d4e_add_promo_lifecycle.py` berhasil
+  dieksekusi pada disposable local real PostgreSQL; real PostgreSQL concurrency
+  race **1 passed, 0 skipped**; klasifikasi bukti **LOCAL REAL POSTGRESQL PASS**;
+- frontend promo management adalah batch aktif berikutnya.
 
 **Fresh-PC local setup: LOCAL PASS**, dikonfirmasi owner 2026-09-11:
 
@@ -325,9 +329,8 @@ VS Code/Git lokal.
 Final [audit B03F](../audits/BATCH_03F_TELEGRAM_STAGING_READINESS_AUDIT.md)
 mencatat staging happy-path E2E PASS. Production verification tetap **BELUM**.
 
-**Next checkpoint:** lanjutkan B04 ke frontend owner dan putuskan lifecycle promo
-berdasarkan model/business rule yang eksplisit. Jangan memakai `kuota=0` sebagai
-pengganti status disable tanpa keputusan model yang jelas.
+**Next checkpoint:** lanjutkan B04 ke frontend owner. Lifecycle backend sudah
+memakai `is_active`; jangan memakai `kuota=0` sebagai pengganti status disable.
 
 ---
 

@@ -13,6 +13,7 @@ from app.schemas.common import ApiResponse
 from app.schemas.payment_promos import (
     PaymentPromoCreate,
     PaymentPromoData,
+    PaymentPromoLifecycleUpdate,
     PaymentPromoUpdate,
 )
 from app.services.payment_promo_management_service import (
@@ -22,6 +23,7 @@ from app.services.payment_promo_management_service import (
     get_payment_promo,
     list_payment_promos,
     serialize_payment_promo,
+    set_payment_promo_active,
     update_payment_promo,
 )
 
@@ -126,4 +128,34 @@ def replace_payment_promo(
     return ApiResponse(
         data=serialize_payment_promo(promo),
         meta={"changed_fields": changed_fields},
+    )
+
+
+@router.patch(
+    "/{promo_code}/lifecycle",
+    response_model=ApiResponse[PaymentPromoData],
+)
+def change_payment_promo_lifecycle(
+    promo_code: str,
+    payload: PaymentPromoLifecycleUpdate,
+    db: Session = Depends(get_db),
+    owner: AdminUser = Depends(require_owner),
+):
+    try:
+        promo = get_payment_promo(db, promo_code)
+    except PaymentPromoNotFoundError:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Promo tidak ditemukan.",
+        )
+
+    promo, changed = set_payment_promo_active(
+        db=db,
+        owner=owner,
+        promo=promo,
+        is_active=payload.is_active,
+    )
+    return ApiResponse(
+        data=serialize_payment_promo(promo),
+        meta={"changed": changed},
     )

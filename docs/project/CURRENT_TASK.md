@@ -70,12 +70,13 @@ sudah **LOCAL PASS** berdasarkan konfirmasi owner 2026-09-11.
 
 ## Immediate Next Step
 
-1. Lanjutkan **B04 Promo Management** dengan frontend owner untuk list,
-   create, dan update promo melalui API foundation yang sudah tersedia.
-2. Putuskan lifecycle enable/disable secara eksplisit sebelum menambahkannya;
-   model `Promo` saat ini tidak memiliki field status/enabled.
-3. Pertahankan reservation/finalization transaction dan production tetap di
-   luar perubahan slice UI.
+1. Lanjutkan **B04 Promo Management** dengan frontend owner menggunakan
+   **Builder.io + FREE Copilot** untuk list, create, dan update promo melalui
+   backend contract yang sudah stabil.
+2. Fokuskan frontend promo management sebagai batch aktif berikutnya. Backend
+   lifecycle/reservation integrity sudah cukup mapan untuk integrasi UI.
+3. Pertahankan reservation/finalization transaction dan production tetap di luar
+   perubahan slice UI.
 4. Tunda optional no-resend rerun ke B11 — Payment regression + Telegram E2E /
    retry-idempotency agar tidak mengulang validasi B03F.
 5. Git staging, commit, dan push tetap oleh owner setelah review.
@@ -125,28 +126,47 @@ sudah **LOCAL PASS** berdasarkan konfirmasi owner 2026-09-11.
 
 ## B04 Promo Management
 
-Status: **IN PROGRESS — BACKEND/API FOUNDATION LOCAL PASS**.
+Status: **IN PROGRESS — BACKEND LIFECYCLE + RESERVATION INTEGRITY LOCAL PASS; FRONTEND PROMO MANAGEMENT AKTIF**.
 
-Slice pertama yang selesai:
+Evidence yang sudah valid untuk lokal/non-production:
 
-- audit model `Promo`, `PromoReservation`, dan transaction promo finalization;
-- OWNER-only `GET /api/v1/payment/promos`;
-- OWNER-only `GET /api/v1/payment/promos/{promo_code}`;
-- OWNER-only `POST /api/v1/payment/promos`;
-- OWNER-only `PUT /api/v1/payment/promos/{promo_code}`;
-- normalisasi kode promo ke uppercase;
-- validasi nilai discount sesuai type `fixed` atau `percent`;
-- create selalu memulai `terpakai=0`;
-- create/update mencatat `AuditLog`;
-- targeted test: **11 passed, 1 warning**.
+- Backend API foundation sudah committed/pushed pada commit
+  `1740bae` (`feat(payment): add promo management API foundation`).
+- Promo lifecycle implemented menggunakan `is_active BOOLEAN NOT NULL DEFAULT TRUE`.
+- Promo lama tetap aktif setelah migration;
+- Promo inactive menolak reservation baru;
+- Reserved row yang sudah ada masih dapat dikonsumsi/dilepas;
+- Quota semantics tetap berlaku sesuai quota semantics;
+- OWNER lifecycle endpoint sudah diimplementasikan;
+- `AuditLog` activate/deactivate sudah diimplementasikan;
+- Reservation idempotency sudah diimplementasikan;
+- Quota consistency sudah diimplementasikan;
+- Legacy promo release defect tanpa `transaction_code` sudah direproduksi test-first
+  dan diperbaiki secara fail-safe: bila tidak ada durable `transaction_code`,
+  sistem tidak melakukan speculative raw promo decrement; tidak ada schema change
+  yang diperlukan untuk fix ini.
+- Targeted Web test suite: **18 passed, 1 skipped, 1 warning**.
+- B04-H migration `b04f1a2c3d4e_add_promo_lifecycle.py` berhasil dieksekusi pada
+  disposable local real PostgreSQL.
+- Alembic current head: `b04f1a2c3d4e`.
+- Real PostgreSQL concurrency race: **1 passed, 0 skipped**.
+- Payment reference targeted regression setelah legacy promo fix: **14 passed**.
+- Klasifikasi bukti: **LOCAL REAL POSTGRESQL PASS**.
 
-Belum termasuk:
+Yang masih belum termasuk / tetap di luar scope:
 
-- frontend promo management;
-- lifecycle enable/disable karena model existing belum memiliki field status;
+- frontend Promo Management (batch aktif berikutnya);
 - destructive delete;
-- perubahan pada reservation, consume/release, atau transaction finalization;
-- PostgreSQL/production deployment verification.
+- integrasi transaksi Web end-to-end karena jalur transaksi customer canonical
+  masih berada di Payment Bot;
+- production, VPS, live Telegram, live migration, dan deploy.
+
+Kesimpulan status:
+
+- **B04-H backend/lifecycle/reservation integrity dapat dinyatakan complete untuk
+  LOCAL/non-production evidence.**
+- **B04 overall tetap IN PROGRESS** karena frontend Promo Management belum selesai.
+- Next active executor frontend: **Builder.io + FREE Copilot**.
 
 ## Baseline Dokumentasi
 

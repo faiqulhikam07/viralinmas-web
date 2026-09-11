@@ -36,6 +36,11 @@ def serialize_payment_promo(
         harga=promo.harga,
         persen=promo.persen,
         type=promo.type,
+        is_active=(
+            True
+            if promo.is_active is None
+            else bool(promo.is_active)
+        ),
     )
 
 
@@ -75,6 +80,7 @@ def create_payment_promo(
         harga=payload.harga,
         persen=payload.persen,
         type=payload.type,
+        is_active=True,
     )
 
     try:
@@ -153,6 +159,52 @@ def update_payment_promo(
         db.commit()
         db.refresh(promo)
         return promo, changed_fields
+    except Exception:
+        db.rollback()
+        raise
+
+
+def set_payment_promo_active(
+    *,
+    db: Session,
+    owner: AdminUser,
+    promo: Promo,
+    is_active: bool,
+) -> tuple[Promo, bool]:
+    current = (
+        True
+        if promo.is_active is None
+        else bool(promo.is_active)
+    )
+    desired = bool(is_active)
+    if current == desired:
+        return promo, False
+
+    promo.is_active = desired
+    action = (
+        "payment.promo.activate"
+        if desired
+        else "payment.promo.deactivate"
+    )
+    try:
+        db.add(
+            AuditLog(
+                admin_user_id=owner.id,
+                action=action,
+                resource_type="promo",
+                resource_id=promo.kode,
+                description=(
+                    f"Promo {'diaktifkan' if desired else 'dinonaktifkan'}: "
+                    f"{promo.kode}"
+                ),
+                details={
+                    "is_active": desired,
+                },
+            )
+        )
+        db.commit()
+        db.refresh(promo)
+        return promo, True
     except Exception:
         db.rollback()
         raise

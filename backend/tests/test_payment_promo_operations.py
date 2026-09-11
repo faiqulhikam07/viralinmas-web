@@ -23,6 +23,7 @@ from app.services.payment_promo_management_service import (
     create_payment_promo,
     get_payment_promo,
     list_payment_promos,
+    set_payment_promo_active,
     update_payment_promo,
 )
 
@@ -289,6 +290,41 @@ def test_noop_update_does_not_write_audit():
     assert db.commits == 0
 
 
+def test_promo_lifecycle_is_audited_and_noop_is_safe():
+    row = promo()
+    row.is_active = True
+    db = FakeDb(row)
+
+    updated, changed = set_payment_promo_active(
+        db=db,
+        owner=owner(),
+        promo=row,
+        is_active=False,
+    )
+
+    assert updated.is_active is False
+    assert changed is True
+    audit = next(
+        item
+        for item in db.added
+        if isinstance(item, AuditLog)
+    )
+    assert audit.action == "payment.promo.deactivate"
+    assert audit.details == {"is_active": False}
+    assert db.commits == 1
+
+    db = FakeDb(row)
+    _, changed = set_payment_promo_active(
+        db=db,
+        owner=owner(),
+        promo=row,
+        is_active=False,
+    )
+    assert changed is False
+    assert db.added == []
+    assert db.commits == 0
+
+
 def test_all_promo_routes_require_owner():
     routes = [
         route
@@ -311,6 +347,10 @@ def test_all_promo_routes_require_owner():
         (
             "/payment/promos/{promo_code}",
             frozenset({"PUT"}),
+        ),
+        (
+            "/payment/promos/{promo_code}/lifecycle",
+            frozenset({"PATCH"}),
         ),
     }
     for route in routes:

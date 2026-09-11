@@ -1,4 +1,5 @@
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     Integer,
     Text,
@@ -65,4 +66,11 @@ class Promo(Base):
     type: Mapped[str] = mapped_column(
         Text,
         nullable=False,
+    )
+
+    is_active: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=True,
+        server_default=text("true"),
     )

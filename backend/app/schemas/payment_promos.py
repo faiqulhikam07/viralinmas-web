@@ -77,3 +77,8 @@ class PaymentPromoData(BaseModel):
     harga: int | None
     persen: int | None
     type: Literal["fixed", "percent"]
+    is_active: bool
+
+
+class PaymentPromoLifecycleUpdate(BaseModel):
+    is_active: bool
