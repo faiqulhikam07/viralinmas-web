@@ -1,12 +1,13 @@
 # VIRALINMAS — Current Task
 
 Status: AKTIF
-Terakhir diperbarui: 2026-09-11
+Terakhir diperbarui: 2026-09-12
 
 ## Fokus Saat Ini
 
-B03 — Transaction Recovery + Disposable PostgreSQL Harness masih **IN PROGRESS**
-pada tahap **B03F Telegram Staging / Non-Production E2E**.
+B04 — Promo Management sekarang menjadi fokus aktif. B03 — Transaction Recovery
+Disposable PostgreSQL Harness telah **DONE** untuk scope non-production yang
+direncanakan setelah **B03F STAGING HAPPY-PATH E2E PASS**.
 B03F-2A berstatus **LOCAL PASS / REAL POSTGRESQL VERIFIED**. Verifikasi awal
 menghasilkan **15 passed, 1 skipped**; satu-satunya skip adalah coverage TOCTOU
 yang sengaja ditunda ke B03F-2B.
@@ -27,9 +28,10 @@ membuktikan action yang sama dapat di-claim kembali dan retry menaikkan
 
 Final local gates: staging PostgreSQL **16 passed**; staging E2E offline
 **29 passed**; related transaction/recovery **93 passed**; total unique gate
-tests **138 passed, 0 failed, 0 skipped**; `git diff --check` PASS. Actual
-Telegram staging/live dan production verification tetap **BELUM**. B04 belum
-dimulai.
+tests **138 passed, 0 failed, 0 skipped**; `git diff --check` PASS. Setelah itu,
+owner menyelesaikan satu controlled live staging worker run dengan `Processed:
+1`, exit code `0`, remaining staging workers `0`, dan mengonfirmasi pesan Telegram
+diterima. Production verification tetap **BELUM**.
 
 B03C+D Manual Transaction Recovery + OWNER API sudah **DONE pada level LOCAL PASS
 (automated)** dan sudah dipush pada commit `d8f6383`.
@@ -68,15 +70,15 @@ sudah **LOCAL PASS** berdasarkan konfirmasi owner 2026-09-11.
 
 ## Immediate Next Step
 
-1. Jalankan **B03F actual Telegram staging E2E / owner-approved live staging
-   verification** sebelum B04.
-2. Pertahankan jalur `APP_ENV=staging` dengan guard database/bot/user/chat/link,
-   default non-live, dan contract recovery yang sama; jangan menyamarkan staging
-   sebagai production atau mengubah production gates.
-3. Actual Telegram request hanya boleh dilakukan setelah approval owner
-   tersendiri. Production verification tetap batch terpisah dan **BELUM**.
-4. B04 belum dimulai. Git staging, commit, dan push tetap oleh owner setelah
-   review.
+1. Lanjutkan **B04 Promo Management** dengan frontend owner untuk list,
+   create, dan update promo melalui API foundation yang sudah tersedia.
+2. Putuskan lifecycle enable/disable secara eksplisit sebelum menambahkannya;
+   model `Promo` saat ini tidak memiliki field status/enabled.
+3. Pertahankan reservation/finalization transaction dan production tetap di
+   luar perubahan slice UI.
+4. Tunda optional no-resend rerun ke B11 — Payment regression + Telegram E2E /
+   retry-idempotency agar tidak mengulang validasi B03F.
+5. Git staging, commit, dan push tetap oleh owner setelah review.
 
 ## B03F Readiness Audit
 
@@ -102,16 +104,49 @@ sudah **LOCAL PASS** berdasarkan konfirmasi owner 2026-09-11.
   related transaction/recovery **93 passed**; total **138 passed, 0 failed,
   0 skipped**; `git diff --check` PASS.
 - Commit implementation: `a182140` (`fix(payment): close staging target TOCTOU gap`).
-- Actual Telegram staging/live belum dijalankan. Production belum diverifikasi.
+- Actual Telegram staging happy-path sudah PASS berdasarkan controlled worker run
+  dan konfirmasi pesan owner. Production belum diverifikasi.
 
-### B03F Open gaps
+### B03F Final staging checkpoint dan batas evidence
 
-- **Actual Telegram staging E2E / owner-approved live staging verification:**
-  **BELUM** dan merupakan next step sebelum B04.
-- **Production verification:** **BELUM** dan tidak boleh disimpulkan dari local
-  PostgreSQL maupun offline staging gates.
-- B03 tidak boleh ditandai selesai sampai acceptance plan untuk actual Telegram
-  staging E2E terpenuhi.
+- **STAGING HAPPY-PATH E2E PASS:** real local PostgreSQL `viralinmas_staging`,
+  dedicated staging bot, controlled allowlists, exact-one candidate, final
+  preflight, satu worker run (`Processed: 1`, exit code `0`), serta konfirmasi
+  owner bahwa pesan diterima.
+- Post-send: transaction `approved`; action `completed`; `attempt_count=1`;
+  `processed_at`, `delivery_started_at`, dan `delivery_checkpoint` tersedia;
+  lock fields bersih; environment tetap `staging`; target tervalidasi.
+- Business finalization: static access, satu entitlement aktif dengan expiry,
+  dan satu finalize audit dengan `entitlement_count=1`; `promo_consumed=false`.
+- Parent execution gates kembali `false` setelah eksekusi.
+- **Production verification tetap BELUM.** Evidence ini tidak membuktikan
+  universal exactly-once Telegram delivery. Optional no-resend rerun dipindahkan
+  ke B11.
+
+## B04 Promo Management
+
+Status: **IN PROGRESS — BACKEND/API FOUNDATION LOCAL PASS**.
+
+Slice pertama yang selesai:
+
+- audit model `Promo`, `PromoReservation`, dan transaction promo finalization;
+- OWNER-only `GET /api/v1/payment/promos`;
+- OWNER-only `GET /api/v1/payment/promos/{promo_code}`;
+- OWNER-only `POST /api/v1/payment/promos`;
+- OWNER-only `PUT /api/v1/payment/promos/{promo_code}`;
+- normalisasi kode promo ke uppercase;
+- validasi nilai discount sesuai type `fixed` atau `percent`;
+- create selalu memulai `terpakai=0`;
+- create/update mencatat `AuditLog`;
+- targeted test: **11 passed, 1 warning**.
+
+Belum termasuk:
+
+- frontend promo management;
+- lifecycle enable/disable karena model existing belum memiliki field status;
+- destructive delete;
+- perubahan pada reservation, consume/release, atau transaction finalization;
+- PostgreSQL/production deployment verification.
 
 ## Baseline Dokumentasi
 
@@ -217,7 +252,7 @@ Recovery `DELIVERED` membentuk durable manual delivery checkpoint dan
 finalization permission tanpa Telegram resend. Recovery `NOT_DELIVERED` hanya
 boleh kembali ke retry-safe path sebelum retry cap.
 
-Telegram staging/live/production tetap belum diklaim.
+Telegram staging happy-path kini sudah PASS. Production tetap belum diklaim.
 
 ## Checkpoint B03E
 
@@ -313,8 +348,9 @@ Status: **LOCAL PASS**, dikonfirmasi owner 2026-09-11:
 - DEV login berhasil;
 - repository lokal dapat diakses.
 
-Validasi ini membuktikan setup development lokal. Telegram staging tetap
-**BELUM** dan production verification tetap **BELUM**.
+Validasi ini hanya membuktikan setup development lokal. Telegram staging
+happy-path kemudian dibuktikan pada checkpoint B03F; production verification
+tetap **BELUM**.
 
 ## Larangan
 

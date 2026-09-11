@@ -33,6 +33,9 @@ from app.api.v1.payment_packages_write import (
 from app.api.v1.payment_personal_links import (
     router as payment_personal_links_router,
 )
+from app.api.v1.payment_promos import (
+    router as payment_promos_router,
+)
 from app.api.v1.payment_settings import (
     router as payment_settings_router,
 )
@@ -142,6 +145,10 @@ api_router.include_router(
 
 api_router.include_router(
     payment_personal_links_router
+)
+
+api_router.include_router(
+    payment_promos_router
 )
 
 api_router.include_router(

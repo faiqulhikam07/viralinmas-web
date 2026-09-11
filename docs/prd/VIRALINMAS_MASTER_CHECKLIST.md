@@ -59,13 +59,13 @@ Tag verifikasi yang digunakan: `CODED`, `UNIT`, `INTEGRATION`, `LOCAL-SMOKE`, `E
 | B00 | Documentation cleanup & PRD baseline | DONE | Master PRD/checklist, README, AGENTS, CURRENT_TASK, dan GitHub development remote sudah disinkronkan |
 | B01 | Transaction decision queue / request approve-reject owner | DONE | Owner menyatakan `lolos`; LOCAL-SMOKE |
 | B02 | Transaction decision worker/finalizer | DONE | CODED; targeted 18 passed; related regression 54 passed; diff-check clean; LOCAL-SMOKE PASS; staging/production belum diklaim |
-| B03 | Transaction recovery + disposable staging/E2E harness | IN PROGRESS | B03A-E selesai pada level masing-masing; B03F readiness audit selesai; implementasi/eksekusi Telegram staging serta production verification/enablement belum |
+| B03 | Transaction recovery + disposable staging/E2E harness | DONE | Scope non-production selesai: recovery, real local PostgreSQL, staging isolation/TOCTOU, dan controlled Telegram staging happy-path PASS; production verification dan B11 retry/idempotency di luar scope B03 |
 | B03A | Ambiguous retry guard | DONE | Commit `3d5cefa`; pushed menurut handoff owner |
 | B03B | Transaction recovery readiness | DONE | Commit `11c8e86`; pushed menurut handoff owner |
 | B03C+D | Manual recovery + OWNER API | DONE | LOCAL PASS (automated), reviewed + pushed pada commit `d8f6383`; staging/production tidak diklaim |
 | B03E | Disposable PostgreSQL recovery harness | DONE | CODED / AUTOMATED TESTED / LOCAL PASS: PostgreSQL 16 + Alembic head; JSONB/SKIP LOCKED/retry cap/Safety/Liveness PASS; historical 9 PG tests + 93 regression; commit `fcc4b2e` dalam `origin/main`; Telegram staging terpisah di B03F |
-| B03F | Telegram Staging / Non-Production E2E | IN PROGRESS | B03F-1 CODED / AUTOMATED TESTED / LOCAL PASS — OFFLINE / NON-LIVE FOUNDATION; final offline suite 126 passed, 3 warnings; staging E2E, PostgreSQL B03F-2A, dan production verification belum |
-| B04 | Promo management | PLANNED | API/UI/audit |
+| B03F | Telegram Staging / Non-Production E2E | DONE | STAGING HAPPY-PATH E2E PASS: `viralinmas_staging`, dedicated bot/allowlists, exact-one candidate, `Processed: 1`, exit `0`, pesan diterima, transaction approved, action completed, entitlement/audit PASS; bukan production verification atau universal exactly-once proof |
+| B04 | Promo management | IN PROGRESS | Backend/API foundation LOCAL PASS: OWNER list/detail/create/update + audit, 11 targeted tests passed; frontend dan lifecycle eksplisit belum |
 | B05 | Manual Sale / Manual Claim | PLANNED | Full workflow |
 | B06 | Support actions | PLANNED | reply/close/reopen |
 | B07 | Rejoin/restore management | PLANNED | owner workflow |
@@ -90,7 +90,7 @@ Tag verifikasi yang digunakan: `CODED`, `UNIT`, `INTEGRATION`, `LOCAL-SMOKE`, `E
 | PAY-009 | Membership revoke/restore | DONE | Existing baseline |
 | PAY-010 | Blocklist | DONE | Existing baseline |
 | PAY-011 | Talent management | DONE | Prior batch |
-| PAY-012 | Promo management | PLANNED | B04 |
+| PAY-012 | Promo management | IN PROGRESS | B04 backend/API foundation selesai lokal; frontend dan lifecycle enable/disable masih belum |
 | PAY-013 | Manual sales/claims | PLANNED | B05 |
 | PAY-014 | Support read | DONE | Existing baseline |
 | PAY-015 | Support reply/close/reopen | PLANNED | B06 |
@@ -293,24 +293,18 @@ Tag verifikasi yang digunakan: `CODED`, `UNIT`, `INTEGRATION`, `LOCAL-SMOKE`, `E
 
 # M. Tugas Saat Ini
 
-**Checkpoint berikutnya:** `B03F Telegram Staging / Non-Production E2E implementation`.
+**Checkpoint berikutnya:** `B04 Promo Management — frontend owner dan lifecycle policy`.
 
 Status aktual:
 
-- B03C+D sudah reviewed + pushed pada commit `d8f6383`;
-- B03E sudah pada commit `fcc4b2e`, tercakup dalam `origin/main`;
-- PostgreSQL disposable memakai PostgreSQL 16 pada database
-  `viralinmas_b03e_test`;
-- Alembic mencapai `8e2f91c6b4a0 (head)`;
-- Gate 1 JSONB: PASS;
-- Gate 2 `FOR UPDATE SKIP LOCKED`: PASS;
-- Gate 3 retry-cap finalization: PASS;
-- Gate 4 Safety: PASS;
-- Gate 4 Liveness: PASS setelah corrective microbatch B03E-1D;
-- full PostgreSQL suite: 9 passed;
-- related regression: 93 passed;
-- diff-check clean;
-- Telegram E2E/staging/production belum diverifikasi.
+- B03/B03F DONE untuk scope non-production dengan controlled Telegram staging
+  happy-path E2E PASS;
+- production verification tetap BELUM dan universal exactly-once tidak diklaim;
+- optional no-resend rerun dijadwalkan pada B11;
+- B04 backend/API foundation selesai lokal: OWNER list/detail/create/update,
+  validasi fixed/percent, dan mutation audit;
+- targeted B04 tests: 11 passed, 1 warning;
+- frontend promo management dan lifecycle enable/disable masih BELUM.
 
 **Fresh-PC local setup: LOCAL PASS**, dikonfirmasi owner 2026-09-11:
 
@@ -328,14 +322,12 @@ GPT Chat menjadi Technical Lead/Reviewer; GPT Work dapat dipakai sebagai Local
 Executor jika tersedia. Commit/push tetap berada pada checkpoint owner melalui
 VS Code/Git lokal.
 
-Final docs-sync dan [readiness audit B03F](../audits/BATCH_03F_TELEGRAM_STAGING_READINESS_AUDIT.md)
-selesai. Verifikasi audit ini: 97 non-live tests passed, 3 warnings; negative CLI
-safety smoke PASS. PostgreSQL suite di atas adalah evidence historical B03E.
+Final [audit B03F](../audits/BATCH_03F_TELEGRAM_STAGING_READINESS_AUDIT.md)
+mencatat staging happy-path E2E PASS. Production verification tetap **BELUM**.
 
-**Next checkpoint:** persetujuan scope B03F untuk jalur staging, isolasi
-database/bot/target, dan non-live acceptance tests. Actual Telegram E2E memerlukan
-checkpoint owner tersendiri. B04 belum dimulai. Telegram staging, production
-verification, dan production enablement tetap **BELUM**.
+**Next checkpoint:** lanjutkan B04 ke frontend owner dan putuskan lifecycle promo
+berdasarkan model/business rule yang eksplisit. Jangan memakai `kuota=0` sebagai
+pengganti status disable tanpa keputusan model yang jelas.
 
 ---
 

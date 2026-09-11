@@ -1,0 +1,320 @@
+from unittest.mock import MagicMock
+
+import pytest
+from fastapi.routing import APIRoute
+from pydantic import ValidationError
+from sqlalchemy.exc import IntegrityError
+
+from app.api.v1.payment_promos import router
+from app.auth.rbac import require_owner
+from app.models import (
+    AdminRole,
+    AdminUser,
+    AuditLog,
+    Promo,
+)
+from app.schemas.payment_promos import (
+    PaymentPromoCreate,
+    PaymentPromoUpdate,
+)
+from app.services.payment_promo_management_service import (
+    PaymentPromoConflictError,
+    PaymentPromoNotFoundError,
+    create_payment_promo,
+    get_payment_promo,
+    list_payment_promos,
+    update_payment_promo,
+)
+
+
+def owner() -> AdminUser:
+    return AdminUser(
+        id=1,
+        username="owner-test",
+        password_hash="test",
+        role=AdminRole.OWNER,
+        is_active=True,
+    )
+
+
+def promo() -> Promo:
+    return Promo(
+        kode="HEMAT",
+        kuota=10,
+        terpakai=2,
+        harga=5000,
+        persen=None,
+        type="fixed",
+    )
+
+
+class FakeDb:
+    def __init__(
+        self,
+        row=None,
+        *,
+        flush_error=None,
+    ):
+        self.row = row
+        self.flush_error = flush_error
+        self.added = []
+        self.commits = 0
+        self.rollbacks = 0
+        self.refreshes = 0
+
+    def get(self, model, key):
+        assert model is Promo
+        if self.row is None:
+            return None
+        return (
+            self.row
+            if key == self.row.kode
+            else None
+        )
+
+    def add(self, row):
+        self.added.append(row)
+
+    def flush(self):
+        if self.flush_error is not None:
+            raise self.flush_error
+
+    def commit(self):
+        self.commits += 1
+
+    def rollback(self):
+        self.rollbacks += 1
+
+    def refresh(self, row):
+        self.refreshes += 1
+
+
+def test_create_schema_normalizes_code():
+    payload = PaymentPromoCreate(
+        kode="  hemat  ",
+        kuota=10,
+        harga=5000,
+        persen=None,
+        type="fixed",
+    )
+    assert payload.kode == "HEMAT"
+
+
+@pytest.mark.parametrize(
+    "values",
+    [
+        {
+            "kode": "FIXED",
+            "kuota": None,
+            "harga": None,
+            "persen": None,
+            "type": "fixed",
+        },
+        {
+            "kode": "PERCENT",
+            "kuota": None,
+            "harga": 1000,
+            "persen": 10,
+            "type": "percent",
+        },
+    ],
+)
+def test_schema_rejects_inconsistent_discount(values):
+    with pytest.raises(ValidationError):
+        PaymentPromoCreate(**values)
+
+
+def test_create_promo_starts_unused_and_audited():
+    db = FakeDb()
+    payload = PaymentPromoCreate(
+        kode="HEMAT",
+        kuota=10,
+        harga=5000,
+        persen=None,
+        type="fixed",
+    )
+
+    row = create_payment_promo(
+        db=db,
+        owner=owner(),
+        payload=payload,
+    )
+
+    assert row.terpakai == 0
+    audits = [
+        item
+        for item in db.added
+        if isinstance(item, AuditLog)
+    ]
+    assert len(audits) == 1
+    assert audits[0].action == "payment.promo.create"
+    assert audits[0].details == {
+        "type": "fixed",
+        "kuota": 10,
+        "harga": 5000,
+        "persen": None,
+    }
+    assert db.commits == 1
+    assert db.refreshes == 1
+
+
+def test_create_duplicate_promo_rolls_back():
+    db = FakeDb(
+        flush_error=IntegrityError(
+            "duplicate",
+            {},
+            Exception("duplicate"),
+        )
+    )
+    payload = PaymentPromoCreate(
+        kode="HEMAT",
+        kuota=10,
+        harga=5000,
+        persen=None,
+        type="fixed",
+    )
+
+    with pytest.raises(PaymentPromoConflictError):
+        create_payment_promo(
+            db=db,
+            owner=owner(),
+            payload=payload,
+        )
+
+    assert db.rollbacks == 1
+
+
+def test_get_promo_normalizes_path_code():
+    row = promo()
+    assert get_payment_promo(
+        FakeDb(row),
+        " hemat ",
+    ) is row
+
+
+def test_get_missing_promo():
+    with pytest.raises(PaymentPromoNotFoundError):
+        get_payment_promo(FakeDb(), "missing")
+
+
+def test_list_promos_returns_scalar_rows():
+    rows = [
+        promo(),
+        Promo(
+            kode="PROMO10",
+            kuota=None,
+            terpakai=0,
+            harga=None,
+            persen=10,
+            type="percent",
+        ),
+    ]
+    db = MagicMock()
+    db.scalars.return_value.all.return_value = rows
+
+    assert list_payment_promos(db) == rows
+    db.scalars.assert_called_once()
+
+
+def test_update_promo_is_audited():
+    row = promo()
+    db = FakeDb(row)
+    payload = PaymentPromoUpdate(
+        kuota=20,
+        harga=None,
+        persen=15,
+        type="percent",
+    )
+
+    updated, changed_fields = update_payment_promo(
+        db=db,
+        owner=owner(),
+        promo=row,
+        payload=payload,
+    )
+
+    assert updated.kuota == 20
+    assert updated.harga is None
+    assert updated.persen == 15
+    assert updated.type == "percent"
+    assert set(changed_fields) == {
+        "kuota",
+        "harga",
+        "persen",
+        "type",
+    }
+    audit = next(
+        item
+        for item in db.added
+        if isinstance(item, AuditLog)
+    )
+    assert audit.action == "payment.promo.update"
+    assert audit.details == {
+        "changed_fields": [
+            "kuota",
+            "harga",
+            "persen",
+            "type",
+        ],
+        "values": {
+            "kuota": 20,
+            "harga": None,
+            "persen": 15,
+            "type": "percent",
+        },
+    }
+    assert db.commits == 1
+    assert db.refreshes == 1
+
+
+def test_noop_update_does_not_write_audit():
+    row = promo()
+    db = FakeDb(row)
+    payload = PaymentPromoUpdate(
+        kuota=row.kuota,
+        harga=row.harga,
+        persen=row.persen,
+        type="fixed",
+    )
+
+    _, changed_fields = update_payment_promo(
+        db=db,
+        owner=owner(),
+        promo=row,
+        payload=payload,
+    )
+
+    assert changed_fields == []
+    assert db.added == []
+    assert db.commits == 0
+
+
+def test_all_promo_routes_require_owner():
+    routes = [
+        route
+        for route in router.routes
+        if isinstance(route, APIRoute)
+    ]
+    assert {
+        (
+            route.path,
+            frozenset(route.methods),
+        )
+        for route in routes
+    } == {
+        ("/payment/promos", frozenset({"GET"})),
+        ("/payment/promos", frozenset({"POST"})),
+        (
+            "/payment/promos/{promo_code}",
+            frozenset({"GET"}),
+        ),
+        (
+            "/payment/promos/{promo_code}",
+            frozenset({"PUT"}),
+        ),
+    }
+    for route in routes:
+        assert require_owner in {
+            dependency.call
+            for dependency in route.dependant.dependencies
+        }

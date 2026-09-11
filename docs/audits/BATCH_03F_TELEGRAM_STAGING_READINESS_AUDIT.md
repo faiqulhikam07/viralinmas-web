@@ -1,7 +1,9 @@
 # B03F — Telegram Staging Readiness Audit
 
 Tanggal: 2026-09-11. Baseline: `main`, HEAD `64ae265`.
-Status: **B03F-1 CODED / AUTOMATED TESTED / LOCAL PASS — OFFLINE / NON-LIVE FOUNDATION**.
+Status terbaru: **B03F DONE — STAGING HAPPY-PATH E2E PASS**. Bagian readiness di
+bawah mempertahankan evidence historis B03F-1; checkpoint final terdapat pada
+bagian terakhir dokumen.
 
 ## Tujuan dan batas evidence
 
@@ -297,3 +299,32 @@ BELUM.
 Tidak ada corrective source change pada awal B03F-2A. Jika verification
 membuktikan defect, corrective source/policy masuk **B03F-2B**. Actual Telegram
 staging tetap checkpoint terpisah setelahnya. B04 tetap BELUM.
+
+## B03F final staging happy-path checkpoint — 2026-09-12
+
+Evidence yang dikonfirmasi owner:
+
+- real local PostgreSQL staging database: `viralinmas_staging`;
+- dedicated staging Telegram bot identity dan dedicated test user/static-link
+  allowlists terverifikasi;
+- canonical approval action berhasil diantrikan dan exact-one candidate
+  terverifikasi;
+- final preflight PASS;
+- satu controlled live staging worker run menghasilkan `Processed: 1`, exit code
+  `0`, dan remaining staging workers `0`;
+- owner mengonfirmasi pesan Telegram diterima;
+- transaction berakhir `approved`; action `completed`; `attempt_count=1`;
+  `processed_at` terisi; lock fields bersih; `delivery_started_at` dan
+  `delivery_checkpoint` tersedia; environment `staging` dan
+  `staging_target_validated=true`;
+- static access provisioning PASS; tepat satu entitlement aktif dengan expiry;
+  finalize audit count `1`, audit `entitlement_count=1`, dan
+  `promo_consumed=false`;
+- parent `TELEGRAM_LIVE_EXECUTION`,
+  `TELEGRAM_TRANSACTION_STAGING_EXECUTION_ENABLED`, dan
+  `TELEGRAM_TRANSACTION_EXECUTION_ENABLED` kembali `false` setelah run.
+
+Klasifikasi: **STAGING HAPPY-PATH E2E PASS**. Evidence ini bukan production
+verification dan tidak membuktikan universal exactly-once Telegram delivery.
+Optional no-resend rerun sengaja dipindahkan ke B11 — Payment regression +
+Telegram E2E / retry-idempotency.
