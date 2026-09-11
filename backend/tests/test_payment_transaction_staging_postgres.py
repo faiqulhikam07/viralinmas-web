@@ -14,15 +14,19 @@ if B03F_MARKER != "1":
     pytest.skip("B03F PostgreSQL tests require B03F_POSTGRES_TEST=1", allow_module_level=True)
 
 _url = make_url(os.getenv("DATABASE_URL", ""))
+_expected_port = int(os.getenv("B03F_POSTGRES_TEST_PORT", "5432"))
 _errors: list[str] = []
 if os.getenv("APP_ENV") != "test":
     _errors.append("APP_ENV must be exactly test")
 if _url.drivername != "postgresql+psycopg":
     _errors.append("DATABASE_URL must use postgresql+psycopg")
 if (_url.host, _url.port, _url.database, _url.username) != (
-    "127.0.0.1", 5432, "viralinmas_b03f_test", "viralinmas_b03f"
+    "127.0.0.1", _expected_port, "viralinmas_b03f_test", "viralinmas_b03f"
 ):
-    _errors.append("DATABASE_URL identity must be 127.0.0.1:5432/viralinmas_b03f_test as viralinmas_b03f")
+    _errors.append(
+        "DATABASE_URL identity must be "
+        f"127.0.0.1:{_expected_port}/viralinmas_b03f_test as viralinmas_b03f"
+    )
 for _flag in (
     "TELEGRAM_LIVE_EXECUTION",
     "TELEGRAM_TRANSACTION_EXECUTION_ENABLED",
@@ -282,5 +286,162 @@ def test_b03f_pg_runtime_verifier_rejects_identity_mismatch(monkeypatch, field):
         service.verify_staging_transaction_worker_runtime()
 
 
-def test_b03f_pg_target_toctou_is_deferred_without_artificial_assertion():
-    pytest.skip("TOCTOU boundary requires a controlled source hook; deferred to B03F-2B")
+def test_b03f_pg_target_toctou_revalidates_after_claim_commit(db, monkeypatch):
+    allowed_link = "https://example.invalid/b03f-toctou-allowed"
+    blocked_link = "https://example.invalid/b03f-toctou-blocked"
+    transaction_code = "B03F-TOCTOU"
+
+    package = VipPackage(
+        nama="B03F-TOCTOU-PACKAGE",
+        harga=10000,
+        duration_days=30,
+        group_id=GROUP_ID,
+        link=allowed_link,
+        is_visible=1,
+    )
+    db.add(package)
+    db.flush()
+
+    transaction = PaymentTransaction(
+        user_id=USER_ID,
+        package_type="single",
+        package_label=package.nama,
+        harga_bayar=10000,
+        status="pending",
+        transaction_code=transaction_code,
+        source="self_service",
+    )
+    db.add(transaction)
+    db.flush()
+
+    db.add(
+        TransactionItem(
+            transaction_code=transaction_code,
+            package_id=package.id,
+            package_name_snapshot=package.nama,
+            package_price_snapshot=10000,
+        )
+    )
+    action = _add_action(db, key="target-toctou")
+    action.payload = {
+        **action.payload,
+        "transaction_id": transaction.id,
+        "transaction_code": transaction_code,
+        "package_ids": [package.id],
+    }
+    db.commit()
+
+    claimed = service.claim_next_staging_transaction_action(
+        db,
+        worker_name="b03f-target-toctou-initial",
+    )
+    assert claimed is not None
+    assert claimed.id == action.id
+    db.commit()
+
+    package_id = int(package.id)
+    transaction_id = int(transaction.id)
+    action_id = int(action.id)
+    claimed_attempt_count = int(claimed.attempt_count)
+    monkeypatch.setattr(service.settings, "telegram_live_execution", True)
+    monkeypatch.setattr(
+        service.settings,
+        "telegram_transaction_staging_execution_enabled",
+        True,
+    )
+    monkeypatch.setattr(
+        service.settings,
+        "telegram_transaction_staging_user_ids",
+        str(USER_ID),
+    )
+    monkeypatch.setattr(
+        service.settings,
+        "telegram_transaction_staging_package_ids",
+        str(package_id),
+    )
+    monkeypatch.setattr(
+        service.settings,
+        "telegram_transaction_staging_chat_ids",
+        str(GROUP_ID),
+    )
+    monkeypatch.setattr(
+        service.settings,
+        "telegram_transaction_staging_static_links",
+        allowed_link,
+    )
+    monkeypatch.setattr(service, "consume_transaction_promo", lambda *args, **kwargs: False)
+    monkeypatch.setattr(service, "grant_transaction_entitlements", lambda *args, **kwargs: [])
+
+    original_commit = db.commit
+    drift_injected = False
+
+    def commit_then_drift():
+        nonlocal drift_injected
+        original_commit()
+        if drift_injected:
+            return
+        drift_injected = True
+        drift_db = SessionLocal()
+        try:
+            current_package = drift_db.get(VipPackage, package_id)
+            assert current_package is not None
+            current_package.link = blocked_link
+            current_package.group_id = -1009999
+            drift_db.commit()
+        finally:
+            drift_db.close()
+
+    monkeypatch.setattr(db, "commit", commit_then_drift)
+    client = Mock()
+    client.send_message.return_value = {
+        "message_id": 83032,
+        "chat": {"id": USER_ID},
+    }
+
+    with pytest.raises(
+        service.PaymentTransactionWorkerSafetyError,
+        match="Static link staging",
+    ):
+        service.execute_approval_action(
+            db,
+            action_id=action_id,
+            worker_name="b03f-target-toctou",
+            client=client,
+            expected_environment="staging",
+        )
+
+    assert drift_injected is True
+    assert client.send_message.call_count == 0
+    assert client.create_chat_invite_link.call_count == 0
+
+    verify = SessionLocal()
+    try:
+        persisted_transaction = verify.get(PaymentTransaction, transaction_id)
+        persisted_action = verify.get(TelegramAction, action_id)
+        assert persisted_transaction.status == "pending"
+        assert persisted_action.status == "planned"
+        assert persisted_action.locked_by is None
+        assert persisted_action.locked_at is None
+        assert persisted_action.processed_at is None
+        assert persisted_action.next_attempt_at is None
+        assert persisted_action.attempt_count == claimed_attempt_count
+        assert "delivery_started_at" not in persisted_action.payload
+        assert "delivery_checkpoint" not in persisted_action.payload
+
+        restored_package = verify.get(VipPackage, package_id)
+        restored_package.link = allowed_link
+        restored_package.group_id = GROUP_ID
+        verify.commit()
+
+        reclaimed = service.claim_next_staging_transaction_action(
+            verify,
+            worker_name="b03f-target-toctou-reclaimed",
+        )
+        assert reclaimed is not None
+        assert reclaimed.id == action_id
+        assert reclaimed.status == "processing"
+        assert reclaimed.locked_by == "b03f-target-toctou-reclaimed"
+        assert reclaimed.locked_at is not None
+        assert reclaimed.attempt_count == claimed_attempt_count + 1
+    finally:
+        verify.close()

@@ -122,6 +122,7 @@ def load_transaction_bundle(
     *,
     transaction_id: int,
     for_update: bool = False,
+    lock_related: bool = False,
     require_items: bool = True,
 ) -> TransactionBundle:
     query = select(PaymentTransaction).where(PaymentTransaction.id == transaction_id)
@@ -135,20 +136,24 @@ def load_transaction_bundle(
     if not code:
         raise PaymentTransactionWorkerError("Transaction code tidak tersedia.")
 
-    items = list(
-        db.scalars(
-            select(TransactionItem)
-            .where(TransactionItem.transaction_code == code)
-            .order_by(TransactionItem.id.asc())
-        ).all()
+    item_query = (
+        select(TransactionItem)
+        .where(TransactionItem.transaction_code == code)
+        .order_by(TransactionItem.id.asc())
     )
+    if lock_related:
+        item_query = item_query.with_for_update()
+    items = list(db.scalars(item_query).all())
     if require_items and not items:
         raise PaymentTransactionWorkerError(
             "transaction_items kosong; fuzzy package mapping tidak diperbolehkan."
         )
 
     package_ids = sorted({int(item.package_id) for item in items})
-    packages = list(db.scalars(select(VipPackage).where(VipPackage.id.in_(package_ids))).all())
+    package_query = select(VipPackage).where(VipPackage.id.in_(package_ids))
+    if lock_related:
+        package_query = package_query.with_for_update()
+    packages = list(db.scalars(package_query).all())
     package_map = {int(package.id): package for package in packages}
     missing = [package_id for package_id in package_ids if package_id not in package_map]
     if missing:
@@ -621,6 +626,52 @@ def _claim_transaction_processing(
     )
 
 
+def _reload_staging_approval_for_delivery(
+    db: Session,
+    *,
+    action_id: int,
+) -> tuple[TelegramAction, TransactionBundle]:
+    db.expire_all()
+    action = db.scalar(
+        select(TelegramAction)
+        .where(TelegramAction.id == action_id)
+        .with_for_update()
+    )
+    if action is None:
+        raise PaymentTransactionWorkerError(
+            "Approval action hilang sebelum staging delivery."
+        )
+    bundle = load_transaction_bundle(
+        db,
+        transaction_id=_transaction_id(action),
+        for_update=True,
+        lock_related=True,
+    )
+    validate_approval_snapshot(bundle, action)
+    _validate_staging_target(bundle, action)
+    return action, bundle
+
+
+def _release_staging_approval_before_delivery(
+    db: Session,
+    *,
+    action: TelegramAction,
+) -> None:
+    payload = dict(action.payload or {})
+    if payload.get("delivery_started_at") or payload.get("delivery_checkpoint"):
+        raise PaymentTransactionWorkerError(
+            "Staging approval tidak dapat dilepas setelah delivery dimulai."
+        )
+    action.status = "planned"
+    action.last_error = None
+    action.result = None
+    action.processed_at = None
+    action.locked_by = None
+    action.locked_at = None
+    action.next_attempt_at = None
+    db.flush()
+
+
 def _approval_access_message(access_rows: list[tuple[str, str]]) -> str:
     text = (
         f"{ANNOUNCEMENT_ICON} <b>PANDUAN AKSES GRUP VIP</b> {ANNOUNCEMENT_ICON}\n"
@@ -847,6 +898,11 @@ def execute_approval_action(
             )
         db.commit()
         try:
+            if expected_environment == "staging":
+                action, bundle = _reload_staging_approval_for_delivery(
+                    db,
+                    action_id=action_id,
+                )
             message_text, access_meta = _prepare_approval_access(
                 db,
                 client=client,
@@ -877,14 +933,29 @@ def execute_approval_action(
             db.rollback()
             # If delivery was not started, return transaction to pending so owner
             # can retry safely. Once delivery_started_at exists, do not auto-reset.
-            recovery_action = db.get(TelegramAction, action_id)
+            recovery_action = db.scalar(
+                select(TelegramAction)
+                .where(TelegramAction.id == action_id)
+                .with_for_update()
+            )
             recovery_payload = dict(recovery_action.payload or {}) if recovery_action else {}
             if not recovery_payload.get("delivery_started_at"):
                 recovery_bundle = load_transaction_bundle(
-                    db, transaction_id=_transaction_id(action), for_update=True
+                    db,
+                    transaction_id=_transaction_id(recovery_action or action),
+                    for_update=True,
                 )
+                recovery_changed = False
                 if recovery_bundle.transaction.status == "processing":
                     recovery_bundle.transaction.status = "pending"
+                    recovery_changed = True
+                if expected_environment == "staging" and recovery_action is not None:
+                    _release_staging_approval_before_delivery(
+                        db,
+                        action=recovery_action,
+                    )
+                    recovery_changed = True
+                if recovery_changed:
                     db.commit()
             raise
 
