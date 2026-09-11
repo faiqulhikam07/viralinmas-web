@@ -7,19 +7,40 @@ Terakhir diperbarui: 2026-09-11
 
 B03 — Transaction Recovery + Disposable PostgreSQL Harness masih **IN PROGRESS**
 pada tahap **B03F Telegram Staging / Non-Production E2E**.
-B03F-1 berstatus **CODED / AUTOMATED TESTED / LOCAL PASS — OFFLINE /
-NON-LIVE FOUNDATION** berdasarkan evidence owner: focused recovery environment
-tests 2 passed, 1 warning; final combined offline suite 126 passed, 3 warnings;
-`git diff --check` PASS. Telegram staging, production verification, dan
-production enablement tetap BELUM. B04 belum dimulai.
+B03F-2A berstatus **LOCAL PASS / REAL POSTGRESQL VERIFIED**. Verifikasi awal
+menghasilkan **15 passed, 1 skipped**; satu-satunya skip adalah coverage TOCTOU
+yang sengaja ditunda ke B03F-2B.
+
+B03F-2B berstatus **CODED / AUTOMATED TESTED / LOCAL PASS** pada commit
+`a182140` (`fix(payment): close staging target TOCTOU gap`). Defect dibuktikan
+test-first dengan hasil sebelum fix `DID NOT RAISE
+PaymentTransactionWorkerSafetyError`: bundle setelah commit terbukti stale.
+State PostgreSQL terbaru sekarang di-reload, di-lock, dan divalidasi ulang
+sebelum Telegram prepare/use.
+
+B03F-2B.1 menutup liveness gap yang ditemukan saat post-patch review. Kegagalan
+staging sebelum delivery sebelumnya mengembalikan transaction ke `pending`,
+tetapi membiarkan action `processing`. Action sekarang dilepas ke state kanonis
+`planned`, lock fields dibersihkan, dan `attempt_count` dipertahankan. Test
+membuktikan action yang sama dapat di-claim kembali dan retry menaikkan
+`attempt_count` secara normal.
+
+Final local gates: staging PostgreSQL **16 passed**; staging E2E offline
+**29 passed**; related transaction/recovery **93 passed**; total unique gate
+tests **138 passed, 0 failed, 0 skipped**; `git diff --check` PASS. Actual
+Telegram staging/live dan production verification tetap **BELUM**. B04 belum
+dimulai.
 
 B03C+D Manual Transaction Recovery + OWNER API sudah **DONE pada level LOCAL PASS
 (automated)** dan sudah dipush pada commit `d8f6383`.
 
-Normalisasi nama workspace lokal selesai pada 2026-09-11: canonical Payment
-berada di `C:\dev-vir\payment-bot`, sedangkan repository Payment legacy disimpan
-di `_archive/2026-09-11-normalization/`. Rename/transfer GitHub dan rename path
-VPS belum dilakukan dan tetap memerlukan checkpoint owner terpisah.
+Penamaan canonical project:
+
+- GitHub web: `faiqulhikam07/viralinmas-web`;
+- local web: `C:\dev-vir\viralinmas-web`;
+- future VPS web path: `/root/viralinmas/viralinmas-web`;
+- canonical Payment GitHub: `faiqulhikam07/payment-bot`;
+- canonical Payment VPS path: `/root/viralinmas/payment-bot`.
 
 B03E Disposable PostgreSQL Recovery Harness **DONE pada level LOCAL PASS**
 berdasarkan PostgreSQL nyata lokal yang disposable, setelah B03E-1D menutup
@@ -47,52 +68,50 @@ sudah **LOCAL PASS** berdasarkan konfirmasi owner 2026-09-11.
 
 ## Immediate Next Step
 
-1. Jalankan **B03F-2A — Verification first** dengan disposable PostgreSQL dan fake
-   Telegram only: claim isolation production/staging, JSONB staging contract,
-   real `SKIP LOCKED`, retry cap, crash-before/after-marker, exact DB boundary,
-   deterministic target TOCTOU/concurrency, recovery saat execution flags disabled,
-   dan zero Telegram mutation.
-2. Jangan melakukan corrective source change pada awal B03F-2A. Jika verification
-   membuktikan defect, buat batch **B03F-2B** untuk corrective source/policy.
-3. Pertahankan jalur `APP_ENV=staging` dengan guard database/bot/user/chat/link,
+1. Jalankan **B03F actual Telegram staging E2E / owner-approved live staging
+   verification** sebelum B04.
+2. Pertahankan jalur `APP_ENV=staging` dengan guard database/bot/user/chat/link,
    default non-live, dan contract recovery yang sama; jangan menyamarkan staging
    sebagai production atau mengubah production gates.
-4. Actual Telegram E2E hanya setelah approval owner tersendiri; B04 belum dimulai.
-   Git staging, commit, dan push tetap oleh owner setelah review.
+3. Actual Telegram request hanya boleh dilakukan setelah approval owner
+   tersendiri. Production verification tetap batch terpisah dan **BELUM**.
+4. B04 belum dimulai. Git staging, commit, dan push tetap oleh owner setelah
+   review.
 
 ## B03F Readiness Audit
 
-- Audit source selesai; B03F-1 implementation ada tanpa request Telegram.
-- Worker, enqueue, dan action validation kini memiliki contract staging eksplisit;
-  manual recovery semantics tetap dipakai dan jalur production terpisah.
-- Exact staging DB identity guard (host/port/database/role) sudah **IMPLEMENTED
-  dan OFFLINE-TESTED** pada worker runtime verifier, tetapi belum dibuktikan
-  terhadap disposable PostgreSQL B03F-2A. Queue/recovery API mutation boundary
-  belum memiliki equivalent exact DB identity guard. Isolasi juga memerlukan
-  allowlist bot, user, package/channel, dan link akses. Provisioning target:
-  belum diverifikasi.
-- No-resend ketika delivery ambiguous wajib dipertahankan; exactly-once delivery
-  universal tidak diklaim. Crash sebelum delivery marker dan orphan personal
-  invite perlu diuji/diselesaikan sebelum kasus terkait dijalankan live.
-- Evidence owner 2026-09-11: focused recovery environment **2 passed, 1 warning**;
-  final combined offline suite **126 passed, 3 warnings**; `git diff --check`
-  PASS. Status B03F-1 adalah LOCAL PASS offline/non-live foundation, bukan staging
-  E2E atau production verification.
-- Test matrix, blockers, exact paths, command, dan acceptance criteria ada di audit B03F.
+- **B03F-2A — LOCAL PASS / REAL POSTGRESQL VERIFIED.** Initial verification:
+  **15 passed, 1 skipped**. Skip tunggal adalah deterministic TOCTOU coverage yang
+  sengaja dipindahkan ke B03F-2B.
+- **B03F-2B — CODED / AUTOMATED TESTED / LOCAL PASS.** Test-first membuktikan
+  stale bundle pada boundary validation → commit → prepare/use. Sebelum fix,
+  expected safety exception menghasilkan `DID NOT RAISE
+  PaymentTransactionWorkerSafetyError`. Fix me-reload dan me-lock action,
+  transaction, transaction items, dan package dari PostgreSQL, kemudian
+  mengulang snapshot serta staging-target validation sebelum prepare/use.
+- **B03F-2B.1 — CODED / AUTOMATED TESTED / LOCAL PASS.** Review menemukan action
+  pre-delivery tetap `processing` setelah TOCTOU rejection. Fix mengembalikan
+  transaction ke `pending`, action ke `planned`, membersihkan `locked_by`,
+  `locked_at`, `processed_at`, dan `next_attempt_at`, serta mempertahankan
+  `attempt_count`. Regression mengembalikan target ke allowlist lalu membuktikan
+  action yang sama dapat di-claim; claim berikutnya menaikkan attempt secara normal.
+- Safety invariant terjaga: tidak ada `delivery_started_at`, tidak ada
+  `delivery_checkpoint`, serta zero `send_message` dan zero
+  `create_chat_invite_link` pada TOCTOU rejection.
+- Final local gates: PostgreSQL **16 passed**; staging E2E offline **29 passed**;
+  related transaction/recovery **93 passed**; total **138 passed, 0 failed,
+  0 skipped**; `git diff --check` PASS.
+- Commit implementation: `a182140` (`fix(payment): close staging target TOCTOU gap`).
+- Actual Telegram staging/live belum dijalankan. Production belum diverifikasi.
 
-### B03F-1 Open gaps
+### B03F Open gaps
 
-- **Database isolation boundary:** exact staging DB identity guard
-  (host/port/database/role) sudah **IMPLEMENTED dan OFFLINE-TESTED** pada worker
-  runtime verifier, tetapi belum dibuktikan terhadap disposable PostgreSQL
-  B03F-2A. Queue/recovery API mutation boundary belum memiliki equivalent exact DB
-  identity guard.
-- **Target TOCTOU:** drift sebelum validation sudah memiliki offline coverage;
-  race validasi → commit → prepare/use access target belum dibuktikan dengan real
-  PostgreSQL concurrency. Ini item B03F-2A.
-- **Recovery liveness/policy:** staging recovery memakai validator yang mensyaratkan
-  kedua execution flags aktif; perlu keputusan apakah owner boleh melakukan
-  no-Telegram manual recovery setelah flags dimatikan.
+- **Actual Telegram staging E2E / owner-approved live staging verification:**
+  **BELUM** dan merupakan next step sebelum B04.
+- **Production verification:** **BELUM** dan tidak boleh disimpulkan dari local
+  PostgreSQL maupun offline staging gates.
+- B03 tidak boleh ditandai selesai sampai acceptance plan untuk actual Telegram
+  staging E2E terpenuhi.
 
 ## Baseline Dokumentasi
 
@@ -108,7 +127,8 @@ Tujuan:
 - memindahkan dokumentasi lama ke archive;
 - menghilangkan referensi aktif yang redundant/stale;
 - memastikan README dan AGENTS memakai source of truth terbaru;
-- memastikan repository development aktif mengarah ke `viralinmas/viralinmas-web`.
+- memastikan repository development aktif mengarah ke
+  `faiqulhikam07/viralinmas-web`.
 
 Batch 00 telah melalui final review dokumentasi dan konsistensi source of truth
 telah dirapikan.
@@ -131,14 +151,23 @@ Urutan acuan project:
 
 Repository aktif:
 
-`viralinmas/viralinmas-web`
+`faiqulhikam07/viralinmas-web`
+
+Workspace lokal aktif:
+
+`C:\dev-vir\viralinmas-web`
+
+Future VPS web path:
+
+`/root/viralinmas/viralinmas-web`
 
 Development dilakukan lokal melalui VS Code. GitHub digunakan sebagai remote
 development, source history, backup history, dan continuity layer antar sesi.
 
-`payment-bot` adalah canonical Payment Bot aktif dan tetap menjadi baseline FINAL
-business logic Payment Bot. Snapshot legacy hanya digunakan dari `_archive/`
-untuk audit/read-only bila diperlukan.
+Canonical Payment adalah `faiqulhikam07/payment-bot` dengan VPS path
+`/root/viralinmas/payment-bot`, dan tetap menjadi baseline FINAL business logic
+Payment Bot. Snapshot legacy hanya digunakan dari `_archive/` untuk
+audit/read-only bila diperlukan.
 
 ## Status Batch Sebelumnya
 
