@@ -436,13 +436,59 @@ Use paid usage where it provides the most leverage, and use free tools for execu
 
 | App / tool | Main task | Account |
 |---|---|---|
-| ChatGPT Chat (web) | Technical lead, architecture, review, debugging decisions | `faiqulhikam7` |
-| ChatGPT Work | Heavy bounded local execution and audits | `faiqulhikam7` |
+| ChatGPT Chat (web) | Technical lead, architecture, review, debugging decisions, scope and batch selection | `faiqulhikam7` |
+| Builder.io | Frontend/UI layout, visual scaffolding, component scaffolding, design iteration | local PC / project executor |
+| FREE Copilot / VS Code extension | CRUD, API wiring, TypeScript fixes, lint, small refactor, small tests | local PC |
+| ChatGPT Work | Heavy multi-file work, payment consistency, DB migration, concurrency, idempotency, security-critical flows, large backend/frontend changes | `faiqulhikam7` |
 | VS Code | Main editor and local terminal | local PC + GitHub `faiqulhikam07` |
 | GitHub / `gh` | Canonical source, branches, tags, PRs | `faiqulhikam07` active; `viralinmas` secondary |
 | Windows PowerShell | SSH/VPS administration only | VPS operational access |
 | Google Drive | Backup/recovery storage only | `faiqulhikam27` |
 | 7-Zip / Cryptomator | Client-side encryption before Drive | local trusted device |
+
+### Official executor workflow
+
+Gunakan executor paling murah yang cukup untuk task tersebut.
+
+#### Frontend / UI
+
+1. Builder.io
+2. FREE Copilot / VS Code extension
+3. MANUAL GPT Chat
+4. GPT Work hanya jika frontend task benar-benar menjadi kompleks
+
+#### Backend ringan
+
+1. FREE Copilot
+2. MANUAL GPT Chat
+3. GPT Work
+
+#### Backend berat / payment / database migration / concurrency / idempotency / security
+
+- GPT Work hanya bila justified by complexity dan quota.
+- Untuk task berat, ChatGPT Chat tetap menjadi source of truth, reviewer, dan penjaga production safety.
+
+#### Builder.io guardrails
+
+Builder.io harus digunakan untuk frontend/UI oleh default, tetapi tidak boleh mengubah file di bawah ini kecuali ada scope eksplisit:
+
+- backend/
+- migrations/
+- payment-bot/
+- .env
+- secrets
+- production config
+
+#### Owner responsibilities
+
+Owner tetap bertanggung jawab atas:
+
+- `git add`
+- commit
+- push
+- merge
+- deploy
+- production actions
 
 
 ### ChatGPT Chat - Technical lead / brain
@@ -494,6 +540,13 @@ Canonical repos:
 ### Free/limited AI helpers
 
 Use them only as optional executors for small tasks. Do not let multiple agents edit the same files concurrently. ChatGPT remains the decision/review layer.
+
+Dalam praktik owner-facing, urutan executor yang disarankan adalah:
+
+- Builder.io untuk frontend/UI layout dan scaffolding;
+- FREE Copilot untuk CRUD, API wiring, TypeScript fixes, lint, small refactor, dan small tests;
+- MANUAL GPT Chat untuk review/arah saat scope kecil tetapi perlu pair-programming;
+- GPT Work untuk task berat yang memang membutuhkan multi-file audit / payment consistency / migration / concurrency / idempotency / security-critical flow.
 
 ## 11. Terminal responsibility model
 

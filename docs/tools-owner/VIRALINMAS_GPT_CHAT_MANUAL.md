@@ -86,15 +86,31 @@ Prompt ke Work/Copilot sebaiknya **English**, tetapi agent harus diminta melapor
 
 ---
 
-# 4. Urutan Pemilihan Executor
+# 4. Urutan Pemilihan Executor (Workflow Resmi)
 
-Default:
+Workflow resmi yang dianjurkan:
+
+## Frontend / UI
 
 ```text
-1. FREE — Copilot / VS Code extension
-2. MANUAL — GPT Chat + owner copy-paste
-3. PAID — GPT Work
-4. OWNER — commit / push / deploy / production action
+1. Builder.io
+2. FREE Copilot / VS Code extension
+3. MANUAL GPT Chat
+4. GPT Work only if frontend task becomes genuinely complex
+```
+
+## Backend ringan
+
+```text
+1. FREE Copilot
+2. MANUAL GPT Chat
+3. GPT Work
+```
+
+## Backend berat / payment / database migration / concurrency / idempotency / security
+
+```text
+GPT Work only when justified by complexity and quota.
 ```
 
 GPT Chat harus menentukan executor sebelum memberi task.
@@ -102,23 +118,71 @@ GPT Chat harus menentukan executor sebelum memberi task.
 Contoh:
 
 ```text
-EXECUTOR: FREE — VS Code Copilot
-ALASAN: CRUD sederhana, pola existing jelas, risiko rendah.
+EXECUTOR: Builder.io
+ALASAN: frontend/UI layout, visual scaffolding, component scaffolding, design iteration.
 ```
 
-atau:
+```text
+EXECUTOR: FREE — VS Code Copilot
+ALASAN: CRUD ringan, API wiring, TypeScript fix, lint, small refactor, small tests.
+```
 
 ```text
 EXECUTOR: MANUAL GPT CHAT
-ALASAN: agent gratis kurang maksimal, tetapi scope masih cukup kecil untuk pair-programming.
+ALASAN: task masih kecil cukup untuk pair-programming, tetapi perlu review/arah dari owner.
 ```
-
-atau:
 
 ```text
 EXECUTOR: GPT WORK
-ALASAN: lintas service, logic kompleks, dan membutuhkan audit/edit banyak file.
+ALASAN: payment consistency, DB migration, concurrency, idempotency, security-critical flow, atau multi-file heavy backend/frontend.
 ```
+
+### Peran masing-masing executor
+
+#### Builder.io
+
+- frontend/UI layout;
+- visual scaffolding;
+- component scaffolding;
+- design iteration;
+- frontend-only by default.
+
+Builder.io wajib **TIDAK** mengubah kecuali jika secara eksplisit scoped:
+
+- backend/
+- migrations/
+- payment-bot/
+- .env
+- secrets
+- production config
+
+#### FREE Copilot
+
+- CRUD;
+- API wiring;
+- TypeScript fixes;
+- lint;
+- small refactor;
+- small tests.
+
+#### GPT Chat
+
+- brain / reviewer / source of truth;
+- scope dan batch selection;
+- executor selection;
+- architecture / technical decisions;
+- review evidence;
+- production safety.
+
+#### GPT Work
+
+- heavy multi-file work;
+- payment consistency;
+- DB migration;
+- concurrency;
+- idempotency;
+- security-critical flows;
+- large backend/frontend changes.
 
 ---
 
@@ -136,6 +200,14 @@ Gunakan Copilot / extension VS Code gratis untuk:
 - rename/refactor kecil;
 - perubahan 1–3 file;
 - pola implementasi yang sudah jelas.
+
+Gunakan Builder.io untuk:
+
+- frontend/UI layout;
+- visual scaffolding;
+- component scaffolding;
+- design iteration;
+- frontend-only by default.
 
 Jangan pakai Work hanya untuk:
 
@@ -163,6 +235,8 @@ Work hanya untuk pekerjaan berat yang layak menghabiskan kuota berbayar:
 - debugging multi-module;
 - perubahan backend + frontend besar;
 - membaca dan mengubah banyak file yang saling terkait.
+
+Untuk backend berat / payment / database migration / concurrency / idempotency / security, pakai GPT Work hanya bila memang justified oleh complexity dan quota.
 
 Jika Work terkena limit:
 
@@ -537,6 +611,26 @@ faiqulhikam07
 ```
 
 `viralinmas` = collaborator / legacy / backup reference.
+
+---
+
+# 16A. Source Folder / Primary Guidance
+
+Untuk ChatGPT Work dan setup project lokal:
+
+- prefer repository-level source folders:
+  - `viralinmas-web`
+  - `payment-bot`
+  - `media-bot`
+- hindari overlapping parent + child source folders bila tidak perlu;
+- switch `Primary` ke repo yang sedang dikerjakan;
+- pakai `dev-vir` sebagai `Primary` hanya untuk tugas genuinely cross-repo.
+
+Prinsip praktis:
+
+- kalau tasknya hanya di `viralinmas-web`, gunakan `viralinmas-web` sebagai primary source.
+- kalau tasknya hanya di `payment-bot`, gunakan `payment-bot` sebagai primary source.
+- kalau tasknya lintas repo, baru gunakan `dev-vir` sebagai konteks utama.
 
 ---
 
