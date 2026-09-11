@@ -70,13 +70,12 @@ sudah **LOCAL PASS** berdasarkan konfirmasi owner 2026-09-11.
 
 ## Immediate Next Step
 
-1. Lanjutkan **B04 Promo Management** dengan frontend owner menggunakan
-   **Builder.io + FREE Copilot** untuk list, create, dan update promo melalui
-   backend contract yang sudah stabil.
-2. Fokuskan frontend promo management sebagai batch aktif berikutnya. Backend
-   lifecycle/reservation integrity sudah cukup mapan untuk integrasi UI.
-3. Pertahankan reservation/finalization transaction dan production tetap di luar
-   perubahan slice UI.
+1. Jalankan **B04 final local OWNER browser smoke** untuk create, edit
+   `fixed -> percent`, edit `percent -> fixed`, deactivate, dan reactivate.
+2. Pastikan list serta form terpilih menampilkan response terbaru setelah setiap
+   mutation dan tidak ada request yang dapat ditumpangtindihkan.
+3. Pertahankan production, VPS, Telegram live, dan production migration di luar
+   browser smoke lokal ini.
 4. Tunda optional no-resend rerun ke B11 — Payment regression + Telegram E2E /
    retry-idempotency agar tidak mengulang validasi B03F.
 5. Git staging, commit, dan push tetap oleh owner setelah review.
@@ -126,7 +125,7 @@ sudah **LOCAL PASS** berdasarkan konfirmasi owner 2026-09-11.
 
 ## B04 Promo Management
 
-Status: **IN PROGRESS — BACKEND LIFECYCLE + RESERVATION INTEGRITY LOCAL PASS; FRONTEND PROMO MANAGEMENT AKTIF**.
+Status: **LOCAL COMPLETE / AUTOMATED TESTED / LOCAL BUILD PASS / LOCAL BROWSER SMOKE PASS**.
 
 Evidence yang sudah valid untuk lokal/non-production:
 
@@ -151,22 +150,37 @@ Evidence yang sudah valid untuk lokal/non-production:
 - Alembic current head: `b04f1a2c3d4e`.
 - Real PostgreSQL concurrency race: **1 passed, 0 skipped**.
 - Payment reference targeted regression setelah legacy promo fix: **14 passed**.
+- Frontend Promo Management sudah CODED untuk list/create/edit/lifecycle dengan
+  OWNER guard, fixed/percent validation, inactive state, dan request-state guard.
+- CORS preflight PUT/PATCH: PASS.
+- Closeout regression memperbaiki `kuota=null` agar benar-benar berarti tidak
+  terbatas; focused promo backend terbaru: **21 passed, 3 warnings**.
+- TypeScript, ESLint, Next.js build, dan `/payment/promos` prerender: PASS.
+- Final local browser smoke PASS:
+  - `GET /payment/promos` → `200`
+  - `PUT /payment/promos/{kode}` → `200`
+  - `PATCH /payment/promos/{kode}/lifecycle` → `200`
+  - `fixed -> percent` berhasil
+  - `percent -> fixed` berhasil
+  - unlimited quota berhasil
+  - deactivate/activate berhasil
+  - refresh persistence berhasil
+  - invalid `ABC/DEF` ditolak di client-side dan tidak mengirim POST
 - Klasifikasi bukti: **LOCAL REAL POSTGRESQL PASS**.
 
 Yang masih belum termasuk / tetap di luar scope:
 
-- frontend Promo Management (batch aktif berikutnya);
 - destructive delete;
 - integrasi transaksi Web end-to-end karena jalur transaksi customer canonical
   masih berada di Payment Bot;
-- production, VPS, live Telegram, live migration, dan deploy.
+- production verification, production deployment, VPS, live Telegram, live migration,
+  dan deploy.
 
 Kesimpulan status:
 
-- **B04-H backend/lifecycle/reservation integrity dapat dinyatakan complete untuk
-  LOCAL/non-production evidence.**
-- **B04 overall tetap IN PROGRESS** karena frontend Promo Management belum selesai.
-- Next active executor frontend: **Builder.io + FREE Copilot**.
+- **B04 Promo Management dinyatakan LOCAL COMPLETE / AUTOMATED TESTED /
+  LOCAL BUILD PASS / LOCAL BROWSER SMOKE PASS.**
+- **Production belum diverifikasi, belum dideploy, dan out of scope untuk checkpoint ini.**
 
 ## Baseline Dokumentasi
 

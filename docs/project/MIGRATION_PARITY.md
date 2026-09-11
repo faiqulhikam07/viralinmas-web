@@ -17,17 +17,22 @@ Status ini mengikuti `payment-bot` sebagai baseline final business logic.
 - B03F Telegram staging-readiness audit selesai; 97 transaction/recovery/mock-client tests non-live passed. Actual Telegram staging belum. Detail: [audit B03F](../audits/BATCH_03F_TELEGRAM_STAGING_READINESS_AUDIT.md).
 - B04-H backend promo lifecycle + reservation integrity: `is_active BOOLEAN NOT NULL DEFAULT TRUE`, owner lifecycle endpoint, AuditLog activate/deactivate, reservation idempotency, quota consistency, dan legacy promo-release hardening. Bukti lokal/non-production telah terbukti; migration `b04f1a2c3d4e_add_promo_lifecycle.py` berhasil dieksekusi pada disposable local real PostgreSQL. Ini adalah **LOCAL REAL POSTGRESQL PASS**, bukan production migration verification.
 - B04 backend foundation sudah committed/pushed pada commit `1740bae` (`feat(payment): add promo management API foundation`).
+- B04 frontend Promo Management sudah menyediakan OWNER list/create/edit/lifecycle,
+  fixed/percent validation, inactive state, dan request-state guard. CORS
+  PUT/PATCH, TypeScript, ESLint, serta Next.js build telah PASS; promo backend
+  targeted **21 passed**.
 
 ## Sedang dipersiapkan
 
-- B04 frontend Promo Management: list/create/update promo via backend contract yang sudah stabil; executor aktif berikutnya adalah **Builder.io + FREE Copilot**. B04 backend sudah cukup matang untuk integrasi UI, tetapi B04 overall tetap **IN PROGRESS** karena frontend belum selesai.
+- B04 Promo Management: **LOCAL COMPLETE / AUTOMATED TESTED / LOCAL BUILD PASS /
+  LOCAL BROWSER SMOKE PASS**. Production belum diverifikasi, belum dideploy,
+  dan out of scope untuk checkpoint ini.
 - B03F Telegram Staging / Non-Production E2E implementation: enqueue, claim, validasi action/recovery masih production-only; jalur staging, isolasi DB/bot/target, dan crash/restart runbook perlu disiapkan. Telegram staging, production verification, dan production enablement tetap BELUM.
 - Final PostgreSQL migration rehearsal dari snapshot production terbaru.
 - Shared schema/user/payment roundtrip pada database development/staging.
 
 ## Belum dipindahkan penuh
 
-- Promo management UI/API owner.
 - Manual sale/claim action workflow.
 - Support reply/close/reopen.
 - Rejoin approval/recovery queue.
@@ -48,7 +53,7 @@ Web tidak boleh menganggap transaksi selesai hanya karena `status=approved`. App
 
 Prioritas berikutnya:
 1. **B03F Telegram Staging / Non-Production E2E** — controlled staging happy-path PASS; recovery contract, no-resend saat ambiguous, dan produksi tetap terkunci.
-2. **B04-H Promo Management** — lifecycle `is_active`, reservation quota/idempotency guard, dan owner API backend LOCAL PASS; frontend masih tersisa.
+2. **B04 Promo Management** — LOCAL COMPLETE / AUTOMATED TESTED / LOCAL BUILD PASS / LOCAL BROWSER SMOKE PASS; production belum diverifikasi, belum dideploy, dan out of scope untuk checkpoint ini.
 3. PostgreSQL migration rehearsal + shared schema/user/payment roundtrip.
 4. Manual sale/claim actions.
 5. Support reply/close/reopen.

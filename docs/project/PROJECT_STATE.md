@@ -12,7 +12,8 @@ Last updated: 2026-09-12
 
 - Current active batch: `B04 — Promo Management`
 - B04 backend lifecycle and reservation integrity: local/non-production evidence exists
-- B04 frontend promo management: still active and pending
+- B04 frontend promo management: LOCAL COMPLETE / AUTOMATED TESTED / LOCAL BUILD PASS / LOCAL BROWSER SMOKE PASS
+- B04 production status: NOT VERIFIED / NOT DEPLOYED / OUT OF SCOPE for this checkpoint
 - Production verification, live Telegram execution, live migration, and deploy remain outside scope
 
 ## Verified CI baseline
@@ -54,5 +55,6 @@ Reason:
 ## Notes
 
 - The current workflow is the baseline for private GitHub audit automation.
-- The remaining active work continues to be B04 frontend promo management and related documentation/status updates.
+- The remaining B04 gate is the final local OWNER browser smoke for create,
+  fixed/percent edit, deactivate, and reactivate.
 - No production deployment or live Telegram execution is implied by this CI baseline.
