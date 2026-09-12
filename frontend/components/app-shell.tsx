@@ -241,6 +241,18 @@ function IconLogout() {
   );
 }
 
+function IconAppearance({ mode }: { mode: ThemeMode }) {
+  if (mode === "light") {
+    return <span aria-hidden="true">☼</span>;
+  }
+
+  if (mode === "dark") {
+    return <span aria-hidden="true">☾</span>;
+  }
+
+  return <span aria-hidden="true">◐</span>;
+}
+
 /* ── Types ─────────────────────────────────────────────────────── */
 
 type MenuItem = {
@@ -274,9 +286,10 @@ export function AppShell({ user, title, subtitle, children }: Props) {
   const [sidebarMode, setSidebarMode] = useState<SidebarMode>("expanded");
   const [overlayOpen, setOverlayOpen] = useState(false);
   const [overlayMounted, setOverlayMounted] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
   const [themeMode, setThemeMode] = useState<ThemeMode>("system");
+  const [appearanceOpen, setAppearanceOpen] = useState(false);
   const [resolvedTheme, setResolvedTheme] = useState<"light" | "dark">("dark");
+  const [preferencesLoaded, setPreferencesLoaded] = useState(false);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const overlayUnmountTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const openAnimationFrame = useRef<number | null>(null);
@@ -304,6 +317,8 @@ export function AppShell({ user, title, subtitle, children }: Props) {
     if (savedTheme === "system" || savedTheme === "light" || savedTheme === "dark") {
       setThemeMode(savedTheme);
     }
+
+    setPreferencesLoaded(true);
   }, []);
 
   useEffect(() => {
@@ -325,12 +340,20 @@ export function AppShell({ user, title, subtitle, children }: Props) {
   }, [themeMode]);
 
   useEffect(() => {
+    if (!preferencesLoaded) {
+      return;
+    }
+
     window.localStorage.setItem(SIDEBAR_MODE_KEY, sidebarMode);
-  }, [sidebarMode]);
+  }, [preferencesLoaded, sidebarMode]);
 
   useEffect(() => {
+    if (!preferencesLoaded) {
+      return;
+    }
+
     window.localStorage.setItem(THEME_KEY, themeMode);
-  }, [themeMode]);
+  }, [preferencesLoaded, themeMode]);
 
   useEffect(() => {
     return () => {
@@ -350,7 +373,6 @@ export function AppShell({ user, title, subtitle, children }: Props) {
     setSidebarMode(next);
     setOverlayOpen(false);
     setOverlayMounted(false);
-    setMobileOpen(false);
   }
 
   function openPeek() {
@@ -573,7 +595,6 @@ export function AppShell({ user, title, subtitle, children }: Props) {
               openPeek();
             }
           }}
-          onMouseEnter={openPeek}
           title="Open sidebar"
           type="button"
         >
@@ -687,18 +708,6 @@ export function AppShell({ user, title, subtitle, children }: Props) {
             </div>
             <div style={{ flex: 1, minHeight: "20px" }} />
             <div className="sidebarFooter">
-              <div className="themeSwitcher" aria-label="Theme selector">
-                {(["system", "light", "dark"] as ThemeMode[]).map((option) => (
-                  <button
-                    className={themeMode === option ? "themeOption themeOptionActive" : "themeOption"}
-                    key={option}
-                    onClick={() => setThemeMode(option)}
-                    type="button"
-                  >
-                    {option === "system" ? "System" : option === "light" ? "Light" : "Dark"}
-                  </button>
-                ))}
-              </div>
               <div className="footerUser">
                 <div className="userAvatar">
                   {user.username.charAt(0).toUpperCase()}
@@ -736,15 +745,6 @@ export function AppShell({ user, title, subtitle, children }: Props) {
                   type="button"
                 >
                   <IconSidebarToggle collapsed={sidebarCollapsed} />
-                </button>
-                <button
-                  aria-label="Hide sidebar"
-                  className="sidebarHide"
-                  onClick={() => setSidebar("hidden")}
-                  title="Hide sidebar"
-                  type="button"
-                >
-                  <IconClose />
                 </button>
               </div>
             </div>
@@ -847,19 +847,7 @@ export function AppShell({ user, title, subtitle, children }: Props) {
 
           {/* ── Footer / User Profile ── */}
           <div className="sidebarFooter">
-            <div className="themeSwitcher" aria-label="Theme selector">
-              {(["system", "light", "dark"] as ThemeMode[]).map((option) => (
-                <button
-                  className={themeMode === option ? "themeOption themeOptionActive" : "themeOption"}
-                  key={option}
-                  onClick={() => setThemeMode(option)}
-                  type="button"
-                >
-                  {option === "system" ? "System" : option === "light" ? "Light" : "Dark"}
-                </button>
-              ))}
-            </div>
-            <div className="footerUser">
+          <div className="footerUser">
               <div className="userAvatar">
                 {user.username.charAt(0).toUpperCase()}
               </div>
@@ -868,6 +856,15 @@ export function AppShell({ user, title, subtitle, children }: Props) {
                 <span>{user.role}</span>
               </div>
             </div>
+            <button
+              aria-label="Hide sidebar"
+              className="sidebarHide"
+              onClick={() => setSidebar("hidden")}
+              title="Hide sidebar"
+              type="button"
+            >
+              <IconClose />
+            </button>
             <button onClick={signOut} className="logoutBtn" title="Logout" type="button">
               <IconLogout />
             </button>
@@ -877,9 +874,55 @@ export function AppShell({ user, title, subtitle, children }: Props) {
 
       <main className="appContent">
         <header className="pageHeader">
-          <div>
+          <button
+            aria-label={sidebarHidden ? "Open navigation" : "Close navigation"}
+            className="mobileMenuButton"
+            onClick={() => setSidebar(sidebarHidden ? "expanded" : "hidden")}
+            title={sidebarHidden ? "Open navigation" : "Close navigation"}
+            type="button"
+          >
+            <IconSidebarToggle collapsed={sidebarHidden} />
+          </button>
+          <div className="pageHeaderTitle">
             <h1>{title}</h1>
             {subtitle && <p className="subtitle">{subtitle}</p>}
+          </div>
+          <div className="pageHeaderActions">
+            <div className="appearanceControl">
+              <button
+                aria-expanded={appearanceOpen}
+                aria-label="Change appearance"
+                className="appearanceButton"
+                onClick={() => setAppearanceOpen((current) => !current)}
+                title="Change appearance"
+                type="button"
+              >
+                <IconAppearance mode={themeMode} />
+              </button>
+              {appearanceOpen && (
+                <div className="appearancePopover" role="menu">
+                  <span className="appearanceLabel">Appearance</span>
+                  {(["system", "light", "dark"] as ThemeMode[]).map((option) => (
+                    <button
+                      className={themeMode === option ? "appearanceOption active" : "appearanceOption"}
+                      key={option}
+                      onClick={() => {
+                        setThemeMode(option);
+                        setAppearanceOpen(false);
+                      }}
+                      role="menuitem"
+                      type="button"
+                    >
+                      <span>{option === "system" ? "System" : option === "light" ? "Light" : "Dark"}</span>
+                      {themeMode === option && <span aria-hidden="true">✓</span>}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+            <div className="headerUser" title={`${user.username} · ${user.role}`}>
+              <span className="userAvatar">{user.username.charAt(0).toUpperCase()}</span>
+            </div>
           </div>
         </header>
         {children}
