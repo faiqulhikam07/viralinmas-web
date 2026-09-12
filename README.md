@@ -361,3 +361,16 @@ Pembagian peran:
 - GitHub: source history dan checkpoint hasil yang sudah dipush.
 
 AI tidak boleh menganggap perubahan lokal sudah terjadi tanpa bukti dari source, diff, atau output command.
+
+## AI Development Stack
+
+VIRALINMAS menggunakan:
+
+- VS Code
+- Kilo Code — primary AI coding agent
+- GitHub Copilot — autocomplete/light coding
+- 9Router — local multi-model AI gateway
+- ChatGPT Sol/Astra — technical lead dan critical review
+
+Detail setup dan executor policy:
+[`docs/tools-owner/TOOLS_OWNER.md`](docs/tools-owner/TOOLS_OWNER.md)
