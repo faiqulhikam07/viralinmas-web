@@ -19,6 +19,9 @@ from app.services.payment_entitlement_grant_service import (
     APPROVABLE_PACKAGE_TYPES,
     grant_transaction_entitlements,
 )
+from app.services.payment_manual_operations_service import (
+    complete_manual_claim_for_transaction,
+)
 from app.services.payment_personal_invite_service import provision_personal_invite
 from app.services.payment_promo_finalization_service import (
     consume_transaction_promo,
@@ -830,6 +833,10 @@ def finalize_approval(
         items=bundle.items,
         packages=bundle.packages,
     )
+    completed_claim = complete_manual_claim_for_transaction(
+        db,
+        transaction_code=tx.transaction_code,
+    )
 
     db.add(
         AuditLog(
@@ -843,6 +850,11 @@ def finalize_approval(
                 "telegram_action_id": action.id,
                 "entitlement_count": len(entitlements),
                 "promo_consumed": promo_consumed,
+                "manual_claim_code": (
+                    completed_claim.claim_code
+                    if completed_claim is not None
+                    else None
+                ),
             },
         )
     )

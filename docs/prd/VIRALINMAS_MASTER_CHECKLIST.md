@@ -66,7 +66,7 @@ Tag verifikasi yang digunakan: `CODED`, `UNIT`, `INTEGRATION`, `LOCAL-SMOKE`, `E
 | B03E | Disposable PostgreSQL recovery harness | DONE | CODED / AUTOMATED TESTED / LOCAL PASS: PostgreSQL 16 + Alembic head; JSONB/SKIP LOCKED/retry cap/Safety/Liveness PASS; historical 9 PG tests + 93 regression; commit `fcc4b2e` dalam `origin/main`; Telegram staging terpisah di B03F |
 | B03F | Telegram Staging / Non-Production E2E | DONE | STAGING HAPPY-PATH E2E PASS: `viralinmas_staging`, dedicated bot/allowlists, exact-one candidate, `Processed: 1`, exit `0`, pesan diterima, transaction approved, action completed, entitlement/audit PASS; bukan production verification atau universal exactly-once proof |
 | B04 | Promo management | LOCAL COMPLETE | Backend lifecycle/reservation, frontend list/create/edit/lifecycle, promo code validation, request-state overlap hardening, dan final local browser smoke sudah PASS pada level lokal/non-production; automated promo tests PASS; TypeScript, ESLint, dan Next.js build PASS; production belum diverifikasi, belum dideploy, dan out of scope untuk checkpoint ini |
-| B05 | Manual Sale / Manual Claim | PLANNED | Full workflow |
+| B05 | Manual Sale / Manual Claim | BACKEND LOCAL COMPLETE | OWNER-only Manual Sale + Manual Claim create/redeem, deterministic replay, canonical transaction/outbox/finalizer, audit, promo-safe, 12 targeted + 248 payment regression + 2 real PostgreSQL concurrency tests PASS; frontend/browser/production terpisah |
 | B06 | Support actions | PLANNED | reply/close/reopen |
 | B07 | Rejoin/restore management | PLANNED | owner workflow |
 | B08 | Package/channel lifecycle policy | PLANNED | retire/delete guard |
@@ -91,7 +91,7 @@ Tag verifikasi yang digunakan: `CODED`, `UNIT`, `INTEGRATION`, `LOCAL-SMOKE`, `E
 | PAY-010 | Blocklist | DONE | Existing baseline |
 | PAY-011 | Talent management | DONE | Prior batch |
 | PAY-012 | Promo management | LOCAL COMPLETE | Backend dan frontend sudah AUTOMATED TESTED / LOCAL BUILD PASS / LOCAL BROWSER SMOKE PASS; `is_active`, OWNER CRUD/lifecycle, audit, quota/reservation integrity, promo code validation, request-state overlap hardening, dan promo unlimited telah tercakup; production belum diverifikasi, belum dideploy, dan out of scope untuk checkpoint ini |
-| PAY-013 | Manual sales/claims | PLANNED | B05 |
+| PAY-013 | Manual sales/claims | BACKEND LOCAL COMPLETE | B05 backend automated + disposable PostgreSQL PASS; frontend/browser/production belum diklaim |
 | PAY-014 | Support read | DONE | Existing baseline |
 | PAY-015 | Support reply/close/reopen | PLANNED | B06 |
 | PAY-016 | Rejoin management | PLANNED | B07 |

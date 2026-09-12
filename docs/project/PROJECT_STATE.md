@@ -10,9 +10,12 @@ Last updated: 2026-09-12
 
 ## Current milestone
 
-- Current active batch: `B04 — Promo Management`
+- Current active batch: `B05 — Manual Sale / Manual Claim`
 - B04 backend lifecycle and reservation integrity: local/non-production evidence exists
 - B04 frontend promo management: LOCAL COMPLETE / AUTOMATED TESTED / LOCAL BUILD PASS / LOCAL BROWSER SMOKE PASS
+- B05 backend: LOCAL COMPLETE / AUTOMATED TESTED / DISPOSABLE POSTGRESQL VERIFIED
+- B05 frontend/UI dan final browser smoke: dikerjakan/diverifikasi terpisah
+- B05 production status: NOT VERIFIED / NOT DEPLOYED
 - B04 production status: NOT VERIFIED / NOT DEPLOYED / OUT OF SCOPE for this checkpoint
 - Production verification, live Telegram execution, live migration, and deploy remain outside scope
 
@@ -55,6 +58,6 @@ Reason:
 ## Notes
 
 - The current workflow is the baseline for private GitHub audit automation.
-- The remaining B04 gate is the final local OWNER browser smoke for create,
-  fixed/percent edit, deactivate, and reactivate.
+- B05 backend sudah memakai canonical transaction decision/outbox/finalizer;
+  integrasi frontend dan final local OWNER browser smoke masih menjadi gate terpisah.
 - No production deployment or live Telegram execution is implied by this CI baseline.

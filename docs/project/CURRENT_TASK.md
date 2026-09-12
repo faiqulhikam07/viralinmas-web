@@ -5,7 +5,28 @@ Terakhir diperbarui: 2026-09-12
 
 ## Fokus Saat Ini
 
-B04 — Promo Management sekarang menjadi fokus aktif. B03 — Transaction Recovery
+B05 — Manual Sale / Manual Claim backend sekarang berstatus **BACKEND LOCAL
+COMPLETE / AUTOMATED TESTED / POSTGRESQL VERIFIED**. Implementasi owner-only
+menambah Manual Sale, pembuatan Manual Claim, dan redeem Manual Claim tanpa
+membuat payment pipeline kedua. Semua operasi membuat atau memakai transaksi
+canonical `source="manual_owner"`, `transaction_items`, transaction decision
+outbox contract v2, worker/finalizer, entitlement expiry/extension, dan audit
+existing. API tidak memanggil Telegram secara langsung dan promo selalu
+`None` untuk operasi manual.
+
+Bukti lokal B05 backend:
+
+- targeted B05 API/domain/finalizer: **12 passed**;
+- related worker/decision/entitlement/promo regression: **87 passed**;
+- broader payment backend regression: **248 passed, 4 opt-in PostgreSQL modules
+  skipped**;
+- disposable PostgreSQL 17 pada `127.0.0.1:55435/viralinmas_b05_test`:
+  Alembic `b04f1a2c3d4e (head)`, `alembic check` clean, concurrency Manual Sale
+  dan Manual Claim **2 passed**;
+- tidak ada migration baru;
+- production dan deployment **BELUM** diverifikasi/dilakukan.
+
+B04 — Promo Management telah mencapai LOCAL COMPLETE. B03 — Transaction Recovery
 Disposable PostgreSQL Harness telah **DONE** untuk scope non-production yang
 direncanakan setelah **B03F STAGING HAPPY-PATH E2E PASS**.
 B03F-2A berstatus **LOCAL PASS / REAL POSTGRESQL VERIFIED**. Verifikasi awal
@@ -70,15 +91,14 @@ sudah **LOCAL PASS** berdasarkan konfirmasi owner 2026-09-11.
 
 ## Immediate Next Step
 
-1. Jalankan **B04 final local OWNER browser smoke** untuk create, edit
-   `fixed -> percent`, edit `percent -> fixed`, deactivate, dan reactivate.
-2. Pastikan list serta form terpilih menampilkan response terbaru setelah setiap
-   mutation dan tidak ada request yang dapat ditumpangtindihkan.
-3. Pertahankan production, VPS, Telegram live, dan production migration di luar
-   browser smoke lokal ini.
-4. Tunda optional no-resend rerun ke B11 — Payment regression + Telegram E2E /
-   retry-idempotency agar tidak mengulang validasi B03F.
-5. Git staging, commit, dan push tetap oleh owner setelah review.
+1. Review diff B05 backend bersama owner; Git staging, commit, dan push tetap
+   dilakukan owner.
+2. Integrasikan frontend/UI B05 dari executor terpisah tanpa mengubah contract
+   endpoint backend yang sudah diuji.
+3. Jalankan local OWNER browser smoke Manual Sale dan Manual Claim setelah UI
+   terintegrasi; jangan menganggap smoke tersebut PASS dari automated test.
+4. Pertahankan production, VPS, Telegram production, dan production migration
+   di luar checkpoint ini.
 
 ## B03F Readiness Audit
 

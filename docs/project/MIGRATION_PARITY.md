@@ -21,6 +21,12 @@ Status ini mengikuti `payment-bot` sebagai baseline final business logic.
   fixed/percent validation, inactive state, dan request-state guard. CORS
   PUT/PATCH, TypeScript, ESLint, serta Next.js build telah PASS; promo backend
   targeted **21 passed**.
+- B05 Manual Sale / Manual Claim backend: OWNER-only create/redeem API, canonical
+  `manual_owner` transaction + exact item snapshot, transaction decision outbox,
+  finalizer/entitlement reuse, deterministic replay, atomic claim completion,
+  audit, dan promo-safe. Local gates: 12 targeted, 248 payment regression, dan
+  2 disposable PostgreSQL concurrency tests PASS. Frontend/browser/production
+  belum diklaim.
 
 ## Sedang dipersiapkan
 
@@ -30,10 +36,10 @@ Status ini mengikuti `payment-bot` sebagai baseline final business logic.
 - B03F Telegram Staging / Non-Production E2E implementation: enqueue, claim, validasi action/recovery masih production-only; jalur staging, isolasi DB/bot/target, dan crash/restart runbook perlu disiapkan. Telegram staging, production verification, dan production enablement tetap BELUM.
 - Final PostgreSQL migration rehearsal dari snapshot production terbaru.
 - Shared schema/user/payment roundtrip pada database development/staging.
+- B05 frontend integration dan final local OWNER browser smoke.
 
 ## Belum dipindahkan penuh
 
-- Manual sale/claim action workflow.
 - Support reply/close/reopen.
 - Rejoin approval/recovery queue.
 - Package/channel destructive delete policy.
@@ -55,7 +61,7 @@ Prioritas berikutnya:
 1. **B03F Telegram Staging / Non-Production E2E** — controlled staging happy-path PASS; recovery contract, no-resend saat ambiguous, dan produksi tetap terkunci.
 2. **B04 Promo Management** — LOCAL COMPLETE / AUTOMATED TESTED / LOCAL BUILD PASS / LOCAL BROWSER SMOKE PASS; production belum diverifikasi, belum dideploy, dan out of scope untuk checkpoint ini.
 3. PostgreSQL migration rehearsal + shared schema/user/payment roundtrip.
-4. Manual sale/claim actions.
+4. B05 frontend integration + local OWNER browser smoke.
 5. Support reply/close/reopen.
 6. Rejoin approval/recovery queue.
 7. Package/channel destructive delete policy.
