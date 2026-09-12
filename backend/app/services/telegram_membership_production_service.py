@@ -17,6 +17,7 @@ from app.models import (
     AuditLog,
     BotBlocklist,
     MemberLink,
+    PersonalInviteLink,
     TelegramAction,
     VipEntitlement,
     VipPackage,
@@ -652,6 +653,11 @@ def execute_claimed_production_membership_action(
                 action=action,
                 executor=executor,
             )
+            if not execution_result.success:
+                raise MembershipDeliveryAmbiguousError(
+                    "Membership delivery parsial gagal; "
+                    "retry otomatis diblokir."
+                )
             payload = dict(action.payload or {})
             checkpoint = {
                 "recorded_at": datetime.now(timezone.utc).isoformat(),
@@ -660,6 +666,34 @@ def execute_claimed_production_membership_action(
                 "user_id": action.user_id,
                 "package_id": action.package_id,
             }
+            if execution_result.details.get("invite_link"):
+                checkpoint["invite_link"] = execution_result.details["invite_link"]
+            if execution_result.details.get("personal_invite_persist_required"):
+                invite_link_url = execution_result.details.get("invite_link", "")
+                existing_invite = db.scalar(
+                    select(PersonalInviteLink).where(
+                        PersonalInviteLink.user_id == action.user_id,
+                        PersonalInviteLink.package_id == action.package_id,
+                    ).limit(1)
+                )
+                if existing_invite is None and invite_link_url:
+                    telegram_name = f"vm-u{action.user_id}-p{action.package_id}"[:32]
+                    new_invite = PersonalInviteLink(
+                        user_id=action.user_id,
+                        package_id=action.package_id,
+                        chat_id=action.chat_id,
+                        invite_link=invite_link_url,
+                        telegram_name=telegram_name,
+                        creates_join_request=True,
+                        is_retired=False,
+                        created_by=action.created_by,
+                        source="rejoin_worker",
+                    )
+                    db.add(new_invite)
+                    db.flush()
+                    checkpoint["personal_invite_link_id"] = new_invite.id
+                elif existing_invite is not None:
+                    checkpoint["personal_invite_link_id"] = existing_invite.id
             payload["delivery_checkpoint"] = checkpoint
             action.payload = payload
         except MembershipActionStaleError as exc:
@@ -781,10 +815,114 @@ def execute_production_membership_action(
             payload=payload,
         )
 
-    return executor.restore_membership(
+    unban_result = executor.restore_membership(
         bot_key=action.bot_key,
         user_id=action.user_id,
         chat_id=action.chat_id,
         package_id=action.package_id,
         payload=payload,
+    )
+
+    if not unban_result.success:
+        return unban_result
+
+    is_rejoin = payload.get("source") == "rejoin_approve"
+    if not is_rejoin:
+        return unban_result
+
+    package_id = int(action.package_id)
+    chat_id = int(action.chat_id)
+    user_id = action.user_id
+    package_name = payload.get("package_name", "")
+
+    try:
+        invite_result = executor.provision_invite_link(
+            bot_key=action.bot_key,
+            user_id=user_id,
+            chat_id=chat_id,
+            package_id=package_id,
+            package_name=package_name,
+        )
+    except Exception as exc:
+        return TelegramExecutionResult(
+            success=False,
+            operation="provision_invite_link",
+            execution_mode=unban_result.execution_mode,
+            telegram_api_called=False,
+            message=f"Gagal membuat invite link: {exc}",
+            details={
+                "unban_result": unban_result.to_dict(),
+                "error": str(exc),
+                "step": "provision_invite_link",
+            },
+        )
+
+    if not invite_result.success:
+        return TelegramExecutionResult(
+            success=False,
+            operation="provision_invite_link",
+            execution_mode=invite_result.execution_mode,
+            telegram_api_called=invite_result.telegram_api_called,
+            message=invite_result.message,
+            details={
+                "unban_result": unban_result.to_dict(),
+                "invite_result": invite_result.to_dict(),
+            },
+        )
+
+    invite_link = invite_result.details.get("invite_link", "")
+
+    try:
+        message_result = executor.send_invite_link_message(
+            bot_key=action.bot_key,
+            user_id=user_id,
+            chat_id=chat_id,
+            invite_link=invite_link,
+            package_name=package_name,
+        )
+    except Exception as exc:
+        return TelegramExecutionResult(
+            success=False,
+            operation="send_invite_link_message",
+            execution_mode=unban_result.execution_mode,
+            telegram_api_called=False,
+            message=f"Gagal mengirim invite link: {exc}",
+            details={
+                "unban_result": unban_result.to_dict(),
+                "invite_result": invite_result.to_dict(),
+                "error": str(exc),
+                "step": "send_invite_link_message",
+            },
+        )
+
+    if not message_result.success:
+        return TelegramExecutionResult(
+            success=False,
+            operation="send_invite_link_message",
+            execution_mode=message_result.execution_mode,
+            telegram_api_called=message_result.telegram_api_called,
+            message=message_result.message,
+            details={
+                "unban_result": unban_result.to_dict(),
+                "invite_result": invite_result.to_dict(),
+                "message_result": message_result.to_dict(),
+            },
+        )
+
+    return TelegramExecutionResult(
+        success=True,
+        operation="rejoin_full_delivery",
+        execution_mode=unban_result.execution_mode,
+        telegram_api_called=True,
+        message=(
+            f"Rejoin delivery selesai: unban + "
+            f"invite link + pesan terkirim."
+        ),
+        details={
+            "unban_result": unban_result.to_dict(),
+            "invite_result": invite_result.to_dict(),
+            "message_result": message_result.to_dict(),
+            "invite_link": invite_link,
+            "personal_invite_persist_required": True,
+        },
     )

@@ -72,6 +72,9 @@ from app.api.v1.telegram_actions import (
 from app.api.v1.telegram_health import (
     router as telegram_health_router,
 )
+from app.api.v1.payment_rejoin import (
+    router as payment_rejoin_router,
+)
 from app.api.v1.product_catalog import (
     router as product_catalog_router,
 )
@@ -176,6 +179,10 @@ api_router.include_router(
 
 api_router.include_router(
     telegram_health_router
+)
+
+api_router.include_router(
+    payment_rejoin_router
 )
 
 api_router.include_router(

@@ -84,6 +84,30 @@ class TelegramExecutor(
         ...
 
 
+    def provision_invite_link(
+        self,
+        *,
+        bot_key: str,
+        user_id: int,
+        chat_id: int,
+        package_id: int,
+        package_name: str,
+    ) -> TelegramExecutionResult:
+        ...
+
+
+    def send_invite_link_message(
+        self,
+        *,
+        bot_key: str,
+        user_id: int,
+        chat_id: int,
+        invite_link: str,
+        package_name: str,
+    ) -> TelegramExecutionResult:
+        ...
+
+
 class DryRunTelegramExecutor:
     def _validate(
         self,
@@ -230,6 +254,100 @@ class DryRunTelegramExecutor:
                     payload.get(
                         "operation_id"
                     )
+                ),
+            },
+        )
+
+
+    def provision_invite_link(
+        self,
+        *,
+        bot_key: str,
+        user_id: int,
+        chat_id: int,
+        package_id: int,
+        package_name: str,
+    ) -> TelegramExecutionResult:
+        self._validate(
+            bot_key=bot_key,
+            user_id=user_id,
+            chat_id=chat_id,
+        )
+
+        return TelegramExecutionResult(
+            success=True,
+
+            operation=(
+                "create_chat_invite_link"
+            ),
+
+            execution_mode=(
+                "dry_run"
+            ),
+
+            telegram_api_called=False,
+
+            message=(
+                "Dry-run provision invite link selesai. "
+                "Telegram tidak dipanggil."
+            ),
+
+            details={
+                "bot_key": bot_key,
+                "user_id": user_id,
+                "chat_id": chat_id,
+                "package_id": package_id,
+                "package_name": package_name,
+                "would_call_telegram": True,
+                "telegram_method": (
+                    "createChatInviteLink"
+                ),
+            },
+        )
+
+
+    def send_invite_link_message(
+        self,
+        *,
+        bot_key: str,
+        user_id: int,
+        chat_id: int,
+        invite_link: str,
+        package_name: str,
+    ) -> TelegramExecutionResult:
+        self._validate(
+            bot_key=bot_key,
+            user_id=user_id,
+            chat_id=chat_id,
+        )
+
+        return TelegramExecutionResult(
+            success=True,
+
+            operation=(
+                "send_invite_link_message"
+            ),
+
+            execution_mode=(
+                "dry_run"
+            ),
+
+            telegram_api_called=False,
+
+            message=(
+                "Dry-run send invite link selesai. "
+                "Telegram tidak dipanggil."
+            ),
+
+            details={
+                "bot_key": bot_key,
+                "user_id": user_id,
+                "chat_id": chat_id,
+                "invite_link": invite_link,
+                "package_name": package_name,
+                "would_call_telegram": True,
+                "telegram_method": (
+                    "sendMessage"
                 ),
             },
         )
@@ -421,5 +539,134 @@ class LiveTelegramExecutor:
                     resolved_chat_id
                 ),
                 "package_id": package_id,
+            },
+        )
+
+
+    def provision_invite_link(
+        self,
+        *,
+        bot_key: str,
+        user_id: int,
+        chat_id: int,
+        package_id: int,
+        package_name: str,
+    ) -> TelegramExecutionResult:
+        self._require_live_gate(
+            payload={"execution_enabled": True}
+        )
+
+        resolved_chat_id = (
+            self._validate(
+                bot_key=bot_key,
+                user_id=user_id,
+                chat_id=chat_id,
+            )
+        )
+
+        telegram_name = f"vm-u{user_id}-p{package_id}"[:32]
+
+        invite_result = (
+            self.client.create_chat_invite_link(
+                chat_id=resolved_chat_id,
+                name=telegram_name,
+                creates_join_request=True,
+            )
+        )
+
+        invite_link = str(
+            invite_result.get("invite_link") or ""
+        ).strip()
+
+        if not invite_link:
+            raise TelegramExecutionError(
+                "Telegram tidak mengembalikan "
+                "invite_link yang valid."
+            )
+
+        return TelegramExecutionResult(
+            success=True,
+
+            operation=(
+                "create_chat_invite_link"
+            ),
+
+            execution_mode="live",
+
+            telegram_api_called=True,
+
+            message=(
+                "Telegram createChatInviteLink "
+                "berhasil dipanggil."
+            ),
+
+            details={
+                "bot_key": bot_key,
+                "user_id": user_id,
+                "chat_id": resolved_chat_id,
+                "package_id": package_id,
+                "package_name": package_name,
+                "invite_link": invite_link,
+                "invite_result": invite_result,
+            },
+        )
+
+
+    def send_invite_link_message(
+        self,
+        *,
+        bot_key: str,
+        user_id: int,
+        chat_id: int,
+        invite_link: str,
+        package_name: str,
+    ) -> TelegramExecutionResult:
+        self._require_live_gate(
+            payload={"execution_enabled": True}
+        )
+
+        self._validate(
+            bot_key=bot_key,
+            user_id=user_id,
+            chat_id=chat_id,
+        )
+
+        text = (
+            f"Halo! Anda telah diundang kembali "
+            f"ke grup <b>{package_name}</b>.\n\n"
+            f"Klik link berikut untuk bergabung:\n"
+            f"{invite_link}"
+        )
+
+        result = (
+            self.client.send_message(
+                chat_id=user_id,
+                text=text,
+            )
+        )
+
+        return TelegramExecutionResult(
+            success=True,
+
+            operation=(
+                "send_invite_link_message"
+            ),
+
+            execution_mode="live",
+
+            telegram_api_called=True,
+
+            message=(
+                "Telegram sendMessage "
+                "berhasil dipanggil."
+            ),
+
+            details={
+                "bot_key": bot_key,
+                "user_id": user_id,
+                "chat_id": chat_id,
+                "invite_link": invite_link,
+                "package_name": package_name,
+                "message_result": result,
             },
         )
