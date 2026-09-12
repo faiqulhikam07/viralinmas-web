@@ -17,10 +17,12 @@ from app.schemas.payment_membership_write import (
     MembershipRevokeResult,
 )
 from app.services.payment_membership_write_service import (
+    GroupIdMissingError,
     NothingToRestoreError,
     NothingToRevokeError,
     PackageNotFoundError,
     RestoreBlockedError,
+    UserBlockedError,
     restore_membership,
     revoke_membership,
 )
@@ -78,6 +80,12 @@ def revoke_user_membership(
             ),
         )
 
+    except GroupIdMissingError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=str(exc),
+        )
+
     return ApiResponse(
         data=MembershipRevokeResult(
             **result
@@ -130,6 +138,18 @@ def restore_user_membership(
         )
 
     except RestoreBlockedError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=str(exc),
+        )
+
+    except UserBlockedError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=str(exc),
+        )
+
+    except GroupIdMissingError as exc:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail=str(exc),

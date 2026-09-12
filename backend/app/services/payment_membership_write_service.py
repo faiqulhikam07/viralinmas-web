@@ -8,6 +8,7 @@ from app.core.config import settings
 from app.models import (
     AdminUser,
     AuditLog,
+    BotBlocklist,
     MemberLink,
     VipEntitlement,
     VipPackage,
@@ -66,6 +67,14 @@ class PackageNotFoundError(Exception):
     pass
 
 
+class UserBlockedError(Exception):
+    pass
+
+
+class GroupIdMissingError(Exception):
+    pass
+
+
 def revoke_membership(
     db: Session,
     owner: AdminUser,
@@ -80,6 +89,14 @@ def revoke_membership(
 
     if package is None:
         raise PackageNotFoundError()
+
+    if (
+        package.group_id is None
+        or package.group_id == 0
+    ):
+        raise GroupIdMissingError(
+            "Paket tidak memiliki group_id. Revoke ditolak."
+        )
 
     try:
         entitlements = list(
@@ -289,6 +306,25 @@ def restore_membership(
 
     if package is None:
         raise PackageNotFoundError()
+
+    blocked = db.scalar(
+        select(BotBlocklist).where(
+            BotBlocklist.user_id == user_id,
+            BotBlocklist.is_blocked.is_(True),
+        )
+    )
+    if blocked is not None:
+        raise UserBlockedError(
+            "User terdaftar di blocklist. Restore ditolak."
+        )
+
+    if (
+        package.group_id is None
+        or package.group_id == 0
+    ):
+        raise GroupIdMissingError(
+            "Paket tidak memiliki group_id. Restore ditolak."
+        )
 
     try:
         all_entitlements = list(
@@ -567,6 +603,8 @@ def restore_membership(
     except (
         NothingToRestoreError,
         RestoreBlockedError,
+        UserBlockedError,
+        GroupIdMissingError,
     ):
         db.rollback()
         raise

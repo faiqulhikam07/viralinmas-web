@@ -1,6 +1,6 @@
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class MembershipRevokeRequest(BaseModel):
@@ -10,6 +10,18 @@ class MembershipRevokeRequest(BaseModel):
         min_length=3,
         max_length=500,
     )
+
+    @field_validator("reason")
+    @classmethod
+    def normalize_reason(cls, value: str) -> str:
+        clean = value.strip()
+
+        if len(clean) < 3:
+            raise ValueError(
+                "Reason minimal 3 karakter."
+            )
+
+        return clean
 
 
 class MembershipRevokeResult(BaseModel):
@@ -36,6 +48,18 @@ class MembershipRestoreRequest(BaseModel):
         min_length=3,
         max_length=500,
     )
+
+    @field_validator("reason")
+    @classmethod
+    def normalize_reason(cls, value: str) -> str:
+        clean = value.strip()
+
+        if len(clean) < 3:
+            raise ValueError(
+                "Reason minimal 3 karakter."
+            )
+
+        return clean
 
 
 class MembershipRestoreResult(BaseModel):

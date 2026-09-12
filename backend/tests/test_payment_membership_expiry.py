@@ -97,6 +97,7 @@ def test_restore_execution_blocks_expired_entitlement(
     entitlement = expired_entitlement()
     db = Mock()
     db.get.return_value = vip_package()
+    db.scalar.return_value = None
     db.scalars.side_effect = [
         ScalarRows([entitlement]),
         ScalarRows([inactive_member_link()]),
@@ -149,6 +150,7 @@ def test_restore_execution_preserves_valid_expiry(
     )
     db = Mock()
     db.get.return_value = vip_package()
+    db.scalar.return_value = None
     db.scalars.side_effect = [
         ScalarRows([entitlement]),
         ScalarRows([]),
