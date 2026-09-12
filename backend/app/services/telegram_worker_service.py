@@ -282,6 +282,8 @@ PAYMENT_TRANSACTION_ACTION_TYPES = {
 AMBIGUOUS_DELIVERY_ACTION_TYPES = PAYMENT_TRANSACTION_ACTION_TYPES | {
     "payment_support_reply",
     "payment_support_close",
+    "membership_restore",
+    "membership_revoke",
 }
 
 
@@ -302,8 +304,8 @@ def ensure_failed_action_retry_is_safe(
 
     if ambiguous_result or ambiguous_payload:
         raise InvalidTelegramActionTransitionError(
-            "Transaction action memiliki ambiguous Telegram delivery. "
-            "Generic retry diblokir; gunakan manual transaction recovery."
+            "Telegram action memiliki ambiguous Telegram delivery. "
+            "Generic retry diblokir; gunakan manual recovery."
         )
 
 

@@ -340,10 +340,10 @@ def test_generic_retry_guard_allows_safe_failed_actions():
         result={},
     )
 
-    membership_action = SimpleNamespace(
-        action_type="membership_revoke",
+    unrelated_action = SimpleNamespace(
+        action_type="payment_broadcast_send",
         payload={
-            "delivery_started_at": "ignored-for-non-transaction",
+            "delivery_started_at": "ignored-for-unrelated-action",
         },
         result={"ambiguous_delivery": True},
     )
@@ -352,7 +352,7 @@ def test_generic_retry_guard_allows_safe_failed_actions():
         transaction_with_checkpoint
     )
     ensure_failed_action_retry_is_safe(
-        membership_action
+        unrelated_action
     )
 
 

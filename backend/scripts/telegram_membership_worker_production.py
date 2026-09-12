@@ -5,7 +5,6 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.db.session import engine
-from app.models import TelegramAction
 from app.services.telegram_api_client import (
     get_payment_telegram_client,
 )
@@ -14,13 +13,9 @@ from app.services.telegram_executor import (
 )
 from app.services.telegram_membership_production_service import (
     claim_next_production_membership_action,
-    execute_production_membership_action,
-    validate_production_membership_action,
+    execute_claimed_production_membership_action,
+    recover_stale_production_membership_actions,
     verify_production_worker_runtime,
-)
-from app.services.telegram_worker_service import (
-    complete_processing_action,
-    fail_processing_action,
 )
 
 
@@ -136,7 +131,17 @@ def main() -> None:
 
     processed = 0
     completed = 0
+    cancelled = 0
     failed = 0
+
+    with Session(engine) as recovery_db:
+        recovered = recover_stale_production_membership_actions(
+            recovery_db,
+            worker_name=args.worker_name,
+        )
+        recovery_db.commit()
+    if recovered:
+        print("Recovered stale actions:", len(recovered))
 
     while processed < args.max_jobs:
         with Session(engine) as db:
@@ -174,75 +179,25 @@ def main() -> None:
             f"chat={chat_id}"
         )
 
-        api_called = False
-
         with Session(engine) as db:
             try:
-                action = db.get(
-                    TelegramAction,
-                    action_id,
-                )
-
-                if action is None:
-                    raise RuntimeError(
-                        "Action hilang setelah claim."
-                    )
-
-                validate_production_membership_action(
-                    action
-                )
-
-                api_called = True
-
-                result = (
-                    execute_production_membership_action(
-                        action=action,
-                        executor=executor,
-                    )
-                )
-
-                complete_processing_action(
-                    db=db,
+                result = execute_claimed_production_membership_action(
+                    db,
                     action_id=action_id,
                     worker_name=args.worker_name,
-                    result=result.to_dict(),
+                    executor=executor,
                 )
 
-                db.commit()
-
-                completed += 1
-
-                print(
-                    "  Result: COMPLETED"
-                )
+                if result["action_status"] == "cancelled":
+                    cancelled += 1
+                    print("  Result: CANCELLED")
+                    print("  Reason:", result["reason"])
+                else:
+                    completed += 1
+                    print("  Result: COMPLETED")
 
             except Exception as exc:
                 db.rollback()
-
-                with Session(engine) as fail_db:
-                    try:
-                        fail_processing_action(
-                            db=fail_db,
-                            action_id=action_id,
-                            worker_name=args.worker_name,
-                            error_message=str(exc),
-                            result={
-                                "success": False,
-                                "execution_mode": (
-                                    "live_production"
-                                ),
-                                "telegram_api_called": (
-                                    api_called
-                                ),
-                            },
-                        )
-
-                        fail_db.commit()
-
-                    except Exception:
-                        fail_db.rollback()
-                        raise
-
                 failed += 1
 
                 print(
@@ -275,6 +230,10 @@ def main() -> None:
     print(
         "Failed   :",
         failed,
+    )
+    print(
+        "Cancelled:",
+        cancelled,
     )
 
 
