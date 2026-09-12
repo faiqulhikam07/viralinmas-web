@@ -157,8 +157,10 @@ a {
 
 .appLayout {
   display: grid;
-  grid-template-columns: 264px minmax(0, 1fr);
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: 12px;
   min-height: 100vh;
+  padding: 12px;
   transition: grid-template-columns 180ms ease;
   background: var(--bg);
   color: var(--ink);
@@ -172,32 +174,35 @@ a {
 
 .sidebar {
   position: sticky;
-  top: 0;
+  top: 12px;
   display: flex;
   flex-direction: column;
-  height: 100vh;
-  padding: 16px 12px 14px;
+  height: calc(100vh - 24px);
+  padding: 10px 10px 12px;
   background: var(--sidebar);
   color: #fff;
-  border-right: 1px solid var(--line-subtle);
+  border: 1px solid var(--line-subtle);
+  border-radius: 18px;
+  box-shadow: 0 16px 38px rgba(2, 6, 23, 0.22);
   overflow-y: auto;
+  overflow-x: hidden;
   scrollbar-width: thin;
   scrollbar-color: #334155 transparent;
-  transition: padding 0.2s ease;
+  transition: width 0.19s ease, background 0.16s ease, border-color 0.16s ease;
 }
 
 /* ── Brand / Logo ── */
 
 .sidebarBrand {
-  padding: 4px 8px 16px;
+  padding: 12px 12px 10px;
   border-bottom: 1px solid var(--line-subtle);
-  margin-bottom: 12px;
+  margin-bottom: 0;
 }
 
 .brandLogo {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
   width: 100%;
 }
 
@@ -205,19 +210,19 @@ a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
+  width: 30px;
+  height: 30px;
   border-radius: 9px;
   background: var(--brand);
   color: #fff;
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 900;
   flex-shrink: 0;
 }
 
 .brandLogo strong {
   display: block;
-  font-size: 14.5px;
+  font-size: 12.5px;
   font-weight: 800;
   letter-spacing: -0.01em;
   color: #f8fafc;
@@ -227,18 +232,29 @@ a {
   display: block;
   margin-top: 1px;
   color: var(--muted);
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 500;
 }
 
 .sidebarToggle,
 .sidebarHide {
+  display: none;
+}
+
+.sidebarActions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.sidebarActions .sidebarToggle,
+.sidebarActions .sidebarHide {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
-  margin-left: auto;
+  width: 28px;
+  height: 28px;
   padding: 0;
   border: 1px solid var(--line);
   border-radius: 7px;
@@ -248,17 +264,10 @@ a {
   transition: background 0.15s ease, color 0.15s ease;
 }
 
-.sidebarToggle:hover,
-.sidebarHide:hover {
+.sidebarActions .sidebarToggle:hover,
+.sidebarActions .sidebarHide:hover {
   background: rgba(255, 255, 255, 0.06);
   color: #f8fafc;
-}
-
-.sidebarActions {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-left: auto;
 }
 
 .peekTrigger {
@@ -372,12 +381,12 @@ a {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
   min-height: 32px;
-  padding: 5px 8px;
-  border-radius: 6px;
+  padding: 6px 8px;
+  border-radius: 9px;
   color: #94a3b8;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 500;
   text-decoration: none;
   transition: background 120ms ease, color 120ms ease;
@@ -389,35 +398,33 @@ a {
 }
 
 .navItem.active {
-  background: rgba(59, 130, 246, 0.09);
-  color: #60a5fa;
+  background: rgba(148, 163, 184, 0.16);
+  color: var(--ink);
   font-weight: 600;
 }
 
 .navItem.active .navIcon {
-  color: #60a5fa;
+  color: var(--brand);
 }
 
-/* Windmill-style active bar indicator */
 .activeIndicator {
-  position: absolute;
-  left: 0;
-  top: 6px;
-  bottom: 6px;
-  width: 2px;
-  background: var(--brand);
-  border-radius: 0 4px 4px 0;
+  display: none;
 }
 
 .navIcon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 18px;
-  height: 18px;
+  width: 22px;
+  height: 22px;
   flex-shrink: 0;
   color: #64748b;
   transition: color 0.15s ease;
+}
+
+.navIcon svg {
+  width: 17px;
+  height: 17px;
 }
 
 .navItem:hover .navIcon {
@@ -433,13 +440,17 @@ a {
 }
 
 .menuBadge {
+  flex-shrink: 0;
+  overflow: hidden;
+  max-width: 40px;
   font-size: 9.5px;
   font-weight: 700;
-  padding: 1.5px 6px;
+  padding: 1px 6px;
   border-radius: 999px;
   letter-spacing: 0.03em;
   text-transform: uppercase;
-  flex-shrink: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .menuBadge.green {
@@ -479,7 +490,7 @@ a {
 /* ── Collapsible Section Headers ── */
 
 .sidebarSection {
-  margin-top: 8px;
+  margin-top: 6px;
 }
 
 .sectionHeader {
@@ -487,20 +498,22 @@ a {
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  padding: 7px 8px 3px;
+  padding: 6px 8px 2px;
   border: 0;
   background: transparent;
   color: #64748b;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.09em;
   text-transform: uppercase;
   cursor: pointer;
   transition: color 0.15s ease;
+  opacity: 0.9;
 }
 
 .sectionHeader:hover {
   color: #94a3b8;
+  opacity: 1;
 }
 
 /* ── Sidebar Footer / User Profile ── */
@@ -508,25 +521,25 @@ a {
 .sidebarFooter {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  padding: 10px 6px 0;
+  gap: 8px;
+  padding: 10px 10px 12px;
   border-top: 1px solid var(--line-subtle);
+  background: transparent;
 }
 
 @media (min-width: 801px) {
   .appLayout.sidebarCollapsed {
-    grid-template-columns: 64px minmax(0, 1fr);
+    grid-template-columns: 68px minmax(0, 1fr);
   }
 
   .sidebarCollapsed .sidebar {
-    padding-right: 10px;
-    padding-left: 10px;
+    width: 68px;
+    padding: 10px 6px;
   }
 
   .sidebarCollapsed .sidebarBrand {
-    padding-right: 0;
-    padding-left: 0;
+    padding: 12px 0 10px;
+    justify-content: center;
   }
 
   .sidebarCollapsed .brandLogo {
@@ -535,7 +548,10 @@ a {
     justify-content: center;
   }
 
-  .sidebarCollapsed .brandIcon,
+  .sidebarCollapsed .brandIcon {
+    display: inline-flex;
+  }
+
   .sidebarCollapsed .brandLogo > div:not(.sidebarActions),
   .sidebarCollapsed .navLabel,
   .sidebarCollapsed .menuBadge,
@@ -544,19 +560,9 @@ a {
     display: none;
   }
 
-  .sidebarCollapsed .sidebarToggle {
-    margin-left: 0;
-  }
-
   .sidebarCollapsed .sidebarActions {
     gap: 0;
     margin-left: 0;
-  }
-
-  .sidebarCollapsed .sidebarToggle,
-  .sidebarCollapsed .sidebarHide {
-    width: 40px;
-    height: 40px;
   }
 
   .sidebarCollapsed .sidebarHide {
@@ -564,40 +570,116 @@ a {
   }
 
   .sidebarCollapsed .sidebarNav {
-    gap: 5px;
+    gap: 4px;
   }
 
   .sidebarCollapsed .navItem {
     justify-content: center;
-    padding-right: 7px;
-    padding-left: 7px;
+    width: 38px;
+    height: 36px;
+    padding: 0;
   }
 
   .sidebarCollapsed .sidebarSection {
-    margin-top: 5px;
+    margin-top: 4px;
   }
 
   .sidebarCollapsed .sidebarFooter {
     justify-content: center;
-    padding-right: 0;
-    padding-left: 0;
+    padding: 10px 0 12px;
   }
+}
+
+.themeLight .navItem.active {
+  background: #e9efff;
+  color: #244cb8;
+}
+
+.themeLight .navItem.active .navIcon {
+  color: #244cb8;
+}
+
+.themeLight .sidebar {
+  border-color: var(--line);
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.1);
+}
+
+.themeLight .userAvatar {
+  background: #dbe6ff;
+  color: #244cb8;
+}
+
+.themeLight .logoutBtn:hover {
+  background: rgba(191, 46, 69, 0.1);
+  color: var(--danger);
+}
+
+.edgeToggle {
+  position: absolute;
+  top: 46px;
+  right: -10px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--brand);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(2, 6, 23, 0.28);
+  transition: background 140ms ease;
+}
+
+.edgeToggle:hover {
+  background: var(--brand-hover);
+}
+
+.edgeToggle svg {
+  width: 12px;
+  height: 12px;
+}
+
+.navTooltip {
+  position: absolute;
+  left: calc(100% + 10px);
+  top: 50%;
+  z-index: 30;
+  display: none;
+  padding: 5px 9px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 11.5px;
+  font-weight: 650;
+  pointer-events: none;
+  transform: translateY(-50%);
+  white-space: nowrap;
+  box-shadow: 0 12px 28px rgba(2, 6, 23, 0.22);
+}
+
+.sidebarCollapsed .navItem:hover .navTooltip,
+.sidebarCollapsed .navItem:focus-visible .navTooltip {
+  display: block;
 }
 
 .footerUser {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
   min-width: 0;
+  flex: 1;
 }
 
 .userAvatar {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
   background: #334155;
   color: #f1f5f9;
   font-size: 12px;
@@ -607,27 +689,33 @@ a {
 
 .userInfo strong {
   display: block;
-  font-size: 12.5px;
+  overflow: hidden;
+  font-size: 11.5px;
   font-weight: 600;
   color: #f8fafc;
   line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .userInfo span {
   display: block;
+  overflow: hidden;
   margin-top: 1px;
   color: var(--muted);
   font-size: 10px;
   font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .logoutBtn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
-  border: 1px solid var(--line);
+  width: 28px;
+  height: 28px;
+  border: 0;
   border-radius: 7px;
   background: transparent;
   color: #94a3b8;
@@ -636,9 +724,8 @@ a {
 }
 
 .logoutBtn:hover {
-  border-color: #475569;
+  background: rgba(255, 255, 255, 0.06);
   color: #f87171;
-  background: rgba(239, 68, 68, 0.1);
 }
 
 /* ── Main Content Area ─────────────────────────────────────────── */
@@ -1717,27 +1804,41 @@ h1 {
 @media (max-width: 800px) {
   .appLayout {
     display: block;
+    padding: 0;
+    gap: 0;
   }
 
   .sidebar {
     position: static;
     height: auto;
     padding: 14px 12px;
-    border-right: 0;
+    border: 0;
     border-bottom: 1px solid var(--line);
+    border-radius: 0;
+    box-shadow: none;
   }
 
   .sidebarOverlay {
     position: fixed;
-    top: 8px;
+    top: 10px;
     right: auto;
-    bottom: 8px;
-    left: 8px;
-    width: 248px;
+    bottom: 10px;
+    left: 10px;
+    width: min(300px, calc(100vw - 48px));
     height: auto;
-    padding: 16px 12px 14px;
+    padding: 12px 10px 14px;
     border: 1px solid var(--line);
-    border-radius: 12px;
+    border-radius: 18px;
+    background: var(--sidebar);
+    box-shadow: 0 28px 70px rgba(2, 6, 23, 0.35);
+  }
+
+  .edgeToggle {
+    display: none;
+  }
+
+  .navTooltip {
+    display: none !important;
   }
 
   .sidebarToggle {
@@ -1764,7 +1865,7 @@ h1 {
   }
 
   .sidebarNav {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: 1fr;
   }
 
   .sidebarSection {
@@ -1852,5 +1953,16 @@ h1 {
 
   .loginCard {
     padding: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .appLayout,
+  .sidebar,
+  .navItem,
+  .edgeToggle,
+  .sectionHeader,
+  .sidebarOverlay {
+    transition: none;
   }
 }

@@ -557,6 +557,7 @@ export function AppShell({ user, title, subtitle, children }: Props) {
           {item.badge && (
             <span className={`menuBadge ${item.badgeColor ?? "blue"}`}>{item.badge}</span>
           )}
+          {sidebarCollapsed && <span className="navTooltip" aria-hidden="true">{item.label}</span>}
         </div>
       );
     }
@@ -570,12 +571,12 @@ export function AppShell({ user, title, subtitle, children }: Props) {
         className={active ? "navItem active" : "navItem"}
         title={sidebarCollapsed ? item.label : undefined}
       >
-        {active && <span className="activeIndicator" aria-hidden="true" />}
         <span className="navIcon">{item.icon}</span>
         <span className="navLabel">{item.label}</span>
         {item.badge && (
           <span className={`menuBadge ${item.badgeColor ?? "blue"}`}>{item.badge}</span>
         )}
+        {sidebarCollapsed && <span className="navTooltip" aria-hidden="true">{item.label}</span>}
       </Link>
     );
   }
@@ -623,26 +624,28 @@ export function AppShell({ user, title, subtitle, children }: Props) {
                   <strong>VIRALINMAS</strong>
                   <span className="brandSub">Owner Control Panel</span>
                 </div>
-                <div className="sidebarActions">
-                  <button
-                    aria-label="Pin sidebar"
-                    className="sidebarToggle"
-                    onClick={() => setSidebar("expanded")}
-                    title="Pin sidebar"
-                    type="button"
-                  >
-                    <IconSidebarToggle collapsed={false} />
-                  </button>
-                  <button
-                    aria-label="Close sidebar"
-                    className="sidebarHide"
-                    onClick={closePeek}
-                    title="Close sidebar"
-                    type="button"
-                  >
-                    <IconClose />
-                  </button>
-                </div>
+              </div>
+              <div className="sidebarActions">
+                <button
+                  aria-label="Pin sidebar"
+                  className="sidebarToggle"
+                  onClick={() => setSidebar("expanded")}
+                  title="Pin sidebar"
+                  type="button"
+                  style={{ display: "inline-flex" }}
+                >
+                  <IconSidebarToggle collapsed={false} />
+                </button>
+                <button
+                  aria-label="Close sidebar"
+                  className="sidebarHide"
+                  onClick={closePeek}
+                  title="Close sidebar"
+                  type="button"
+                  style={{ display: "inline-flex" }}
+                >
+                  <IconClose />
+                </button>
               </div>
             </div>
 
@@ -733,19 +736,7 @@ export function AppShell({ user, title, subtitle, children }: Props) {
               <span className="brandIcon">V</span>
               <div>
                 <strong>VIRALINMAS</strong>
-                <span className="brandSub">Multi-Project Management</span>
-              </div>
-              <div className="sidebarActions">
-                <button
-                  aria-label={sidebarCollapsed ? "Buka sidebar" : "Tutup sidebar"}
-                  aria-pressed={sidebarCollapsed}
-                  className="sidebarToggle"
-                  onClick={toggleSidebar}
-                  title={sidebarCollapsed ? "Buka sidebar" : "Tutup sidebar"}
-                  type="button"
-                >
-                  <IconSidebarToggle collapsed={sidebarCollapsed} />
-                </button>
+                <span className="brandSub">Owner Control Panel</span>
               </div>
             </div>
           </div>
@@ -857,10 +848,10 @@ export function AppShell({ user, title, subtitle, children }: Props) {
               </div>
             </div>
             <button
-              aria-label="Hide sidebar"
-              className="sidebarHide"
+              aria-label="Sembunyikan sidebar"
+              className="logoutBtn"
               onClick={() => setSidebar("hidden")}
-              title="Hide sidebar"
+              title="Sembunyikan sidebar"
               type="button"
             >
               <IconClose />
@@ -869,6 +860,34 @@ export function AppShell({ user, title, subtitle, children }: Props) {
               <IconLogout />
             </button>
           </div>
+
+          {/* ── Edge collapse toggle ── */}
+          <button
+            type="button"
+            onClick={toggleSidebar}
+            aria-pressed={sidebarCollapsed}
+            aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+            title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+            className="edgeToggle"
+          >
+            <svg
+              width="12"
+              height="12"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2.2}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+              style={{
+                transition: "transform 170ms ease",
+                transform: sidebarCollapsed ? "rotate(180deg)" : "rotate(0deg)",
+              }}
+            >
+              <polyline points="15 18 9 12 15 6" />
+            </svg>
+          </button>
         </aside>
       )}
 
