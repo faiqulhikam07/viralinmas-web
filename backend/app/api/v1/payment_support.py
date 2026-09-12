@@ -9,18 +9,27 @@ from sqlalchemy.orm import Session
 
 from app.auth.rbac import (
     require_admin_or_owner,
+    require_owner,
 )
 from app.db.session import get_db
 from app.models import AdminUser
 from app.schemas.common import ApiResponse
 from app.schemas.payment_support import (
+    PaymentSupportActionData,
+    PaymentSupportActionRequest,
+    PaymentSupportReplyRequest,
     PaymentSupportTicketData,
     SupportTicketStatusValue,
 )
 from app.services.payment_support_service import (
+    PaymentSupportConflictError,
     PaymentSupportTicketNotFoundError,
+    close_support_ticket,
     get_support_ticket,
     list_support_tickets,
+    queue_support_reply,
+    reopen_support_ticket,
+    serialize_support_action,
     serialize_support_ticket,
 )
 
@@ -132,4 +141,93 @@ def read_support_ticket(
             "telegram_api_called":
                 False,
         },
+    )
+
+
+def _run_support_action(operation):
+    try:
+        return operation()
+    except PaymentSupportTicketNotFoundError:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Support ticket tidak ditemukan.",
+        )
+    except PaymentSupportConflictError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=str(exc),
+        )
+
+
+@router.post(
+    "/{ticket_id}/reply",
+    response_model=ApiResponse[PaymentSupportActionData],
+    status_code=status.HTTP_202_ACCEPTED,
+)
+def reply_support_ticket(
+    ticket_id: int,
+    payload: PaymentSupportReplyRequest,
+    db: Session = Depends(get_db),
+    owner: AdminUser = Depends(require_owner),
+):
+    result = _run_support_action(
+        lambda: queue_support_reply(
+            db,
+            owner=owner,
+            ticket_id=ticket_id,
+            payload=payload,
+        )
+    )
+    return ApiResponse(
+        data=serialize_support_action(result),
+        meta={"telegram_api_called": False},
+    )
+
+
+@router.post(
+    "/{ticket_id}/close",
+    response_model=ApiResponse[PaymentSupportActionData],
+    status_code=status.HTTP_202_ACCEPTED,
+)
+def close_support_ticket_action(
+    ticket_id: int,
+    payload: PaymentSupportActionRequest,
+    db: Session = Depends(get_db),
+    owner: AdminUser = Depends(require_owner),
+):
+    result = _run_support_action(
+        lambda: close_support_ticket(
+            db,
+            owner=owner,
+            ticket_id=ticket_id,
+            payload=payload,
+        )
+    )
+    return ApiResponse(
+        data=serialize_support_action(result),
+        meta={"telegram_api_called": False},
+    )
+
+
+@router.post(
+    "/{ticket_id}/reopen",
+    response_model=ApiResponse[PaymentSupportActionData],
+)
+def reopen_support_ticket_action(
+    ticket_id: int,
+    payload: PaymentSupportActionRequest,
+    db: Session = Depends(get_db),
+    owner: AdminUser = Depends(require_owner),
+):
+    result = _run_support_action(
+        lambda: reopen_support_ticket(
+            db,
+            owner=owner,
+            ticket_id=ticket_id,
+            payload=payload,
+        )
+    )
+    return ApiResponse(
+        data=serialize_support_action(result),
+        meta={"telegram_api_called": False},
     )

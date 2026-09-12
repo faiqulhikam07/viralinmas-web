@@ -67,7 +67,7 @@ Tag verifikasi yang digunakan: `CODED`, `UNIT`, `INTEGRATION`, `LOCAL-SMOKE`, `E
 | B03F | Telegram Staging / Non-Production E2E | DONE | STAGING HAPPY-PATH E2E PASS: `viralinmas_staging`, dedicated bot/allowlists, exact-one candidate, `Processed: 1`, exit `0`, pesan diterima, transaction approved, action completed, entitlement/audit PASS; bukan production verification atau universal exactly-once proof |
 | B04 | Promo management | LOCAL COMPLETE | Backend lifecycle/reservation, frontend list/create/edit/lifecycle, promo code validation, request-state overlap hardening, dan final local browser smoke sudah PASS pada level lokal/non-production; automated promo tests PASS; TypeScript, ESLint, dan Next.js build PASS; production belum diverifikasi, belum dideploy, dan out of scope untuk checkpoint ini |
 | B05 | Manual Sale / Manual Claim | BACKEND LOCAL COMPLETE | OWNER-only Manual Sale + Manual Claim create/redeem, deterministic replay, canonical transaction/outbox/finalizer, audit, promo-safe, 12 targeted + 248 payment regression + 2 real PostgreSQL concurrency tests PASS; frontend/browser/production terpisah |
-| B06 | Support actions | PLANNED | reply/close/reopen |
+| B06 | Support actions | BACKEND LOCAL COMPLETE | OWNER-only reply/close/reopen, audited Telegram outbox/worker, deterministic replay, stale/ambiguous delivery safety, 32 targeted + 269 payment regression + 3 real PostgreSQL concurrency/claim tests PASS; frontend/Telegram live/production terpisah |
 | B07 | Rejoin/restore management | PLANNED | owner workflow |
 | B08 | Package/channel lifecycle policy | PLANNED | retire/delete guard |
 | B09 | Broadcast remaining parity | PLANNED | audit existing implementation |
@@ -93,7 +93,7 @@ Tag verifikasi yang digunakan: `CODED`, `UNIT`, `INTEGRATION`, `LOCAL-SMOKE`, `E
 | PAY-012 | Promo management | LOCAL COMPLETE | Backend dan frontend sudah AUTOMATED TESTED / LOCAL BUILD PASS / LOCAL BROWSER SMOKE PASS; `is_active`, OWNER CRUD/lifecycle, audit, quota/reservation integrity, promo code validation, request-state overlap hardening, dan promo unlimited telah tercakup; production belum diverifikasi, belum dideploy, dan out of scope untuk checkpoint ini |
 | PAY-013 | Manual sales/claims | BACKEND LOCAL COMPLETE | B05 backend automated + disposable PostgreSQL PASS; frontend/browser/production belum diklaim |
 | PAY-014 | Support read | DONE | Existing baseline |
-| PAY-015 | Support reply/close/reopen | PLANNED | B06 |
+| PAY-015 | Support reply/close/reopen | BACKEND LOCAL COMPLETE | B06 API/domain/worker automated + disposable PostgreSQL PASS; frontend/Telegram live/production belum diklaim |
 | PAY-016 | Rejoin management | PLANNED | B07 |
 | PAY-017 | Channel management | IN PROGRESS | create/update ada; lifecycle pending |
 | PAY-018 | Broadcast | IN PROGRESS | audit parity sebelum DONE |
@@ -293,7 +293,8 @@ Tag verifikasi yang digunakan: `CODED`, `UNIT`, `INTEGRATION`, `LOCAL-SMOKE`, `E
 
 # M. Tugas Saat Ini
 
-**Checkpoint berikutnya:** `B04 Promo Management — closeout dokumentasi lokal`.
+**Checkpoint berikutnya:** review owner untuk `B06 — Support Actions` backend,
+kemudian lanjut `B07 — Rejoin/restore management`.
 
 Status aktual:
 
@@ -302,22 +303,17 @@ Status aktual:
 - production verification tetap BELUM, production deployment tetap BELUM, dan
   universal exactly-once tidak diklaim;
 - optional no-resend rerun dijadwalkan pada B11;
-- B04-H backend selesai pada level LOCAL/non-production evidence: lifecycle
-  `is_active`, OWNER list/detail/create/update/lifecycle, reservation
-  quota/idempotency guard, mutation audit, legacy promo-release hardening,
-  promo code validation hardening, dan request-state overlap hardening;
-- evidence B04-H: Web **18 passed, 1 skipped, 1 warning**; Payment reference
-  **14 passed**; migration `b04f1a2c3d4e_add_promo_lifecycle.py` berhasil
-  dieksekusi pada disposable local real PostgreSQL; real PostgreSQL concurrency
-  race **1 passed, 0 skipped**; klasifikasi bukti **LOCAL REAL POSTGRESQL PASS**;
-- frontend Promo Management sudah **LOCAL COMPLETE / AUTOMATED TESTED /
-  LOCAL BUILD PASS / LOCAL BROWSER SMOKE PASS**;
-- closeout menentukan `kuota=null` sebagai unlimited quota yang valid dan
-  memastikan overlap request detail/save/lifecycle berhasil dibatasi;
-- focused promo backend **21 passed**; TypeScript, ESLint, Next.js build, dan
-  `/payment/promos` prerender PASS;
-- B04 sekarang **LOCAL COMPLETE** untuk checkpoint lokal/non-production.
-  Production tetap **NOT VERIFIED / NOT DEPLOYED / OUT OF SCOPE**.
+- B04 Promo Management **LOCAL COMPLETE**; production tetap NOT VERIFIED /
+  NOT DEPLOYED;
+- B05 Manual Sale / Manual Claim backend **BACKEND LOCAL COMPLETE**; frontend,
+  browser smoke, dan production tetap terpisah;
+- B06 Support Actions backend **BACKEND LOCAL COMPLETE / AUTOMATED TESTED /
+  DISPOSABLE POSTGRESQL VERIFIED**: OWNER-only reply/close/reopen, audited
+  outbox/worker, replay safety, row locking, serta ambiguous no-resend guard;
+- evidence B06: **32 targeted passed**, **269 payment regression passed**, dan
+  **3 disposable PostgreSQL concurrency/claim tests passed**;
+- frontend B06, Telegram live, production verification, dan deployment belum
+  dilakukan atau diklaim.
 
 **Fresh-PC local setup: LOCAL PASS**, dikonfirmasi owner 2026-09-11:
 
@@ -338,11 +334,9 @@ VS Code/Git lokal.
 Final [audit B03F](../audits/BATCH_03F_TELEGRAM_STAGING_READINESS_AUDIT.md)
 mencatat staging happy-path E2E PASS. Production verification tetap **BELUM**.
 
-**Next checkpoint:** gunakan B04 sebagai local closeout checkpoint yang sudah
-terverifikasi secara lokal: create, edit `fixed -> percent`, edit
-`percent -> fixed`, deactivate, dan reactivate semuanya sudah dilakukan dan
-tercatat pada bukti local smoke. Lifecycle tetap memakai `is_active`; jangan
-memakai `kuota=0` sebagai pengganti status disable.
+**Next checkpoint:** owner mereview diff B06 dan memegang Git
+staging/commit/push. Setelah checkpoint tersebut, lanjut B07 tanpa menganggap
+hasil automated/local PostgreSQL sebagai bukti Telegram live atau production.
 
 ---
 

@@ -5,26 +5,28 @@ Terakhir diperbarui: 2026-09-12
 
 ## Fokus Saat Ini
 
-B05 — Manual Sale / Manual Claim backend sekarang berstatus **BACKEND LOCAL
-COMPLETE / AUTOMATED TESTED / POSTGRESQL VERIFIED**. Implementasi owner-only
-menambah Manual Sale, pembuatan Manual Claim, dan redeem Manual Claim tanpa
-membuat payment pipeline kedua. Semua operasi membuat atau memakai transaksi
-canonical `source="manual_owner"`, `transaction_items`, transaction decision
-outbox contract v2, worker/finalizer, entitlement expiry/extension, dan audit
-existing. API tidak memanggil Telegram secara langsung dan promo selalu
-`None` untuk operasi manual.
+B06 — Support Actions backend sekarang berstatus **BACKEND LOCAL COMPLETE /
+AUTOMATED TESTED / POSTGRESQL VERIFIED**. Web mempertahankan domain existing
+`payment_support_tickets` dengan lifecycle exact `open`, `replied`, `closed`.
+OWNER dapat mengantrikan reply, menutup ticket, dan membuka kembali ticket.
+Reply/close tidak mengirim Telegram dari HTTP request: side effect masuk ke
+`telegram_actions`, menggunakan target user yang dikunci, idempotency key
+deterministik, audit, delivery marker/checkpoint, dan worker fail-closed.
 
-Bukti lokal B05 backend:
+Bukti lokal B06 backend:
 
-- targeted B05 API/domain/finalizer: **12 passed**;
-- related worker/decision/entitlement/promo regression: **87 passed**;
-- broader payment backend regression: **248 passed, 4 opt-in PostgreSQL modules
+- targeted support API/domain/worker/import: **32 passed**;
+- broader payment backend regression: **269 passed, 5 opt-in PostgreSQL modules
   skipped**;
-- disposable PostgreSQL 17 pada `127.0.0.1:55435/viralinmas_b05_test`:
-  Alembic `b04f1a2c3d4e (head)`, `alembic check` clean, concurrency Manual Sale
-  dan Manual Claim **2 passed**;
-- tidak ada migration baru;
-- production dan deployment **BELUM** diverifikasi/dilakukan.
+- disposable PostgreSQL 17 pada `127.0.0.1:55436/viralinmas_b06_test`:
+  Alembic `b04f1a2c3d4e (head)`, `alembic check` clean, same-request replay dan
+  reply-vs-close concurrency serta exactly-one worker claim **3 passed**;
+- tidak ada migration baru; schema existing dan unique
+  `telegram_actions.idempotency_key` tetap dipakai;
+- stale worker sebelum delivery dapat direclaim, sedangkan delivery ambigu
+  menjadi `failed` dan diblokir dari retry otomatis;
+- Telegram live, production, deployment, dan frontend B06 **BELUM**
+  diverifikasi/dilakukan.
 
 B04 — Promo Management telah mencapai LOCAL COMPLETE. B03 — Transaction Recovery
 Disposable PostgreSQL Harness telah **DONE** untuk scope non-production yang
@@ -91,12 +93,10 @@ sudah **LOCAL PASS** berdasarkan konfirmasi owner 2026-09-11.
 
 ## Immediate Next Step
 
-1. Review diff B05 backend bersama owner; Git staging, commit, dan push tetap
+1. Review diff B06 backend bersama owner; Git staging, commit, dan push tetap
    dilakukan owner.
-2. Integrasikan frontend/UI B05 dari executor terpisah tanpa mengubah contract
-   endpoint backend yang sudah diuji.
-3. Jalankan local OWNER browser smoke Manual Sale dan Manual Claim setelah UI
-   terintegrasi; jangan menganggap smoke tersebut PASS dari automated test.
+2. Lanjutkan `B07 — Rejoin/restore management` setelah checkpoint B06.
+3. Frontend B06 tetap diparkir dan tidak termasuk bukti backend ini.
 4. Pertahankan production, VPS, Telegram production, dan production migration
    di luar checkpoint ini.
 

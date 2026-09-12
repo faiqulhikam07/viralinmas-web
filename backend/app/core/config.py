@@ -68,6 +68,8 @@ class Settings(BaseSettings):
 
     telegram_transaction_staging_static_links: str = ""
 
+    telegram_support_execution_enabled: bool = False
+
     telegram_broadcast_execution_enabled: bool = False
 
     telegram_broadcast_max_attempts: int = 3

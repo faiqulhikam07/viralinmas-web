@@ -10,12 +10,14 @@ Last updated: 2026-09-12
 
 ## Current milestone
 
-- Current active batch: `B05 — Manual Sale / Manual Claim`
+- Current active batch: `B06 — Support Actions`
 - B04 backend lifecycle and reservation integrity: local/non-production evidence exists
 - B04 frontend promo management: LOCAL COMPLETE / AUTOMATED TESTED / LOCAL BUILD PASS / LOCAL BROWSER SMOKE PASS
 - B05 backend: LOCAL COMPLETE / AUTOMATED TESTED / DISPOSABLE POSTGRESQL VERIFIED
 - B05 frontend/UI dan final browser smoke: dikerjakan/diverifikasi terpisah
 - B05 production status: NOT VERIFIED / NOT DEPLOYED
+- B06 backend: LOCAL COMPLETE / AUTOMATED TESTED / DISPOSABLE POSTGRESQL VERIFIED
+- B06 frontend/Telegram live/production: NOT VERIFIED / NOT DEPLOYED
 - B04 production status: NOT VERIFIED / NOT DEPLOYED / OUT OF SCOPE for this checkpoint
 - Production verification, live Telegram execution, live migration, and deploy remain outside scope
 
@@ -60,4 +62,7 @@ Reason:
 - The current workflow is the baseline for private GitHub audit automation.
 - B05 backend sudah memakai canonical transaction decision/outbox/finalizer;
   integrasi frontend dan final local OWNER browser smoke masih menjadi gate terpisah.
+- B06 backend memakai lifecycle support existing, OWNER-only action API,
+  audited Telegram outbox, delivery checkpoint, ambiguous no-resend guard, dan
+  PostgreSQL row locking; B07 Rejoin/restore adalah batch berikutnya.
 - No production deployment or live Telegram execution is implied by this CI baseline.

@@ -27,6 +27,12 @@ Status ini mengikuti `payment-bot` sebagai baseline final business logic.
   audit, dan promo-safe. Local gates: 12 targeted, 248 payment regression, dan
   2 disposable PostgreSQL concurrency tests PASS. Frontend/browser/production
   belum diklaim.
+- B06 Support Actions backend: OWNER-only reply/close/reopen memakai lifecycle
+  existing `open/replied/closed`, row lock ticket, deterministic outbox
+  idempotency, audit, exact user target, delivery checkpoint, dan fail-closed
+  ambiguous no-resend. Local gates: 32 targeted, 269 payment regression, dan
+  3 disposable PostgreSQL concurrency/claim tests PASS. Frontend/Telegram live/
+  production belum diklaim.
 
 ## Sedang dipersiapkan
 
@@ -40,7 +46,6 @@ Status ini mengikuti `payment-bot` sebagai baseline final business logic.
 
 ## Belum dipindahkan penuh
 
-- Support reply/close/reopen.
 - Rejoin approval/recovery queue.
 - Package/channel destructive delete policy.
 
@@ -62,8 +67,9 @@ Prioritas berikutnya:
 2. **B04 Promo Management** — LOCAL COMPLETE / AUTOMATED TESTED / LOCAL BUILD PASS / LOCAL BROWSER SMOKE PASS; production belum diverifikasi, belum dideploy, dan out of scope untuk checkpoint ini.
 3. PostgreSQL migration rehearsal + shared schema/user/payment roundtrip.
 4. B05 frontend integration + local OWNER browser smoke.
-5. Support reply/close/reopen.
-6. Rejoin approval/recovery queue.
+5. **B06 Support Actions** — BACKEND LOCAL COMPLETE / AUTOMATED TESTED /
+   DISPOSABLE POSTGRESQL VERIFIED; frontend/Telegram live/production belum.
+6. **B07 Rejoin/restore management** — next planned batch.
 7. Package/channel destructive delete policy.
 
 Batas safety Batch 2:

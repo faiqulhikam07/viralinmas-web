@@ -279,11 +279,16 @@ PAYMENT_TRANSACTION_ACTION_TYPES = {
     "payment_transaction_reject",
 }
 
+AMBIGUOUS_DELIVERY_ACTION_TYPES = PAYMENT_TRANSACTION_ACTION_TYPES | {
+    "payment_support_reply",
+    "payment_support_close",
+}
+
 
 def ensure_failed_action_retry_is_safe(
     action: TelegramAction,
 ) -> None:
-    if action.action_type not in PAYMENT_TRANSACTION_ACTION_TYPES:
+    if action.action_type not in AMBIGUOUS_DELIVERY_ACTION_TYPES:
         return
 
     payload = dict(action.payload or {})
