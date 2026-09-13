@@ -325,7 +325,7 @@ Status aktual:
 Panduan owner:
 
 - `docs/tools-owner/START_HERE.md`;
-- `docs/tools-owner/CHAT_WORK_PROMPTS.md`.
+- `docs/tools-owner/VIRALINMAS_AI_OPERATING_RULES.md`.
 
 GPT Chat menjadi Technical Lead/Reviewer; GPT Work dapat dipakai sebagai Local
 Executor jika tersedia. Commit/push tetap berada pada checkpoint owner melalui

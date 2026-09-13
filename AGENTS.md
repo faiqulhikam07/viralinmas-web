@@ -260,9 +260,10 @@ database/Telegram/payment, secrets, dan destructive actions. Jika rekomendasi
 agent bertentangan dengan scope GPT Chat, hentikan pekerjaan dan kembalikan
 konflik ke GPT Chat.
 
-Decision table dan setup lengkap:
-[`docs/tools-owner/VIRALINMAS_GPT_CHAT_MANUAL.md`](docs/tools-owner/VIRALINMAS_GPT_CHAT_MANUAL.md)
-dan [`docs/tools-owner/TOOLS_OWNER.md`](docs/tools-owner/TOOLS_OWNER.md).
+Decision table dan model policy:
+[`docs/tools-owner/TOOLS_OWNER.md`](docs/tools-owner/TOOLS_OWNER.md).
+Keamanan dan recovery owner:
+[`docs/tools-owner/OWNER_SECURITY_RECOVERY.md`](docs/tools-owner/OWNER_SECURITY_RECOVERY.md).
 
 ## Chat / Work / VS Code Responsibilities
 
@@ -344,9 +345,9 @@ Bootstrap owner ada di:
 
 `docs/tools-owner/START_HERE.md`
 
-Prompt Chat/Work ada di:
+AI operating rules ada di:
 
-`docs/tools-owner/CHAT_WORK_PROMPTS.md`
+`docs/tools-owner/VIRALINMAS_AI_OPERATING_RULES.md`
 
 Fresh PC harus clone dari remote checkpoint terbaru. Karena itu perubahan lokal
 penting harus di-commit/push sebelum owner berpindah komputer.

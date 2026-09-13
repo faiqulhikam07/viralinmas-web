@@ -202,6 +202,20 @@ Kesimpulan status:
   LOCAL BUILD PASS / LOCAL BROWSER SMOKE PASS.**
 - **Production belum diverifikasi, belum dideploy, dan out of scope untuk checkpoint ini.**
 
+## CI Baseline
+
+Repository memiliki private GitHub automatic audit baseline di
+`.github/workflows/ci.yml`.
+
+Covered by existing workflow:
+
+- Backend job: `ubuntu-latest`, Python `3.12`, PostgreSQL service, `APP_ENV=test`, `TELEGRAM_LIVE_EXECUTION=false`
+- Backend: install via `backend/requirements.txt`, Alembic `upgrade head`/`current`/`check`, `python -m pytest -q`
+- Frontend: Node `22`, `npm ci`, `npm run lint`, `npm run build`
+- Deployment config validation: shell scripts, Nginx configs, production environment contract
+
+No duplicate CI workflow was created. Existing workflow already satisfies the private-repo automatic audit baseline without introducing production or Telegram side effects.
+
 ## Baseline Dokumentasi
 
 ### Batch 00-DOCS — Documentation Cleanup & PRD Baseline
@@ -369,8 +383,7 @@ Setelah fix:
 
 ## Owner Workflow — Chat / Work / VS Code
 
-Dokumen prompt paten:
-`docs/tools-owner/CHAT_WORK_PROMPTS.md`.
+Ringkasan workflow ada di [`docs/tools-owner/VIRALINMAS_AI_OPERATING_RULES.md`](../tools-owner/VIRALINMAS_AI_OPERATING_RULES.md).
 
 Ringkas:
 

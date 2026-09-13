@@ -24,7 +24,7 @@ sedangkan runbook production berada dekat script-nya di `deploy/README.md`.
 
 Detail policy executor, model terverifikasi, setup harian, dan SOP PC baru:
 [`docs/tools-owner/TOOLS_OWNER.md`](docs/tools-owner/TOOLS_OWNER.md) dan
-[`docs/tools-owner/VIRALINMAS_GPT_CHAT_MANUAL.md`](docs/tools-owner/VIRALINMAS_GPT_CHAT_MANUAL.md).
+[`docs/tools-owner/VIRALINMAS_AI_OPERATING_RULES.md`](docs/tools-owner/VIRALINMAS_AI_OPERATING_RULES.md).
 
 ## Status saat ini
 

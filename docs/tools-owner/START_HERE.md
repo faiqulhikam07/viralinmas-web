@@ -636,7 +636,7 @@ faiqulhikam07/viralinmas-web
 Baca sendiri aturan dan task terbaru:
 - AGENTS.md
 - docs/project/CURRENT_TASK.md
-- docs/tools-owner/CHAT_WORK_PROMPTS.md
+- docs/tools-owner/VIRALINMAS_AI_OPERATING_RULES.md
 - docs/tools-owner/START_HERE.md
 - Master PRD
 - Master Checklist
@@ -674,7 +674,7 @@ C:\dev-vir\viralinmas-web
 Baca sendiri jobdesk dan task terbaru dari:
 - AGENTS.md
 - docs/project/CURRENT_TASK.md
-- docs/tools-owner/CHAT_WORK_PROMPTS.md
+- docs/tools-owner/VIRALINMAS_AI_OPERATING_RULES.md
 - docs/tools-owner/START_HERE.md
 - Master PRD
 - Master Checklist
