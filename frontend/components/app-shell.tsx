@@ -649,67 +649,68 @@ export function AppShell({ user, title, subtitle, children }: Props) {
               </div>
             </div>
 
-            <nav className="sidebarNav" aria-label="Navigation overlay">
-              {overviewMenu.map(renderMenuItem)}
-            </nav>
-            <div className="sidebarSection">
-              <button className="sectionHeader" onClick={() => setBotsOpen(!botsOpen)} type="button">
-                <span>Kelola Bot Saya</span>
-                <IconChevron open={botsOpen} />
-              </button>
-              {botsOpen && (
-                <nav className="sidebarNav">
-                  {botsMenu.map(renderMenuItem)}
-                </nav>
-              )}
-            </div>
-            <div className="sidebarSection">
-              <button className="sectionHeader" onClick={() => setPaymentOpen(!paymentOpen)} type="button">
-                <span>Payment Bot & VIP</span>
-                <IconChevron open={paymentOpen} />
-              </button>
-              {paymentOpen && (
-                <nav className="sidebarNav">
-                  {paymentBotMenu.map(renderMenuItem)}
-                </nav>
-              )}
-            </div>
-            {user.role === "OWNER" && (
+            <div className="sidebarScroll">
+              <nav className="sidebarNav" aria-label="Navigation overlay">
+                {overviewMenu.map(renderMenuItem)}
+              </nav>
               <div className="sidebarSection">
-                <button className="sectionHeader" onClick={() => setVcsOpen(!vcsOpen)} type="button">
-                  <span>Talent / VCS</span>
-                  <IconChevron open={vcsOpen} />
+                <button className="sectionHeader" onClick={() => setBotsOpen(!botsOpen)} type="button">
+                  <span>Kelola Bot Saya</span>
+                  <IconChevron open={botsOpen} />
                 </button>
-                {vcsOpen && (
+                {botsOpen && (
                   <nav className="sidebarNav">
-                    {vcsMenu.map(renderMenuItem)}
+                    {botsMenu.map(renderMenuItem)}
                   </nav>
                 )}
               </div>
-            )}
-            <div className="sidebarSection">
-              <button className="sectionHeader" onClick={() => setProjectsOpen(!projectsOpen)} type="button">
-                <span>Proyek Lain (Ekspansi)</span>
-                <IconChevron open={projectsOpen} />
-              </button>
-              {projectsOpen && (
-                <nav className="sidebarNav">
-                  {otherProjectsMenu.map(renderMenuItem)}
-                </nav>
+              <div className="sidebarSection">
+                <button className="sectionHeader" onClick={() => setPaymentOpen(!paymentOpen)} type="button">
+                  <span>Payment Bot & VIP</span>
+                  <IconChevron open={paymentOpen} />
+                </button>
+                {paymentOpen && (
+                  <nav className="sidebarNav">
+                    {paymentBotMenu.map(renderMenuItem)}
+                  </nav>
+                )}
+              </div>
+              {user.role === "OWNER" && (
+                <div className="sidebarSection">
+                  <button className="sectionHeader" onClick={() => setVcsOpen(!vcsOpen)} type="button">
+                    <span>Talent / VCS</span>
+                    <IconChevron open={vcsOpen} />
+                  </button>
+                  {vcsOpen && (
+                    <nav className="sidebarNav">
+                      {vcsMenu.map(renderMenuItem)}
+                    </nav>
+                  )}
+                </div>
               )}
+              <div className="sidebarSection">
+                <button className="sectionHeader" onClick={() => setProjectsOpen(!projectsOpen)} type="button">
+                  <span>Proyek Lain (Ekspansi)</span>
+                  <IconChevron open={projectsOpen} />
+                </button>
+                {projectsOpen && (
+                  <nav className="sidebarNav">
+                    {otherProjectsMenu.map(renderMenuItem)}
+                  </nav>
+                )}
+              </div>
+              <div className="sidebarSection">
+                <button className="sectionHeader" onClick={() => setSystemOpen(!systemOpen)} type="button">
+                  <span>Sistem</span>
+                  <IconChevron open={systemOpen} />
+                </button>
+                {systemOpen && (
+                  <nav className="sidebarNav">
+                    {systemMenu.map(renderMenuItem)}
+                  </nav>
+                )}
+              </div>
             </div>
-            <div className="sidebarSection">
-              <button className="sectionHeader" onClick={() => setSystemOpen(!systemOpen)} type="button">
-                <span>Sistem</span>
-                <IconChevron open={systemOpen} />
-              </button>
-              {systemOpen && (
-                <nav className="sidebarNav">
-                  {systemMenu.map(renderMenuItem)}
-                </nav>
-              )}
-            </div>
-            <div style={{ flex: 1, minHeight: "20px" }} />
             <div className="sidebarFooter">
               <div className="footerUser">
                 <div className="userAvatar">
@@ -741,100 +742,100 @@ export function AppShell({ user, title, subtitle, children }: Props) {
             </div>
           </div>
 
-          {/* ── 1. Overview ── */}
-          <nav className="sidebarNav">
-            {overviewMenu.map(renderMenuItem)}
-          </nav>
+          {/* ── Scrollable nav area ── */}
+          <div className="sidebarScroll">
+            {/* ── 1. Overview ── */}
+            <nav className="sidebarNav">
+              {overviewMenu.map(renderMenuItem)}
+            </nav>
 
-          {/* ── 2. Kelola Bot (Bot Engine) ── */}
-          <div className="sidebarSection">
-            <button
-              className="sectionHeader"
-              onClick={() => setBotsOpen(!botsOpen)}
-              type="button"
-            >
-              <span>Kelola Bot Saya</span>
-              <IconChevron open={botsOpen} />
-            </button>
-            {botsOpen && (
-              <nav className="sidebarNav">
-                {botsMenu.map(renderMenuItem)}
-              </nav>
-            )}
-          </div>
-
-          {/* ── 3. Payment Pusat (Central Billing) ── */}
-          <div className="sidebarSection">
-            <button
-              className="sectionHeader"
-              onClick={() => setPaymentOpen(!paymentOpen)}
-              type="button"
-            >
-              <span>Payment Bot & VIP</span>
-              <IconChevron open={paymentOpen} />
-            </button>
-            {paymentOpen && (
-              <nav className="sidebarNav">
-                {paymentBotMenu.map(renderMenuItem)}
-              </nav>
-            )}
-          </div>
-
-          {/* ── 4. Jual & Sewa Bot (Marketplace) ── */}
-          {user.role === "OWNER" && (
+            {/* ── 2. Kelola Bot (Bot Engine) ── */}
             <div className="sidebarSection">
               <button
                 className="sectionHeader"
-                onClick={() => setVcsOpen(!vcsOpen)}
+                onClick={() => setBotsOpen(!botsOpen)}
                 type="button"
               >
-                <span>Talent / VCS</span>
-                <IconChevron open={vcsOpen} />
+                <span>Kelola Bot Saya</span>
+                <IconChevron open={botsOpen} />
               </button>
-              {vcsOpen && (
+              {botsOpen && (
                 <nav className="sidebarNav">
-                  {vcsMenu.map(renderMenuItem)}
+                  {botsMenu.map(renderMenuItem)}
                 </nav>
               )}
             </div>
-          )}
 
-          {/* ── 5. Multi-Project (Persiapan Project Lain) ── */}
-          <div className="sidebarSection">
-            <button
-              className="sectionHeader"
-              onClick={() => setProjectsOpen(!projectsOpen)}
-              type="button"
-            >
-              <span>Proyek Lain (Ekspansi)</span>
-              <IconChevron open={projectsOpen} />
-            </button>
-            {projectsOpen && (
-              <nav className="sidebarNav">
-                {otherProjectsMenu.map(renderMenuItem)}
-              </nav>
+            {/* ── 3. Payment Pusat (Central Billing) ── */}
+            <div className="sidebarSection">
+              <button
+                className="sectionHeader"
+                onClick={() => setPaymentOpen(!paymentOpen)}
+                type="button"
+              >
+                <span>Payment Bot & VIP</span>
+                <IconChevron open={paymentOpen} />
+              </button>
+              {paymentOpen && (
+                <nav className="sidebarNav">
+                  {paymentBotMenu.map(renderMenuItem)}
+                </nav>
+              )}
+            </div>
+
+            {/* ── 4. Jual & Sewa Bot (Marketplace) ── */}
+            {user.role === "OWNER" && (
+              <div className="sidebarSection">
+                <button
+                  className="sectionHeader"
+                  onClick={() => setVcsOpen(!vcsOpen)}
+                  type="button"
+                >
+                  <span>Talent / VCS</span>
+                  <IconChevron open={vcsOpen} />
+                </button>
+                {vcsOpen && (
+                  <nav className="sidebarNav">
+                    {vcsMenu.map(renderMenuItem)}
+                  </nav>
+                )}
+              </div>
             )}
-          </div>
 
-          {/* ── 6. Sistem & Owner ── */}
-          <div className="sidebarSection">
-            <button
-              className="sectionHeader"
-              onClick={() => setSystemOpen(!systemOpen)}
-              type="button"
-            >
-              <span>Sistem</span>
-              <IconChevron open={systemOpen} />
-            </button>
-            {systemOpen && (
-              <nav className="sidebarNav">
-                {systemMenu.map(renderMenuItem)}
-              </nav>
-            )}
-          </div>
+            {/* ── 5. Multi-Project (Persiapan Project Lain) ── */}
+            <div className="sidebarSection">
+              <button
+                className="sectionHeader"
+                onClick={() => setProjectsOpen(!projectsOpen)}
+                type="button"
+              >
+                <span>Proyek Lain (Ekspansi)</span>
+                <IconChevron open={projectsOpen} />
+              </button>
+              {projectsOpen && (
+                <nav className="sidebarNav">
+                  {otherProjectsMenu.map(renderMenuItem)}
+                </nav>
+              )}
+            </div>
 
-          {/* ── Spacer ── */}
-          <div style={{ flex: 1, minHeight: "20px" }} />
+            {/* ── 6. Sistem & Owner ── */}
+            <div className="sidebarSection">
+              <button
+                className="sectionHeader"
+                onClick={() => setSystemOpen(!systemOpen)}
+                type="button"
+              >
+                <span>Sistem</span>
+                <IconChevron open={systemOpen} />
+              </button>
+              {systemOpen && (
+                <nav className="sidebarNav">
+                  {systemMenu.map(renderMenuItem)}
+                </nav>
+              )}
+            </div>
+          </div>
 
           {/* ── Footer / User Profile ── */}
           <div className="sidebarFooter">

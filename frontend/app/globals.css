@@ -159,6 +159,7 @@ a {
   display: grid;
   grid-template-columns: 260px minmax(0, 1fr);
   gap: 12px;
+  align-items: start;
   min-height: 100vh;
   padding: 12px;
   transition: grid-template-columns 180ms ease;
@@ -178,25 +179,32 @@ a {
   display: flex;
   flex-direction: column;
   height: calc(100vh - 24px);
-  padding: 10px 10px 12px;
   background: var(--sidebar);
   color: #fff;
   border: 1px solid var(--line-subtle);
   border-radius: 18px;
   box-shadow: 0 16px 38px rgba(2, 6, 23, 0.22);
-  overflow-y: auto;
-  overflow-x: hidden;
-  scrollbar-width: thin;
-  scrollbar-color: #334155 transparent;
+  overflow: visible;
   transition: width 0.19s ease, background 0.16s ease, border-color 0.16s ease;
 }
 
 /* ── Brand / Logo ── */
 
 .sidebarBrand {
+  flex-shrink: 0;
   padding: 12px 12px 10px;
   border-bottom: 1px solid var(--line-subtle);
   margin-bottom: 0;
+}
+
+.sidebarScroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 8px 8px 10px;
+  scrollbar-width: thin;
+  scrollbar-color: #334155 transparent;
 }
 
 .brandLogo {
@@ -519,6 +527,7 @@ a {
 /* ── Sidebar Footer / User Profile ── */
 
 .sidebarFooter {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -534,7 +543,6 @@ a {
 
   .sidebarCollapsed .sidebar {
     width: 68px;
-    padding: 10px 6px;
   }
 
   .sidebarCollapsed .sidebarBrand {
@@ -582,6 +590,10 @@ a {
 
   .sidebarCollapsed .sidebarSection {
     margin-top: 4px;
+  }
+
+  .sidebarCollapsed .sidebarScroll {
+    padding: 10px 6px;
   }
 
   .sidebarCollapsed .sidebarFooter {
@@ -1146,7 +1158,7 @@ h1 {
 
 .miniBars {
   display: flex;
-  align-items: end;
+  align-items: flex-end;
   gap: 6px;
   height: 62px;
   margin-top: 16px;
@@ -1811,11 +1823,16 @@ h1 {
   .sidebar {
     position: static;
     height: auto;
-    padding: 14px 12px;
     border: 0;
     border-bottom: 1px solid var(--line);
     border-radius: 0;
     box-shadow: none;
+    overflow: visible;
+  }
+
+  .sidebarScroll {
+    overflow-y: visible;
+    padding: 0;
   }
 
   .sidebarOverlay {
