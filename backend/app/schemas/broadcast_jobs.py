@@ -5,12 +5,15 @@ from pydantic import (
     BaseModel,
     Field,
     field_validator,
+    model_validator,
 )
 
 
 BroadcastAudienceValue = Literal[
     "all_users",
     "active_members",
+    "pending",
+    "package",
 ]
 
 BroadcastJobStatusValue = Literal[
@@ -27,6 +30,7 @@ class BroadcastJobData(BaseModel):
     template_id: int
 
     audience: BroadcastAudienceValue
+    audience_package_id: int | None = None
     status: BroadcastJobStatusValue
 
     template_name: str
@@ -55,6 +59,8 @@ class BroadcastJobPlanRequest(BaseModel):
 
     audience: BroadcastAudienceValue
 
+    audience_package_id: int | None = None
+
     reason: str = Field(
         min_length=3,
         max_length=500,
@@ -66,6 +72,26 @@ class BroadcastJobPlanRequest(BaseModel):
     )
 
     confirmation: str
+
+    @model_validator(mode="after")
+    def validate_package_audience(self):
+        if (
+            self.audience == "package"
+            and self.audience_package_id is None
+        ):
+            raise ValueError(
+                "audience_package_id wajib "
+                "saat audience package."
+            )
+
+        if (
+            self.audience != "package"
+            and self.audience_package_id
+            is not None
+        ):
+            self.audience_package_id = None
+
+        return self
 
     @field_validator(
         "reason",

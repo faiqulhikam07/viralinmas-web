@@ -244,7 +244,7 @@ def test_plan_snapshots_recipients_and_redacts_audit(
     monkeypatch.setattr(
         broadcast_jobs_service,
         "resolve_recipient_ids",
-        lambda db, audience: [
+        lambda db, audience, package_id=None: [
             101,
             202,
             303,

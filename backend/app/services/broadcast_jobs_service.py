@@ -16,8 +16,11 @@ from app.models import (
     BroadcastJob,
     BroadcastJobRecipient,
     BroadcastTemplate,
+    PaymentBotAdmin,
+    PaymentTransaction,
     PaymentUser,
     VipEntitlement,
+    VipPackage,
 )
 from app.models.vip_entitlement import (
     active_entitlement_predicate,
@@ -46,6 +49,12 @@ class BroadcastJobInvalidStateError(
     pass
 
 
+class BroadcastPackageNotFoundError(
+    Exception
+):
+    pass
+
+
 def serialize_broadcast_job(
     row: BroadcastJob,
 ) -> BroadcastJobData:
@@ -53,6 +62,9 @@ def serialize_broadcast_job(
         id=row.id,
         template_id=row.template_id,
         audience=row.audience,
+        audience_package_id=(
+            row.audience_package_id
+        ),
         status=row.status,
         template_name=row.template_name,
         media_type=row.media_type,
@@ -104,10 +116,8 @@ def get_broadcast_job(
     return row
 
 
-def build_recipient_query(
-    audience: str,
-):
-    blocked_users = (
+def _blocked_user_subquery():
+    return (
         select(
             BotBlocklist.user_id
         )
@@ -118,14 +128,36 @@ def build_recipient_query(
         )
     )
 
+
+def _staff_user_subquery():
+    return (
+        select(
+            PaymentBotAdmin.id
+        )
+    )
+
+
+def build_recipient_query(
+    audience: str,
+    *,
+    package_id: int | None = None,
+):
+    blocked = _blocked_user_subquery()
+    staff = _staff_user_subquery()
+
     query = (
         select(
             PaymentUser.user_id
         )
         .where(
+            PaymentUser.user_id
+            > 0,
             PaymentUser.user_id.not_in(
-                blocked_users
-            )
+                blocked
+            ),
+            PaymentUser.user_id.not_in(
+                staff
+            ),
         )
     )
 
@@ -143,6 +175,60 @@ def build_recipient_query(
             .distinct()
         )
 
+    elif audience == "pending":
+        pending_uids = (
+            select(
+                PaymentTransaction.user_id
+            )
+            .where(
+                PaymentTransaction.status
+                == "pending",
+            )
+            .distinct()
+        )
+
+        query = (
+            query
+            .where(
+                PaymentUser.user_id.in_(
+                    pending_uids
+                )
+            )
+            .distinct()
+        )
+
+    elif audience == "package":
+        pkg = (
+            select(
+                VipPackage.id
+            )
+            .where(
+                VipPackage.id
+                == package_id
+            )
+        )
+
+        active_pkg_uids = (
+            select(
+                VipEntitlement.user_id
+            )
+            .where(
+                VipEntitlement.package_id
+                == package_id,
+                active_entitlement_predicate(),
+            )
+        )
+
+        query = (
+            query
+            .where(
+                PaymentUser.user_id.in_(
+                    active_pkg_uids
+                )
+            )
+            .distinct()
+        )
+
     return query.order_by(
         PaymentUser.user_id
     )
@@ -151,11 +237,14 @@ def build_recipient_query(
 def resolve_recipient_ids(
     db: Session,
     audience: str,
+    *,
+    package_id: int | None = None,
 ) -> list[int]:
     return list(
         db.scalars(
             build_recipient_query(
-                audience
+                audience,
+                package_id=package_id,
             )
         ).all()
     )
@@ -190,10 +279,32 @@ def create_broadcast_job(
     if template is None:
         raise BroadcastTemplateNotFoundError()
 
+    if (
+        payload.audience == "package"
+        and payload.audience_package_id
+        is not None
+    ):
+        pkg_exists = db.scalar(
+            select(
+                VipPackage.id
+            ).where(
+                VipPackage.id
+                == payload.audience_package_id
+            )
+        )
+
+        if pkg_exists is None:
+            raise (
+                BroadcastPackageNotFoundError()
+            )
+
     recipient_ids = (
         resolve_recipient_ids(
             db,
             payload.audience,
+            package_id=(
+                payload.audience_package_id
+            ),
         )
     )
 
@@ -203,6 +314,9 @@ def create_broadcast_job(
         ),
         template_id=template.id,
         audience=payload.audience,
+        audience_package_id=(
+            payload.audience_package_id
+        ),
         status="planned",
         template_name=template.name,
         media_type=(
@@ -243,6 +357,25 @@ def create_broadcast_job(
                 ]
             )
 
+        audit_details: dict = {
+            "audience":
+                payload.audience,
+            "target_count":
+                len(recipient_ids),
+            "reason":
+                payload.reason,
+            "telegram_api_called":
+                False,
+        }
+
+        if (
+            payload.audience_package_id
+            is not None
+        ):
+            audit_details[
+                "audience_package_id"
+            ] = payload.audience_package_id
+
         db.add(
             AuditLog(
                 admin_user_id=owner.id,
@@ -257,16 +390,7 @@ def create_broadcast_job(
                 description=(
                     "Broadcast job direncanakan."
                 ),
-                details={
-                    "audience":
-                        payload.audience,
-                    "target_count":
-                        len(recipient_ids),
-                    "reason":
-                        payload.reason,
-                    "telegram_api_called":
-                        False,
-                },
+                details=audit_details,
             )
         )
 

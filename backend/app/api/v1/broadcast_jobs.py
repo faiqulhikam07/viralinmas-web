@@ -19,6 +19,7 @@ from app.schemas.common import ApiResponse
 from app.services.broadcast_jobs_service import (
     BroadcastJobInvalidStateError,
     BroadcastJobNotFoundError,
+    BroadcastPackageNotFoundError,
     BroadcastTemplateNotFoundError,
     cancel_broadcast_job,
     create_broadcast_job,
@@ -91,6 +92,15 @@ def plan_broadcast_job(
             status_code=404,
             detail=(
                 "Broadcast template "
+                "tidak ditemukan."
+            ),
+        )
+
+    except BroadcastPackageNotFoundError:
+        raise HTTPException(
+            status_code=404,
+            detail=(
+                "VIP package "
                 "tidak ditemukan."
             ),
         )

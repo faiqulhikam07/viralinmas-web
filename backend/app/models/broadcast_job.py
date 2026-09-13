@@ -25,7 +25,8 @@ class BroadcastJob(Base):
     __table_args__ = (
         CheckConstraint(
             "audience IN "
-            "('all_users', 'active_members')",
+            "('all_users', 'active_members', "
+            "'pending', 'package')",
             name="ck_broadcast_jobs_audience",
         ),
         CheckConstraint(
@@ -84,6 +85,13 @@ class BroadcastJob(Base):
     audience: Mapped[str] = mapped_column(
         String(30),
         nullable=False,
+    )
+
+    audience_package_id: Mapped[
+        int | None
+    ] = mapped_column(
+        Integer,
+        nullable=True,
     )
 
     status: Mapped[str] = mapped_column(
