@@ -144,6 +144,7 @@ def main() -> int:
         db.commit()
 
         process_broadcast_recipient(
+            db=db,
             client=client,
             job=claimed_job,
             recipient=claimed_recipient,

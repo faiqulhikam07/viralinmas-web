@@ -14,6 +14,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Session
 
 from app.models import (
+    BotBlocklist,
     BroadcastJob,
     BroadcastJobRecipient,
 )
@@ -25,6 +26,24 @@ from app.services.telegram_api_client import (
     TelegramApiClient,
     TelegramApiError,
 )
+
+
+class RecipientBlockedDuringRetryError(
+    Exception
+):
+    """Recipient menjadi terblokir di tengah retry.
+
+    Ditembakkan oleh pengecekan blocklist sebelum
+    SETIAP percobaan kirim, termasuk percobaan ulang
+    setelah RetryAfter/backoff. Caller
+    ``process_broadcast_recipient`` menangkap error ini
+    dan menandai recipient sebagai ``skipped``, bukan
+    ``failed`` dan bukan ``sent``.
+
+    Sengaja BUKAN ``TelegramApiError`` supaya tidak
+    pernah dianggap sebagai error Telegram yang dapat
+    di-retry: tidak boleh ada percobaan kirim tambahan.
+    """
 
 
 def is_retryable_telegram_error(
@@ -69,7 +88,20 @@ def send_with_retry(
     send_once: Callable[[], Any],
     max_attempts: int,
     retry_base_seconds: float,
+    before_attempt: Callable[[], None] | None = None,
 ) -> Any:
+    """Kirim dengan retry aman untuk Telegram 429.
+
+    ``before_attempt`` dijalankan SEBELUM setiap
+    percobaan kirim yang sesungguhnya, termasuk
+    percobaan ulang setelah backoff. Caller memakai hook
+    itu untuk mengecek ulang blocklist secara live,
+    sehingga recipient yang diblokir SAAT backoff tidak
+    pernah menerima kiriman tambahan.
+
+    Semantik retry untuk recipient yang tidak diblokir
+    tidak berubah.
+    """
     if max_attempts <= 0:
         raise ValueError(
             "max_attempts harus > 0"
@@ -79,6 +111,9 @@ def send_with_retry(
 
     while True:
         attempt += 1
+
+        if before_attempt is not None:
+            before_attempt()
 
         try:
             return send_once()
@@ -240,6 +275,33 @@ def mark_broadcast_recipient_failed(
     )
 
 
+def mark_broadcast_recipient_skipped(
+    *,
+    recipient: BroadcastJobRecipient,
+    reason: str,
+) -> None:
+    recipient.status = "skipped"
+    recipient.last_error = reason
+    recipient.sent_at = None
+
+
+def is_user_blocked_now(
+    db: Session,
+    *,
+    user_id: int,
+) -> bool:
+    return db.scalar(
+        select(
+            BotBlocklist.user_id
+        ).where(
+            BotBlocklist.user_id
+            == user_id,
+            BotBlocklist.is_blocked
+            .is_(True),
+        )
+    ) is not None
+
+
 def refresh_broadcast_job_counters(
     db: Session,
     *,
@@ -326,12 +388,44 @@ def refresh_broadcast_job_counters(
 
 def process_broadcast_recipient(
     *,
+    db: Session,
     client: TelegramApiClient,
     job: BroadcastJob,
     recipient: BroadcastJobRecipient,
     max_attempts: int,
     retry_base_seconds: float,
 ) -> bool:
+    if is_user_blocked_now(
+        db, user_id=recipient.user_id
+    ):
+        mark_broadcast_recipient_skipped(
+            recipient=recipient,
+            reason=(
+                "BLOCKED_BEFORE_SEND: user "
+                "terblokir saat worker "
+                "memproses."
+            ),
+        )
+        return False
+
+    def guard_not_blocked() -> None:
+        """Cek live blocklist tepat sebelum tiap kirim.
+
+        Dipanggil ulang untuk setiap attempt, jadi
+        blocklist yang dikomit oleh session lain saat
+        backoff RetryAfter langsung menghentikan retry
+        sebelum Telegram dipanggil lagi.
+        """
+        if is_user_blocked_now(
+            db, user_id=recipient.user_id
+        ):
+            raise RecipientBlockedDuringRetryError(
+                "BLOCKED_BEFORE_RETRY: user "
+                "terblokir setelah backoff "
+                "sebelum attempt Telegram "
+                "berikutnya."
+            )
+
     def send_once():
         return send_broadcast_snapshot(
             client=client,
@@ -350,7 +444,19 @@ def process_broadcast_recipient(
             retry_base_seconds=(
                 retry_base_seconds
             ),
+            before_attempt=guard_not_blocked,
         )
+
+    except RecipientBlockedDuringRetryError as exc:
+        # Tidak ada kiriman tambahan setelah block.
+        # Recipient tetap belum pernah sukses terkirim,
+        # jadi statusnya skipped dan sent_at tetap NULL.
+        mark_broadcast_recipient_skipped(
+            recipient=recipient,
+            reason=str(exc),
+        )
+
+        return False
 
     except (
         TelegramApiError,

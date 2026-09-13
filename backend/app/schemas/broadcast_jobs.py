@@ -109,12 +109,6 @@ class BroadcastJobPlanRequest(BaseModel):
                 "Field wajib diisi."
             )
 
-        if (
-            value is not None
-            and clean == value.strip()
-        ):
-            pass
-
         return clean
 
     @field_validator("reason")

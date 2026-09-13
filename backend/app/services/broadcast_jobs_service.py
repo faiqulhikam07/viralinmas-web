@@ -7,6 +7,7 @@ from sqlalchemy import (
     select,
     update,
 )
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.models import (
@@ -53,6 +54,132 @@ class BroadcastPackageNotFoundError(
     Exception
 ):
     pass
+
+
+class BroadcastIdempotencyConflictError(
+    Exception
+):
+    def __init__(
+        self,
+        existing: BroadcastJob,
+    ):
+        self.existing = existing
+        super().__init__(
+            "Idempotency key sudah "
+            "digunakan dengan payload "
+            "berbeda."
+        )
+
+
+# SQLSTATE 23505 = unique_violation.
+UNIQUE_VIOLATION_SQLSTATE = "23505"
+
+# Satu-satunya constraint yang boleh
+# diklasifikasikan sebagai idempotency
+# replay/conflict.
+IDEMPOTENCY_UNIQUE_CONSTRAINT = (
+    "uq_broadcast_jobs_idempotency_key"
+)
+
+
+def _extract_sqlstate(
+    orig,
+) -> str | None:
+    """SQLSTATE dari DBAPI error.
+
+    psycopg3 memakai ``sqlstate``, psycopg2
+    memakai ``pgcode``.
+    """
+    for attribute in (
+        "sqlstate",
+        "pgcode",
+    ):
+        value = getattr(
+            orig,
+            attribute,
+            None,
+        )
+
+        if value:
+            return str(value)
+
+    return None
+
+
+def _extract_constraint_name(
+    orig,
+) -> str | None:
+    """Nama constraint dari diagnostics DBAPI."""
+    diag = getattr(
+        orig,
+        "diag",
+        None,
+    )
+
+    value = getattr(
+        diag,
+        "constraint_name",
+        None,
+    )
+
+    if value:
+        return str(value)
+
+    return None
+
+
+def _is_idempotency_unique_violation(
+    exc: IntegrityError,
+) -> bool:
+    """True hanya untuk unique violation pada
+    idempotency key broadcast job.
+
+    Klasifikasi harus tepat: SQLSTATE 23505 DAN
+    constraint uq_broadcast_jobs_idempotency_key.
+    IntegrityError lain (CHECK, FK, unique lain,
+    NOT NULL) bukan idempotency collision dan
+    wajib di-raise ulang supaya bug nyata tidak
+    tersembunyi sebagai replay.
+
+    Backend yang tidak melaporkan SQLSTATE dan
+    nama constraint (misalnya SQLite) sengaja
+    dianggap TIDAK cocok: fail closed.
+    """
+    orig = getattr(
+        exc,
+        "orig",
+        None,
+    )
+
+    if orig is None:
+        return False
+
+    if (
+        _extract_sqlstate(orig)
+        != UNIQUE_VIOLATION_SQLSTATE
+    ):
+        return False
+
+    return (
+        _extract_constraint_name(orig)
+        == IDEMPOTENCY_UNIQUE_CONSTRAINT
+    )
+
+
+def _fingerprints_match(
+    payload: BroadcastJobPlanRequest,
+    existing: BroadcastJob,
+) -> bool:
+    return (
+        payload.template_id
+        == existing.template_id
+        and payload.audience
+        == existing.audience
+        and payload.audience_package_id
+        == existing.audience_package_id
+        and payload.reason.strip()
+        == existing.reason
+    )
 
 
 def serialize_broadcast_job(
@@ -145,6 +272,35 @@ def build_recipient_query(
     blocked = _blocked_user_subquery()
     staff = _staff_user_subquery()
 
+    # Audience "pending" diturunkan langsung
+    # dari transactions.user_id, bukan dari
+    # intersection dengan tabel users.
+    # Row users tidak dijamin ada oleh DB,
+    # sehingga pending recipient bisa hilang
+    # secara diam-diam jika dijoin ke users.
+    if audience == "pending":
+        return (
+            select(
+                PaymentTransaction.user_id
+            )
+            .where(
+                PaymentTransaction.status
+                == "pending",
+                PaymentTransaction.user_id
+                .is_not(None),
+                PaymentTransaction.user_id
+                > 0,
+                PaymentTransaction.user_id
+                .not_in(blocked),
+                PaymentTransaction.user_id
+                .not_in(staff),
+            )
+            .distinct()
+            .order_by(
+                PaymentTransaction.user_id
+            )
+        )
+
     query = (
         select(
             PaymentUser.user_id
@@ -175,39 +331,7 @@ def build_recipient_query(
             .distinct()
         )
 
-    elif audience == "pending":
-        pending_uids = (
-            select(
-                PaymentTransaction.user_id
-            )
-            .where(
-                PaymentTransaction.status
-                == "pending",
-            )
-            .distinct()
-        )
-
-        query = (
-            query
-            .where(
-                PaymentUser.user_id.in_(
-                    pending_uids
-                )
-            )
-            .distinct()
-        )
-
     elif audience == "package":
-        pkg = (
-            select(
-                VipPackage.id
-            )
-            .where(
-                VipPackage.id
-                == package_id
-            )
-        )
-
         active_pkg_uids = (
             select(
                 VipEntitlement.user_id
@@ -269,6 +393,14 @@ def create_broadcast_job(
     )
 
     if existing is not None:
+        if not _fingerprints_match(
+            payload, existing
+        ):
+            raise (
+                BroadcastIdempotencyConflictError(
+                    existing=existing
+                )
+            )
         return existing, False
 
     template = db.get(
@@ -341,63 +473,129 @@ def create_broadcast_job(
     )
 
     try:
-        db.add(row)
-        db.flush()
+        # SAVEPOINT: unique collision pada
+        # idempotency_key hanya membatalkan
+        # nested transaction, bukan seluruh
+        # transaction pemanggil. Session
+        # tetap dapat dipakai untuk membaca
+        # winner dan melanjutkan pekerjaan.
+        with db.begin_nested():
+            db.add(row)
+            db.flush()
 
-        if recipient_ids:
-            db.add_all(
-                [
-                    BroadcastJobRecipient(
-                        job_id=row.id,
-                        user_id=user_id,
-                        status="planned",
-                    )
-                    for user_id
-                    in recipient_ids
-                ]
+            if recipient_ids:
+                db.add_all(
+                    [
+                        BroadcastJobRecipient(
+                            job_id=row.id,
+                            user_id=user_id,
+                            status="planned",
+                        )
+                        for user_id
+                        in recipient_ids
+                    ]
+                )
+
+            audit_details: dict = {
+                "audience":
+                    payload.audience,
+                "target_count":
+                    len(recipient_ids),
+                "reason":
+                    payload.reason,
+                "telegram_api_called":
+                    False,
+            }
+
+            if (
+                payload.audience_package_id
+                is not None
+            ):
+                audit_details[
+                    "audience_package_id"
+                ] = payload.audience_package_id
+
+            db.add(
+                AuditLog(
+                    admin_user_id=owner.id,
+                    action=(
+                        "payment.broadcast_job."
+                        "plan"
+                    ),
+                    resource_type=(
+                        "broadcast_job"
+                    ),
+                    resource_id=str(row.id),
+                    description=(
+                        "Broadcast job direncanakan."
+                    ),
+                    details=audit_details,
+                )
             )
 
-        audit_details: dict = {
-            "audience":
-                payload.audience,
-            "target_count":
-                len(recipient_ids),
-            "reason":
-                payload.reason,
-            "telegram_api_called":
-                False,
-        }
-
-        if (
-            payload.audience_package_id
-            is not None
+    except IntegrityError as exc:
+        # Nested transaction sudah rollback ke
+        # SAVEPOINT. Outer transaction masih
+        # hidup, jadi winner dapat dibaca
+        # tanpa membuang pekerjaan lain.
+        #
+        # Hanya unique violation pada
+        # uq_broadcast_jobs_idempotency_key yang
+        # boleh diperlakukan sebagai idempotency
+        # collision. IntegrityError lain adalah
+        # bug/kondisi berbeda dan harus naik.
+        if not _is_idempotency_unique_violation(
+            exc
         ):
-            audit_details[
-                "audience_package_id"
-            ] = payload.audience_package_id
+            raise
 
-        db.add(
-            AuditLog(
-                admin_user_id=owner.id,
-                action=(
-                    "payment.broadcast_job."
-                    "plan"
-                ),
-                resource_type=(
-                    "broadcast_job"
-                ),
-                resource_id=str(row.id),
-                description=(
-                    "Broadcast job direncanakan."
-                ),
-                details=audit_details,
+        winner = db.scalar(
+            select(
+                BroadcastJob
+            ).where(
+                BroadcastJob.idempotency_key
+                == payload.idempotency_key
             )
         )
 
+        if winner is None:
+            raise
+
+        if not _fingerprints_match(
+            payload, winner
+        ):
+            raise (
+                BroadcastIdempotencyConflictError(
+                    existing=winner
+                )
+            )
+
+        return winner, False
+
+    except Exception:
+        db.rollback()
+        raise
+
+    try:
         db.commit()
         db.refresh(row)
 
         return row, True
+
+    except IntegrityError:
+        # uq_broadcast_jobs_idempotency_key
+        # non-deferrable, sehingga collision
+        # idempotency SELALU muncul saat flush di
+        # dalam SAVEPOINT di atas, bukan di sini.
+        #
+        # IntegrityError pada commit akhir karena
+        # itu tidak boleh diklasifikasikan sebagai
+        # idempotency replay/conflict. Rollback
+        # hanya untuk membersihkan transaction
+        # yang sudah gagal di server, lalu error
+        # asli dinaikkan apa adanya.
+        db.rollback()
+        raise
 
     except Exception:
         db.rollback()

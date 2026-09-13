@@ -236,6 +236,7 @@ def main() -> int:
                             )
 
                         process_broadcast_recipient(
+                            db=db,
                             client=client,
                             job=job,
                             recipient=recipient,

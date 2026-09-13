@@ -1,3 +1,11 @@
+import os
+
+os.environ.setdefault("APP_ENV", "test")
+os.environ.setdefault(
+    "DATABASE_URL",
+    "sqlite+pysqlite:///:memory:",
+)
+
 from datetime import (
     datetime,
     timezone,
@@ -5,18 +13,32 @@ from datetime import (
 
 import pytest
 from pydantic import ValidationError
+from sqlalchemy import (
+    BigInteger,
+    create_engine,
+    select,
+)
 from sqlalchemy.dialects import (
     postgresql,
 )
+from sqlalchemy.dialects.postgresql import (
+    JSONB,
+)
+from sqlalchemy.ext.compiler import compiles
+from sqlalchemy.orm import Session
+from sqlalchemy.pool import StaticPool
 
 from app.models import (
     AdminRole,
     AdminUser,
     AuditLog,
+    BotBlocklist,
     BroadcastJob,
     BroadcastJobRecipient,
     BroadcastMediaType,
     BroadcastTemplate,
+    PaymentBotAdmin,
+    PaymentUser,
 )
 from app.schemas.broadcast_jobs import (
     BroadcastJobCancelRequest,
@@ -31,6 +53,22 @@ from app.services.broadcast_jobs_service import (
     create_broadcast_job,
     dispatch_broadcast_job,
 )
+
+
+@compiles(JSONB, "sqlite")
+def _compile_jsonb_sqlite(
+    type_, compiler, **kw
+):
+    return "JSON"
+
+
+@compiles(BigInteger, "sqlite")
+def _compile_bigint_sqlite(
+    type_, compiler, **kw
+):
+    # SQLite hanya autoincrement pada
+    # INTEGER PRIMARY KEY, bukan BIGINT.
+    return "INTEGER"
 
 
 def make_owner() -> AdminUser:
@@ -237,9 +275,41 @@ def test_active_members_query_uses_entitlement():
 def test_plan_snapshots_recipients_and_redacts_audit(
     monkeypatch,
 ):
-    db = FakeDb(
-        template=make_template()
+    """Perencanaan memakai Session sungguhan.
+
+    FakeDb tidak dapat merepresentasikan
+    SAVEPOINT/transaction, sehingga test ini
+    memakai SQLite in-memory agar jalur commit
+    yang sebenarnya ikut teruji.
+    """
+    engine = create_engine(
+        "sqlite:///:memory:",
+        connect_args={
+            "check_same_thread": False,
+        },
+        poolclass=StaticPool,
     )
+
+    for table in (
+        AdminUser.__table__,
+        AuditLog.__table__,
+        PaymentUser.__table__,
+        BotBlocklist.__table__,
+        PaymentBotAdmin.__table__,
+        BroadcastTemplate.__table__,
+        BroadcastJob.__table__,
+        BroadcastJobRecipient.__table__,
+    ):
+        table.create(
+            engine,
+            checkfirst=True,
+        )
+
+    db = Session(engine)
+
+    db.add(make_owner())
+    db.add(make_template())
+    db.commit()
 
     monkeypatch.setattr(
         broadcast_jobs_service,
@@ -264,35 +334,39 @@ def test_plan_snapshots_recipients_and_redacts_audit(
     row, created = (
         create_broadcast_job(
             db=db,
-            owner=make_owner(),
+            owner=db.get(AdminUser, 1),
             payload=payload,
         )
     )
 
     assert created is True
-    assert row.id == 99
     assert row.target_count == 3
 
-    assert len(
-        db.added_many
-    ) == 3
-
-    assert all(
-        isinstance(
-            item,
-            BroadcastJobRecipient,
-        )
-        for item in db.added_many
+    recipients = list(
+        db.scalars(
+            select(
+                BroadcastJobRecipient
+            ).where(
+                BroadcastJobRecipient.job_id
+                == row.id
+            )
+        ).all()
     )
 
-    audits = [
-        item
-        for item in db.added
-        if isinstance(
-            item,
-            AuditLog,
-        )
-    ]
+    assert len(recipients) == 3
+    assert sorted(
+        item.user_id
+        for item in recipients
+    ) == [101, 202, 303]
+
+    audits = list(
+        db.scalars(
+            select(AuditLog).where(
+                AuditLog.action
+                == "payment.broadcast_job.plan"
+            )
+        ).all()
+    )
 
     assert len(audits) == 1
 
@@ -317,6 +391,8 @@ def test_plan_snapshots_recipients_and_redacts_audit(
         is False
     )
 
+    db.close()
+
 
 def test_duplicate_idempotency_returns_existing():
     existing = make_job()
@@ -328,7 +404,7 @@ def test_duplicate_idempotency_returns_existing():
     payload = BroadcastJobPlanRequest(
         template_id=8,
         audience="all_users",
-        reason="retry",
+        reason="campaign",
         idempotency_key=(
             existing.idempotency_key
         ),

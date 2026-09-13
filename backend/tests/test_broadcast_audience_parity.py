@@ -19,10 +19,11 @@ from datetime import (
 )
 
 import pytest
-from unittest.mock import patch
 from sqlalchemy import (
+    BigInteger,
     Enum as SAEnum,
     create_engine,
+    select,
 )
 from sqlalchemy.dialects import postgresql
 from sqlalchemy.dialects.postgresql import JSONB
@@ -71,6 +72,15 @@ def _compile_jsonb_sqlite(
     return "JSON"
 
 
+@compiles(BigInteger, "sqlite")
+def _compile_bigint_sqlite(
+    type_, compiler, **kw
+):
+    # SQLite hanya autoincrement pada
+    # INTEGER PRIMARY KEY, bukan BIGINT.
+    return "INTEGER"
+
+
 def make_engine():
     engine = create_engine(
         "sqlite:///:memory:",
@@ -82,6 +92,7 @@ def make_engine():
 
     tables = [
         AdminUser.__table__,
+        AuditLog.__table__,
         PaymentUser.__table__,
         VipPackage.__table__,
         VipEntitlement.__table__,
@@ -213,59 +224,6 @@ def make_owner():
         role=AdminRole.OWNER,
         is_active=True,
     )
-
-
-class FakeDb:
-    def __init__(
-        self,
-        template=None,
-        existing=None,
-        package_exists=False,
-    ):
-        self.template = template
-        self._existing = existing
-        self.package_exists = package_exists
-        self.added = []
-        self.added_many = []
-        self.commits = 0
-        self.rollbacks = 0
-        self.flushes = 0
-        self.refreshes = 0
-
-    def scalar(self, statement):
-        if self._existing is not None:
-            return self._existing
-        return None
-
-    def get(self, model, key):
-        if model is BroadcastTemplate:
-            return self.template
-        if model is VipPackage:
-            if self.package_exists:
-                return True
-            return None
-        return None
-
-    def add(self, row):
-        self.added.append(row)
-
-    def add_all(self, rows):
-        self.added_many.extend(rows)
-
-    def flush(self):
-        self.flushes += 1
-        for row in self.added:
-            if (
-                isinstance(row, BroadcastJob)
-                and row.id is None
-            ):
-                row.id = 99
-
-    def commit(self):
-        self.commits += 1
-
-    def refresh(self, row):
-        self.refreshes += 1
 
 
 # ============================================
@@ -482,10 +440,11 @@ def test_g_nonexistent_package_empty():
 
 
 def test_g_nonexistent_package_plan_404():
-    db = FakeDb(
-        template=make_template(),
-        package_exists=False,
-    )
+    db, engine = make_db()
+    db.add(make_owner())
+    db.add(make_template())
+    _seed_users(db, [100])
+    db.commit()
 
     payload = BroadcastJobPlanRequest(
         template_id=1,
@@ -501,13 +460,19 @@ def test_g_nonexistent_package_plan_404():
     ):
         create_broadcast_job(
             db=db,
-            owner=make_owner(),
+            owner=db.get(AdminUser, 1),
             payload=payload,
         )
+
+    db.close()
 
 
 # ============================================
 # H: pending audience selects pending tx
+#
+# Kontrak B09B final: pending diturunkan
+# langsung dari transactions.user_id dan
+# tidak mensyaratkan row di tabel users.
 # ============================================
 
 
@@ -522,6 +487,18 @@ def test_h_pending_selects_pending_tx():
         db, "pending"
     )
     assert ids == [100]
+    db.close()
+
+
+def test_h_pending_without_users_row():
+    db, engine = make_db()
+    _seed_pending_tx(db, 777)
+    db.commit()
+
+    ids = resolve_recipient_ids(
+        db, "pending"
+    )
+    assert ids == [777]
     db.close()
 
 
@@ -627,27 +604,11 @@ def test_l_query_filters_nonpositive():
 
 
 def test_m_idempotency_intact():
-    existing_job = BroadcastJob(
-        id=44,
-        idempotency_key="idem-key-12345",
-        template_id=1,
-        audience="all_users",
-        status="planned",
-        template_name="Test",
-        media_type="text",
-        caption="Test",
-        target_count=0,
-        sent_count=0,
-        failed_count=0,
-        skipped_count=0,
-        created_by=1,
-        reason="test",
-    )
-
-    db = FakeDb(
-        template=make_template(),
-        existing=existing_job,
-    )
+    db, engine = make_db()
+    db.add(make_owner())
+    db.add(make_template())
+    _seed_users(db, [100])
+    db.commit()
 
     payload = BroadcastJobPlanRequest(
         template_id=1,
@@ -657,14 +618,24 @@ def test_m_idempotency_intact():
         confirmation="PLAN",
     )
 
+    first, created_first = (
+        create_broadcast_job(
+            db=db,
+            owner=db.get(AdminUser, 1),
+            payload=payload,
+        )
+    )
+    assert created_first is True
+
     row, created = create_broadcast_job(
         db=db,
-        owner=make_owner(),
+        owner=db.get(AdminUser, 1),
         payload=payload,
     )
     assert created is False
-    assert row.id == 44
-    assert row is existing_job
+    assert row.id == first.id
+
+    db.close()
 
 
 # ============================================
@@ -673,43 +644,44 @@ def test_m_idempotency_intact():
 
 
 def test_n_no_telegram_during_plan():
-    db = FakeDb(template=make_template())
+    db, engine = make_db()
+    db.add(make_owner())
+    db.add(make_template())
+    _seed_users(db, [100])
+    db.commit()
 
-    with patch(
-        "app.services.broadcast_jobs_service"
-        ".resolve_recipient_ids",
-        return_value=[100],
-    ):
-        payload = BroadcastJobPlanRequest(
-            template_id=1,
-            audience="all_users",
-            reason="no telegram test",
-            idempotency_key="no-tg-key-12345",
-            confirmation="PLAN",
-        )
+    payload = BroadcastJobPlanRequest(
+        template_id=1,
+        audience="all_users",
+        reason="no telegram test",
+        idempotency_key="no-tg-key-12345",
+        confirmation="PLAN",
+    )
 
-        row, _ = create_broadcast_job(
-            db=db,
-            owner=make_owner(),
-            payload=payload,
-        )
+    create_broadcast_job(
+        db=db,
+        owner=db.get(AdminUser, 1),
+        payload=payload,
+    )
 
-        audits = [
-            a
-            for a in db.added
-            if isinstance(a, AuditLog)
+    audits = list(
+        db.scalars(
+            select(AuditLog).where(
+                AuditLog.action
+                == "payment.broadcast_job.plan"
+            )
+        ).all()
+    )
+
+    assert len(audits) == 1
+    assert (
+        audits[0].details[
+            "telegram_api_called"
         ]
-        assert len(audits) == 1
-        assert (
-            audits[0].details[
-                "telegram_api_called"
-            ]
-            is False
-        )
-        assert (
-            audits[0].action
-            == "payment.broadcast_job.plan"
-        )
+        is False
+    )
+
+    db.close()
 
 
 # ============================================
@@ -718,61 +690,58 @@ def test_n_no_telegram_during_plan():
 
 
 def test_o_plan_audit_intact():
-    db = FakeDb(template=make_template())
+    db, engine = make_db()
+    db.add(make_owner())
+    db.add(make_template())
+    _seed_users(db, [100])
+    _seed_package(db, 5, "VIP Audit")
+    _seed_entitlement(db, 100, 5, "active")
+    db.commit()
 
-    with patch(
-        "app.services.broadcast_jobs_service"
-        ".resolve_recipient_ids",
-        return_value=[100],
-    ):
-        call_count = [0]
+    payload = BroadcastJobPlanRequest(
+        template_id=1,
+        audience="package",
+        audience_package_id=5,
+        reason="audit test with pkg",
+        idempotency_key="audit-pkg-key-1234",
+        confirmation="PLAN",
+    )
 
-        def mock_scalar(statement):
-            call_count[0] += 1
-            if call_count[0] == 1:
-                return None
-            return 5
+    row, created = create_broadcast_job(
+        db=db,
+        owner=db.get(AdminUser, 1),
+        payload=payload,
+    )
+    assert created is True
 
-        db.scalar = mock_scalar
+    audits = list(
+        db.scalars(
+            select(AuditLog).where(
+                AuditLog.action
+                == "payment.broadcast_job.plan"
+            )
+        ).all()
+    )
 
-        payload = BroadcastJobPlanRequest(
-            template_id=1,
-            audience="package",
-            audience_package_id=5,
-            reason="audit test with pkg",
-            idempotency_key="audit-pkg-key-1234",
-            confirmation="PLAN",
-        )
-
-        row, created = create_broadcast_job(
-            db=db,
-            owner=make_owner(),
-            payload=payload,
-        )
-        assert created is True
-
-        audits = [
-            a
-            for a in db.added
-            if isinstance(a, AuditLog)
+    assert len(audits) == 1
+    assert (
+        audits[0].details["audience"]
+        == "package"
+    )
+    assert (
+        audits[0].details[
+            "audience_package_id"
         ]
-        assert len(audits) == 1
-        assert (
-            audits[0].details["audience"]
-            == "package"
-        )
-        assert (
-            audits[0].details[
-                "audience_package_id"
-            ]
-            == 5
-        )
-        assert (
-            audits[0].details[
-                "telegram_api_called"
-            ]
-            is False
-        )
+        == 5
+    )
+    assert (
+        audits[0].details[
+            "telegram_api_called"
+        ]
+        is False
+    )
+
+    db.close()
 
 
 # ============================================

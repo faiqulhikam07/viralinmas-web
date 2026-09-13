@@ -2,6 +2,7 @@ from fastapi import (
     APIRouter,
     Depends,
     HTTPException,
+    Response,
     status,
 )
 from sqlalchemy.orm import Session
@@ -17,6 +18,7 @@ from app.schemas.broadcast_jobs import (
 )
 from app.schemas.common import ApiResponse
 from app.services.broadcast_jobs_service import (
+    BroadcastIdempotencyConflictError,
     BroadcastJobInvalidStateError,
     BroadcastJobNotFoundError,
     BroadcastPackageNotFoundError,
@@ -70,9 +72,26 @@ def read_broadcast_jobs(
     status_code=(
         status.HTTP_201_CREATED
     ),
+    responses={
+        200: {
+            "description": (
+                "Idempotent replay: job "
+                "sudah ada dengan payload "
+                "kompatibel."
+            ),
+        },
+        409: {
+            "description": (
+                "Idempotency key dipakai "
+                "ulang dengan payload "
+                "berbeda."
+            ),
+        },
+    },
 )
 def plan_broadcast_job(
     payload: BroadcastJobPlanRequest,
+    response: Response,
     db: Session = Depends(get_db),
     owner: AdminUser = Depends(
         require_owner
@@ -104,6 +123,25 @@ def plan_broadcast_job(
                 "tidak ditemukan."
             ),
         )
+
+    except BroadcastIdempotencyConflictError:
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                "Idempotency key sudah "
+                "digunakan dengan payload "
+                "berbeda. Gunakan key baru "
+                "atau sesuaikan payload."
+            ),
+        )
+
+    # Status HTTP harus benar-benar diterapkan
+    # pada response, bukan hanya dihitung.
+    response.status_code = (
+        status.HTTP_201_CREATED
+        if created
+        else status.HTTP_200_OK
+    )
 
     return ApiResponse(
         data=serialize_broadcast_job(

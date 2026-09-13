@@ -42,6 +42,17 @@ class BroadcastJob(Base):
             "AND skipped_count >= 0",
             name="ck_broadcast_jobs_counters",
         ),
+        CheckConstraint(
+            "(audience = 'package' "
+            "AND audience_package_id IS NOT NULL) "
+            "OR "
+            "(audience != 'package' "
+            "AND audience_package_id IS NULL)",
+            name=(
+                "ck_broadcast_jobs_"
+                "package_id_consistency"
+            ),
+        ),
         UniqueConstraint(
             "idempotency_key",
             name=(
