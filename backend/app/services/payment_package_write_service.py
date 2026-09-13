@@ -5,6 +5,8 @@ from sqlalchemy.orm import Session
 from app.models import (
     AdminUser,
     AuditLog,
+    PaymentTransaction,
+    TransactionItem,
     VipEntitlement,
     VipPackage,
 )
@@ -15,6 +17,40 @@ from app.schemas.payment_package_write import (
     VipPackageCreate,
     VipPackageUpdate,
 )
+
+
+NON_TERMINAL_TRANSACTION_STATUSES = ("pending", "processing")
+
+
+def count_non_terminal_transactions(
+    db: Session,
+    package_id: int,
+) -> int:
+    """Count in-flight transactions that reference the package.
+
+    TransactionItem.package_id is the live package reference for a
+    transaction; it is linked to its PaymentTransaction via
+    transaction_code (same join used by load_context and
+    load_transaction_bundle).
+    """
+    return int(
+        db.scalar(
+            select(func.count())
+            .select_from(TransactionItem)
+            .join(
+                PaymentTransaction,
+                PaymentTransaction.transaction_code
+                == TransactionItem.transaction_code,
+            )
+            .where(
+                TransactionItem.package_id == package_id,
+                PaymentTransaction.status.in_(
+                    NON_TERMINAL_TRANSACTION_STATUSES
+                ),
+            )
+        )
+        or 0
+    )
 
 
 def create_package(
@@ -89,18 +125,18 @@ def update_package(
         if value is not None:
             changes["nama"] = value.strip()
 
-    # B08A: group_id change safety
+    # B08A/B08C: fulfillment-critical field mutation safety
+    # group_id, link, and duration_days are read LIVE at transaction
+    # finalization. While a non-terminal transaction references this
+    # package, mutating them would silently drift the delivery target
+    # or entitlement duration of that transaction.
     if "group_id" in changes:
         new_group_id = changes["group_id"]
         old_group_id = package.group_id
 
         # Only check if group_id actually changes
         if old_group_id != new_group_id:
-            # Validate new group_id if package requires Telegram membership delivery
-            # Invalid group_id (null when membership delivery is expected) should be rejected
-            # For now, we allow null as it may represent packages without group delivery
-
-            # Check for active/non-expired entitlements
+            # B08A: active-entitlement guard (preserved verbatim)
             active_count = int(
                 db.scalar(
                     select(func.count())
@@ -114,8 +150,6 @@ def update_package(
             )
 
             if active_count > 0:
-                # Reject unsafe group_id change
-                # Canonical pattern: failure -> rollback, no rejected audit persistence
                 raise HTTPException(
                     status_code=409,
                     detail=(
@@ -123,6 +157,63 @@ def update_package(
                         f"paket memiliki {active_count} member aktif. "
                         f"Perubahan group_id hanya diizinkan jika tidak ada "
                         f"entitlement aktif atau belum kedaluwarsa."
+                    ),
+                )
+
+            # B08C: in-flight transaction guard
+            in_flight_count = count_non_terminal_transactions(
+                db, int(package.id)
+            )
+            if in_flight_count > 0:
+                raise HTTPException(
+                    status_code=409,
+                    detail=(
+                        f"Tidak dapat mengubah group_id: "
+                        f"paket memiliki {in_flight_count} transaksi "
+                        f"sedang berlangsung (pending/processing). "
+                        f"Perubahan group_id hanya diizinkan setelah "
+                        f"semua transaksi finished."
+                    ),
+                )
+
+    if "link" in changes:
+        new_link = changes["link"]
+        old_link = package.link
+
+        # Normalize on strip: blank variants are functionally identical
+        if (old_link or "").strip() != (new_link or "").strip():
+            in_flight_count = count_non_terminal_transactions(
+                db, int(package.id)
+            )
+            if in_flight_count > 0:
+                raise HTTPException(
+                    status_code=409,
+                    detail=(
+                        f"Tidak dapat mengubah link: "
+                        f"paket memiliki {in_flight_count} transaksi "
+                        f"sedang berlangsung (pending/processing). "
+                        f"Perubahan link hanya diizinkan setelah "
+                        f"semua transaksi finished."
+                    ),
+                )
+
+    if "duration_days" in changes:
+        new_duration_days = changes["duration_days"]
+        old_duration_days = package.duration_days
+
+        if old_duration_days != new_duration_days:
+            in_flight_count = count_non_terminal_transactions(
+                db, int(package.id)
+            )
+            if in_flight_count > 0:
+                raise HTTPException(
+                    status_code=409,
+                    detail=(
+                        f"Tidak dapat mengubah duration_days: "
+                        f"paket memiliki {in_flight_count} transaksi "
+                        f"sedang berlangsung (pending/processing). "
+                        f"Perubahan duration_days hanya diizinkan setelah "
+                        f"semua transaksi finished."
                     ),
                 )
 

@@ -19,12 +19,29 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
-from app.models import AdminRole, AdminUser, VipEntitlement, VipPackage, AuditLog
+from app.models import (
+    AdminRole,
+    AdminUser,
+    AuditLog,
+    PaymentTransaction,
+    TransactionItem,
+    VipEntitlement,
+    VipPackage,
+)
 from app.schemas.payment_package_write import VipPackageUpdate
 from app.services.payment_package_write_service import update_package
 
 
-MODELS = (AdminUser, VipPackage, VipEntitlement, AuditLog)
+# update_package queries transactions/transaction_items for the B08C
+# non-terminal drift guard; both tables must exist in the isolated DB.
+MODELS = (
+    AdminUser,
+    VipPackage,
+    VipEntitlement,
+    AuditLog,
+    PaymentTransaction,
+    TransactionItem,
+)
 
 
 @pytest.fixture
