@@ -114,7 +114,7 @@ Treat reusable commercial source as IP. Each product gets one private canonical 
 
 ### Sensitive data is not source code
 
-Never rely on GitHub for `.env` files, API/payment tokens, Telegram bot tokens, production database dumps, SSH private keys, backup/recovery codes, or credential inventories.
+Never rely on GitHub, VS Code Settings Sync, or any cloud sync for `.env` files, API/payment tokens, Telegram bot tokens, production database dumps, SSH private keys, backup/recovery codes, or credential inventories.
 
 ### Encryption before Drive upload
 
@@ -217,6 +217,29 @@ Separate daily operations, backup storage, and offline recovery.
 
 Treat a borrowed/shared laptop and internet cafe PC as **untrusted**.
 
+### Settings Sync is not a secrets vault
+
+VS Code Settings Sync menyinkronkan profile, extensions, dan editor settings —
+**bukan secrets**. Jangan pernah mengandalkan Settings Sync untuk mentransfer:
+
+- `.env`
+- Telegram bot tokens
+- database passwords
+- API keys
+- SSH private keys
+- production credentials
+- 9Router provider OAuth/session credentials
+
+Semua secret harus dikonfigurasi manual di setiap PC dan **tidak boleh** pernah
+disimpan ke Git, chat, docs, atau Settings Sync.
+
+### Jangan sync/copy .env ke Git
+
+- `.env` **never** di-commit atau di-push ke Git repository.
+- Jangan copy `.env` production ke warnet/PC baru.
+- Gunakan `.env.example` dengan nilai kosong/fake sebagai template.
+- Konfigurasi `.env` lokal secara manual di setiap PC.
+
 ### Do not open on a warnet PC
 
 - password vault containing all accounts
@@ -230,22 +253,36 @@ If using a public PC is unavoidable, restrict work to source code already in pri
 
 ### Before leaving the current shared laptop
 
+Verify and complete every item before leaving:
+
 1. Sign out of GitHub in VS Code and GitHub CLI.
 2. Remove GitHub credentials from Windows Credential Manager.
-3. Sign out of ChatGPT and browser sessions.
-4. Remove browser profiles used for VIRALINMAS or sign out and clear site data.
-5. Remove saved passwords/autofill from the local browser profile.
-6. Remove any copied `.env`, tokens, database dumps, backup codes, SSH keys, and temporary exports.
-7. Remove VS Code workspace backups containing secrets.
-8. Clear terminal history if it contains sensitive commands or values.
-9. Empty Recycle Bin.
-10. Revoke old sessions from GitHub/Google/ChatGPT when you move to your own laptop.
+3. Sign out of VS Code Settings Sync.
+4. Sign out of ChatGPT and browser sessions.
+5. Remove browser profiles used for VIRALINMAS or sign out and clear site data.
+6. Remove saved passwords/autofill from the local browser profile.
+7. Remove any copied `.env`, tokens, database dumps, backup codes, SSH keys, and temporary exports.
+8. Remove any manually stored 9Router/provider credentials.
+9. Remove VS Code workspace backups containing secrets.
+10. Clear terminal history if it contains sensitive commands or values.
+11. Empty Recycle Bin.
+12. Revoke old sessions from GitHub/Google/ChatGPT when you move to your own laptop.
 
-Normal file deletion is not a guaranteed forensic wipe. **Never store highly sensitive secrets on an untrusted machine in the first place**, and rotate/revoke secrets that were exposed there.
+Shared/warnet PCs are temporary/untrusted devices. Normal file deletion is not
+a guaranteed forensic wipe. **Never store highly sensitive secrets on an untrusted
+machine in the first place**, and rotate/revoke secrets that were exposed there.
 
 ## 6. New Personal Laptop Baseline
 
 When the personal laptop is ready:
+
+### VS Code Profile & Settings Sync
+
+- Sign in VS Code with owner's GitHub account (`faiqulhikam07`)
+- Enable Settings Sync
+- Activate **VIRALINMAS DEV** profile (synced automatically)
+- Verify Kilo Code is enabled after sync completes
+- Remember: Settings Sync account and Git commit identity are separate concepts
 
 ### Required software
 

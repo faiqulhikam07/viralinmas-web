@@ -35,9 +35,19 @@ Nemotron upstream dapat sementara mengembalikan HTTP 502 overloaded. Jangan mere
 
 Local model gateway/router — **bukan coding agent**.
 
+### Status saat ini
+
 ```text
 Endpoint : http://127.0.0.1:20128/v1
 Dashboard: http://127.0.0.1:20128
+```
+
+Current combos:
+
+```text
+VIR Daily
+VIR Heavy
+VIR Heavy Max
 ```
 
 Start:
@@ -48,13 +58,27 @@ Start:
 
 Jangan bind `0.0.0.0`. Helper: `C:\dev-vir\RUN-9ROUTER.cmd`. Jalankan di Windows Terminal terpisah dari terminal project.
 
+### Target masa depan
+
+Setelah VIRALINMAS web final batch:
+
+1. Pindahkan 9Router ke VPS.
+2. Jalankan persistently via PM2.
+3. Buat endpoint secure/private.
+4. PC baru hanya perlu VS Code + Kilo + akses ke VPS endpoint — tidak perlu
+   recreate setiap provider secara lokal.
+
 ## Repo Paths
+
+Layout default (tidak wajib semua di `C:\dev-vir`):
 
 | Project | GitHub | Local | VPS Target |
 |---|---|---|---|
 | Web | `faiqulhikam07/viralinmas-web` | `C:\dev-vir\viralinmas-web` | `/root/viralinmas/viralinmas-web` |
 | Payment Bot | `faiqulhikam07/payment-bot` | `C:\dev-vir\payment-bot` | `/root/viralinmas/payment-bot` |
 | Media Bot | `faiqulhikam07/media-bot` | `C:\dev-vir\media-bot` | `/root/viralinmas/media-bot` |
+
+`C:\menfess` may exist separately.
 
 Jangan buat `.git` di `C:\dev-vir`.
 
@@ -140,11 +164,24 @@ Browser: `http://localhost:3000`.
 ## Fresh PC / Warnet Quick Start
 
 1. Install required software → `docs/tools-owner/START_HERE.md`
-2. Clone repo → `git clone https://github.com/faiqulhikam07/viralinmas-web.git`
-3. Read AI operating rules → `docs/tools-owner/VIRALINMAS_AI_OPERATING_RULES.md`
-4. Read current task → `docs/project/CURRENT_TASK.md`
-5. Open GPT Chat as Technical Lead
+2. Sign in VS Code with GitHub (`faiqulhikam07`), enable Settings Sync
+3. Activate **VIRALINMAS DEV** profile → verify Kilo Code enabled
+4. Clone repo → `git clone https://github.com/faiqulhikam07/viralinmas-web.git`
+5. Configure local secrets manually (`.env`)
 6. Start 9Router if using Kilo
+7. Read AI operating rules → `docs/tools-owner/VIRALINMAS_AI_OPERATING_RULES.md`
+8. Read current task → `docs/project/CURRENT_TASK.md`
+9. Open GPT Chat as Technical Lead
+
+Full checklist: `docs/tools-owner/START_HERE.md` sections 5–9.
+
+## VS Code Profile & Settings Sync
+
+- Canonical profile: **VIRALINMAS DEV**
+- Settings Sync uses owner's GitHub account (`faiqulhikam07`)
+- Settings Sync restores: profile, extensions, editor settings, keyboard shortcuts, UI preferences
+- Settings Sync **does not** sync: `.env`, tokens, passwords, API keys, SSH keys, 9Router credentials
+- Git identity (`user.name` / `user.email`) is separate from Settings Sync account
 
 ## One-Writer Rule
 
@@ -152,7 +189,7 @@ Satu writer per file/domain. Frontend dan backend boleh paralel hanya jika scope
 
 ## Secret Safety
 
-Never put API keys, passwords, Telegram tokens, payment secrets, VPS credentials, private keys, cookies, backup codes, database dumps, atau production data di repository, prompt, chat, atau log. Gunakan `.env.example` dengan nilai kosong/fake.
+Never put API keys, passwords, Telegram tokens, payment secrets, VPS credentials, private keys, cookies, backup codes, database dumps, atau production data di repository, prompt, chat, log, **atau Settings Sync**. Gunakan `.env.example` dengan nilai kosong/fake. Semua secret dikonfigurasi manual di setiap PC.
 
 ## Security & Recovery
 

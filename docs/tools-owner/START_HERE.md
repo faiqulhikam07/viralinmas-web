@@ -15,6 +15,9 @@ ChatGPT Windows
   → GPT Work
   → Local Executor
 
+VS Code + Kilo Code
+  → primary local coding agent (9Router-powered)
+
 GitHub Copilot di VS Code
   → lightweight coding assistant
 
@@ -29,6 +32,15 @@ Project aktif:
 
 ```text
 C:\dev-vir\viralinmas-web
+```
+
+Common local layout (tidak wajib semua di `C:\dev-vir`):
+
+```text
+C:\dev-vir\viralinmas-web
+C:\dev-vir\payment-bot
+C:\dev-vir\media-bot
+C:\menfess (may exist separately)
 ```
 
 Repository aktif:
@@ -191,18 +203,125 @@ langkah cleanup di tutorial ini setelah selesai.
 
 ---
 
-# 5. BUAT DEV ROOT
+# 5. VS CODE PROFILE — VIRALINMAS DEV
+
+Gunakan profile VS Code bernama **VIRALINMAS DEV** sebagai default untuk semua
+new windows. Profile ini berisi Kilo Code dan semua development extensions.
+
+Jika Kilo tidak muncul di folder/project tertentu:
+1. Cek active VS Code profile — pastikan **VIRALINMAS DEV**.
+2. Buka VS Code Command Palette → `Profiles: Switch Profile` → pilih VIRALINMAS DEV.
+
+Project folders **tidak wajib** berada di `C:\dev-vir` agar Kilo bisa bekerja.
+Kilo bekerja di folder mana pun selama profile aktif benar.
+
+---
+
+# 6. VS CODE SETTINGS SYNC
+
+Settings Sync diaktifkan menggunakan GitHub account utama owner (`faiqulhikam07`).
+
+### Cara kerja
+
+Settings Sync menyinkronkan profile, extensions, editor settings, keyboard
+shortcuts, dan UI preferences antar PC yang login dengan akun GitHub yang sama.
+
+### Perbedaan penting
+
+VS Code Settings Sync account dan Git commit identity adalah **konsep terpisah**.
+
+- **Settings Sync** = login GitHub di VS Code untuk sinkronisasi profile/settings.
+- **Git identity** = `user.name` / `user.email` di Git config.
+
+Cek Git identity:
+
+```powershell
+git config --global user.name
+git config --global user.email
+```
+
+### Setup PC baru via Settings Sync
+
+```text
+1. Install VS Code
+2. Sign in to VS Code using GitHub (faiqulhikam07)
+3. Enable Settings Sync
+4. Select/wait for VIRALINMAS DEV profile
+5. Wait for extensions/settings to sync
+6. Clone/open repositories
+7. Verify Kilo Code is enabled
+```
+
+---
+
+# 7. NEW PC / WARNET WORKFLOW
+
+Checklist ketika bekerja di PC baru atau warnet:
+
+```text
+1. Install/open VS Code
+2. Sign in with owner's GitHub account (faiqulhikam07)
+3. Enable Settings Sync
+4. Activate VIRALINMAS DEV profile
+5. Verify Kilo Code is enabled
+6. Clone required repositories
+7. Configure local secrets manually (jangan sync .env)
+8. Connect to 9Router (local endpoint)
+9. Work only after verifying correct repo/branch
+10. Before leaving shared/public PC:
+    - sign out of GitHub/VS Code
+    - remove cloned private repos if required
+    - remove local .env/secrets
+    - remove SSH/private credentials
+    - clear any manually stored 9Router/provider credentials
+    - do not leave browser sessions logged in
+```
+
+---
+
+# 8. WHAT SETTINGS SYNC MAY RESTORE
+
+```text
+- VS Code profile (VIRALINMAS DEV)
+- extensions
+- editor settings
+- keyboard shortcuts
+- UI preferences
+```
+
+---
+
+# 9. WHAT MUST NOT BE TREATED AS SYNCED SECRETS
+
+Settings Sync **tidak** menyinkronkan dan **tidak boleh** digunakan untuk:
+
+```text
+- .env
+- Telegram bot tokens
+- database passwords
+- API keys
+- SSH private keys
+- production credentials
+- 9Router provider OAuth/session credentials
+```
+
+Semua secret di atas harus dikonfigurasi manual di setiap PC.
+
+---
+
+# 10. BUAT DEV ROOT
 
 ```powershell
 New-Item -ItemType Directory -Force -Path C:\dev-vir | Out-Null
 cd C:\dev-vir
 ```
 
-`C:\dev-vir` hanya folder induk. Jangan menjalankan `git init` di sini.
+`C:\dev-vir` adalah layout default, bukan syarat mutlak. Jangan menjalankan `git init`
+di sini. Project tidak wajib berada di bawah `C:\dev-vir` untuk Kilo/Settings Sync.
 
 ---
 
-# 6. CLONE VIRALINMAS
+# 11. CLONE VIRALINMAS
 
 ```powershell
 cd C:\dev-vir
@@ -233,7 +352,7 @@ Harus branch `main`, remote `faiqulhikam07/viralinmas-web`, dan fresh clone norm
 
 ---
 
-# 7. BUKA PROJECT DI VS CODE
+# 12. BUKA PROJECT DI VS CODE
 
 ```powershell
 cd C:\dev-vir\viralinmas-web
@@ -252,7 +371,7 @@ DEV/CHECK dipakai untuk setup, migration, seed, test, Git, dan command dari GPT 
 
 ---
 
-# 8. COPY ENV TEMPLATE
+# 13. COPY ENV TEMPLATE
 
 ```powershell
 cd C:\dev-vir\viralinmas-web
@@ -276,7 +395,7 @@ Jangan copy `.env` production dan jangan paste isi `.env` ke Chat.
 
 ---
 
-# 9. BACKEND VIRTUALENV
+# 14. BACKEND VIRTUALENV
 
 ```powershell
 cd C:\dev-vir\viralinmas-web\backend
@@ -299,7 +418,7 @@ Tidak perlu menjalankan `Activate.ps1`.
 
 ---
 
-# 10. FRONTEND DEPENDENCIES
+# 15. FRONTEND DEPENDENCIES
 
 ```powershell
 cd C:\dev-vir\viralinmas-web\frontend
@@ -315,7 +434,7 @@ Gunakan `npm.cmd`, bukan `npm`, untuk menghindari masalah `npm.ps1` di warnet.
 
 ---
 
-# 11. SETUP POSTGRESQL LOCAL DEV
+# 16. SETUP POSTGRESQL LOCAL DEV
 
 Target:
 
@@ -347,7 +466,7 @@ $psql
 
 ---
 
-# 12. CREATE DATABASE `viralinmas_dev`
+# 17. CREATE DATABASE `viralinmas_dev`
 
 ```powershell
 cd C:\dev-vir\viralinmas-web\backend
@@ -410,7 +529,7 @@ Jangan memanggil `.Trim()` pada hasil query sebelum memastikan nilainya bukan `$
 
 ---
 
-# 13. CONFIGURE `backend/.env`
+# 18. CONFIGURE `backend/.env`
 
 Username DEV owner default owner:
 
@@ -487,7 +606,7 @@ Jangan `git add backend/.env`.
 
 ---
 
-# 14. LOAD BACKEND ENV KE TERMINAL
+# 19. LOAD BACKEND ENV KE TERMINAL
 
 ```powershell
 cd C:\dev-vir\viralinmas-web\backend
@@ -518,7 +637,7 @@ DEV_OWNER_PASSWORD configured: True
 
 ---
 
-# 15. ALEMBIC + SEED DEV OWNER
+# 20. ALEMBIC + SEED DEV OWNER
 
 ```powershell
 cd C:\dev-vir\viralinmas-web\backend
@@ -540,7 +659,7 @@ Seed dev owner dilarang pada `APP_ENV=production`.
 
 ---
 
-# 16. RUN BACKEND + FRONTEND
+# 21. RUN BACKEND + FRONTEND
 
 Buka 3 terminal VS Code.
 
@@ -568,7 +687,7 @@ cd C:\dev-vir\viralinmas-web
 
 ---
 
-# 17. TEST DEV LOGIN
+# 22. TEST DEV LOGIN
 
 Buka frontend pada alamat yang ditampilkan `npm.cmd run dev`.
 
@@ -587,7 +706,7 @@ BE sudah direstart setelah env berubah
 
 ---
 
-# 18. FINAL PRE-WORK CHECK
+# 23. FINAL PRE-WORK CHECK
 
 ```powershell
 cd C:\dev-vir\viralinmas-web
@@ -621,7 +740,7 @@ FE-RUN, dan login DEV semuanya berfungsi.
 
 ---
 
-# 19. GPT CHAT — CHROME
+# 24. GPT CHAT — CHROME
 
 Prompt pembuka:
 
@@ -659,7 +778,7 @@ BELUM
 
 ---
 
-# 20. GPT WORK — CHATGPT WINDOWS
+# 25. GPT WORK — CHATGPT WINDOWS
 
 Prompt pembuka:
 
@@ -706,7 +825,7 @@ STOP sebelum commit/push.
 
 ---
 
-# 21. WORKFLOW KERJA HARIAN
+# 26. WORKFLOW KERJA HARIAN
 
 ```text
 Chrome / GPT Chat
@@ -744,7 +863,7 @@ GPT Chat → PowerShell → owner jalankan → kirim output → GPT Chat review
 
 ---
 
-# 22. GIT RULES
+# 27. GIT RULES
 
 Sebelum commit:
 
@@ -769,7 +888,7 @@ git add .
 
 ---
 
-# 23. DOCKER — HANYA JIKA BATCH MEMBUTUHKAN
+# 28. DOCKER — HANYA JIKA BATCH MEMBUTUHKAN
 
 Jangan install Docker hanya karena project pernah memakai Docker.
 
@@ -785,7 +904,33 @@ yang mendukung.
 
 ---
 
-# 24. SEBELUM PULANG DARI WARNET
+# 29. 9ROUTER
+
+### Status saat ini
+
+- 9Router berjalan secara **lokal di Windows**.
+- Kilo menggunakan local 9Router endpoint.
+- Current combos:
+
+```text
+VIR Daily
+VIR Heavy
+VIR Heavy Max
+```
+
+### Target masa depan
+
+Setelah VIRALINMAS web final batch selesai:
+
+1. Pindahkan 9Router ke VPS.
+2. Jalankan persistently via PM2.
+3. Buat endpoint secure/private.
+4. PC baru hanya perlu VS Code + Kilo + akses ke VPS endpoint — tidak perlu
+   recreate setiap provider secara lokal.
+
+---
+
+# 30. SEBELUM PULANG DARI WARNET
 
 Pastikan checkpoint penting sudah di-commit/push.
 
@@ -796,28 +941,34 @@ git log --oneline -5
 ```
 
 Setelah remote aman:
-- logout GitHub;
+- sign out of GitHub/VS Code;
 - logout ChatGPT Chrome;
 - logout ChatGPT Windows;
 - logout Google/Drive bila dipakai;
 - hapus credential browser;
 - hapus `.env` lokal;
 - hapus folder project setelah source penting aman di remote;
+- hapus SSH/private credentials;
+- hapus manual 9Router/provider credentials bila disimpan;
+- jangan tinggalkan browser sessions logged in;
 - jangan tinggalkan password manager/session login.
 
 ---
 
-# 25. CHECKLIST CEPAT
+# 31. CHECKLIST CEPAT
 
 ```text
 [ ] Chrome tersedia
 [ ] Git terinstall
 [ ] VS Code terinstall
+[ ] VS Code profile VIRALINMAS DEV aktif
+[ ] VS Code Settings Sync enabled + synced
+[ ] Kilo Code enabled
 [ ] Python 3.12 terinstall
 [ ] Node/npm terinstall
 [ ] PostgreSQL terinstall + Running
 [ ] ChatGPT Windows terinstall
-[ ] C:\dev-vir dibuat
+[ ] 9Router running locally
 [ ] viralinmas-web clone berhasil
 [ ] branch = main
 [ ] remote benar
