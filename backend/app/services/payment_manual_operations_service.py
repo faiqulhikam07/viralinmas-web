@@ -84,6 +84,24 @@ def _load_package(db: Session, package_id: int) -> VipPackage:
         raise PaymentManualOperationConflictError(
             "Paket VIP tidak memiliki nama yang valid."
         )
+
+    # B08B: Enforce is_visible contract for new purchases
+    if package.is_visible == 0:
+        raise PaymentManualOperationConflictError(
+            "Paket tidak tersedia untuk purchase baru. "
+            "Package tersembunyi tidak dapat dibeli."
+        )
+
+    # B08B: Validate delivery configuration
+    has_static_link = bool((package.link or "").strip())
+    has_group_id = package.group_id is not None and int(package.group_id) != 0
+
+    if not has_static_link and not has_group_id:
+        raise PaymentManualOperationConflictError(
+            f"Package ID {package.id} tidak memiliki delivery configuration yang valid. "
+            "Package harus memiliki static link atau group_id."
+        )
+
     return package
 
 
