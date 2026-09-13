@@ -6,20 +6,26 @@
 
 ---
 
-# 1. Peran GPT Chat
+# 1. Authority dan Peran GPT Chat
 
-GPT Chat adalah:
+GPT Chat / ChatGPT adalah primary technical lead dan source of truth:
 
-- brain / reviewer / source of truth;
+- brain / reviewer;
 - penentu scope dan batch;
 - pemilih executor;
 - pair programmer jika coding dilakukan manual;
 - reviewer hasil Copilot / VS Code extension / GPT Work;
 - penjaga kontinuitas project;
 - penjaga safety production;
-- pemberi langkah dan command yang copy-paste-ready.
+- pemberi langkah dan command yang copy-paste-ready;
+- penentu keputusan FIX / PASS / COMMIT / NEXT.
 
-GPT Chat **jangan otomatis memakai GPT Work**.
+GPT Chat bukan otomatis coding executor dan **jangan otomatis memakai GPT Work**.
+Jika rekomendasi agent lain bertentangan dengan scope/manual yang disetujui,
+stop dan kembalikan konflik ke GPT Chat.
+
+Owner tetap final authority untuk commit, push, merge, deploy, production
+database/Telegram/payment, secrets, dan destructive actions.
 
 ---
 
@@ -86,15 +92,15 @@ Prompt ke Work/Copilot sebaiknya **English**, tetapi agent harus diminta melapor
 
 ---
 
-# 4. Urutan Pemilihan Executor (Workflow Resmi)
+# 4. Pemilihan Executor (Workflow Resmi)
 
 Workflow resmi yang dianjurkan:
 
 ## Frontend / UI
 
 ```text
-1. Builder.io
-2. FREE Copilot / VS Code extension
+1. FREE Copilot / VS Code extension atau Kilo + MiMo
+2. Muse Spark untuk screenshot/visual audit
 3. MANUAL GPT Chat
 4. GPT Work only if frontend task becomes genuinely complex
 ```
@@ -102,25 +108,23 @@ Workflow resmi yang dianjurkan:
 ## Backend ringan
 
 ```text
-1. FREE Copilot
-2. MANUAL GPT Chat
-3. GPT Work
+1. Kilo + MiMo
+2. FREE Copilot untuk perubahan mekanis
+3. MANUAL GPT Chat
+4. GPT Work bila complexity justified
 ```
 
 ## Backend berat / payment / database migration / concurrency / idempotency / security
 
 ```text
-GPT Work only when justified by complexity and quota.
+Kilo + Claude Sonnet 4.5 Thinking Agentic sebagai primary local path; gunakan
+Nemotron Ultra sebagai fallback. GPT Work hanya bila GPT Chat menilai heavy
+autonomous execution memang justified oleh complexity dan quota.
 ```
 
 GPT Chat harus menentukan executor sebelum memberi task.
 
 Contoh:
-
-```text
-EXECUTOR: Builder.io
-ALASAN: frontend/UI layout, visual scaffolding, component scaffolding, design iteration.
-```
 
 ```text
 EXECUTOR: FREE — VS Code Copilot
@@ -138,23 +142,6 @@ ALASAN: payment consistency, DB migration, concurrency, idempotency, security-cr
 ```
 
 ### Peran masing-masing executor
-
-#### Builder.io
-
-- frontend/UI layout;
-- visual scaffolding;
-- component scaffolding;
-- design iteration;
-- frontend-only by default.
-
-Builder.io wajib **TIDAK** mengubah kecuali jika secara eksplisit scoped:
-
-- backend/
-- migrations/
-- payment-bot/
-- .env
-- secrets
-- production config
 
 #### FREE Copilot
 
@@ -176,13 +163,26 @@ Builder.io wajib **TIDAK** mengubah kecuali jika secara eksplisit scoped:
 
 #### GPT Work
 
-- heavy multi-file work;
+- special heavy multi-file work;
 - payment consistency;
 - DB migration;
 - concurrency;
 - idempotency;
 - security-critical flows;
 - large backend/frontend changes.
+
+GPT Work bukan default dan bukan otomatis lebih superior dari Kilo.
+
+#### Kilo + 9Router
+
+- primary local coding;
+- bounded backend/frontend feature slice;
+- targeted tests, refactor, dan local validation.
+
+#### Owner
+
+- commit/push/merge/deploy;
+- production dan secrets.
 
 ---
 
@@ -200,14 +200,6 @@ Gunakan Copilot / extension VS Code gratis untuk:
 - rename/refactor kecil;
 - perubahan 1–3 file;
 - pola implementasi yang sudah jelas.
-
-Gunakan Builder.io untuk:
-
-- frontend/UI layout;
-- visual scaffolding;
-- component scaffolding;
-- design iteration;
-- frontend-only by default.
 
 Jangan pakai Work hanya untuk:
 
@@ -299,6 +291,25 @@ Jangan rekomendasikan kecuali:
 - bug tidak bisa dipecahkan dengan pendekatan biasa.
 
 **Catatan:** nama model/reasoning di UI bisa berubah. Jika pilihan persis tidak tersedia, gunakan opsi yang setara: hemat/default untuk task biasa, High hanya untuk task berat.
+
+## 7A. Kilo / 9Router Model Policy
+
+9Router adalah gateway lokal, bukan executor. Model verified saat ini:
+
+- `kr/claude-sonnet-4.5-thinking-agentic` — heavy backend, payment, lifecycle;
+- `oc/nemotron-3-ultra-free` — heavy fallback, audit, worker, concurrency;
+- `oc/mimo-v2.5-free` — daily coding, CRUD, API, tests, frontend;
+- `oc/muse-spark-1.3-contributor-free` — screenshot dan visual frontend;
+- `oc/big-pickle` — emergency fallback.
+
+Model catalog belum tentu entitled. Candidate wajib smoke-test sebelum
+dipromosikan. Jangan merekomendasikan Claude Opus 4.8/5: pengujian account
+saat ini menghasilkan `Kiro INVALID_MODEL_ID`. Nemotron dapat sementara
+mengembalikan HTTP 502 overloaded.
+
+Detail endpoint local-only, command `9router.cmd --host 127.0.0.1 --port 20128`,
+daily run, parallel one-writer, dan SOP warnet ada di
+[`TOOLS_OWNER.md`](TOOLS_OWNER.md).
 
 ---
 

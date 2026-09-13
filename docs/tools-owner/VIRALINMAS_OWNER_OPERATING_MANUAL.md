@@ -437,9 +437,10 @@ Use paid usage where it provides the most leverage, and use free tools for execu
 | App / tool | Main task | Account |
 |---|---|---|
 | ChatGPT Chat (web) | Technical lead, architecture, review, debugging decisions, scope and batch selection | `faiqulhikam7` |
-| Builder.io | Frontend/UI layout, visual scaffolding, component scaffolding, design iteration | local PC / project executor |
-| FREE Copilot / VS Code extension | CRUD, API wiring, TypeScript fixes, lint, small refactor, small tests | local PC |
-| ChatGPT Work | Heavy multi-file work, payment consistency, DB migration, concurrency, idempotency, security-critical flows, large backend/frontend changes | `faiqulhikam7` |
+| GPT Chat / ChatGPT | Technical lead, source of truth, scope/risk/model/executor selection, review | owner account |
+| Kilo + 9Router | Primary local coding: backend/frontend batch, tests, refactor dalam scope | local PC |
+| FREE Copilot / VS Code extension | Light/mechanical work: docs, CSS, wiring, rename, lint/type, small tests | local PC |
+| ChatGPT Work | Special heavy autonomous work bila complexity justified | `faiqulhikam7` |
 | VS Code | Main editor and local terminal | local PC + GitHub `faiqulhikam07` |
 | GitHub / `gh` | Canonical source, branches, tags, PRs | `faiqulhikam07` active; `viralinmas` secondary |
 | Windows PowerShell | SSH/VPS administration only | VPS operational access |
@@ -452,32 +453,22 @@ Gunakan executor paling murah yang cukup untuk task tersebut.
 
 #### Frontend / UI
 
-1. Builder.io
-2. FREE Copilot / VS Code extension
+1. FREE Copilot / VS Code extension atau Kilo + MiMo
+2. Muse Spark untuk screenshot/visual audit
 3. MANUAL GPT Chat
 4. GPT Work hanya jika frontend task benar-benar menjadi kompleks
 
 #### Backend ringan
 
-1. FREE Copilot
-2. MANUAL GPT Chat
-3. GPT Work
+1. Kilo + MiMo
+2. FREE Copilot untuk perubahan mekanis
+3. MANUAL GPT Chat
+4. GPT Work bila complexity justified
 
 #### Backend berat / payment / database migration / concurrency / idempotency / security
 
 - GPT Work hanya bila justified by complexity dan quota.
 - Untuk task berat, ChatGPT Chat tetap menjadi source of truth, reviewer, dan penjaga production safety.
-
-#### Builder.io guardrails
-
-Builder.io harus digunakan untuk frontend/UI oleh default, tetapi tidak boleh mengubah file di bawah ini kecuali ada scope eksplisit:
-
-- backend/
-- migrations/
-- payment-bot/
-- .env
-- secrets
-- production config
 
 #### Owner responsibilities
 
@@ -504,7 +495,7 @@ Use for:
 - production gate decisions
 - final SUDAH / PROSES / BELUM status
 
-### ChatGPT Work - Heavy local executor
+### ChatGPT Work - Special heavy executor
 
 Use when a task is large enough to justify usage:
 
@@ -515,7 +506,8 @@ Use when a task is large enough to justify usage:
 - repository comparison
 - large but bounded refactors
 
-Work must stop before destructive production operations unless explicitly authorized.
+Work bukan default dan bukan otomatis lebih superior dari Kilo. Work must stop
+before destructive production operations unless explicitly authorized.
 
 ### VS Code - Source of local truth
 
@@ -541,12 +533,10 @@ Canonical repos:
 
 Use them only as optional executors for small tasks. Do not let multiple agents edit the same files concurrently. ChatGPT remains the decision/review layer.
 
-Dalam praktik owner-facing, urutan executor yang disarankan adalah:
-
-- Builder.io untuk frontend/UI layout dan scaffolding;
-- FREE Copilot untuk CRUD, API wiring, TypeScript fixes, lint, small refactor, dan small tests;
-- MANUAL GPT Chat untuk review/arah saat scope kecil tetapi perlu pair-programming;
-- GPT Work untuk task berat yang memang membutuhkan multi-file audit / payment consistency / migration / concurrency / idempotency / security-critical flow.
+Dalam praktik owner-facing, GPT Chat menentukan scope dan executor. Kilo +
+9Router adalah primary local coding path; Copilot menangani pekerjaan ringan;
+GPT Work hanya untuk heavy autonomous job yang justified. Owner tetap memegang
+commit, push, merge, deploy, production, dan secrets.
 
 ## 11. Terminal responsibility model
 
@@ -753,4 +743,3 @@ If the main laptop/account is lost:
 5. Rotate credentials that might have been exposed.
 6. Re-register the new development device and remove old sessions.
 7. Validate bots/web from read-only checks before enabling writes.
-

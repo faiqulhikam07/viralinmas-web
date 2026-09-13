@@ -1,198 +1,249 @@
-# VIRALINMAS — TOOLS AI DEVELOPMENT
+# VIRALINMAS — TOOLS OWNER
 
-Dokumen owner-only. Menjelaskan stack AI development, strategi model,
-kebijakan executor, dan aturan operasional repository ini.
+Dokumen owner-only untuk memilih AI executor, menjalankan development lokal,
+berpindah PC, dan menjaga secrets. Bahasa teknis, path, command, model ID, dan
+environment variable dipertahankan apa adanya agar mudah dicopy-paste.
 
-## VS Code Extensions Utama
+## Authority
 
-### 1. Kilo Code
+**GPT Chat / ChatGPT adalah primary technical lead dan source of truth.**
+GPT Chat memahami konteks, menentukan roadmap, scope, risiko, executor, model,
+acceptance criteria, test policy, dan keputusan FIX/PASS/COMMIT/NEXT. GPT Chat
+tidak otomatis menjadi coding executor.
 
-Peran: AI coding agent utama.
+Jika rekomendasi agent bertentangan dengan scope/manual yang disetujui GPT Chat,
+stop dan kembalikan konflik ke GPT Chat.
 
-Tanggung jawab:
-- membaca dan menganalisis repository
-- implementasi backend
-- targeted test
-- debugging
-- edit level repository
+**Owner tetap final authority** untuk:
 
-Kilo Code terhubung ke AI provider melalui 9Router.
+- `git commit`, `git push`, merge;
+- deploy dan production verification;
+- production database, Telegram live, dan payment live;
+- secrets serta destructive actions.
 
-### 2. GitHub Copilot
+## Executor Policy
 
-Peran: autocomplete dan coding ringan.
+### Kilo Code — primary local coding agent
 
-Tanggung jawab:
-- inline suggestions
-- edit mekanis
-- bantuan frontend
-- perbaikan lint/type
-- tugas ringan
+Kilo menerima bounded prompt dari GPT Chat dan biasanya menangani satu feature
+slice/batch: inspeksi repository, backend/frontend implementation, targeted
+tests, refactor dalam scope, dan local validation.
 
-Copilot BUKAN executor utama untuk backend atau logika kritis.
+Kilo tidak boleh memperluas scope, deploy, mengakses production, commit/push
+tanpa izin eksplisit, atau mereset/clean/restore perubahan owner. Jika session
+terlalu besar atau stall, mulai session baru dari `git status` dan `git diff`;
+jangan mengulang pekerjaan dari nol.
 
-### Tools Optional / Legacy
+### ChatGPT Work — special heavy executor
 
-Cline, Roo, Continue, dan Cursor BUKAN bagian dari stack utama.
-Tools ini mungkin muncul di workflow lama atau eksperimen lokal
-tetapi tidak boleh didokumentasikan sebagai tools utama aktif.
+Gunakan hanya bila justified untuk audit multi-file besar, multi-service,
+architecture sulit, payment/financial consistency, security, concurrency,
+idempotency, migration, atau autonomous execution panjang. Work bukan default
+dan bukan otomatis lebih baik daripada Kilo.
 
----
+### GitHub Copilot — light/mechanical executor
+
+Gunakan untuk autocomplete, repetitive code, CSS, docs, rename, simple
+component/API wiring, lint/type fix, dan test kecil. Jangan assign sendirian
+payment consistency, concurrency, transaction recovery, production migration,
+atau security-critical backend.
+
+### Decision table
+
+| Pekerjaan | Executor |
+|---|---|
+| Docs, README, rename, mechanical text | Copilot |
+| Frontend visual/CSS/component wiring | Copilot atau Kilo + MiMo; Muse untuk screenshot |
+| Routine backend CRUD/API/tests | Kilo + MiMo |
+| Heavy backend, payment, lifecycle | Kilo + Claude Sonnet 4.5 Thinking Agentic |
+| Heavy fallback | Kilo + Nemotron Ultra |
+| Ambiguous/manual intervention | GPT Chat + owner |
+| Large autonomous cross-domain job | ChatGPT Work bila GPT Chat menyatakan justified |
+| Commit, push, merge, deploy, production | Owner only |
+
+Pemilihan tidak berdasarkan “free vs paid” saja. Pertimbangkan risiko,
+kompleksitas, jumlah file, domain, kebutuhan tool, entitlement model, quota,
+dan provider health.
 
 ## 9Router
 
-9Router adalah local AI gateway yang menghubungkan Kilo Code
-dengan beberapa AI provider/model melalui satu endpoint.
+9Router **bukan coding agent**. Ia adalah local model gateway/router yang
+dipakai Kilo.
 
-### Local Endpoint
+Endpoint:
 
-```
-http://localhost:20128/v1
-```
-
-### Start Command
-
-```
-9router.cmd --port 20128
+```text
+http://127.0.0.1:20128/v1
 ```
 
-9Router harus berjalan sebelum Kilo bisa menggunakan model
-melalui gateway.
+Dashboard:
 
-### Alur
-
-```
-Kilo Code
-  -> 9Router
-     -> free/fallback AI providers
+```text
+http://127.0.0.1:20128
 ```
 
-### Connected Providers
+Selalu jalankan local-only di Windows Terminal/PowerShell terpisah dari
+terminal project:
 
-Provider yang saat ini terhubung melalui 9Router:
-
-- OpenCode Free
-- Cline
-- Cline Pass
-
-Ketersediaan provider/model dan quota dapat berubah sewaktu-waktu.
-Pantau console log 9Router dan quota tracker untuk status terkini.
-
-### Aturan Keamanan
-
-- JANGAN expose port 20128 ke public internet.
-- JANGAN simpan API key atau provider token di repository.
-- JANGAN dokumentasikan secret atau API key aktual di file manapun.
-
----
-
-## Strategi Model
-
-### Daily Coding
-
-```
-oc/mimo-v2.5-free
+```powershell
+9router.cmd --host 127.0.0.1 --port 20128
 ```
 
-### Backend / Repository Reasoning
+Jangan bind `0.0.0.0` untuk development normal. Jika tersedia, gunakan helper
+`C:\dev-vir\RUN-9ROUTER.cmd` dengan isi:
 
+```bat
+@echo off
+title VIRALINMAS - 9Router
+echo ==========================================
+echo   VIRALINMAS - 9Router Gateway
+echo ==========================================
+echo.
+echo Dashboard : http://localhost:20128
+echo API       : http://localhost:20128/v1
+echo Binding   : LOCAL ONLY (127.0.0.1)
+echo.
+echo Jangan tutup window ini selama AI dipakai.
+echo ==========================================
+echo.
+9router.cmd --host 127.0.0.1 --port 20128
+echo.
+echo 9Router berhenti.
+pause
 ```
-oc/nemotron-3-ultra-free
+
+Jangan simpan API key/token di repository. 9Router memperingatkan bahwa
+subscription/OAuth session provider mungkin tidak resmi untuk proxy/router dan
+account dapat dibatasi; bila praktis, gunakan secondary/dev account untuk
+koneksi eksperimental.
+
+## Model Policy
+
+Model di catalog belum tentu entitled. Catalog presence != account
+entitlement. Candidate model wajib smoke-test sebelum disebut verified.
+
+### Verified current models
+
+| Model | ID | Use |
+|---|---|---|
+| Claude Sonnet 4.5 — Thinking Agentic | `kr/claude-sonnet-4.5-thinking-agentic` | Heavy backend, package/payment, transaction, complex tests |
+| Nemotron Ultra — Heavy | `oc/nemotron-3-ultra-free` | Heavy fallback, audit, worker, concurrency |
+| MiMo Free — Daily | `oc/mimo-v2.5-free` | Daily coding, CRUD, API, tests, frontend |
+| Muse Spark 1.3 — Vision | `oc/muse-spark-1.3-contributor-free` | Screenshot/visual UI audit |
+| Big Pickle — Emergency | `oc/big-pickle` | Emergency fallback only |
+
+Nemotron upstream dapat sementara mengembalikan HTTP 502 overloaded. Jangan
+mempresentasikan Claude Opus 4.8/5 sebagai working/recommended: pengujian
+account saat ini menghasilkan `Kiro INVALID_MODEL_ID`.
+
+## One-writer and Parallel Work
+
+Satu writer per file/domain. Frontend dan backend boleh paralel hanya jika scope
+path terpisah, misalnya:
+
+```text
+C:\dev-vir\viralinmas-web      -> frontend/**
+C:\dev-vir\viralinmas-web-b08   -> backend/**
+Copilot docs                    -> README.md / docs/**
 ```
 
-### Fallback
+Jangan biarkan dua agent mengedit file backend yang sama. Commit path-specific;
+jangan pernah memakai `git add .`.
 
+## Daily Run
+
+### 9Router — external Windows Terminal
+
+```powershell
+9router.cmd --host 127.0.0.1 --port 20128
 ```
-oc/big-pickle
+
+### Backend — VS Code PowerShell
+
+```powershell
+Set-Location C:\dev-vir\viralinmas-web\backend
+Remove-Item Env:DATABASE_URL -ErrorAction SilentlyContinue
+Remove-Item Env:APP_ENV -ErrorAction SilentlyContinue
+Remove-Item Env:B07_POSTGRES_TEST -ErrorAction SilentlyContinue
+Remove-Item Env:B04H_POSTGRES_TEST -ErrorAction SilentlyContinue
+Remove-Item Env:B03F_POSTGRES_TEST -ErrorAction SilentlyContinue
+python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-Fallback tambahan dapat menggunakan model Cline Pass yang tersedia.
+### Frontend — VS Code PowerShell
 
-### Review Kritis
+```powershell
+Set-Location C:\dev-vir\viralinmas-web\frontend
+npm.cmd run dev -- --hostname 127.0.0.1 --port 3000
+```
 
-Payment integrity, concurrency, PostgreSQL locking,
-migration-sensitive work, dan final security review tetap
-dieskalasi ke:
+Browser: `http://localhost:3000`. 9Router persistent dan harus tetap di
+terminal eksternal; jangan mencampurnya dengan BE/FE/test terminal.
 
-- ChatGPT Sol
-- Astra
+## SOP — Lanjut VIRALINMAS di Warnet / PC Baru
 
----
+Anggap PC tersebut untrusted. Jangan menyimpan permanen production `.env`,
+Telegram bot token, payment gateway secret, VPS private key, backup code,
+primary credentials, atau data backup. Gunakan credential temporary/dev.
 
-## 9Router Combos
+### Sebelum berangkat
 
-### vir-free-daily
+Siapkan GitHub access, URL repository, README terbaru, dua dokumen tools owner,
+task/handoff aktif, dan temporary credentials secara terpisah.
 
-Fallback order:
-1. `oc/mimo-v2.5-free`
-2. `oc/nemotron-3-ultra-free`
-3. `oc/big-pickle`
+### Check dan workspace
 
-Use cases:
-- CRUD
-- API standar
-- tests
-- docs
-- service logic
-- frontend work
+```powershell
+git --version
+python --version
+node --version
+npm.cmd --version
+code --version
+mkdir C:\dev-vir
+Set-Location C:\dev-vir
+git clone https://github.com/faiqulhikam07/viralinmas-web.git
+code C:\dev-vir\viralinmas-web
+```
 
-### vir-backend-heavy
+Install Git, supported Python, Node.js, VS Code, Kilo Code, GitHub Copilot,
+Python extension, dan extension repository yang diperlukan. Clone hanya repo
+yang diperlukan; jangan clone secret backup/private files.
 
-Fallback order:
-1. `oc/nemotron-3-ultra-free`
-2. available Cline Pass coding model
-3. `oc/mimo-v2.5-free`
+Baca berurutan: `README.md`, `AGENTS.md`,
+`docs/tools-owner/VIRALINMAS_GPT_CHAT_MANUAL.md`,
+`docs/tools-owner/TOOLS_OWNER.md`, lalu task/handoff aktif.
 
-Use cases:
-- backend audit
-- workers
-- repository reasoning
-- debugging kompleks
-- idempotency analysis
+### Setup dan verify sebelum coding
 
-Payment integrity, concurrency-critical work, PostgreSQL locking,
-migration-sensitive changes, dan final security review harus
-dieskalasi ke ChatGPT Sol/Astra bila diperlukan.
+Jalankan 9Router local-only bila diperlukan. Kilo provider memakai base URL
+`http://127.0.0.1:20128/v1`; config berada di user profile, bukan repository.
+Restore dependency dari lockfile/project policy; jangan copy blind `venv` atau
+`node_modules`.
 
-Catatan: jangan mengarang nama model Cline Pass jika konfigurasi
-9Router saat ini belum menetapkannya.
+```powershell
+git status --short
+git branch --show-current
+git remote -v
+```
 
----
+Minta GPT Chat mengonfirmasi status, branch/worktree, scope, executor, model,
+dan bounded prompt sebelum coding.
 
-## Kebijakan Executor
+### Sebelum meninggalkan PC
 
-| Peran | Executor |
-|---|---|
-| Development normal | Kilo + 9Router |
-| Frontend / ringan / mekanis | Copilot |
-| Technical lead / reviewer | ChatGPT Sol |
-| Backend / concurrency / payment / recovery sangat sulit | Astra |
+Commit/push hanya setelah owner review. Hapus temporary `.env`, downloaded
+secrets, copied SSH keys, dan provider sessions; logout GitHub/Kiro; clear
+clipboard; tutup VS Code; hapus working folder bila PC tidak persistent;
+empty Recycle Bin bila sesuai. Jangan mengandalkan browser logout saja karena
+secret dapat tersimpan di disk. Pastikan remote Git state sudah dikonfirmasi
+sebelum menghapus workspace.
 
-### Operasi Owner-Only
+## Secret Safety
 
-Aksi berikut adalah OWNER ONLY dan tidak boleh dilakukan
-oleh AI executor tanpa instruksi eksplisit owner:
+Never put API keys, passwords, Telegram tokens, payment secrets, VPS
+credentials, private keys, cookies, backup codes, database dumps, atau
+production data di README, prompt, chat, log, atau repository. Gunakan
+`.env.example` dengan nilai kosong/fake dan redact log sebelum dibagikan.
 
-- git commit
-- git push
-- deploy
-- akses production database
-- eksekusi production Telegram
-- akses VPS
-- manajemen secrets
-
----
-
-## Aturan One-Writer Rule
-
-Jangan biarkan dua AI agent mengedit batch atau file set
-yang sama secara bersamaan.
-
-### Kombinasi Aman
-
-- Kilo -> backend DAN Copilot -> frontend
-- Kilo -> implementasi DAN Sol -> read-only review
-
-### Aturan
-
-Selesaikan satu batch sebelum executor lain menyentuh file yang sama.
+Detail manual kerja GPT Chat dan format prompt ada di
+[`VIRALINMAS_GPT_CHAT_MANUAL.md`](VIRALINMAS_GPT_CHAT_MANUAL.md).

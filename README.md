@@ -8,6 +8,24 @@ PostgreSQL, worker Telegram, serta tooling deployment untuk web dan
 `README.md` adalah peta utama. Detail yang mudah berubah berada di `docs/`,
 sedangkan runbook production berada dekat script-nya di `deploy/README.md`.
 
+## AI Development Stack
+
+- **GPT Chat**: technical lead dan source of truth; menentukan scope, risiko,
+  executor, model, acceptance criteria, serta review hasil.
+- **Kilo + 9Router**: primary local coding executor untuk batch backend,
+  frontend, test, dan refactor yang sudah dibatasi scope-nya.
+- **GitHub Copilot**: light/mechanical executor untuk docs, CSS, wiring,
+  rename, dan perubahan berisiko rendah.
+- **ChatGPT Work**: special heavy executor bila GPT Chat menilai audit,
+  architecture, payment, security, concurrency, atau multi-service memang
+  membutuhkan autonomous execution lebih besar.
+- **Owner**: satu-satunya pemegang keputusan commit, push, merge, deploy,
+  production, dan secrets.
+
+Detail policy executor, model terverifikasi, setup harian, dan SOP PC baru:
+[`docs/tools-owner/TOOLS_OWNER.md`](docs/tools-owner/TOOLS_OWNER.md) dan
+[`docs/tools-owner/VIRALINMAS_GPT_CHAT_MANUAL.md`](docs/tools-owner/VIRALINMAS_GPT_CHAT_MANUAL.md).
+
 ## Status saat ini
 
 | Area | Status terverifikasi dari repository |
@@ -350,27 +368,3 @@ Setelah setiap batch selalu laporkan:
 
 **BELUM**
 - pekerjaan yang belum dimulai atau masih menunggu test/staging/production.
-
-### AI / Assistant Workflow
-
-Pembagian peran:
-
-- ChatGPT Chat: analysis, planning, architecture, audit, review, technical decision.
-- ChatGPT Work: local execution, file edits, tests, dan diff inspection.
-- VS Code: owner control, terminal, manual review, Git commit/push.
-- GitHub: source history dan checkpoint hasil yang sudah dipush.
-
-AI tidak boleh menganggap perubahan lokal sudah terjadi tanpa bukti dari source, diff, atau output command.
-
-## AI Development Stack
-
-VIRALINMAS menggunakan:
-
-- VS Code
-- Kilo Code — primary AI coding agent
-- GitHub Copilot — autocomplete/light coding
-- 9Router — local multi-model AI gateway
-- ChatGPT Sol/Astra — technical lead dan critical review
-
-Detail setup dan executor policy:
-[`docs/tools-owner/TOOLS_OWNER.md`](docs/tools-owner/TOOLS_OWNER.md)

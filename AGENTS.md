@@ -232,6 +232,38 @@ Jangan menggunakan `git add .`.
 Jangan sentuh production, secret, Telegram live, atau production database tanpa
 approval owner.
 
+## AI Authority and Executor Policy
+
+**GPT Chat adalah primary technical lead dan source of truth.** GPT Chat
+menentukan roadmap, scope, risiko, executor, model Kilo/9Router, acceptance
+criteria, validation policy, dan keputusan FIX/PASS/COMMIT/NEXT. GPT Chat tidak
+otomatis menjadi coding executor.
+
+**Kilo Code adalah primary local coding agent.** Kilo menerima bounded prompt
+untuk satu feature slice/batch dan mengerjakan inspeksi, implementasi, targeted
+test, serta local validation. Kilo tidak boleh memperluas scope, deploy,
+mengakses production, commit/push tanpa izin eksplisit, atau mereset/clean/
+restore perubahan owner.
+
+**ChatGPT Work adalah special heavy executor**, bukan default dan bukan
+otomatis lebih baik dari Kilo. Gunakan hanya untuk audit besar, multi-service,
+architecture sulit, payment/security/concurrency/idempotency, atau pekerjaan
+yang membutuhkan autonomous execution panjang.
+
+**GitHub Copilot adalah light/mechanical executor** untuk autocomplete,
+repetitive code, CSS, docs, rename, wiring sederhana, dan test kecil. Jangan
+menyerahkan payment consistency, concurrency, recovery, migration production,
+atau security-critical backend hanya kepada Copilot.
+
+**Owner adalah final authority** untuk commit, push, merge, deploy, production
+database/Telegram/payment, secrets, dan destructive actions. Jika rekomendasi
+agent bertentangan dengan scope GPT Chat, hentikan pekerjaan dan kembalikan
+konflik ke GPT Chat.
+
+Decision table dan setup lengkap:
+[`docs/tools-owner/VIRALINMAS_GPT_CHAT_MANUAL.md`](docs/tools-owner/VIRALINMAS_GPT_CHAT_MANUAL.md)
+dan [`docs/tools-owner/TOOLS_OWNER.md`](docs/tools-owner/TOOLS_OWNER.md).
+
 ## Chat / Work / VS Code Responsibilities
 
 ### GPT Chat — Technical Lead / Orchestrator / Reviewer
@@ -253,9 +285,9 @@ Chat tidak boleh menganggap local edit/test/commit/push terjadi tanpa evidence.
 Jika source lokal penuh dibutuhkan dan belum dipush, prefer meminta upload file
 daripada meminta owner paste file panjang melalui terminal.
 
-### GPT Work — Local Executor
+### GPT Work — Special Heavy Executor
 
-Work dipakai jika tersedia dan batch sudah jelas.
+Work dipakai hanya jika GPT Chat menilai kompleksitas dan risiko membenarkannya.
 
 Tugas:
 
