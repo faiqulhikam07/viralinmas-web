@@ -2,7 +2,7 @@
 
 **Versi acuan PRD:** 3.0  
 **Status:** AKTIF — LIVING CHECKLIST  
-**Terakhir diperbarui:** 11 September 2026
+**Terakhir diperbarui:** 13 September 2026
 
 > Checklist ini adalah sumber utama untuk **status implementasi aktual**. Master PRD menentukan arah; checklist ini menentukan apa yang sudah selesai, sedang diverifikasi, direncanakan, atau ditunda.
 
@@ -70,7 +70,9 @@ Tag verifikasi yang digunakan: `CODED`, `UNIT`, `INTEGRATION`, `LOCAL-SMOKE`, `E
 | B06 | Support actions | BACKEND LOCAL COMPLETE | OWNER-only reply/close/reopen, audited Telegram outbox/worker, deterministic replay, stale/ambiguous delivery safety, 32 targeted + 269 payment regression + 3 real PostgreSQL concurrency/claim tests PASS; frontend/Telegram live/production terpisah |
 | B07 | Rejoin/restore management | PLANNED | owner workflow |
 | B08 | Package/channel lifecycle policy | PLANNED | retire/delete guard |
-| B09 | Broadcast remaining parity | PLANNED | audit existing implementation |
+| B09 | Broadcast remaining parity | IN PROGRESS | B09B DONE; B09C aktif |
+| B09B | Broadcast Audience Parity | DONE | Merged to main (`5f26bac`): pending audience, package audience, package/package_id invariant, idempotency hardening, PostgreSQL race handling, blocklist retry safety, isolated PostgreSQL migration rehearsal, Alembic exact supplied-connection proof, final Sol + Astra gates PASS |
+| B09C | Broadcast Delivery Parity | IN PROGRESS | Local frontend WIP changes; delivery parity implementation aktif |
 | B10 | Payment User Control Center consolidation | PLANNED | detail/actions/history terpadu |
 | B11 | Payment regression + Telegram E2E | PLANNED | retry/idempotency |
 | B12 | PostgreSQL rehearsal/shared roundtrip | PLANNED | isolated environment |
@@ -293,50 +295,31 @@ Tag verifikasi yang digunakan: `CODED`, `UNIT`, `INTEGRATION`, `LOCAL-SMOKE`, `E
 
 # M. Tugas Saat Ini
 
-**Checkpoint berikutnya:** review owner untuk `B06 — Support Actions` backend,
-kemudian lanjut `B07 — Rejoin/restore management`.
+**Checkpoint berikutnya:** B09C — Broadcast Delivery Parity (local frontend WIP).
 
 Status aktual:
 
-- B03/B03F DONE untuk scope non-production dengan controlled Telegram staging
-  happy-path E2E PASS;
-- production verification tetap BELUM, production deployment tetap BELUM, dan
-  universal exactly-once tidak diklaim;
-- optional no-resend rerun dijadwalkan pada B11;
-- B04 Promo Management **LOCAL COMPLETE**; production tetap NOT VERIFIED /
-  NOT DEPLOYED;
-- B05 Manual Sale / Manual Claim backend **BACKEND LOCAL COMPLETE**; frontend,
-  browser smoke, dan production tetap terpisah;
-- B06 Support Actions backend **BACKEND LOCAL COMPLETE / AUTOMATED TESTED /
-  DISPOSABLE POSTGRESQL VERIFIED**: OWNER-only reply/close/reopen, audited
-  outbox/worker, replay safety, row locking, serta ambiguous no-resend guard;
-- evidence B06: **32 targeted passed**, **269 payment regression passed**, dan
-  **3 disposable PostgreSQL concurrency/claim tests passed**;
-- frontend B06, Telegram live, production verification, dan deployment belum
-  dilakukan atau diklaim.
+- **B09B — Broadcast Audience Parity DONE** (merged to main, commit `5f26bac`):
+  pending audience, package audience, package/package_id invariant, idempotency
+  hardening, PostgreSQL race handling, blocklist retry safety, isolated PostgreSQL
+  migration rehearsal, Alembic exact supplied-connection proof, final Sol + Astra
+  gates PASS;
+- **B09C — Broadcast Delivery Parity** adalah batch aktif; saat ini hanya ada
+  local frontend WIP changes;
+- B09D — Broadcast Lifecycle / Ops: PLANNED;
+- B10 — Payment User Control Center: PLANNED;
+- B11 — Regression + Telegram E2E / retry-idempotency: PLANNED;
+- B12 — PostgreSQL rehearsal/shared roundtrip: PLANNED;
+- production verification tetap BELUM, production deployment tetap BELUM.
 
-**Fresh-PC local setup: LOCAL PASS**, dikonfirmasi owner 2026-09-11:
-
-- PostgreSQL lokal berjalan dan `viralinmas_dev` tersedia;
-- Alembic upgrade head dan seed DEV owner berhasil;
-- backend/frontend dapat dijalankan dan DEV login berhasil;
-- repository lokal dapat diakses.
+Fresh-PC local setup: **LOCAL PASS**, dikonfirmasi owner 2026-09-11.
 
 Panduan owner:
 
 - `docs/tools-owner/START_HERE.md`;
 - `docs/tools-owner/VIRALINMAS_AI_OPERATING_RULES.md`.
 
-GPT Chat menjadi Technical Lead/Reviewer; GPT Work dapat dipakai sebagai Local
-Executor jika tersedia. Commit/push tetap berada pada checkpoint owner melalui
-VS Code/Git lokal.
-
-Final [audit B03F](../audits/BATCH_03F_TELEGRAM_STAGING_READINESS_AUDIT.md)
-mencatat staging happy-path E2E PASS. Production verification tetap **BELUM**.
-
-**Next checkpoint:** owner mereview diff B06 dan memegang Git
-staging/commit/push. Setelah checkpoint tersebut, lanjut B07 tanpa menganggap
-hasil automated/local PostgreSQL sebagai bukti Telegram live atau production.
+Commit/push tetap berada pada checkpoint owner melalui VS Code/Git lokal.
 
 ---
 

@@ -1,63 +1,26 @@
 # VIRALINMAS — Current Task
 
 Status: AKTIF
-Terakhir diperbarui: 2026-09-12
+Terakhir diperbarui: 2026-09-13
 
 ## Fokus Saat Ini
 
-B06 — Support Actions backend sekarang berstatus **BACKEND LOCAL COMPLETE /
-AUTOMATED TESTED / POSTGRESQL VERIFIED**. Web mempertahankan domain existing
-`payment_support_tickets` dengan lifecycle exact `open`, `replied`, `closed`.
-OWNER dapat mengantrikan reply, menutup ticket, dan membuka kembali ticket.
-Reply/close tidak mengirim Telegram dari HTTP request: side effect masuk ke
-`telegram_actions`, menggunakan target user yang dikunci, idempotency key
-deterministik, audit, delivery marker/checkpoint, dan worker fail-closed.
+**B09B — Broadcast Audience Parity DONE** (merged to main, commit `5f26bac`).
 
-Bukti lokal B06 backend:
+Verifikasi terverifikasi:
 
-- targeted support API/domain/worker/import: **32 passed**;
-- broader payment backend regression: **269 passed, 5 opt-in PostgreSQL modules
-  skipped**;
-- disposable PostgreSQL 17 pada `127.0.0.1:55436/viralinmas_b06_test`:
-  Alembic `b04f1a2c3d4e (head)`, `alembic check` clean, same-request replay dan
-  reply-vs-close concurrency serta exactly-one worker claim **3 passed**;
-- tidak ada migration baru; schema existing dan unique
-  `telegram_actions.idempotency_key` tetap dipakai;
-- stale worker sebelum delivery dapat direclaim, sedangkan delivery ambigu
-  menjadi `failed` dan diblokir dari retry otomatis;
-- Telegram live, production, deployment, dan frontend B06 **BELUM**
-  diverifikasi/dilakukan.
+- pending audience;
+- package audience;
+- package/package_id invariant;
+- idempotency hardening;
+- PostgreSQL race handling;
+- blocklist retry safety;
+- isolated PostgreSQL migration rehearsal;
+- Alembic exact supplied-connection proof;
+- final Sol + Astra gates PASS.
 
-B04 — Promo Management telah mencapai LOCAL COMPLETE. B03 — Transaction Recovery
-Disposable PostgreSQL Harness telah **DONE** untuk scope non-production yang
-direncanakan setelah **B03F STAGING HAPPY-PATH E2E PASS**.
-B03F-2A berstatus **LOCAL PASS / REAL POSTGRESQL VERIFIED**. Verifikasi awal
-menghasilkan **15 passed, 1 skipped**; satu-satunya skip adalah coverage TOCTOU
-yang sengaja ditunda ke B03F-2B.
-
-B03F-2B berstatus **CODED / AUTOMATED TESTED / LOCAL PASS** pada commit
-`a182140` (`fix(payment): close staging target TOCTOU gap`). Defect dibuktikan
-test-first dengan hasil sebelum fix `DID NOT RAISE
-PaymentTransactionWorkerSafetyError`: bundle setelah commit terbukti stale.
-State PostgreSQL terbaru sekarang di-reload, di-lock, dan divalidasi ulang
-sebelum Telegram prepare/use.
-
-B03F-2B.1 menutup liveness gap yang ditemukan saat post-patch review. Kegagalan
-staging sebelum delivery sebelumnya mengembalikan transaction ke `pending`,
-tetapi membiarkan action `processing`. Action sekarang dilepas ke state kanonis
-`planned`, lock fields dibersihkan, dan `attempt_count` dipertahankan. Test
-membuktikan action yang sama dapat di-claim kembali dan retry menaikkan
-`attempt_count` secara normal.
-
-Final local gates: staging PostgreSQL **16 passed**; staging E2E offline
-**29 passed**; related transaction/recovery **93 passed**; total unique gate
-tests **138 passed, 0 failed, 0 skipped**; `git diff --check` PASS. Setelah itu,
-owner menyelesaikan satu controlled live staging worker run dengan `Processed:
-1`, exit code `0`, remaining staging workers `0`, dan mengonfirmasi pesan Telegram
-diterima. Production verification tetap **BELUM**.
-
-B03C+D Manual Transaction Recovery + OWNER API sudah **DONE pada level LOCAL PASS
-(automated)** dan sudah dipush pada commit `d8f6383`.
+**B09C — Broadcast Delivery Parity** adalah batch aktif berikutnya. Saat ini
+hanya ada local frontend WIP changes untuk B09C.
 
 Penamaan canonical project:
 
@@ -67,38 +30,12 @@ Penamaan canonical project:
 - canonical Payment GitHub: `faiqulhikam07/payment-bot`;
 - canonical Payment VPS path: `/root/viralinmas/payment-bot`.
 
-B03E Disposable PostgreSQL Recovery Harness **DONE pada level LOCAL PASS**
-berdasarkan PostgreSQL nyata lokal yang disposable, setelah B03E-1D menutup
-liveness gap stale manual-finalization reclaim.
-
-Bukti verifikasi B03E:
-
-- PostgreSQL disposable: `postgres:16-alpine`;
-- target lokal: `127.0.0.1:55432`;
-- database khusus test: `viralinmas_b03e_test`;
-- Alembic: `8e2f91c6b4a0 (head)`;
-- Gate 1 JSONB claim: PASS;
-- Gate 2 `FOR UPDATE SKIP LOCKED`: PASS;
-- Gate 3 retry-cap manual finalization: PASS;
-- Gate 4 Safety: PASS;
-- Gate 4 Liveness: PASS setelah corrective microbatch B03E-1D;
-- full B03E PostgreSQL suite: **9 passed, 1 warning**;
-- related transaction/recovery regression: **93 passed, 3 warnings**;
-- `git diff --check`: clean;
-- Telegram live/staging/production: **BELUM diverifikasi**.
-
-Implementasi B03E sudah berada pada commit `fcc4b2e`; B03C+D (`d8f6383`) dan
-B03E tercakup dalam referensi `origin/main`. Fresh-PC local development setup
-sudah **LOCAL PASS** berdasarkan konfirmasi owner 2026-09-11.
-
 ## Immediate Next Step
 
-1. Review diff B06 backend bersama owner; Git staging, commit, dan push tetap
-   dilakukan owner.
-2. Lanjutkan `B07 — Rejoin/restore management` setelah checkpoint B06.
-3. Frontend B06 tetap diparkir dan tidak termasuk bukti backend ini.
-4. Pertahankan production, VPS, Telegram production, dan production migration
-   di luar checkpoint ini.
+1. Lanjutkan B09C — Broadcast Delivery Parity (local frontend WIP).
+2. Setelah B09C selesai, lanjutkan B09D — Broadcast Lifecycle / Ops.
+3. Pertahankan production, VPS, Telegram production, dan production migration
+   di luar scope batch ini.
 
 ## B03F Readiness Audit
 
