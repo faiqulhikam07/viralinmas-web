@@ -3,6 +3,24 @@
 This changelog records stable/merged milestones only. Active work belongs in
 `docs/CURRENT_TASK.md`; portfolio status belongs in the Master Checklist.
 
+## 2026-09-15
+
+### Web — B09D Broadcast Lifecycle / Ops
+
+- Implementation commit `c7c2d32`; stable main checkpoint `58a1717`. Merged
+  into main via fast-forward and pushed (`origin/main` VERIFIED); no merge
+  commit.
+- Hardened broadcast cancel lifecycle with row locking: cancellation allowed
+  only while `planned`, not-found on disappeared job, and recipient counts
+  reflect only actual `planned` → `skipped` transitions, preserving already
+  sent/failed/skipped recipients.
+- Preserved owner dispatch lifecycle and idempotency behavior.
+- Added API, service, and real PostgreSQL lifecycle coverage.
+- Recorded evidence: 35 targeted and 180 broadcast regression tests passed
+  (8 skipped); 2 real PostgreSQL lifecycle tests passed (25 deselected) with
+  pytest exit code 0; senior final review PASS.
+- Telegram live, production, and deployment were not claimed.
+
 ## 2026-09-14
 
 ### Web — B09C Broadcast Delivery Parity

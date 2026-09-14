@@ -70,10 +70,10 @@ Tag verifikasi yang digunakan: `CODED`, `UNIT`, `INTEGRATION`, `LOCAL-SMOKE`, `E
 | B06 | Support actions | BACKEND LOCAL COMPLETE | OWNER-only reply/close/reopen, audited Telegram outbox/worker, deterministic replay, stale/ambiguous delivery safety, 32 targeted + 269 payment regression + 3 real PostgreSQL concurrency/claim tests PASS; frontend/Telegram live/production terpisah |
 | B07 | Rejoin/restore management | PLANNED | owner workflow |
 | B08 | Package/channel lifecycle policy | PLANNED | retire/delete guard |
-| B09 | Broadcast remaining parity | IN PROGRESS | B09B DONE / MERGED; B09C DONE / MERGED; B09D LOCAL COMPLETE / CHECKPOINTED (`c7c2d32`) / pushed VERIFIED; merge to main pending |
+| B09 | Broadcast remaining parity | DONE | B09B DONE / MERGED (`5f26bac`); B09C DONE / MERGED; B09D DONE / MERGED / stable on main (implementation `c7c2d32`, main checkpoint `58a1717`) |
 | B09B | Broadcast Audience Parity | DONE | Merged to main (`5f26bac`): pending audience, package audience, package/package_id invariant, idempotency hardening, PostgreSQL race handling, blocklist retry safety, isolated PostgreSQL migration rehearsal, Alembic exact supplied-connection proof, final Sol + Astra gates PASS |
 | B09C | Broadcast Delivery Parity | DONE | VERIFIED: HTML-safe deterministic splitting (entity/tag atomic, attributed tags preserved, nested order correct), fail-closed pre-send validation (unsupported tags/entities/malformed ditolak sebelum Telegram call), oversized photo/video → media tanpa caption dengan `reply_markup=None`, lalu teks lengkap dengan `reply_markup` hanya pada bagian teks terakhir; short-caption media tetap mendukung `reply_markup`; 42 focused + 102 regression subset + 804 full backend (9 skipped) PASS; FE tsc/lint/build PASS; Sol targeted final re-review PASS; Telegram live/production BELUM |
-| B09D | Broadcast Lifecycle / Ops | LOCAL COMPLETE / CHECKPOINTED | Branch `feat/b09d-broadcast-lifecycle-ops`; code audit PASS, no fixes; senior final review PASS; owner Git checkpoint DONE `c7c2d32` — feat(broadcast): harden lifecycle operations; feature branch pushed VERIFIED; 35 targeted + 180 broadcast regression PASS (8 skipped); 2 real PostgreSQL lifecycle tests PASS (25 deselected, exit 0) against dedicated local test DB; merge to main pending |
+| B09D | Broadcast Lifecycle / Ops | DONE / MERGED | Implementation `c7c2d32` — feat(broadcast): harden lifecycle operations; stable main checkpoint `58a1717` (fast-forward, no merge commit); `origin/main` push VERIFIED; code audit PASS, no fixes; senior final review PASS; safe cancel lifecycle / row locking; 35 targeted + 180 broadcast regression PASS (8 skipped); 2 real PostgreSQL lifecycle tests PASS (25 deselected, exit 0) against dedicated local test DB; Telegram live/production BELUM |
 | B10 | Payment User Control Center consolidation | PLANNED | detail/actions/history terpadu |
 | B11 | Payment regression + Telegram E2E | PLANNED | retry/idempotency |
 | B12 | PostgreSQL rehearsal/shared roundtrip | PLANNED | isolated environment |
@@ -99,7 +99,7 @@ Tag verifikasi yang digunakan: `CODED`, `UNIT`, `INTEGRATION`, `LOCAL-SMOKE`, `E
 | PAY-015 | Support reply/close/reopen | BACKEND LOCAL COMPLETE | B06 API/domain/worker automated + disposable PostgreSQL PASS; frontend/Telegram live/production belum diklaim |
 | PAY-016 | Rejoin management | PLANNED | B07 |
 | PAY-017 | Channel management | IN PROGRESS | create/update ada; lifecycle pending |
-| PAY-018 | Broadcast | IN PROGRESS | audit parity sebelum DONE |
+| PAY-018 | Broadcast | DONE | B09B/B09C/B09D parity complete and merged to main (`5f26bac`/`76905ec`/`58a1717`); audit gates PASS; Telegram live/production belum diklaim |
 | PAY-019 | Telegram action monitoring | DONE | Existing baseline |
 | PAY-020 | Audit trail | DONE | Existing baseline |
 | PAY-021 | Dangerous recovery tetap guarded | VERIFY | OWNER-only + RECOVER + validated identity + atomic audit; real PostgreSQL retry-cap/crash recovery PASS; B03F-1 offline foundation LOCAL PASS; recovery-after-flags-disabled policy masih open |
@@ -296,7 +296,7 @@ Tag verifikasi yang digunakan: `CODED`, `UNIT`, `INTEGRATION`, `LOCAL-SMOKE`, `E
 
 # M. Tugas Saat Ini
 
-**Batch aktif:** `B09D — Broadcast Lifecycle / Ops` (**LOCAL COMPLETE / CHECKPOINTED — MERGE PENDING**).
+**Batch aktif:** `B10 — Payment User Control Center consolidation` (**PLANNED / NEXT — BELUM DIMULAI**).
 
 Status aktual:
 
@@ -305,13 +305,14 @@ Status aktual:
   validation, oversized media button fix; 42 focused + 102 subset + 804 full
   backend PASS (9 skipped); FE tsc/lint/build PASS; Sol targeted final
   re-review PASS;
-- B09D Broadcast Lifecycle / Ops: **LOCAL COMPLETE / CHECKPOINTED**; code audit
-  PASS dan senior final review PASS; owner Git checkpoint DONE (commit
-  `c7c2d32` — feat(broadcast): harden lifecycle operations), feature branch
-  pushed VERIFIED ke origin; 35 targeted + 180 broadcast regression PASS
-  (8 skipped), serta 2 real PostgreSQL lifecycle tests PASS (25 deselected,
-  exit code 0); merge ke main masih pending;
-- B10 Payment User Control Center: **PLANNED**;
+- B09D Broadcast Lifecycle / Ops: **DONE / MERGED / STABEL DI MAIN**;
+  implementation `c7c2d32` — feat(broadcast): harden lifecycle operations;
+  stable main checkpoint `58a1717` (fast-forward, push `origin/main` VERIFIED);
+  code audit PASS dan senior final review PASS; safe cancel lifecycle / row
+  locking; 35 targeted + 180 broadcast regression PASS (8 skipped), serta 2
+  real PostgreSQL lifecycle tests PASS (25 deselected, exit code 0); Telegram
+  live / production / deployment BELUM;
+- B10 Payment User Control Center: **PLANNED / NEXT** — belum scoping/dimulai;
 - B11 regression + Telegram E2E / retry-idempotency: **PLANNED**;
 - B12 PostgreSQL rehearsal/shared roundtrip: **PLANNED**;
 - WEB MILESTONE CLOSEOUT: **PLANNED**;
@@ -352,10 +353,9 @@ VS Code/Git lokal.
 Final [audit B03F](../audits/BATCH_03F_TELEGRAM_STAGING_READINESS_AUDIT.md)
 mencatat staging happy-path E2E PASS. Production verification tetap **BELUM**.
 
-**Next checkpoint:** merge branch `feat/b09d-broadcast-lifecycle-ops` ke main
-(commit checkpoint `c7c2d32`; feature branch sudah di-push VERIFIED ke origin).
-Production verification dan deployment tetap checkpoint terpisah dan tidak
-diklaim.
+**Next checkpoint:** scoping/planning owner untuk B10 — Payment User Control
+Center consolidation. Production verification dan deployment tetap checkpoint
+terpisah dan tidak diklaim.
 
 ---
 
