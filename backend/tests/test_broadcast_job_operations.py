@@ -134,6 +134,18 @@ def make_job():
     )
 
 
+class _FakeUpdateResult:
+    """Minimal hasil ``execute`` untuk UPDATE cancel.
+
+    Kebijakan cancel menghitung recipient yang benar-benar
+    di-skip dari ``rowcount``, jadi FakeDb harus
+    menyediakannya agar kontrak counter teruji.
+    """
+
+    def __init__(self, rowcount):
+        self.rowcount = rowcount
+
+
 class FakeDb:
     def __init__(
         self,
@@ -151,6 +163,10 @@ class FakeDb:
         self.flushes = 0
         self.refreshes = 0
         self.executes = 0
+
+        # Jumlah recipient ``planned`` yang berubah
+        # menjadi ``skipped`` oleh UPDATE cancel.
+        self.recipients_skipped = 0
 
     def scalar(self, statement):
         if self.existing is not None:
@@ -187,6 +203,10 @@ class FakeDb:
 
     def execute(self, statement):
         self.executes += 1
+
+        return _FakeUpdateResult(
+            self.recipients_skipped
+        )
 
     def commit(self):
         self.commits += 1
@@ -506,6 +526,8 @@ def test_dispatch_rejects_non_planned_job(status):
 def test_cancel_planned_job():
     db = FakeDb()
     row = make_job()
+    db.set_locked_job(row)
+    db.recipients_skipped = row.target_count
 
     updated = cancel_broadcast_job(
         db=db,
@@ -542,3 +564,99 @@ def test_cancel_planned_job():
         ]
         is False
     )
+
+
+@pytest.mark.parametrize(
+    "status",
+    [
+        "processing",
+        "completed",
+        "failed",
+        "cancelled",
+    ],
+)
+def test_cancel_rejects_non_planned_job(
+    status,
+):
+    """Fail closed: job yang sudah mulai/selesai tidak
+    boleh dibatalkan, dan tidak boleh ada mutasi."""
+    db = FakeDb()
+    row = make_job()
+    row.status = status
+    db.set_locked_job(row)
+
+    with pytest.raises(
+        broadcast_jobs_service
+        .BroadcastJobInvalidStateError
+    ):
+        cancel_broadcast_job(
+            db=db,
+            owner=make_owner(),
+            job=row,
+            reason="invalid cancel",
+        )
+
+    assert db.commits == 0
+    assert db.added == []
+    assert row.status == status
+    assert row.cancelled_at is None
+
+
+def test_cancel_counts_only_actually_skipped_recipients():
+    """Counter cancel mencerminkan recipient yang
+    benar-benar di-skip, bukan ``target_count`` mentah.
+
+    DB hanya meng-update recipient ``planned``; jumlah
+    itu yang dilaporkan. Recipient ``sent``/``failed``
+    tidak ikut terhitung sebagai ``skipped``.
+    """
+    db = FakeDb()
+    row = make_job()
+    row.target_count = 5
+    db.set_locked_job(row)
+
+    # Hanya 3 recipient yang masih ``planned``.
+    db.recipients_skipped = 3
+
+    updated = cancel_broadcast_job(
+        db=db,
+        owner=make_owner(),
+        job=row,
+        reason="partial cancel",
+    )
+
+    assert updated.status == "cancelled"
+    assert updated.skipped_count == 3
+    assert updated.skipped_count != updated.target_count
+
+    audit = next(
+        item
+        for item in db.added
+        if isinstance(item, AuditLog)
+    )
+
+    assert audit.details["skipped_count"] == 3
+
+
+def test_cancel_missing_job_raises_not_found():
+    """Job hilang di antara read API dan lock cancel.
+
+    ``scalar`` pada FakeDb mengembalikan ``None`` bila
+    tidak ada ``locked_job``/``existing``.
+    """
+    db = FakeDb()
+    row = make_job()
+
+    with pytest.raises(
+        broadcast_jobs_service
+        .BroadcastJobNotFoundError
+    ):
+        cancel_broadcast_job(
+            db=db,
+            owner=make_owner(),
+            job=row,
+            reason="cancel missing",
+        )
+
+    assert db.commits == 0
+    assert db.added == []

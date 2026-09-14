@@ -2,7 +2,7 @@
 
 **Versi acuan PRD:** 3.0
 **Status:** AKTIF — LIVING CHECKLIST
-**Terakhir diperbarui:** 14 September 2026
+**Terakhir diperbarui:** 15 September 2026
 
 > Checklist ini adalah sumber utama untuk **status implementasi aktual**. Master PRD menentukan arah; checklist ini menentukan apa yang sudah selesai, sedang diverifikasi, direncanakan, atau ditunda.
 
@@ -70,10 +70,10 @@ Tag verifikasi yang digunakan: `CODED`, `UNIT`, `INTEGRATION`, `LOCAL-SMOKE`, `E
 | B06 | Support actions | BACKEND LOCAL COMPLETE | OWNER-only reply/close/reopen, audited Telegram outbox/worker, deterministic replay, stale/ambiguous delivery safety, 32 targeted + 269 payment regression + 3 real PostgreSQL concurrency/claim tests PASS; frontend/Telegram live/production terpisah |
 | B07 | Rejoin/restore management | PLANNED | owner workflow |
 | B08 | Package/channel lifecycle policy | PLANNED | retire/delete guard |
-| B09 | Broadcast remaining parity | IN PROGRESS | B09B DONE / MERGED; B09C DONE / MERGED; B09D local WIP |
+| B09 | Broadcast remaining parity | IN PROGRESS | B09B DONE / MERGED; B09C DONE / MERGED; B09D LOCAL COMPLETE / senior final review PASS / owner checkpoint pending |
 | B09B | Broadcast Audience Parity | DONE | Merged to main (`5f26bac`): pending audience, package audience, package/package_id invariant, idempotency hardening, PostgreSQL race handling, blocklist retry safety, isolated PostgreSQL migration rehearsal, Alembic exact supplied-connection proof, final Sol + Astra gates PASS |
 | B09C | Broadcast Delivery Parity | DONE | VERIFIED: HTML-safe deterministic splitting (entity/tag atomic, attributed tags preserved, nested order correct), fail-closed pre-send validation (unsupported tags/entities/malformed ditolak sebelum Telegram call), oversized photo/video → media tanpa caption dengan `reply_markup=None`, lalu teks lengkap dengan `reply_markup` hanya pada bagian teks terakhir; short-caption media tetap mendukung `reply_markup`; 42 focused + 102 regression subset + 804 full backend (9 skipped) PASS; FE tsc/lint/build PASS; Sol targeted final re-review PASS; Telegram live/production BELUM |
-| B09D | Broadcast Lifecycle / Ops | IN PROGRESS | Branch `feat/b09d-broadcast-lifecycle-ops`; 5 source/test files modified locally at docs audit; current diff belum memiliki test evidence baru |
+| B09D | Broadcast Lifecycle / Ops | LOCAL COMPLETE | Branch `feat/b09d-broadcast-lifecycle-ops`; code audit PASS, no fixes; senior final review PASS; 35 targeted + 180 broadcast regression PASS (8 skipped); 2 real PostgreSQL lifecycle tests PASS (25 deselected, exit 0) against dedicated local test DB; owner Git checkpoint pending |
 | B10 | Payment User Control Center consolidation | PLANNED | detail/actions/history terpadu |
 | B11 | Payment regression + Telegram E2E | PLANNED | retry/idempotency |
 | B12 | PostgreSQL rehearsal/shared roundtrip | PLANNED | isolated environment |
@@ -296,7 +296,7 @@ Tag verifikasi yang digunakan: `CODED`, `UNIT`, `INTEGRATION`, `LOCAL-SMOKE`, `E
 
 # M. Tugas Saat Ini
 
-**Batch aktif:** `B09D — Broadcast Lifecycle / Ops` (**LOCAL WIP**).
+**Batch aktif:** `B09D — Broadcast Lifecycle / Ops` (**LOCAL COMPLETE / OWNER CHECKPOINT READY**).
 
 Status aktual:
 
@@ -305,8 +305,10 @@ Status aktual:
   validation, oversized media button fix; 42 focused + 102 subset + 804 full
   backend PASS (9 skipped); FE tsc/lint/build PASS; Sol targeted final
   re-review PASS;
-- B09D Broadcast Lifecycle / Ops: **IN PROGRESS / LOCAL WIP**; 5 file source/test
-  berubah pada branch fitur, tetapi test untuk diff saat ini belum dicatat;
+- B09D Broadcast Lifecycle / Ops: **LOCAL COMPLETE**; code audit PASS dan
+  senior final review PASS; 35 targeted + 180 broadcast regression PASS
+  (8 skipped), serta 2 real PostgreSQL lifecycle tests PASS (25 deselected,
+  exit code 0); owner Git checkpoint masih pending;
 - B10 Payment User Control Center: **PLANNED**;
 - B11 regression + Telegram E2E / retry-idempotency: **PLANNED**;
 - B12 PostgreSQL rehearsal/shared roundtrip: **PLANNED**;
@@ -348,10 +350,10 @@ VS Code/Git lokal.
 Final [audit B03F](../audits/BATCH_03F_TELEGRAM_STAGING_READINESS_AUDIT.md)
 mencatat staging happy-path E2E PASS. Production verification tetap **BELUM**.
 
-**Next checkpoint:** review dan targeted test B09D, risk-appropriate regression,
-senior final review bila akan memengaruhi production broadcast, lalu owner
-melakukan path-specific Git checkpoint. Jangan menganggap automated/local
-evidence sebagai bukti Telegram live atau production.
+**Next checkpoint:** owner Git checkpoint untuk B09D pada
+`feat/b09d-broadcast-lifecycle-ops` (senior final read-only review terhadap
+complete B09D diff sudah PASS). Merge/main dan production verification tetap
+checkpoint terpisah dan tidak diklaim.
 
 ---
 

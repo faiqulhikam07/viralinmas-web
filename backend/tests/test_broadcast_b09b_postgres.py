@@ -150,8 +150,10 @@ from app.schemas.broadcast_jobs import (  # noqa: E402
 from app.services.broadcast_jobs_service import (  # noqa: E402
     _is_idempotency_unique_violation,
     BroadcastIdempotencyConflictError,
+    BroadcastJobInvalidStateError,
     IDEMPOTENCY_UNIQUE_CONSTRAINT,
     UNIQUE_VIOLATION_SQLSTATE,
+    cancel_broadcast_job,
     create_broadcast_job,
     resolve_recipient_ids,
 )
@@ -2525,6 +2527,189 @@ class TestPostgresBlocklistDuringBackoff:
                 in blocked_row.last_error
             )
             assert blocked_row.sent_at is None
+
+        finally:
+            verify.close()
+
+
+class TestPostgresCancelLifecycle:
+    """B09D lifecycle: safe cancel on real PostgreSQL.
+
+    Cancel MUST take a row lock before deciding the state
+    transition. These tests prove the DB-level behavior:
+    terminal states fail closed with no mutation, and a
+    planned job is cancelled with a truthful
+    ``skipped_count`` derived from recipients that were
+    actually ``planned``.
+    """
+
+    def _planned_job(self, pg, key):
+        owner = pg.get(AdminUser, OWNER_ID)
+
+        job, created = create_broadcast_job(
+            db=pg,
+            owner=owner,
+            payload=_payload(
+                idempotency_key=key,
+            ),
+        )
+
+        assert created is True
+        assert job.target_count == 3
+
+        return owner, job
+
+    def test_cancel_planned_counts_only_planned(
+        self, pg, schema_engine
+    ):
+        owner, job = self._planned_job(
+            pg, "b09d-pg-cancel-1"
+        )
+
+        # Satu recipient sudah final sebelum cancel,
+        # jadi hanya dua yang boleh dihitung skipped.
+        final = pg.scalar(
+            select(BroadcastJobRecipient).where(
+                BroadcastJobRecipient.job_id
+                == job.id,
+                BroadcastJobRecipient.user_id
+                == 7001,
+            )
+        )
+        final.status = "sent"
+        final.sent_at = datetime.now(
+            timezone.utc
+        )
+        pg.commit()
+
+        cancelled = cancel_broadcast_job(
+            db=pg,
+            owner=owner,
+            job=job,
+            reason="b09d cancel planned",
+        )
+
+        assert cancelled.status == "cancelled"
+        assert cancelled.skipped_count == 2
+        assert cancelled.cancelled_at is not None
+
+        pg.commit()
+
+        job_id = job.id
+        pg.expunge_all()
+
+        verify = Session(schema_engine)
+        try:
+            rows = list(
+                verify.scalars(
+                    select(
+                        BroadcastJobRecipient
+                    )
+                    .where(
+                        BroadcastJobRecipient
+                        .job_id
+                        == job_id
+                    )
+                    .order_by(
+                        BroadcastJobRecipient
+                        .user_id
+                    )
+                ).all()
+            )
+
+            by_user = {
+                row.user_id: row for row in rows
+            }
+
+            # Recipient yang sudah ``sent`` TIDAK
+            # ditimpa menjadi ``skipped``.
+            assert (
+                by_user[7001].status == "sent"
+            )
+
+            assert (
+                by_user[7002].status
+                == "skipped"
+            )
+            assert (
+                by_user[7003].status
+                == "skipped"
+            )
+
+            stored = verify.get(
+                BroadcastJob, job_id
+            )
+            assert (
+                stored.status == "cancelled"
+            )
+            assert (
+                stored.skipped_count == 2
+            )
+            assert (
+                stored.sent_count == 0
+            )
+
+        finally:
+            verify.close()
+
+    def test_cancel_processing_fails_closed(
+        self, pg, schema_engine
+    ):
+        """A job already claimed by a worker must NOT be
+        cancellable: cancelling it would misreport a live
+        run as cancelled while sends continue."""
+        owner, job = self._planned_job(
+            pg, "b09d-pg-cancel-2"
+        )
+
+        job.status = "processing"
+        job.started_at = datetime.now(
+            timezone.utc
+        )
+        pg.commit()
+
+        with pytest.raises(
+            BroadcastJobInvalidStateError
+        ):
+            cancel_broadcast_job(
+                db=pg,
+                owner=owner,
+                job=job,
+                reason="b09d cancel processing",
+            )
+
+        pg.rollback()
+
+        job_id = job.id
+
+        verify = Session(schema_engine)
+        try:
+            stored = verify.get(
+                BroadcastJob, job_id
+            )
+
+            assert stored is not None
+            assert (
+                stored.status == "processing"
+            )
+            assert stored.cancelled_at is None
+
+            # Tidak ada recipient yang menjadi
+            # skipped oleh cancel yang ditolak.
+            skipped = verify.scalar(
+                select(
+                    func.count(
+                        BroadcastJobRecipient.id
+                    )
+                ).where(
+                    BroadcastJobRecipient.job_id
+                    == job_id,
+                    BroadcastJobRecipient.status
+                    == "skipped",
+                )
+            )
+
+            assert int(skipped) == 0
 
         finally:
             verify.close()

@@ -693,7 +693,33 @@ def cancel_broadcast_job(
     job: BroadcastJob,
     reason: str,
 ) -> BroadcastJob:
-    if job.status != "planned":
+    # Lock dulu, baru validasi state.
+    #
+    # Tanpa lock, cancel bisa membaca status ``planned``
+    # yang sudah basi sementara worker bersamaan
+    # meng-claim job yang sama (planned -> processing).
+    # Lock membuat keputusan transisi terjadi pada state
+    # yang benar-benar terbaru, sehingga cancel tidak
+    # pernah menimpa job yang sedang dikirim.
+    locked_job = db.scalar(
+        select(
+            BroadcastJob
+        )
+        .where(
+            BroadcastJob.id == job.id
+        )
+        .with_for_update()
+    )
+
+    if locked_job is None:
+        raise BroadcastJobNotFoundError()
+
+    # Fail closed: hanya job yang BELUM mulai dikirim
+    # (``planned``) yang boleh dibatalkan. ``processing``
+    # berarti worker mungkin sudah memulai pengiriman dan
+    # sebagian recipient bisa sudah ``sent``; membatalkan
+    # di sana akan membuat counter dan lifecycle menyesatkan.
+    if locked_job.status != "planned":
         raise (
             BroadcastJobInvalidStateError()
         )
@@ -702,17 +728,17 @@ def cancel_broadcast_job(
         timezone.utc
     )
 
-    job.status = "cancelled"
-    job.cancelled_at = now
+    locked_job.status = "cancelled"
+    locked_job.cancelled_at = now
 
     try:
-        db.execute(
+        result = db.execute(
             update(
                 BroadcastJobRecipient
             )
             .where(
                 BroadcastJobRecipient.job_id
-                == job.id,
+                == locked_job.id,
                 BroadcastJobRecipient.status
                 == "planned",
             )
@@ -721,8 +747,21 @@ def cancel_broadcast_job(
             )
         )
 
-        job.skipped_count = (
-            job.target_count
+        # Hanya recipient ``planned`` yang berubah menjadi
+        # ``skipped``. Recipient yang sudah ``sent``,
+        # ``failed``, atau ``skipped`` TIDAK disentuh, jadi
+        # counter tidak menimpa hasil nyata.
+        newly_skipped = int(
+            getattr(
+                result,
+                "rowcount",
+                None,
+            )
+            or 0
+        )
+
+        locked_job.skipped_count = (
+            newly_skipped
         )
 
         db.add(
@@ -735,14 +774,20 @@ def cancel_broadcast_job(
                 resource_type=(
                     "broadcast_job"
                 ),
-                resource_id=str(job.id),
+                resource_id=str(
+                    locked_job.id
+                ),
                 description=(
                     "Broadcast job dibatalkan."
                 ),
                 details={
                     "reason": reason,
-                    "target_count":
-                        job.target_count,
+                    "target_count": (
+                        locked_job.target_count
+                    ),
+                    "skipped_count": (
+                        newly_skipped
+                    ),
                     "telegram_api_called":
                         False,
                 },
@@ -750,9 +795,9 @@ def cancel_broadcast_job(
         )
 
         db.commit()
-        db.refresh(job)
+        db.refresh(locked_job)
 
-        return job
+        return locked_job
 
     except Exception:
         db.rollback()

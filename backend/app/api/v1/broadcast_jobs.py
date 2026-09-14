@@ -192,6 +192,15 @@ def cancel_job(
             reason=payload.reason,
         )
 
+    except BroadcastJobNotFoundError:
+        raise HTTPException(
+            status_code=404,
+            detail=(
+                "Broadcast job "
+                "tidak ditemukan."
+            ),
+        )
+
     except BroadcastJobInvalidStateError:
         raise HTTPException(
             status_code=409,

@@ -23,6 +23,7 @@ from app.models import (
     AdminUser,
     AuditLog,
     BroadcastJob,
+    BroadcastJobRecipient,
 )
 
 
@@ -41,6 +42,9 @@ def make_test_session() -> Session:
     AdminUser.__table__.create(engine)
     AuditLog.__table__.create(engine)
     BroadcastJob.__table__.create(engine)
+    BroadcastJobRecipient.__table__.create(
+        engine
+    )
 
     return Session(engine)
 
@@ -333,6 +337,239 @@ def test_dispatch_api_rejects_invalid_status(invalid_status: str):
             )
             assert response.status_code == 409
             assert "Hanya broadcast job PLANNED yang dapat dikirim" in response.json()["detail"]
+
+        finally:
+            app.dependency_overrides.clear()
+
+
+CANCEL_URL = (
+    "/api/v1/payment/broadcast/jobs"
+    "/1/cancel"
+)
+
+
+def test_cancel_api_planned_job_returns_200():
+    with make_test_session() as db:
+        owner = make_admin_user(
+            role=AdminRole.OWNER
+        )
+        db.add(owner)
+
+        db.add(
+            make_job(
+                job_id=1, status="planned"
+            )
+        )
+
+        db.add_all(
+            [
+                BroadcastJobRecipient(
+                    id=1,
+                    job_id=1,
+                    user_id=101,
+                    status="planned",
+                ),
+                BroadcastJobRecipient(
+                    id=2,
+                    job_id=1,
+                    user_id=102,
+                    status="planned",
+                ),
+            ]
+        )
+
+        db.commit()
+
+        app.dependency_overrides[get_db] = (
+            lambda: db
+        )
+        app.dependency_overrides[
+            require_owner
+        ] = lambda: owner
+
+        try:
+            client = TestClient(app)
+
+            response = client.post(
+                CANCEL_URL,
+                json={
+                    "reason": (
+                        "cancel planned campaign"
+                    ),
+                    "confirmation": "CANCEL",
+                },
+            )
+
+            assert response.status_code == 200
+
+            body = response.json()
+
+            assert (
+                body["data"]["status"]
+                == "cancelled"
+            )
+            assert (
+                body["data"]["skipped_count"]
+                == 2
+            )
+            assert (
+                body["meta"][
+                    "telegram_api_called"
+                ]
+                is False
+            )
+
+            audit = db.scalar(
+                select(AuditLog).where(
+                    AuditLog.action
+                    == (
+                        "payment.broadcast_job."
+                        "cancel"
+                    )
+                )
+            )
+
+            assert audit is not None
+            assert (
+                audit.details[
+                    "telegram_api_called"
+                ]
+                is False
+            )
+            assert (
+                audit.details["skipped_count"]
+                == 2
+            )
+
+        finally:
+            app.dependency_overrides.clear()
+
+
+@pytest.mark.parametrize(
+    "invalid_status",
+    [
+        "processing",
+        "completed",
+        "failed",
+        "cancelled",
+    ],
+)
+def test_cancel_api_rejects_invalid_status(
+    invalid_status: str,
+):
+    """Cancel only applies to a job that has not started.
+
+    ``processing`` and terminal states must fail closed
+    with 409 and no recipient mutation, so a live worker
+    run can never be silently overwritten by a cancel.
+    """
+    with make_test_session() as db:
+        owner = make_admin_user(
+            role=AdminRole.OWNER
+        )
+        db.add(owner)
+
+        db.add(
+            make_job(
+                job_id=1,
+                status=invalid_status,
+            )
+        )
+
+        recipient = BroadcastJobRecipient(
+            id=1,
+            job_id=1,
+            user_id=101,
+            status="planned",
+        )
+
+        db.add(recipient)
+        db.commit()
+
+        app.dependency_overrides[get_db] = (
+            lambda: db
+        )
+        app.dependency_overrides[
+            require_owner
+        ] = lambda: owner
+
+        try:
+            client = TestClient(app)
+
+            response = client.post(
+                CANCEL_URL,
+                json={
+                    "reason": (
+                        "cancel invalid status job"
+                    ),
+                    "confirmation": "CANCEL",
+                },
+            )
+
+            assert response.status_code == 409
+            assert (
+                "Hanya broadcast job PLANNED"
+                in response.json()["detail"]
+            )
+
+            db.expire_all()
+
+            stored = db.get(
+                BroadcastJob, 1
+            )
+
+            assert stored.status == invalid_status
+
+            stored_recipient = db.get(
+                BroadcastJobRecipient, 1
+            )
+
+            assert (
+                stored_recipient.status
+                == "planned"
+            )
+
+        finally:
+            app.dependency_overrides.clear()
+
+
+def test_cancel_api_job_not_found():
+    with make_test_session() as db:
+        owner = make_admin_user(
+            role=AdminRole.OWNER
+        )
+        db.add(owner)
+        db.commit()
+
+        app.dependency_overrides[get_db] = (
+            lambda: db
+        )
+        app.dependency_overrides[
+            require_owner
+        ] = lambda: owner
+
+        try:
+            client = TestClient(app)
+
+            response = client.post(
+                "/api/v1/payment/broadcast/jobs"
+                "/99999/cancel",
+                json={
+                    "reason": (
+                        "cancel missing job"
+                    ),
+                    "confirmation": "CANCEL",
+                },
+            )
+
+            assert response.status_code == 404
+            assert (
+                response.json()["detail"]
+                == (
+                    "Broadcast job "
+                    "tidak ditemukan."
+                )
+            )
 
         finally:
             app.dependency_overrides.clear()
