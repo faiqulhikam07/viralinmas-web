@@ -19,6 +19,8 @@ from app.models import (
     BroadcastJobRecipient,
 )
 from app.services.broadcast_sender_service import (
+    BroadcastPartialDeliveryError,
+    BroadcastSendResult,
     BroadcastSnapshotInvalidError,
     send_broadcast_snapshot,
 )
@@ -256,6 +258,44 @@ def mark_broadcast_recipient_sent(
     )
 
 
+def mark_broadcast_recipient_partial(
+    *,
+    recipient: BroadcastJobRecipient,
+    error: Exception,
+    completed_parts: int,
+    total_parts: int,
+) -> None:
+    """Recipient sebagian terkirim, sisanya gagal.
+
+    Status tetap ``failed`` supaya counter koheren dan
+    TIDAK ada retry otomatis (retry akan menduplikasi
+    bagian yang sudah diterima). ``sent_at`` diisi
+    supaya jejak waktu kirim nyata tetap terlihat.
+    """
+    recipient.status = "failed"
+    recipient.sent_at = datetime.now(
+        timezone.utc
+    )
+
+    message = str(error).strip()
+
+    detail = (
+        "PARTIAL_DELIVERY: "
+        f"{completed_parts}/{total_parts} "
+        "bagian Telegram terkirim, "
+        "sisanya gagal; TIDAK dikirim ulang "
+        "otomatis untuk mencegah duplikat. "
+    )
+
+    if message:
+        detail += message[:2000]
+
+    else:
+        detail += error.__class__.__name__
+
+    recipient.last_error = detail[:2000]
+
+
 def mark_broadcast_recipient_failed(
     *,
     recipient: BroadcastJobRecipient,
@@ -426,7 +466,7 @@ def process_broadcast_recipient(
                 "berikutnya."
             )
 
-    def send_once():
+    def send_once() -> BroadcastSendResult:
         return send_broadcast_snapshot(
             client=client,
             user_id=recipient.user_id,
@@ -438,7 +478,7 @@ def process_broadcast_recipient(
         )
 
     try:
-        send_with_retry(
+        result = send_with_retry(
             send_once=send_once,
             max_attempts=max_attempts,
             retry_base_seconds=(
@@ -458,6 +498,22 @@ def process_broadcast_recipient(
 
         return False
 
+    except BroadcastPartialDeliveryError as exc:
+        # Media/sebagian teks sudah benar-benar terkirim,
+        # sisanya gagal. Recipient TIDAK boleh ditandai
+        # sent (tidak lengkap) dan TIDAK boleh dikirim
+        # ulang otomatis (akan menduplikasi bagian awal).
+        mark_broadcast_recipient_partial(
+            recipient=recipient,
+            error=exc,
+            completed_parts=(
+                exc.completed_parts
+            ),
+            total_parts=exc.total_parts,
+        )
+
+        return False
+
     except (
         TelegramApiError,
         BroadcastSnapshotInvalidError,
@@ -469,8 +525,52 @@ def process_broadcast_recipient(
 
         return False
 
-    mark_broadcast_recipient_sent(
-        recipient=recipient
+    # Delivery result boleh sukses PENUH, atau sebagian
+    # (multipart). Kegagalan sebagian tidak pernah
+    # dilaporkan sebagai sukses.
+    #
+    # Snapshot mengembalikan ``BroadcastSendResult``.
+    # Selain itu (mis. test double yang mengembalikan
+    # dict mentah) diperlakukan sebagai satu bagian yang
+    # sukses, sama seperti kontrak lama.
+    fully_delivered = (
+        result is None
+        or not isinstance(
+            result,
+            BroadcastSendResult,
+        )
+        or result.fully_delivered
     )
 
-    return True
+    if fully_delivered:
+        mark_broadcast_recipient_sent(
+            recipient=recipient,
+        )
+
+        return True
+
+    # Sampai titik ini snapshot mengembalikan
+    # ``BroadcastSendResult`` yang TIDAK fully delivered
+    # (mis. ``follow_up_required``). Ini hanya mungkin
+    # jika sender mengembalikan hasil tanpa melempar
+    # error, jadi ditangani sebagai hasil parsial yang
+    # jujur.
+    mark_broadcast_recipient_partial(
+        recipient=recipient,
+        error=BroadcastPartialDeliveryError(
+            completed_parts=(
+                result.completed_part_count
+            ),
+            total_parts=result.part_count,
+            cause=RuntimeError(
+                "Sebagian bagian broadcast "
+                "tidak terkirim."
+            ),
+        ),
+        completed_parts=(
+            result.completed_part_count
+        ),
+        total_parts=result.part_count,
+    )
+
+    return False

@@ -1,11 +1,79 @@
 # VIRALINMAS — Current Task
 
 Status: AKTIF
-Terakhir diperbarui: 2026-09-12
+Terakhir diperbarui: 2026-09-14
 
 ## Fokus Saat Ini
 
-B06 — Support Actions backend sekarang berstatus **BACKEND LOCAL COMPLETE /
+**B09D — Broadcast Lifecycle / Ops** (branch `feat/b09c-broadcast-delivery-parity`).
+Status: **PLANNED** — menunggu checkpoint B09C.
+
+B09C sudah **DONE** dan siap commit/push oleh owner. Evidence B09C ada di bawah.
+
+## B09C — Broadcast Delivery Parity — DONE
+
+Branch: `feat/b09c-broadcast-delivery-parity`.
+Status checkpoint lokal: **DONE / CODED / AUTOMATED TESTED / LOCAL PASS**.
+Targeted re-review: **PASS**.
+
+Cakupan B09C (final):
+
+- batas Telegram kanonik (`4096` pesan, `1024` caption) di
+  `backend/app/services/telegram_limits.py`;
+- teks di atas batas pesan dipecah deterministik:
+  - tag HTML tidak dipotong di tengah;
+  - entity (`&amp;`, `&lt;`, `&gt;`, `&quot;`, numeric `&#...;` / `&#x...;`)
+    tetap atomik (tidak pernah terbelah di boundary);
+  - opening tag dengan atribut (mis. `<a href="...">`) tetap lengkap saat
+    dibuka ulang di potongan berikutnya;
+  - nesting ditutup/dibuka ulang dengan urutan yang benar;
+- fail-closed validation sebelum panggilan Telegram pertama:
+  - tag tidak didukung → ditolak;
+  - atribut tidak valid → ditolak;
+  - entity tidak didukung → ditolak;
+  - bare `&` / `<` tidak valid → ditolak;
+  - nesting tidak seimbang → ditolak;
+  - caption tidak dapat dipecah tanpa melewati bound → ditolak;
+- photo/video dengan caption di atas batas dikirim TANPA caption oversized
+  DAN tanpa `reply_markup` pada media, lalu teks lengkap menyusul lewat
+  jalur teks; button hanya muncul satu kali di bagian teks terakhir
+  (fix duplikat reply_markup);
+- caption kosong/optional tetap valid; caption teks kosong tetap ditolak;
+- kegagalan teks lanjutan direpresentasikan jujur sebagai partial delivery
+  (`failed` + `PARTIAL_DELIVERY`, `sent_at` terisi), bukan sukses penuh dan
+  bukan retry otomatis;
+- retry 429 tetap berlaku untuk bagian pertama; 429 pada bagian lanjutan TIDAK
+  memicu resend seluruh snapshot (mencegah duplikat);
+- counter/status job tetap koheren setelah kegagalan satu recipient.
+
+Bukti lokal B09C (final):
+
+- targeted delivery parity: **42 passed**;
+- broadcast/telegram regression subset: **102 passed**;
+- full backend regression: **804 passed, 9 skipped**;
+- frontend `npx tsc --noEmit` PASS;
+- frontend `eslint .` PASS;
+- frontend `next build` PASS (termasuk `/payment/broadcast-jobs` prerender);
+- `python -m compileall app scripts` OK;
+- `git diff --check` clean;
+- Sol targeted final re-review: **PASS**;
+- Telegram live, staging, production, dan deployment tetap **BELUM**.
+
+Files changed B09C:
+
+- `backend/app/services/telegram_limits.py` — splitter + validator rewrite;
+- `backend/app/services/broadcast_sender_service.py` — fail-closed translation,
+  media button fix;
+- `backend/tests/test_broadcast_delivery_parity.py` — 16 new regression tests
+  (42 total).
+
+B09C frontend WIP (`frontend/app/payment/broadcast-jobs/page.tsx`,
+`frontend/lib/broadcast-jobs.ts`) DIPERTAHANKAN dan tetap kompatibel: tidak ada
+perubahan API contract broadcast pada batch ini.
+
+## Checkpoint Sebelumnya
+
+B06 — Support Actions backend berstatus **BACKEND LOCAL COMPLETE /
 AUTOMATED TESTED / POSTGRESQL VERIFIED**. Web mempertahankan domain existing
 `payment_support_tickets` dengan lifecycle exact `open`, `replied`, `closed`.
 OWNER dapat mengantrikan reply, menutup ticket, dan membuka kembali ticket.
@@ -93,12 +161,22 @@ sudah **LOCAL PASS** berdasarkan konfirmasi owner 2026-09-11.
 
 ## Immediate Next Step
 
-1. Review diff B06 backend bersama owner; Git staging, commit, dan push tetap
+1. Review diff B09C bersama owner; Git staging, commit, dan push tetap
    dilakukan owner.
-2. Lanjutkan `B07 — Rejoin/restore management` setelah checkpoint B06.
-3. Frontend B06 tetap diparkir dan tidak termasuk bukti backend ini.
+2. Setelah checkpoint B09C, lanjutkan `B09D — Broadcast Lifecycle / Ops`.
+3. Frontend B09C WIP dipertahankan dan tidak diperluas di luar scope parity.
 4. Pertahankan production, VPS, Telegram production, dan production migration
    di luar checkpoint ini.
+
+Roadmap broadcast:
+
+- B09B Broadcast Audience Parity: **DONE** (merged ke `main`, commit `5f26bac`);
+- B09C Broadcast Delivery Parity: **DONE** (siap commit/push);
+- B09D Broadcast Lifecycle / Ops: **PLANNED** (next active);
+- B10 Payment User Control Center: PLANNED;
+- B11 regression + Telegram E2E / retry-idempotency: PLANNED;
+- B12 PostgreSQL rehearsal/shared roundtrip: PLANNED;
+- WEB MILESTONE CLOSEOUT: PLANNED.
 
 ## B03F Readiness Audit
 

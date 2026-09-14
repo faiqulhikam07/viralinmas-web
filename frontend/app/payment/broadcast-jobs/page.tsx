@@ -16,7 +16,9 @@ import {
 
 import {
   AuthUser,
+  VipPackage,
   getMe,
+  getPaymentPackages,
 } from "@/lib/api";
 
 import {
@@ -32,6 +34,49 @@ import {
   getBroadcastJobs,
   planBroadcastJob,
 } from "@/lib/broadcast-jobs";
+
+
+const AUDIENCE_OPTIONS: {
+  value: BroadcastAudience;
+  label: string;
+}[] = [
+  {
+    value: "all_users",
+    label: "All Users",
+  },
+  {
+    value: "active_members",
+    label: "Active Members",
+  },
+  {
+    value: "pending",
+    label: "Pending",
+  },
+  {
+    value: "package",
+    label: "Package",
+  },
+];
+
+
+function isBroadcastAudience(
+  value: string
+): value is BroadcastAudience {
+  return AUDIENCE_OPTIONS.some(
+    (option) =>
+      option.value === value
+  );
+}
+
+
+function packageLabel(
+  item: VipPackage
+) {
+  return (
+    `#${item.id} - `
+    + `${item.nama ?? "Tanpa nama"}`
+  );
+}
 
 
 export default function BroadcastJobsPage() {
@@ -75,6 +120,20 @@ export default function BroadcastJobsPage() {
     useState<BroadcastAudience>(
       "all_users"
     );
+
+  const [
+    packages,
+    setPackages,
+  ] =
+    useState<VipPackage[]>(
+      []
+    );
+
+  const [
+    audiencePackageId,
+    setAudiencePackageId,
+  ] =
+    useState("");
 
   const [
     reason,
@@ -143,9 +202,11 @@ export default function BroadcastJobsPage() {
         const [
           jobsResponse,
           templatesResponse,
+          packagesResponse,
         ] = await Promise.all([
           getBroadcastJobs(),
           getBroadcastTemplates(),
+          getPaymentPackages(),
         ]);
 
         if (cancelled) {
@@ -158,6 +219,10 @@ export default function BroadcastJobsPage() {
 
         setTemplates(
           templatesResponse.data
+        );
+
+        setPackages(
+          packagesResponse.data
         );
 
         if (
@@ -197,6 +262,22 @@ export default function BroadcastJobsPage() {
   }, [router]);
 
 
+  function changeAudience(
+    value: string
+  ) {
+    const next =
+      isBroadcastAudience(value)
+        ? value
+        : "all_users";
+
+    setAudience(next);
+
+    if (next !== "package") {
+      setAudiencePackageId("");
+    }
+  }
+
+
   async function submit(
     e: FormEvent
   ) {
@@ -221,6 +302,28 @@ export default function BroadcastJobsPage() {
       return;
     }
 
+    const parsedPackageId =
+      Number(audiencePackageId);
+
+    const packageIdValid =
+      audiencePackageId !== ""
+      && Number.isInteger(
+        parsedPackageId
+      )
+      && parsedPackageId > 0;
+
+    if (
+      audience === "package"
+      && !packageIdValid
+    ) {
+      setError(
+        "Pilih package untuk "
+        + "audience Package."
+      );
+
+      return;
+    }
+
     if (
       reason.trim().length < 3
     ) {
@@ -239,6 +342,10 @@ export default function BroadcastJobsPage() {
           template_id:
             parsedTemplateId,
           audience,
+          audience_package_id:
+            audience === "package"
+              ? parsedPackageId
+              : null,
           reason:
             reason.trim(),
           idempotency_key:
@@ -500,22 +607,81 @@ export default function BroadcastJobsPage() {
             <select
               value={audience}
               onChange={(e) =>
-                setAudience(
-                  e.target.value ===
-                    "active_members"
-                    ? "active_members"
-                    : "all_users"
+                changeAudience(
+                  e.target.value
                 )
               }
             >
-              <option value="all_users">
-                All Users
-              </option>
-
-              <option value="active_members">
-                Active Members
-              </option>
+              {AUDIENCE_OPTIONS.map(
+                (option) => (
+                  <option
+                    key={option.value}
+                    value={option.value}
+                  >
+                    {option.label}
+                  </option>
+                )
+              )}
             </select>
+
+            {audience === "package" && (
+              <>
+                <label>
+                  Package
+                </label>
+
+                <select
+                  value={
+                    audiencePackageId
+                  }
+                  onChange={(e) =>
+                    setAudiencePackageId(
+                      e.target.value
+                    )
+                  }
+                  required
+                >
+                  <option value="">
+                    -- Pilih package --
+                  </option>
+
+                  {packages.map(
+                    (item) => (
+                      <option
+                        key={item.id}
+                        value={item.id}
+                      >
+                        {packageLabel(
+                          item
+                        )}
+                      </option>
+                    )
+                  )}
+                </select>
+
+                <p className="muted">
+                  Hanya user dengan
+                  entitlement aktif pada
+                  package ini yang
+                  dimasukkan.
+                </p>
+
+                {packages.length === 0 && (
+                  <p className="muted">
+                    Belum ada package
+                    tersedia.
+                  </p>
+                )}
+              </>
+            )}
+
+            {audience === "pending" && (
+              <p className="muted">
+                Audience Pending diambil
+                dari user dengan transaksi
+                status pending.
+              </p>
+            )}
 
             <p className="muted">
               User yang sedang berada
@@ -555,6 +721,10 @@ export default function BroadcastJobsPage() {
               disabled={
                 saving
                 || templates.length === 0
+                || (
+                  audience === "package"
+                  && audiencePackageId === ""
+                )
               }
             >
               {saving
@@ -597,6 +767,15 @@ export default function BroadcastJobsPage() {
 
                     <span>
                       {job.audience}
+                      {job.audience ===
+                        "package"
+                        && job.audience_package_id
+                          !== null && (
+                        <>
+                          {" #"}
+                          {job.audience_package_id}
+                        </>
+                      )}
                       {" / "}
                       {job.status.toUpperCase()}
                       {job.execution_requested_at && (

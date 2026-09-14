@@ -5,6 +5,14 @@ from app.core.config import settings
 from app.services.telegram_api_client import (
     TelegramApiClient,
 )
+from app.services.telegram_limits import (
+    MAX_TELEGRAM_PARTS_PER_BROADCAST,
+    TELEGRAM_CAPTION_CHAR_LIMIT,
+    TELEGRAM_MESSAGE_CHAR_LIMIT,
+    TelegramHtmlValidationError,
+    build_telegram_chunks,
+    caption_fits_telegram_limit,
+)
 
 
 class BroadcastSendError(Exception):
@@ -23,15 +31,85 @@ class BroadcastSnapshotInvalidError(
     pass
 
 
-@dataclass(
-    frozen=True
-)
+class BroadcastPartialDeliveryError(
+    BroadcastSendError
+):
+    """Sebagian snapshot sudah benar-benar terkirim.
+
+    Media/teks awal sudah diterima recipient, lalu
+    bagian berikutnya gagal. Error ini membawa jejak
+    bagian yang sudah terkirim supaya worker TIDAK
+    memperlakukannya sebagai kegagalan total (dan tidak
+    pernah mengirim ulang otomatis, yang akan
+    menduplikasi bagian awal).
+    """
+
+    def __init__(
+        self,
+        *,
+        completed_parts: int,
+        total_parts: int,
+        cause: Exception,
+    ):
+        self.completed_parts = (
+            completed_parts
+        )
+
+        self.total_parts = total_parts
+
+        self.cause = cause
+
+        message = (
+            "PARTIAL_DELIVERY: "
+            f"{completed_parts}/{total_parts} "
+            "bagian Telegram terkirim, "
+            "sisanya gagal; tidak dikirim ulang "
+            "otomatis untuk mencegah duplikat. "
+            f"Penyebab: {cause}"
+        )
+
+        super().__init__(message)
+
+
+@dataclass(frozen=True)
 class BroadcastSendResult:
+    """Hasil pengiriman satu recipient.
+
+    Satu broadcast template dapat menjadi LEBIH dari
+    satu panggilan Telegram (mis. media + teks lanjutan).
+    Field ``part_*`` membuat accounting itu jujur:
+    kegagalan sebagian TIDAK PERNAH dilaporkan sebagai
+    sukses penuh.
+    """
+
     success: bool
     user_id: int
     media_type: str
     telegram_api_called: bool
     message_id: int | None
+
+    part_count: int = 1
+    completed_part_count: int = 1
+
+    # Teks mengikuti media (media + caption oversized).
+    follow_up_required: bool = False
+
+    @property
+    def fully_delivered(self) -> bool:
+        return (
+            self.success
+            and not self.follow_up_required
+            and self.completed_part_count
+            == self.part_count
+        )
+
+    @property
+    def partial_delivery(self) -> bool:
+        return (
+            self.telegram_api_called
+            and self.completed_part_count > 0
+            and not self.fully_delivered
+        )
 
 
 def build_button_markup(
@@ -89,20 +167,20 @@ def validate_broadcast_snapshot(
             "media_type broadcast tidak didukung."
         )
 
-    if not caption.strip():
-        raise BroadcastSnapshotInvalidError(
-            "Caption broadcast kosong."
-        )
+    if media_type == "text":
+        if not caption.strip():
+            raise BroadcastSnapshotInvalidError(
+                "Caption broadcast kosong."
+            )
 
+        return
+
+    # PHOTO/VIDEO: caption kosong/optional tetap VALID
+    # (caption kosong adalah payload Telegram yang sah),
+    # tetapi Telegram tetap butuh file_id.
     if (
-        media_type in {
-            "photo",
-            "video",
-        }
-        and (
-            file_id is None
-            or not file_id.strip()
-        )
+        file_id is None
+        or not file_id.strip()
     ):
         raise BroadcastSnapshotInvalidError(
             "file_id wajib untuk media broadcast."
@@ -190,6 +268,161 @@ def require_broadcast_live_gate() -> None:
         )
 
 
+def require_broadcast_snapshot_deliverable(
+    *,
+    media_type: str,
+    caption: str,
+) -> None:
+    """Tolak snapshot yang akan melampaui batas bagian.
+
+    Broadcast tidak boleh mengirim jumlah pesan yang
+    tidak terbatas ke tiap recipient. Snapshot yang
+    membutuhkan lebih dari
+    ``MAX_TELEGRAM_PARTS_PER_BROADCAST`` panggilan
+    Telegram adalah konfigurasi yang salah dan harus
+    ditolak SEBELUM Telegram dipanggil, bukan dipotong
+    diam-diam.
+    """
+    if not caption.strip():
+        return
+
+    try:
+        required = len(
+            build_telegram_chunks(
+                caption
+            )
+        )
+
+    except TelegramHtmlValidationError as exc:
+        raise BroadcastSnapshotInvalidError(
+            "Caption broadcast bukan Telegram "
+            f"HTML yang valid: {exc}"
+        ) from exc
+
+    if media_type in {
+        "photo",
+        "video",
+    } and not caption_fits_telegram_limit(
+        caption,
+        limit=(
+            TELEGRAM_CAPTION_CHAR_LIMIT
+        ),
+    ):
+        # Media (1) + teks lanjutan.
+        required += 1
+
+    if (
+        required
+        > MAX_TELEGRAM_PARTS_PER_BROADCAST
+    ):
+        raise BroadcastSnapshotInvalidError(
+            "Broadcast membutuhkan "
+            f"{required} pesan Telegram per "
+            "recipient, melebihi batas aman "
+            f"{MAX_TELEGRAM_PARTS_PER_BROADCAST}. "
+            "Pendekkan caption broadcast."
+        )
+
+
+def _extract_message_id(
+    result: Any,
+) -> int | None:
+    if not isinstance(result, dict):
+        return None
+
+    message_id = result.get(
+        "message_id"
+    )
+
+    if not isinstance(
+        message_id,
+        int,
+    ):
+        return None
+
+    return message_id
+
+
+def send_broadcast_text_parts(
+    *,
+    client: TelegramApiClient,
+    user_id: int,
+    text: str,
+    reply_markup: dict[str, Any] | None = None,
+) -> tuple[int, int | None]:
+    """Kirim ``text`` sebagai satu atau beberapa bagian.
+
+    Setiap bagian memakai jalur Telegram yang sama
+    (``sendMessage``). ``reply_markup`` HANYA disertakan
+    pada bagian terakhir supaya tombol tidak muncul
+    berkali-kali.
+
+    Retry-safety:
+
+    - jika bagian PERTAMA gagal, error asli naik apa
+      adanya sehingga retry 429 milik worker tetap
+      berlaku (belum ada bagian yang terkirim);
+    - jika bagian KEDUA atau berikutnya gagal setelah
+      ada bagian yang benar-benar terkirim, error
+      dikonversi menjadi ``BroadcastPartialDeliveryError``
+      supaya TIDAK ada retry seluruh snapshot yang akan
+      menduplikasi bagian awal.
+
+    Mengembalikan (jumlah bagian terkirim, message_id
+    bagian pertama).
+    """
+    chunks = build_telegram_chunks(
+        text
+    )
+
+    total = len(chunks)
+
+    completed = 0
+    first_message_id: int | None = None
+
+    for position, chunk in enumerate(
+        chunks
+    ):
+        is_last = (
+            position == total - 1
+        )
+
+        try:
+            result = client.send_message(
+                chat_id=user_id,
+                text=chunk.text,
+                reply_markup=(
+                    reply_markup
+                    if is_last
+                    else None
+                ),
+            )
+
+        except Exception as exc:
+            if completed == 0:
+                raise
+
+            raise BroadcastPartialDeliveryError(
+                completed_parts=completed,
+                total_parts=total,
+                cause=exc,
+            ) from exc
+
+        if first_message_id is None:
+            first_message_id = (
+                _extract_message_id(
+                    result
+                )
+            )
+
+        completed += 1
+
+    return (
+        completed,
+        first_message_id,
+    )
+
+
 def send_broadcast_snapshot(
     *,
     client: TelegramApiClient,
@@ -211,6 +444,11 @@ def send_broadcast_snapshot(
         caption=caption,
     )
 
+    require_broadcast_snapshot_deliverable(
+        media_type=media_type,
+        caption=caption,
+    )
+
     reply_markup = build_button_markup(
         button_text=button_text,
         button_url=button_url,
@@ -222,43 +460,178 @@ def send_broadcast_snapshot(
         user_id=user_id,
     )
 
+    # -------------------------------------------------
+    # TEXT
+    # -------------------------------------------------
     if media_type == "text":
-        result = client.send_message(
-            chat_id=user_id,
-            text=caption,
-            reply_markup=reply_markup,
+        part_count = len(
+            build_telegram_chunks(
+                caption
+            )
         )
 
-    elif media_type == "photo":
-        result = client.send_photo(
-            chat_id=user_id,
-            photo=file_id or "",
-            caption=caption,
-            reply_markup=reply_markup,
+        completed, message_id = (
+            send_broadcast_text_parts(
+                client=client,
+                user_id=user_id,
+                text=caption,
+                reply_markup=reply_markup,
+            )
+        )
+
+        return BroadcastSendResult(
+            success=(
+                completed == part_count
+            ),
+            user_id=user_id,
+            media_type="text",
+            telegram_api_called=True,
+            message_id=message_id,
+            part_count=part_count,
+            completed_part_count=(
+                completed
+            ),
+            follow_up_required=False,
+        )
+
+    # -------------------------------------------------
+    # PHOTO / VIDEO
+    # -------------------------------------------------
+    caption_is_blank = (
+        not caption.strip()
+    )
+
+    caption_fits = (
+        caption_fits_telegram_limit(
+            caption,
+            limit=(
+                TELEGRAM_CAPTION_CHAR_LIMIT
+            ),
+        )
+    )
+
+    if caption_fits:
+        caption_to_send: str | None = (
+            caption
+        )
+
+        media_reply_markup = (
+            reply_markup
         )
 
     else:
-        result = client.send_video(
+        # Caption melebihi batas Telegram: JANGAN
+        # kirim caption oversized dan JANGAN truncate
+        # diam-diam. Media dikirim TANPA caption, lalu
+        # teks lengkap dikirim lewat jalur teks.
+        # Button dipindah ke bagian teks TERAKHIR,
+        # jadi media TIDAK boleh membawa reply_markup
+        # (mencegah tombol ganda).
+        caption_to_send = None
+
+        media_reply_markup = None
+
+    if media_type == "photo":
+        media_result = client.send_photo(
             chat_id=user_id,
-            video=file_id or "",
-            caption=caption,
-            reply_markup=reply_markup,
+            photo=file_id or "",
+            caption=caption_to_send,
+            reply_markup=media_reply_markup,
         )
 
-    message_id = result.get(
-        "message_id"
+    else:
+        media_result = client.send_video(
+            chat_id=user_id,
+            video=file_id or "",
+            caption=caption_to_send,
+            reply_markup=media_reply_markup,
+        )
+
+    message_id = _extract_message_id(
+        media_result
     )
 
-    if not isinstance(
-        message_id,
-        int,
-    ):
-        message_id = None
+    # Caption kosong atau cukup: media adalah satu-satunya
+    # bagian dan button ikut di media.
+    if caption_is_blank or caption_fits:
+        return BroadcastSendResult(
+            success=True,
+            user_id=user_id,
+            media_type=media_type,
+            telegram_api_called=True,
+            message_id=message_id,
+            part_count=1,
+            completed_part_count=1,
+            follow_up_required=False,
+        )
+
+    # Media sudah terkirim. Teks lengkap WAJIB menyusul
+    # lewat jalur teks; button dipindah ke bagian teks
+    # terakhir karena media tidak membawa caption.
+    text_parts = len(
+        build_telegram_chunks(
+            caption
+        )
+    )
+
+    total_parts = 1 + text_parts
+
+    completed_parts = 1  # media sudah terkirim
+
+    try:
+        follow_up_completed, _ = (
+            send_broadcast_text_parts(
+                client=client,
+                user_id=user_id,
+                text=caption,
+                reply_markup=reply_markup,
+            )
+        )
+
+    except Exception as exc:
+        # Media SUDAH terkirim. Kegagalan teks lanjutan
+        # harus jujur: bukan sukses penuh, dan tidak
+        # boleh dikirim ulang otomatis karena media dan
+        # sebagian teks mungkin sudah diterima.
+        if isinstance(
+            exc,
+            BroadcastPartialDeliveryError,
+        ):
+            # Sesuaikan hitungan: bagian teks yang sudah
+            # dikirim DITAMBAH media yang sudah terkirim.
+            raise BroadcastPartialDeliveryError(
+                completed_parts=(
+                    1 + exc.completed_parts
+                ),
+                total_parts=total_parts,
+                cause=exc.cause,
+            ) from exc
+
+        raise BroadcastPartialDeliveryError(
+            completed_parts=(
+                completed_parts
+            ),
+            total_parts=total_parts,
+            cause=exc,
+        ) from exc
+
+    completed_parts += follow_up_completed
 
     return BroadcastSendResult(
-        success=True,
+        success=(
+            completed_parts
+            == total_parts
+        ),
         user_id=user_id,
         media_type=media_type,
         telegram_api_called=True,
         message_id=message_id,
+        part_count=total_parts,
+        completed_part_count=(
+            completed_parts
+        ),
+        follow_up_required=(
+            completed_parts
+            < total_parts
+        ),
     )

@@ -259,15 +259,21 @@ class TelegramApiClient:
         *,
         chat_id: int | str,
         photo: str,
-        caption: str,
+        caption: str | None,
         reply_markup: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         payload: dict[str, Any] = {
             "chat_id": chat_id,
             "photo": photo,
-            "caption": caption,
             "parse_mode": "HTML",
         }
+
+        # Caption None berarti media dikirim TANPA
+        # caption (payload Telegram yang sah). Caption
+        # yang tidak melewati jalur ini tidak pernah
+        # dikirim kosong/oversized secara diam-diam.
+        if caption is not None:
+            payload["caption"] = caption
 
         if reply_markup is not None:
             payload["reply_markup"] = reply_markup
@@ -290,15 +296,17 @@ class TelegramApiClient:
         *,
         chat_id: int | str,
         video: str,
-        caption: str,
+        caption: str | None,
         reply_markup: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         payload: dict[str, Any] = {
             "chat_id": chat_id,
             "video": video,
-            "caption": caption,
             "parse_mode": "HTML",
         }
+
+        if caption is not None:
+            payload["caption"] = caption
 
         if reply_markup is not None:
             payload["reply_markup"] = reply_markup

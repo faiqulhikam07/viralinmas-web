@@ -6,7 +6,9 @@ import {
 
 export type BroadcastAudience =
   | "all_users"
-  | "active_members";
+  | "active_members"
+  | "pending"
+  | "package";
 
 
 export type BroadcastJobStatus =
@@ -22,6 +24,7 @@ export type BroadcastJob = {
   template_id: number;
 
   audience: BroadcastAudience;
+  audience_package_id: number | null;
   status: BroadcastJobStatus;
 
   template_name: string;
@@ -85,6 +88,7 @@ export function getBroadcastJobs() {
 export function planBroadcastJob(input: {
   template_id: number;
   audience: BroadcastAudience;
+  audience_package_id?: number | null;
   reason: string;
   idempotency_key: string;
 }) {
@@ -100,6 +104,13 @@ export function planBroadcastJob(input: {
 
       body: JSON.stringify({
         ...input,
+
+        audience_package_id:
+          input.audience === "package"
+            ? input.audience_package_id
+              ?? null
+            : null,
+
         confirmation: "PLAN",
       }),
     }
