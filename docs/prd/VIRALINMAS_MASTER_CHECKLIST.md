@@ -1,7 +1,7 @@
 # VIRALINMAS MASTER CHECKLIST
 
-**Versi acuan PRD:** 3.0  
-**Status:** AKTIF — LIVING CHECKLIST  
+**Versi acuan PRD:** 3.0
+**Status:** AKTIF — LIVING CHECKLIST
 **Terakhir diperbarui:** 14 September 2026
 
 > Checklist ini adalah sumber utama untuk **status implementasi aktual**. Master PRD menentukan arah; checklist ini menentukan apa yang sudah selesai, sedang diverifikasi, direncanakan, atau ditunda.
@@ -46,7 +46,7 @@ Tag verifikasi yang digunakan: `CODED`, `UNIT`, `INTEGRATION`, `LOCAL-SMOKE`, `E
 | REP-003 | `viralinmas-web` = project platform/control-plane aktif | DONE | Main development |
 | REP-004 | Setiap repo memiliki Git history lokal | DONE | Mode development sekarang |
 | REP-005 | GitHub remote | VERIFY | Remote saat ini tetap digunakan; rename/ownership normalization menunggu owner dan tidak dilakukan pada batch lokal |
-| REP-006 | Standard nama local project aktif | DONE | `viralinmas-web`, `payment-bot`, lalu `<nama>-bot`; `media-bot` belum dibuat karena source belum ada |
+| REP-006 | Standard nama local project aktif | DONE | Empat repo lokal aktif: `viralinmas-web`, `payment-bot`, `media-bot`, dan `menfess`; repo bot berikutnya mengikuti `<nama>-bot` |
 
 ---
 
@@ -70,10 +70,10 @@ Tag verifikasi yang digunakan: `CODED`, `UNIT`, `INTEGRATION`, `LOCAL-SMOKE`, `E
 | B06 | Support actions | BACKEND LOCAL COMPLETE | OWNER-only reply/close/reopen, audited Telegram outbox/worker, deterministic replay, stale/ambiguous delivery safety, 32 targeted + 269 payment regression + 3 real PostgreSQL concurrency/claim tests PASS; frontend/Telegram live/production terpisah |
 | B07 | Rejoin/restore management | PLANNED | owner workflow |
 | B08 | Package/channel lifecycle policy | PLANNED | retire/delete guard |
-| B09 | Broadcast remaining parity | IN PROGRESS | B09B DONE / MERGED; B09C DONE / VERIFIED; B09D next active |
+| B09 | Broadcast remaining parity | IN PROGRESS | B09B DONE / MERGED; B09C DONE / MERGED; B09D local WIP |
 | B09B | Broadcast Audience Parity | DONE | Merged to main (`5f26bac`): pending audience, package audience, package/package_id invariant, idempotency hardening, PostgreSQL race handling, blocklist retry safety, isolated PostgreSQL migration rehearsal, Alembic exact supplied-connection proof, final Sol + Astra gates PASS |
 | B09C | Broadcast Delivery Parity | DONE | VERIFIED: HTML-safe deterministic splitting (entity/tag atomic, attributed tags preserved, nested order correct), fail-closed pre-send validation (unsupported tags/entities/malformed ditolak sebelum Telegram call), oversized photo/video → media tanpa caption dengan `reply_markup=None`, lalu teks lengkap dengan `reply_markup` hanya pada bagian teks terakhir; short-caption media tetap mendukung `reply_markup`; 42 focused + 102 regression subset + 804 full backend (9 skipped) PASS; FE tsc/lint/build PASS; Sol targeted final re-review PASS; Telegram live/production BELUM |
-| B09D | Broadcast Lifecycle / Ops | PLANNED | Next active batch |
+| B09D | Broadcast Lifecycle / Ops | IN PROGRESS | Branch `feat/b09d-broadcast-lifecycle-ops`; 5 source/test files modified locally at docs audit; current diff belum memiliki test evidence baru |
 | B10 | Payment User Control Center consolidation | PLANNED | detail/actions/history terpadu |
 | B11 | Payment regression + Telegram E2E | PLANNED | retry/idempotency |
 | B12 | PostgreSQL rehearsal/shared roundtrip | PLANNED | isolated environment |
@@ -244,7 +244,7 @@ Tag verifikasi yang digunakan: `CODED`, `UNIT`, `INTEGRATION`, `LOCAL-SMOKE`, `E
 
 | ID | Item | Status | Catatan |
 |---|---|---|---|
-| MEDIA-001 | Audit source Media Bot | PLANNED | Wajib sebelum coding integration |
+| MEDIA-001 | Audit source Media Bot | VERIFY | Local workspace audit menemukan repo/source aktif, database/backups ignored, dan 4 file untracked; detailed product/integration audit masih diperlukan |
 | MEDIA-002 | PRD khusus Media Bot | PLANNED | Setelah audit |
 | MEDIA-003 | Deep-link media | PLANNED | Confirm from source |
 | MEDIA-004 | Force subscribe | PLANNED | Confirm from source |
@@ -264,7 +264,7 @@ Tag verifikasi yang digunakan: `CODED`, `UNIT`, `INTEGRATION`, `LOCAL-SMOKE`, `E
 
 | ID | Item | Status | Catatan |
 |---|---|---|---|
-| MEN-001 | Dedicated Menfess PRD | PLANNED | Wajib sebelum coding |
+| MEN-001 | Dedicated Menfess PRD | PLANNED | Repo baseline M00 ada; M01A masih local WIP; PRD tetap diperlukan sebelum perluasan produk |
 | MEN-002 | Submission lifecycle | BLOCKED | Menunggu PRD |
 | MEN-003 | Moderation | BLOCKED | Menunggu PRD |
 | MEN-004 | Anti-spam/rate limit | BLOCKED | Menunggu PRD |
@@ -296,7 +296,7 @@ Tag verifikasi yang digunakan: `CODED`, `UNIT`, `INTEGRATION`, `LOCAL-SMOKE`, `E
 
 # M. Tugas Saat Ini
 
-**Batch aktif berikutnya:** `B09D — Broadcast Lifecycle / Ops`.
+**Batch aktif:** `B09D — Broadcast Lifecycle / Ops` (**LOCAL WIP**).
 
 Status aktual:
 
@@ -305,7 +305,8 @@ Status aktual:
   validation, oversized media button fix; 42 focused + 102 subset + 804 full
   backend PASS (9 skipped); FE tsc/lint/build PASS; Sol targeted final
   re-review PASS;
-- B09D Broadcast Lifecycle / Ops: **PLANNED / NEXT ACTIVE**;
+- B09D Broadcast Lifecycle / Ops: **IN PROGRESS / LOCAL WIP**; 5 file source/test
+  berubah pada branch fitur, tetapi test untuk diff saat ini belum dicatat;
 - B10 Payment User Control Center: **PLANNED**;
 - B11 regression + Telegram E2E / retry-idempotency: **PLANNED**;
 - B12 PostgreSQL rehearsal/shared roundtrip: **PLANNED**;
@@ -337,7 +338,8 @@ Status aktual:
 Panduan owner:
 
 - `docs/tools-owner/START_HERE.md`;
-- `docs/tools-owner/VIRALINMAS_AI_OPERATING_RULES.md`.
+- `docs/tools-owner/AI_OPERATING_RULES.md`;
+- `docs/tools-owner/DAILY_WORKFLOW.md`.
 
 GPT Chat menjadi Technical Lead/Reviewer; GPT Work dapat dipakai sebagai Local
 Executor jika tersedia. Commit/push tetap berada pada checkpoint owner melalui
@@ -346,9 +348,10 @@ VS Code/Git lokal.
 Final [audit B03F](../audits/BATCH_03F_TELEGRAM_STAGING_READINESS_AUDIT.md)
 mencatat staging happy-path E2E PASS. Production verification tetap **BELUM**.
 
-**Next checkpoint:** owner menyelesaikan merge/commit/push checkpoint B09C,
-kemudian pekerjaan berlanjut ke B09D tanpa menganggap hasil automated/local
-sebagai bukti Telegram live atau production.
+**Next checkpoint:** review dan targeted test B09D, risk-appropriate regression,
+senior final review bila akan memengaruhi production broadcast, lalu owner
+melakukan path-specific Git checkpoint. Jangan menganggap automated/local
+evidence sebagai bukti Telegram live atau production.
 
 ---
 
@@ -357,12 +360,18 @@ sebagai bukti Telegram live atau production.
 Setelah setiap batch:
 
 1. Ubah status batch hanya sesuai level verifikasi nyata.
-2. Jangan menulis `DONE` jika hanya selesai coding tetapi belum diuji pada level yang disyaratkan.
-3. Catat test yang dijalankan.
-4. Catat gap/failure yang ditemukan.
-5. Update README project terkait.
-6. Update `CURRENT_TASK.md`.
-7. Buat audit batch baru.
-8. Jalankan `git diff --check`.
-9. Commit lokal dengan message yang jelas.
-10. Baru lanjut ke batch berikutnya.
+2. Jangan menulis `DONE` jika hanya selesai coding tetapi belum diuji pada level
+   yang disyaratkan.
+3. Catat test yang benar-benar dijalankan serta gap/failure yang ditemukan.
+4. Update `docs/CURRENT_TASK.md` bila active task, scope, evidence, atau status
+   berubah.
+5. Update checklist ini hanya bila status implementasi portfolio berubah.
+6. Update root CHANGELOG hanya untuk milestone stable/merged.
+7. Update README hanya bila onboarding, project map, cara menjalankan, atau
+   canonical links berubah.
+8. Update architecture/PRD hanya bila contract atau architecture berubah.
+9. Buat audit/report hanya untuk task audit/review atau evidence khusus.
+10. Jalankan review diff dan `git diff --check` sebelum checkpoint.
+11. Git staging, commit, push, dan merge tetap owner-only serta memerlukan
+    checkpoint eksplisit. AI tidak melakukan Git mutation tanpa exact owner
+    instruction.

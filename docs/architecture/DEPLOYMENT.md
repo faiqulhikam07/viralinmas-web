@@ -10,6 +10,13 @@ terkini berada di [`../../deploy/README.md`](../../deploy/README.md).
 - Target domain: `viralinmas.biz.id`.
 - Status online production saat ini: `UNKNOWN`.
 - Production deployment tidak dijalankan sebagai bagian dari dokumentasi ini.
+- Owner context terbaru menempatkan Payment runtime pada SumoPod dan memakai
+  `/root/viralinmas/shared/payment.env`; script repository masih default ke
+  `shared/web.env`. Ini adalah **DOC/CODED-RUNBOOK CONFLICT** yang wajib
+  diselesaikan sebelum deploy.
+
+Current non-secret topology:
+[`INFRASTRUCTURE_CURRENT.md`](../workspace/INFRASTRUCTURE_CURRENT.md).
 
 ## Development
 

@@ -6,8 +6,12 @@
 - Development web: PostgreSQL 16 melalui Docker Compose.
 - SQLAlchemy models: `backend/app/models/`.
 - Schema history: `backend/migrations/versions/`.
-- Alembic head saat dokumen ini diaudit:
-  `8e2f91c6b4a0_add_expiry_notifications`.
+- Alembic head berdasarkan migration graph lokal saat normalisasi docs:
+  `a1b2c3d4e5f6_expand_broadcast_audiences`.
+
+Nilai runtime database tetap harus diverifikasi dengan `alembic current` dan
+`alembic check`; keberadaan file migration bukan bukti bahwa production sudah
+di-upgrade.
 
 Nama database, role, host, dan credential production tidak ditetapkan di
 dokumen ini. Ambil dari restricted production environment tanpa mencetak

@@ -1,7 +1,7 @@
 # VIRALINMAS MASTER DOKUMEN KEBUTUHAN PRODUK (PRD)
 
 **Versi:** 3.0.1
-**Status:** AKTIF — ARAH PRODUK UTAMA  
+**Status:** AKTIF — ARAH PRODUK UTAMA
 **Tanggal berlaku:** 11 September 2026
 **Cakupan:** Platform VIRALINMAS — operasi internal, produk bot, website publik, portal customer, commerce, rental bot, penjualan source code, monitoring, dan ekspansi bot di masa depan.
 
@@ -17,10 +17,14 @@ Jika ada konflik informasi, gunakan urutan berikut:
 
 1. **Keputusan terbaru owner yang dinyatakan secara eksplisit.**
 2. **Master PRD v3.x ini** untuk arah produk, arsitektur, scope, peran, keamanan, dan model bisnis.
-3. **Master Checklist aktif** untuk status implementasi dan progres batch.
-4. **README masing-masing project** untuk status dan petunjuk operasional project tersebut.
-5. **Source code + test** untuk fakta implementasi aktual.
-6. PRD, checklist, handoff, dan dokumen lama hanya sebagai **referensi historis**.
+3. **Master Checklist aktif** untuk status implementasi portfolio.
+4. **`docs/CURRENT_TASK.md` masing-masing repo** untuk satu-satunya status task
+   aktif repo.
+5. **Source code + test + Git history** untuk fakta implementasi aktual.
+6. **Workspace docs** untuk daftar repo, current infrastructure, dan data map.
+7. **README masing-masing project** sebagai peta singkat dan cara mulai.
+8. Dokumen di `archive/`, handoff lama, dan percakapan AI hanya sebagai
+   **referensi historis**.
 
 Satu batch coding yang selesai **tidak otomatis mengubah arah produk**. Perubahan terhadap arsitektur, scope, actor/role, model komersial, atau kebijakan keamanan wajib memperbarui PRD ini.
 
@@ -31,21 +35,28 @@ Selama masa development:
 - Development tetap bersifat **local-first** melalui VS Code.
 - Setiap project memiliki Git history masing-masing dan repository aktif menggunakan GitHub sebagai development remote/continuity layer.
 - Repository platform aktif adalah `faiqulhikam07/viralinmas-web`.
-- Pola wajib: **1 batch ? coding ? audit ? test ? update dokumentasi terkait ? Git commit ? owner checkpoint ? push development remote ? batch berikutnya**.
+- Pola wajib: **1 batch → coding → audit → test → update dokumentasi terkait →
+  owner Git checkpoint → push development remote → batch berikutnya**.
 - Push, merge, deployment production, perubahan production database, dan live Telegram side effect tetap memerlukan checkpoint/approval owner sesuai tingkat risikonya.
 - Google Drive dapat digunakan untuk menyimpan versi dokumen/artifact dan backup arsip yang aman.
 - VPS/production **bukan** tempat development.
 - Secret, `.env` production, bot token, Telegram session, private key, database production, dan recovery credential tidak boleh masuk PRD, Git, atau ZIP yang dibagikan.
 
-### 0.3 Dokumen yang wajib diperbarui setiap batch
+### 0.3 Policy update dokumentasi
 
-Setiap batch yang mengubah suatu project harus memperbarui:
+Update dokumentasi berdasarkan perubahan evidence, bukan sebagai kewajiban
+blanket pada setiap batch:
 
-- `docs/prd/VIRALINMAS_MASTER_CHECKLIST.md`
-- `README.md` project yang disentuh
-- `docs/project/CURRENT_TASK.md`
-- audit batch di `docs/audits/`
-- Master PRD ini **hanya jika** ada perubahan arah produk, arsitektur, scope, role, security, atau model bisnis
+- `docs/CURRENT_TASK.md`: bila active task, scope, evidence, atau status berubah.
+- `docs/prd/VIRALINMAS_MASTER_CHECKLIST.md`: bila status implementasi portfolio
+  berubah.
+- Root `CHANGELOG.md`: hanya untuk milestone stable/merged.
+- README project: hanya bila onboarding, project map, cara menjalankan, atau
+  canonical links berubah.
+- Architecture/PRD: hanya bila technical/product contract atau architecture
+  berubah.
+- Audit/report: hanya bila task memang audit/review atau evidence khusus perlu
+  direkam.
 
 ---
 

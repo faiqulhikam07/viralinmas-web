@@ -12,11 +12,11 @@ Chrome
   → Technical Lead / Orchestrator / Reviewer
 
 ChatGPT Windows
-  → GPT Work
-  → Local Executor
+  → GPT Work lokal
+  → Workspace audit / substantial local executor
 
 VS Code + Kilo Code
-  → primary local coding agent (9Router-powered)
+  → VIR Daily / VIR Heavy / VIR Heavy Max
 
 GitHub Copilot di VS Code
   → lightweight coding assistant
@@ -26,28 +26,39 @@ VS Code
 
 GitHub
   → remote source history + checkpoint + continuity
+
+Windows / warnet
+  → SSH tunnel / approved private path
+  → SumoPod 127.0.0.1:20128
+  → 9Router model gateway
 ```
 
-Project aktif:
+Empat project aktif:
 
-```text
-C:\dev-vir\viralinmas-web
-```
+| Project | Local path | Remote dari audit lokal |
+|---|---|---|
+| Web | `C:\dev-vir\viralinmas-web` | `https://github.com/faiqulhikam07/viralinmas-web.git` |
+| Payment | `C:\dev-vir\payment-bot` | `https://github.com/faiqulhikam07/payment-bot.git` |
+| Media | `C:\dev-vir\media-bot` | `https://github.com/faiqulhikam07/media-bot.git` |
+| Menfess | `C:\dev-vir\menfess` | `https://github.com/faiqulhikam07/menfess-bot.git` |
 
-Common local layout (tidak wajib semua di `C:\dev-vir`):
+Default hanya clone dan buka **satu** project yang sedang dikerjakan. Tidak
+semua repo harus ada pada PC yang sama.
 
-```text
-C:\dev-vir\viralinmas-web
-C:\dev-vir\payment-bot
-C:\dev-vir\media-bot
-C:\menfess (may exist separately)
-```
+Flow canonical:
 
-Repository aktif:
-
-```text
-https://github.com/faiqulhikam07/viralinmas-web.git
-```
+1. Buat atau buka `C:\dev-vir`.
+2. Pilih satu project.
+3. Clone hanya repo tersebut bila belum ada.
+4. Buka repo di VS Code.
+5. Baca `AGENTS.md`.
+6. Baca `docs/CURRENT_TASK.md`.
+7. Cek status, branch, HEAD, dan remote secara read-only.
+8. Setup dependency hanya untuk repo tersebut.
+9. Implement satu scope yang disetujui.
+10. Jalankan targeted test sesuai risiko.
+11. Review diff, status, dan secret/runtime-data boundary.
+12. Owner melakukan Git checkpoint setelah PASS.
 
 Jangan membuat `.git` di `C:\dev-vir`.
 
@@ -193,8 +204,9 @@ code --install-extension ms-azuretools.vscode-docker
 
 GitHub Copilot dipakai owner sebagai bantuan ringan untuk autocomplete, menjelaskan
 kode, edit kecil/lokal, dan error ringan. Install extension resmi dari publisher
-GitHub lalu login dengan GitHub account owner yang memiliki akses repo. GPT Chat
-tetap Technical Lead/Reviewer; GPT Work/Luna menangani eksekusi lokal yang berat.
+GitHub lalu login dengan account owner yang memiliki akses repo. GPT Chat tetap
+Technical Lead/Reviewer; GPT Work lokal atau VIR Heavy menangani pekerjaan lokal
+yang lebih besar.
 Copilot bukan source of truth. Jangan menjalankan Copilot agent bersamaan dengan
 Work/Luna pada file yang sama; hanya satu AI executor boleh mengedit repo pada satu
 waktu. Commit dan push tetap dilakukan owner. Jangan izinkan AI menulis secret atau
@@ -248,7 +260,7 @@ git config --global user.email
 3. Enable Settings Sync
 4. Select/wait for VIRALINMAS DEV profile
 5. Wait for extensions/settings to sync
-6. Clone/open repositories
+6. Clone/open satu repository yang sedang dikerjakan
 7. Verify Kilo Code is enabled
 ```
 
@@ -264,9 +276,10 @@ Checklist ketika bekerja di PC baru atau warnet:
 3. Enable Settings Sync
 4. Activate VIRALINMAS DEV profile
 5. Verify Kilo Code is enabled
-6. Clone required repositories
-7. Configure local secrets manually (jangan sync .env)
-8. Connect to 9Router (local endpoint)
+6. Clone hanya repository yang sedang dikerjakan
+7. Gunakan local/dev config hanya bila task memerlukannya; jangan copy
+   production `.env` atau database production
+8. Connect to 9Router melalui SSH tunnel/private path bila Kilo digunakan
 9. Work only after verifying correct repo/branch
 10. Before leaving shared/public PC:
     - sign out of GitHub/VS Code
@@ -321,45 +334,59 @@ di sini. Project tidak wajib berada di bawah `C:\dev-vir` untuk Kilo/Settings Sy
 
 ---
 
-# 11. CLONE VIRALINMAS
+# 11. CLONE PROJECT YANG SEDANG DIKERJAKAN
+
+Daftar repository canonical ada di
+[`../workspace/PROJECT_INDEX.md`](../workspace/PROJECT_INDEX.md). Pilih tepat
+satu command:
 
 ```powershell
-cd C:\dev-vir
+Set-Location C:\dev-vir
+git clone https://github.com/faiqulhikam07/viralinmas-web.git
 
-if (Test-Path "C:\dev-vir\viralinmas-web\.git") {
-    Write-Host "Repo sudah ada. Tidak clone ulang."
-}
-elseif (Test-Path "C:\dev-vir\viralinmas-web") {
-    Write-Host "STOP: folder viralinmas-web sudah ada tetapi bukan Git repo."
-}
-else {
-    git clone https://github.com/faiqulhikam07/viralinmas-web.git
-}
+Set-Location C:\dev-vir
+git clone https://github.com/faiqulhikam07/payment-bot.git
+
+Set-Location C:\dev-vir
+git clone https://github.com/faiqulhikam07/media-bot.git
+
+Set-Location C:\dev-vir
+git clone https://github.com/faiqulhikam07/menfess-bot.git
 ```
+
+Jangan jalankan command clone untuk folder yang sudah ada. Bila folder target
+ada tetapi bukan Git repo yang diharapkan, STOP dan review; jangan overwrite.
 
 Verify:
 
 ```powershell
-cd C:\dev-vir\viralinmas-web
+Set-Location C:\dev-vir\<folder-repo-yang-dipilih>
 
 git status --short
 git branch --show-current
-git log --oneline -7
+git log -1 --oneline
 git remote -v
 ```
 
-Harus branch `main`, remote `faiqulhikam07/viralinmas-web`, dan fresh clone normalnya clean.
+Fresh clone normalnya berada pada default branch dan clean. Cocokkan remote
+dengan tabel di atas; feature task dapat memakai branch lain setelah owner
+memilihnya.
 
 ---
 
 # 12. BUKA PROJECT DI VS CODE
 
 ```powershell
-cd C:\dev-vir\viralinmas-web
+Set-Location C:\dev-vir\<folder-repo-yang-dipilih>
 code .
 ```
 
-Gunakan minimal 3 terminal:
+Untuk Web, gunakan terminal backend, frontend, dan check. Untuk bot, terminal
+run dan check biasanya cukup. Section setup Web yang rinci setelah ini hanya
+berlaku bila project terpilih adalah `viralinmas-web`; untuk bot, ikuti README
+dan docs canonical repo tersebut.
+
+Contoh terminal Web:
 
 ```text
 Terminal 1 = BE-RUN
@@ -754,8 +781,8 @@ faiqulhikam07/viralinmas-web
 
 Baca sendiri aturan dan task terbaru:
 - AGENTS.md
-- docs/project/CURRENT_TASK.md
-- docs/tools-owner/VIRALINMAS_AI_OPERATING_RULES.md
+- docs/CURRENT_TASK.md
+- docs/tools-owner/AI_OPERATING_RULES.md
 - docs/tools-owner/START_HERE.md
 - Master PRD
 - Master Checklist
@@ -792,8 +819,8 @@ C:\dev-vir\viralinmas-web
 
 Baca sendiri jobdesk dan task terbaru dari:
 - AGENTS.md
-- docs/project/CURRENT_TASK.md
-- docs/tools-owner/VIRALINMAS_AI_OPERATING_RULES.md
+- docs/CURRENT_TASK.md
+- docs/tools-owner/AI_OPERATING_RULES.md
 - docs/tools-owner/START_HERE.md
 - Master PRD
 - Master Checklist
@@ -908,25 +935,32 @@ yang mendukung.
 
 ### Status saat ini
 
-- 9Router berjalan secara **lokal di Windows**.
-- Kilo menggunakan local 9Router endpoint.
+- 9Router berjalan di **SumoPod** melalui PM2 menurut context owner terbaru.
+- Gateway bind internal `127.0.0.1:20128`; jangan expose ke public interface.
+- Client Windows/warnet memakai SSH tunnel atau approved private path.
+- Restricted tunnel user masih **PLANNED / UNVERIFIED**.
 - Current combos:
 
 ```text
-VIR Daily
-VIR Heavy
-VIR Heavy Max
+vir-daily
+vir-heavy
+vir-heavy-max
 ```
 
-### Target masa depan
+Topology:
 
-Setelah VIRALINMAS web final batch selesai:
+```text
+Windows / warnet
+→ SSH tunnel / approved private path
+→ SumoPod
+→ 127.0.0.1:20128
+→ 9Router
+```
 
-1. Pindahkan 9Router ke VPS.
-2. Jalankan persistently via PM2.
-3. Buat endpoint secure/private.
-4. PC baru hanya perlu VS Code + Kilo + akses ke VPS endpoint — tidak perlu
-   recreate setiap provider secara lokal.
+9Router adalah model gateway, bukan agent dan bukan source of truth. Jangan
+menyimpan provider credential pada PC warnet. Root SSH tidak boleh menjadi
+daily dashboard credential. `C:\dev-vir\RUN-9ROUTER.cmd` hanya local fallback /
+historical helper, bukan current primary topology.
 
 ---
 
@@ -958,35 +992,30 @@ Setelah remote aman:
 # 31. CHECKLIST CEPAT
 
 ```text
-[ ] Chrome tersedia
-[ ] Git terinstall
-[ ] VS Code terinstall
-[ ] VS Code profile VIRALINMAS DEV aktif
-[ ] VS Code Settings Sync enabled + synced
-[ ] Kilo Code enabled
-[ ] Python 3.12 terinstall
-[ ] Node/npm terinstall
-[ ] PostgreSQL terinstall + Running
-[ ] ChatGPT Windows terinstall
-[ ] 9Router running locally
-[ ] viralinmas-web clone berhasil
-[ ] branch = main
-[ ] remote benar
-[ ] env template dicopy
-[ ] backend/.venv dibuat
-[ ] requirements terinstall
-[ ] npm.cmd ci berhasil
-[ ] viralinmas_dev dibuat
-[ ] backend/.env local DEV configured
-[ ] Alembic upgrade head berhasil
-[ ] DEV owner seed berhasil
-[ ] BE-RUN hidup
-[ ] FE-RUN hidup
-[ ] login DEV berhasil
-[ ] GPT Chat Chrome siap
-[ ] GPT Work Windows siap
-[ ] CURRENT_TASK dibaca
-[ ] siap mulai batch berikutnya
+[ ] Git dan VS Code tersedia
+[ ] Satu project dipilih: Web / Payment / Media / Menfess
+[ ] Repo terpilih sudah diclone/dibuka
+[ ] AGENTS.md dibaca
+[ ] docs/CURRENT_TASK.md dibaca
+[ ] status, branch, HEAD, dan remote sudah diperiksa
+[ ] dependency repo terpilih sudah disiapkan
+[ ] hanya local/dev config yang digunakan
+[ ] production .env/database tidak disalin
+[ ] root SSH credential tidak disimpan
+[ ] targeted validation repo terpilih sudah direncanakan/dijalankan sesuai task
+[ ] diff/status/security boundary direview
+[ ] owner Git checkpoint dilakukan hanya setelah PASS
+[ ] WIP penting tidak ditinggalkan hanya di PC warnet
+[ ] logout dan cleanup public-PC selesai sebelum pulang
+```
+
+Tambahan hanya bila project terpilih adalah Web:
+
+```text
+[ ] Python 3.12, Node/npm, dan PostgreSQL development tersedia
+[ ] backend/.venv dan frontend dependencies siap
+[ ] viralinmas_dev serta local development env siap
+[ ] Alembic/seed/backend/frontend/login DEV divalidasi sesuai task
 ```
 
 Jika semua bagian penting lolos:

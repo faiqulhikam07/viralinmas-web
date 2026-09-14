@@ -1,5 +1,12 @@
 # Production deployment
 
+> **CURRENT INFRASTRUCTURE REVIEW REQUIRED — DO NOT RUN BLINDLY.** Owner context
+> terbaru menempatkan Payment runtime di `/root/viralinmas/payment-bot` dengan
+> environment `/root/viralinmas/shared/payment.env`. Script repository masih
+> default ke `/root/viralinmas/shared/web.env`. Verifikasi current Web runtime,
+> exact env topology, dan SumoPod state sebelum menjalankan command di bawah.
+> Lihat [`docs/workspace/INFRASTRUCTURE_CURRENT.md`](../docs/workspace/INFRASTRUCTURE_CURRENT.md).
+
 Master project documentation: [`../README.md`](../README.md). Security dan
 deployment boundary:
 [`../docs/architecture/SECURITY.md`](../docs/architecture/SECURITY.md) dan
@@ -8,7 +15,7 @@ deployment boundary:
 Status VPS dan process yang sedang online harus diverifikasi langsung; Git
 tidak dapat membuktikan runtime production.
 
-Target layout:
+Repository-coded target layout (belum otomatis sama dengan live SumoPod):
 
 ```text
 /root/viralinmas/

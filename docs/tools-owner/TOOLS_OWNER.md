@@ -1,5 +1,10 @@
 # VIRALINMAS — Tools Owner Cheat Sheet
 
+> **LEGACY / VOLATILE REFERENCE.** Gunakan
+> [`AI_OPERATING_RULES.md`](AI_OPERATING_RULES.md) untuk policy dan
+> [`DAILY_WORKFLOW.md`](DAILY_WORKFLOW.md) untuk workflow. Model/provider map di
+> bawah bukan hard safety rule dan dapat berubah.
+
 Quick reference for tool selection, model map, repo paths, and daily run.
 
 ## Authority
@@ -169,8 +174,8 @@ Browser: `http://localhost:3000`.
 4. Clone repo → `git clone https://github.com/faiqulhikam07/viralinmas-web.git`
 5. Configure local secrets manually (`.env`)
 6. Start 9Router if using Kilo
-7. Read AI operating rules → `docs/tools-owner/VIRALINMAS_AI_OPERATING_RULES.md`
-8. Read current task → `docs/project/CURRENT_TASK.md`
+7. Read AI operating rules → `docs/tools-owner/AI_OPERATING_RULES.md`
+8. Read current task → `docs/CURRENT_TASK.md`
 9. Open GPT Chat as Technical Lead
 
 Full checklist: `docs/tools-owner/START_HERE.md` sections 5–9.

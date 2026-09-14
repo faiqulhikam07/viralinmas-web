@@ -1,7 +1,12 @@
 # VIRALINMAS — AI OPERATING RULES
 
-**Status:** Canonical working rules  
-**Updated:** 2026-09-13  
+> **LEGACY — DO NOT USE AS CURRENT POLICY.** Canonical policy sekarang berada
+> di [`AI_OPERATING_RULES.md`](AI_OPERATING_RULES.md). Isi di bawah dipertahankan
+> sementara sebagai historical reference dan dapat memuat model/provider yang
+> sudah berubah.
+
+**Status:** LEGACY — historical reference only
+**Updated:** 2026-09-13
 **Applies to:** `viralinmas-web`, `payment-bot`, `media-bot`, and related VIRALINMAS work.
 
 ## 1. Primary Authority
@@ -62,7 +67,7 @@ Adaptive changes must never silently weaken the hard rules.
 
 ### VIR Daily — light executor
 
-**Platform:** Kilo + 9Router  
+**Platform:** Kilo + 9Router
 **Account strategy:** secondary/cadangan accounts
 
 Use for:
@@ -80,7 +85,7 @@ Do not use heavy models by default for small work.
 
 ### VIR Heavy — heavy implementation executor
 
-**Platform:** Kilo + 9Router  
+**Platform:** Kilo + 9Router
 **Account strategy:** secondary/cadangan accounts
 
 Use for:

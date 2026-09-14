@@ -1,154 +1,47 @@
-# VIRALINMAS — CHANGELOG
+# VIRALINMAS — Changelog
 
-Changelog ini mencatat **milestone stabil dan perubahan penting yang sudah terverifikasi** pada ekosistem VIRALINMAS.
-
-File ini **bukan** tempat status harian, scratchpad agent, atau daftar task aktif.  
-Status kerja aktif tetap berada di `CURRENT_TASK.md` / checklist masing-masing repo.
-
-## Aturan Penggunaan
-
-- Catat hanya perubahan yang sudah memiliki evidence yang jelas: commit, test, review, merge, atau verifikasi owner.
-- Jangan menulis klaim production/live tanpa verifikasi environment terbaru.
-- Jangan masukkan secret, token, owner ID, database credential, atau data sensitif.
-- Untuk task yang masih berjalan, gunakan bagian **Unreleased**.
-- Setelah milestone final merge ke `main`, pindahkan ringkasan dari **Unreleased** ke bagian tanggal/milestone yang sesuai.
-- Git history tetap menjadi sumber detail perubahan per commit; CHANGELOG hanya menyimpan ringkasan milestone.
-
-## Format Entry
-
-```text
-## YYYY-MM-DD
-
-### <Repo / Area>
-
-- <Milestone atau perubahan stabil>
-- Evidence: <commit / test / review / verifikasi owner>
-- Status: DONE / VERIFIED / MERGED
-```
-
----
-
-## Unreleased
-
-### viralinmas-web
-
-- **B09C — Broadcast Delivery Parity**
-  - Status: **DONE** / READY TO COMMIT.
-  - HTML-safe deterministic splitting: entities atomic (`&amp;`, numeric), attributed tags preserved (`<a href="...">`), nested order correct.
-  - Fail-closed validation: unsupported tags, invalid attributes, malformed HTML, bare `&`/`<` rejected before first Telegram call.
-  - Oversized photo/video caption fix: media sent without `reply_markup`, button only on final text part (duplicate button bug closed).
-  - Short caption compatibility preserved (media may carry `reply_markup`).
-  - Evidence: 42 focused + 102 subset + 804 full backend (9 skipped); FE tsc/lint/build PASS; Sol targeted final re-review PASS.
-  - Telegram live/staging/production/deploy NOT VERIFIED.
-
-### payment-bot
-
-- Branch development `feat/postgres-storage-cutover` sudah memuat forward-port hotfix Contact/Admin Inbox datetime.
-- Sinkronisasi branch development terhadap `origin/main` sedang disiapkan sebelum checkpoint final ke `main`.
-- Jangan anggap status production/live berubah hanya dari branch lokal.
-
-### media-bot
-
-- Source sudah berada pada `main` dan repository hygiene utama sudah committed.
-- Verifikasi test suite lokal penuh masih perlu environment dependency yang benar sebelum closeout final test evidence.
-
-### menfess
-
-- Initial audit dan owner-access/recovery audit sudah dilakukan.
-- Project belum memiliki Git repository.
-- M01 Recovery + Safety Baseline belum dianggap milestone stabil sampai implementasi + test + review selesai.
-
----
+This changelog records stable/merged milestones only. Active work belongs in
+`docs/CURRENT_TASK.md`; portfolio status belongs in the Master Checklist.
 
 ## 2026-09-14
 
-### viralinmas-web — B09B Broadcast Audience Parity
+### Web — B09C Broadcast Delivery Parity
 
-- **B09B final selesai dan merged ke `main`.**
-- Commit final:
-  - `5f26bac` — `feat(payment): complete B09B broadcast audience parity`
-- Outcome yang sudah melalui gate:
-  - audience `pending`;
-  - audience `package`;
-  - invariant `package` / `package_id`;
-  - idempotency hardening;
-  - PostgreSQL race handling;
-  - blocklist retry safety;
-  - isolated PostgreSQL migration rehearsal;
-  - Alembic exact supplied-connection proof;
-  - final GPT-5.6 Sol targeted review: PASS;
-  - final Astra adversarial re-check: PASS.
-- Original Alembic same-connection blocker dinyatakan **CLOSED**.
-- Status: **DONE / MERGED / REVIEWED**.
+- Merged into the local main checkpoint through commit `76905ec`; implementation
+  commit `bc817dd`.
+- Added deterministic HTML-safe splitting and fail-closed Telegram validation.
+- Preserved attributed/nested tags and atomic entities across message parts.
+- Oversized media captions move to follow-up text without duplicate buttons.
+- Recorded evidence: 42 focused, 102 related subset, 804 backend tests with 9
+  skips; frontend type/lint/build checks passed.
+- Telegram live, production, and deployment were not claimed.
 
-### viralinmas-web — Owner Development Setup Docs
+### Web — B09B Broadcast Audience Parity
 
-- Owner development setup diperbarui untuk workflow multi-PC / warnet.
-- Commit:
-  - `3166400` — `docs: update owner development setup`
-- Dokumentasi mencakup:
-  - profile VS Code `VIRALINMAS DEV`;
-  - Settings Sync;
-  - Kilo Code;
-  - SOP PC baru / warnet;
-  - secret-safety;
-  - 9Router local setup dan target VPS.
-- Status: **DONE / MERGED**.
+- Stable implementation commit `5f26bac`.
+- Added pending/package audience behavior, package invariant, idempotency and
+  PostgreSQL race hardening, plus blocklist retry safety.
+- Recorded final senior/adversarial review gates passed.
 
----
+### Owner development documentation
 
-## Milestone Stabil Sebelumnya
+- Stable documentation checkpoint `3166400` established fresh-PC/warnet setup,
+  VS Code profile guidance, Settings Sync safety, and the initial 9Router model.
+- Current infrastructure topology is now maintained separately in
+  `docs/workspace/INFRASTRUCTURE_CURRENT.md`.
 
-### viralinmas-web
+## Earlier stable milestones
 
-- Broadcast explicit dispatch gate, worker Telegram, recipient snapshot, retry handling, dan ambiguous-delivery protections sudah menjadi bagian arsitektur aktif sebelum B09B.
-- PostgreSQL shared-database control-plane, FastAPI backend, Next.js frontend, Alembic migrations, Telegram workers, dan payment/membership management merupakan baseline sistem yang sudah implemented.
-- Detail historis batch lama tetap mengikuti Git history, audit docs, Master PRD, dan Master Checklist.
+- FastAPI + Next.js control plane and shared PostgreSQL schema foundation.
+- Payment transaction decision, worker/finalizer, recovery, promo, manual sale,
+  support, membership, and broadcast foundations at their recorded verification
+  levels.
+- Deployment preflight, backup-before-migration, Nginx/TLS, PM2, and readiness
+  tooling.
 
-### payment-bot
+## Rules
 
-- PostgreSQL storage convergence, runtime hardening, recovery bridge, promo/manual-sale/support storage, dan Contact/Admin Inbox datetime hotfix sudah memiliki commit history di repository.
-- Hotfix Contact/Admin Inbox production:
-  - original: `060eda0` — `fix(payment): handle contact inbox datetime safely`
-  - forward-port development: `85c5f85` — `fix(payment): handle contact inbox datetime safely`
-- Production verification harus selalu dibedakan dari source-code readiness.
-
-### media-bot
-
-- Broadcast delivery hardening dan control/cancellation sudah committed.
-- Broadcast runtime status sudah committed.
-- Repository hygiene cleanup sudah committed, termasuk penghapusan legacy/dead code yang benar-benar tidak digunakan dan `.DS_Store` dari tracking.
-- Force-subscribe (`fsub`) tetap dipertahankan karena merupakan fitur aktif, bukan dead code.
-
----
-
-## Jangan Dicatat Sebagai Milestone Final
-
-Hal berikut tidak boleh dipindahkan ke bagian tanggal stabil hanya karena agent melaporkannya:
-
-- code yang masih local-only;
-- branch yang belum masuk `main`;
-- test yang belum benar-benar dijalankan;
-- deployment yang belum diverifikasi owner;
-- production state yang hanya diasumsikan dari source code;
-- hasil review yang masih `FIX`;
-- task yang masih memiliki blocker terbuka.
-
----
-
-## Source of Truth
-
-Urutan referensi utama:
-
-1. keputusan terbaru owner;
-2. `README.md`;
-3. `VIRALINMAS_MASTER_PRD.md`;
-4. `VIRALINMAS_MASTER_CHECKLIST.md`;
-5. `CURRENT_TASK.md`;
-6. `ARCHITECTURE.md`;
-7. `AGENTS.md`;
-8. `TOOLS_OWNER.md`;
-9. `VIRALINMAS_AI_OPERATING_RULES.md`;
-10. source code, automated test, dan Git history sebagai evidence implementasi aktual.
-
-`CHANGELOG.md` hanya menjadi ringkasan milestone yang sudah stabil.
+- Do not place local-only or untested work here.
+- Do not copy CURRENT_TASK status into the changelog.
+- Do not claim staging/production without direct evidence.
+- Never include secrets, private IDs, or production data.
