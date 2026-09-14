@@ -50,12 +50,16 @@ Files already modified before docs normalization:
 - PostgreSQL lifecycle tests (`TestPostgresCancelLifecycle` in
   `test_broadcast_b09b_postgres.py`): **2 passed, 25 deselected** against
   dedicated local PostgreSQL `viralinmas_b09b_test`; pytest exit code `0`.
+- Owner Git checkpoint commit: `c7c2d32` — feat(broadcast): harden lifecycle
+  operations.
+- Feature branch push to `origin/feat/b09d-broadcast-lifecycle-ops`:
+  **VERIFIED** (upstream set, working tree clean).
 
 ## Next checkpoint
 
-1. Owner Git checkpoint for B09D on `feat/b09d-broadcast-lifecycle-ops`
-   (senior final read-only review of the complete B09D diff: PASS).
-2. Merge/main and production verification remain separate owner-controlled
+1. Merge the reviewed feature branch `feat/b09d-broadcast-lifecycle-ops`
+   (checkpoint commit `c7c2d32`) into main — owner-controlled.
+2. Production verification and deployment remain separate owner-controlled
    checkpoints.
 
 ## Out of scope
@@ -76,16 +80,18 @@ Files already modified before docs normalization:
 - B09D implementation and test changes exist locally.
 - B09D code audit complete (no fixes needed).
 - Senior final read-only review of the complete B09D diff: PASS.
+- Owner Git checkpoint for B09D: commit `c7c2d32` — feat(broadcast): harden
+  lifecycle operations; feature branch pushed to
+  `origin/feat/b09d-broadcast-lifecycle-ops` (VERIFIED).
 - B09D targeted tests: 35 passed.
 - B09D broadcast regression: 180 passed, 8 skipped.
 - B09D real PostgreSQL lifecycle: 2 passed, 25 deselected; exit code 0.
 
 ### PROSES
 
-- Owner Git checkpoint for B09D on `feat/b09d-broadcast-lifecycle-ops`.
+- Merge of the reviewed B09D feature branch into main (next checkpoint, owner-controlled).
 
 ### BELUM
 
-- Owner Git checkpoint for B09D.
 - Merge/push to main.
 - Production verification/deployment.
