@@ -5,15 +5,17 @@ Terakhir diperbarui: 2026-09-14
 
 ## Fokus Saat Ini
 
-**B09D — Broadcast Lifecycle / Ops** (branch `feat/b09c-broadcast-delivery-parity`).
-Status: **PLANNED** — menunggu checkpoint B09C.
+**B09D — Broadcast Lifecycle / Ops**.
+Status: **NEXT ACTIVE / PLANNED** — dimulai setelah owner menyelesaikan
+checkpoint merge B09C yang sedang aktif.
 
-B09C sudah **DONE** dan siap commit/push oleh owner. Evidence B09C ada di bawah.
+B09C sudah **DONE / VERIFIED** pada commit `bc817dd`. Commit merge dan push tetap
+menjadi checkpoint owner. Evidence B09C ada di bawah.
 
 ## B09C — Broadcast Delivery Parity — DONE
 
-Branch: `feat/b09c-broadcast-delivery-parity`.
-Status checkpoint lokal: **DONE / CODED / AUTOMATED TESTED / LOCAL PASS**.
+Branch: `feat/b09c-broadcast-delivery-parity`; commit: `bc817dd`.
+Status checkpoint lokal: **DONE / VERIFIED / CODED / AUTOMATED TESTED / LOCAL PASS**.
 Targeted re-review: **PASS**.
 
 Cakupan B09C (final):
@@ -67,11 +69,13 @@ Files changed B09C:
 - `backend/tests/test_broadcast_delivery_parity.py` — 16 new regression tests
   (42 total).
 
-B09C frontend WIP (`frontend/app/payment/broadcast-jobs/page.tsx`,
+B09C frontend (`frontend/app/payment/broadcast-jobs/page.tsx`,
 `frontend/lib/broadcast-jobs.ts`) DIPERTAHANKAN dan tetap kompatibel: tidak ada
 perubahan API contract broadcast pada batch ini.
 
 ## Checkpoint Sebelumnya
+
+### B06 — Support Actions
 
 B06 — Support Actions backend berstatus **BACKEND LOCAL COMPLETE /
 AUTOMATED TESTED / POSTGRESQL VERIFIED**. Web mempertahankan domain existing
@@ -127,6 +131,25 @@ diterima. Production verification tetap **BELUM**.
 B03C+D Manual Transaction Recovery + OWNER API sudah **DONE pada level LOCAL PASS
 (automated)** dan sudah dipush pada commit `d8f6383`.
 
+### B09B — Broadcast Audience Parity — DONE / MERGED
+
+Commit: `5f26bac`.
+
+Verifikasi terverifikasi:
+
+- pending audience;
+- package audience;
+- package/package_id invariant;
+- idempotency hardening;
+- PostgreSQL race handling;
+- blocklist retry safety;
+- isolated PostgreSQL migration rehearsal;
+- Alembic exact supplied-connection proof;
+- final Sol + Astra gates PASS.
+
+B09C melanjutkan checkpoint tersebut dan sekarang **DONE / VERIFIED**; rincian
+evidence tercatat pada bagian B09C di atas.
+
 Penamaan canonical project:
 
 - GitHub web: `faiqulhikam07/viralinmas-web`;
@@ -161,18 +184,17 @@ sudah **LOCAL PASS** berdasarkan konfirmasi owner 2026-09-11.
 
 ## Immediate Next Step
 
-1. Review diff B09C bersama owner; Git staging, commit, dan push tetap
-   dilakukan owner.
-2. Setelah checkpoint B09C, lanjutkan `B09D — Broadcast Lifecycle / Ops`.
-3. Frontend B09C WIP dipertahankan dan tidak diperluas di luar scope parity.
+1. Owner menyelesaikan merge/commit/push checkpoint B09C yang sedang aktif.
+2. Lanjutkan `B09D — Broadcast Lifecycle / Ops` sebagai batch aktif berikutnya.
+3. Pertahankan hasil B09C tanpa memperluas scope delivery parity.
 4. Pertahankan production, VPS, Telegram production, dan production migration
    di luar checkpoint ini.
 
 Roadmap broadcast:
 
 - B09B Broadcast Audience Parity: **DONE** (merged ke `main`, commit `5f26bac`);
-- B09C Broadcast Delivery Parity: **DONE** (siap commit/push);
-- B09D Broadcast Lifecycle / Ops: **PLANNED** (next active);
+- B09C Broadcast Delivery Parity: **DONE / VERIFIED** (commit `bc817dd`);
+- B09D Broadcast Lifecycle / Ops: **NEXT ACTIVE / PLANNED**;
 - B10 Payment User Control Center: PLANNED;
 - B11 regression + Telegram E2E / retry-idempotency: PLANNED;
 - B12 PostgreSQL rehearsal/shared roundtrip: PLANNED;

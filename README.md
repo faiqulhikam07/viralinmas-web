@@ -38,7 +38,7 @@ Detail policy executor, model terverifikasi, setup harian, dan SOP PC baru:
 | Durasi paket, entitlement expiry, dan reminder H-3/H-1 | Implemented |
 | Deployment production web + bot | Script dan preflight tersedia |
 | Status runtime production saat ini | UNKNOWN — tidak dapat ditentukan dari Git |
-| Task aktif | Payment Bot -> Web management parity; lihat `docs/project/MIGRATION_PARITY.md` |
+| Task aktif | B09D — Broadcast Lifecycle / Ops (NEXT ACTIVE / PLANNED); lihat `docs/project/CURRENT_TASK.md` |
 
 Jangan memakai jumlah test atau status VPS dari dokumen lama sebagai fakta
 permanen. Verifikasi ulang melalui CI, command lokal, dan server saat diperlukan.
@@ -114,13 +114,13 @@ Frontend production memakai API same-origin `/api/v1`. Detail:
 
 ## In progress dan planned
 
+- **B09B — Broadcast Audience Parity DONE** (merged to main, commit `5f26bac`). Verifikasi: pending audience, package audience, package/package_id invariant, idempotency hardening, PostgreSQL race handling, blocklist retry safety, isolated PostgreSQL migration rehearsal, Alembic exact supplied-connection proof, final Sol + Astra gates PASS.
+- **B09C — Broadcast Delivery Parity DONE / VERIFIED**. Verifikasi: 42 focused, 102 broadcast/client/worker subset, dan 804 full backend (9 skipped) PASS; frontend tsc/lint/build PASS; Sol targeted final re-review PASS. Telegram live, production, dan deployment belum diverifikasi.
+- **B09D — Broadcast Lifecycle / Ops: NEXT ACTIVE / PLANNED.**
+- B10 — Payment User Control Center: PLANNED.
+- B11 — Regression + Telegram E2E / retry-idempotency: PLANNED.
+- B12 — PostgreSQL rehearsal/shared roundtrip: PLANNED.
 - Full PostgreSQL migration rehearsal masih perlu database development/staging yang nyata.
-- Transaction approve/reject **Batch 2 worker/finalizer sudah LOCAL PASS: implemented, 18 targeted tests + 54 related regression tests lulus, dan local safety smoke lulus; staging/E2E masih pending**. Development tetap non-live; production execution default off dan belum dimasukkan ke PM2 sampai PostgreSQL/staging rehearsal selesai. Detail: [`docs/audits/BATCH_02_TRANSACTION_WORKER_AUDIT.md`](docs/audits/BATCH_02_TRANSACTION_WORKER_AUDIT.md).
-- Transaction recovery **B03A/B sudah selesai; B03C+D DONE / LOCAL PASS (automated)** pada commit `d8f6383`: OWNER API `POST /api/v1/telegram-actions/{action_id}/transaction-recovery`, confirmation `RECOVER`, recovery + audit atomik, dan finalisasi `DELIVERED` tanpa resend. Verifikasi 2026-09-10: 47 API tests baru; 139 total related tests passed, 3 warnings. Detail: [`audit B03C+D`](docs/audits/BATCH_03CD_TRANSACTION_RECOVERY_AUDIT.md).
-- **B03E DONE / LOCAL PASS** pada commit `fcc4b2e`: disposable PostgreSQL membuktikan JSONB, SKIP LOCKED, retry cap, recovery safety, dan recovery liveness; 9 PG tests + 93 related regression passed merupakan evidence historical. B03C+D dan B03E sudah tercakup dalam referensi `origin/main`. Detail: [`audit B03E`](docs/audits/BATCH_03E_POSTGRES_RECOVERY_AUDIT.md).
-- **Fresh-PC local setup LOCAL PASS**, dikonfirmasi owner 2026-09-11: PostgreSQL lokal dan `viralinmas_dev` tersedia, Alembic upgrade head serta seed DEV owner berhasil, backend/frontend berjalan, dan DEV login berhasil.
-- **B03F readiness audit selesai**; 97 automated tests non-live passed, 3 warnings. Berikutnya implementasi Telegram Staging / Non-Production E2E di dalam B03: worker transaksi saat ini hanya menerima production, sehingga perlu jalur staging dan isolasi target sebelum eksekusi. Telegram staging, production verification, dan production enablement tetap **BELUM**; B04 belum dimulai. Detail: [`audit B03F`](docs/audits/BATCH_03F_TELEGRAM_STAGING_READINESS_AUDIT.md).
-- Promo, manual sale/claim action, support actions, dan rejoin masih berada di backlog parity.
 - Marketplace, payment gateway publik, customer portal, dan multi-bot tetap HOLD.
 
 ## Struktur penting

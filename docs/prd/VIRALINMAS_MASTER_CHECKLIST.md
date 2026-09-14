@@ -70,9 +70,10 @@ Tag verifikasi yang digunakan: `CODED`, `UNIT`, `INTEGRATION`, `LOCAL-SMOKE`, `E
 | B06 | Support actions | BACKEND LOCAL COMPLETE | OWNER-only reply/close/reopen, audited Telegram outbox/worker, deterministic replay, stale/ambiguous delivery safety, 32 targeted + 269 payment regression + 3 real PostgreSQL concurrency/claim tests PASS; frontend/Telegram live/production terpisah |
 | B07 | Rejoin/restore management | PLANNED | owner workflow |
 | B08 | Package/channel lifecycle policy | PLANNED | retire/delete guard |
-| B09 | Broadcast remaining parity | IN PROGRESS | B09B DONE; B09C DONE, siap commit/push; B09D next |
+| B09 | Broadcast remaining parity | IN PROGRESS | B09B DONE / MERGED; B09C DONE / VERIFIED; B09D next active |
 | B09B | Broadcast Audience Parity | DONE | Merged to main (`5f26bac`): pending audience, package audience, package/package_id invariant, idempotency hardening, PostgreSQL race handling, blocklist retry safety, isolated PostgreSQL migration rehearsal, Alembic exact supplied-connection proof, final Sol + Astra gates PASS |
-| B09C | Broadcast Delivery Parity | DONE | HTML-safe deterministic splitting (entity/tag atomic, attributed tags preserved, nested order correct), fail-closed pre-send validation (unsupported tags/entities/malformed rejected before Telegram call), oversized photo/video caption → media without caption + reply_markup then text with button only on final part, short caption compatibility preserved; 42 focused + 102 regression subset + 804 full backend (9 skipped) PASS; FE tsc/lint/build PASS; Sol targeted final re-review PASS; Telegram live/production BELUM |
+| B09C | Broadcast Delivery Parity | DONE | VERIFIED: HTML-safe deterministic splitting (entity/tag atomic, attributed tags preserved, nested order correct), fail-closed pre-send validation (unsupported tags/entities/malformed ditolak sebelum Telegram call), oversized photo/video → media tanpa caption dengan `reply_markup=None`, lalu teks lengkap dengan `reply_markup` hanya pada bagian teks terakhir; short-caption media tetap mendukung `reply_markup`; 42 focused + 102 regression subset + 804 full backend (9 skipped) PASS; FE tsc/lint/build PASS; Sol targeted final re-review PASS; Telegram live/production BELUM |
+| B09D | Broadcast Lifecycle / Ops | PLANNED | Next active batch |
 | B10 | Payment User Control Center consolidation | PLANNED | detail/actions/history terpadu |
 | B11 | Payment regression + Telegram E2E | PLANNED | retry/idempotency |
 | B12 | PostgreSQL rehearsal/shared roundtrip | PLANNED | isolated environment |
@@ -295,16 +296,20 @@ Tag verifikasi yang digunakan: `CODED`, `UNIT`, `INTEGRATION`, `LOCAL-SMOKE`, `E
 
 # M. Tugas Saat Ini
 
-**Checkpoint berikutnya:** owner mereview dan commit/push B09C, kemudian
-lanjut `B09D — Broadcast Lifecycle / Ops`.
+**Batch aktif berikutnya:** `B09D — Broadcast Lifecycle / Ops`.
 
 Status aktual:
 
 - B09B Broadcast Audience Parity **DONE / MERGED** (`5f26bac`);
-- B09C Broadcast Delivery Parity **DONE**: HTML-safe splitting, fail-closed
+- B09C Broadcast Delivery Parity **DONE / VERIFIED**: HTML-safe splitting, fail-closed
   validation, oversized media button fix; 42 focused + 102 subset + 804 full
-  backend PASS; FE PASS; Sol targeted re-review PASS; siap commit/push;
-- B09D Broadcast Lifecycle / Ops: **PLANNED** (next active);
+  backend PASS (9 skipped); FE tsc/lint/build PASS; Sol targeted final
+  re-review PASS;
+- B09D Broadcast Lifecycle / Ops: **PLANNED / NEXT ACTIVE**;
+- B10 Payment User Control Center: **PLANNED**;
+- B11 regression + Telegram E2E / retry-idempotency: **PLANNED**;
+- B12 PostgreSQL rehearsal/shared roundtrip: **PLANNED**;
+- WEB MILESTONE CLOSEOUT: **PLANNED**;
 - B03/B03F DONE untuk scope non-production dengan controlled Telegram staging
   happy-path E2E PASS;
 - production verification tetap BELUM, production deployment tetap BELUM, dan
@@ -341,9 +346,9 @@ VS Code/Git lokal.
 Final [audit B03F](../audits/BATCH_03F_TELEGRAM_STAGING_READINESS_AUDIT.md)
 mencatat staging happy-path E2E PASS. Production verification tetap **BELUM**.
 
-**Next checkpoint:** owner mereview diff B09C dan memegang Git
-staging/commit/push. Setelah checkpoint tersebut, lanjut B09D tanpa menganggap
-hasil automated/local sebagai bukti Telegram live atau production.
+**Next checkpoint:** owner menyelesaikan merge/commit/push checkpoint B09C,
+kemudian pekerjaan berlanjut ke B09D tanpa menganggap hasil automated/local
+sebagai bukti Telegram live atau production.
 
 ---
 
