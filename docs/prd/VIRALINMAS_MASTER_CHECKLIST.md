@@ -74,7 +74,7 @@ Tag verifikasi yang digunakan: `CODED`, `UNIT`, `INTEGRATION`, `LOCAL-SMOKE`, `E
 | B09B | Broadcast Audience Parity | DONE | Merged to main (`5f26bac`): pending audience, package audience, package/package_id invariant, idempotency hardening, PostgreSQL race handling, blocklist retry safety, isolated PostgreSQL migration rehearsal, Alembic exact supplied-connection proof, final Sol + Astra gates PASS |
 | B09C | Broadcast Delivery Parity | DONE | VERIFIED: HTML-safe deterministic splitting (entity/tag atomic, attributed tags preserved, nested order correct), fail-closed pre-send validation (unsupported tags/entities/malformed ditolak sebelum Telegram call), oversized photo/video → media tanpa caption dengan `reply_markup=None`, lalu teks lengkap dengan `reply_markup` hanya pada bagian teks terakhir; short-caption media tetap mendukung `reply_markup`; 42 focused + 102 regression subset + 804 full backend (9 skipped) PASS; FE tsc/lint/build PASS; Sol targeted final re-review PASS; Telegram live/production BELUM |
 | B09D | Broadcast Lifecycle / Ops | DONE / MERGED | Implementation `c7c2d32` — feat(broadcast): harden lifecycle operations; stable main checkpoint `58a1717` (fast-forward, no merge commit); `origin/main` push VERIFIED; code audit PASS, no fixes; senior final review PASS; safe cancel lifecycle / row locking; 35 targeted + 180 broadcast regression PASS (8 skipped); 2 real PostgreSQL lifecycle tests PASS (25 deselected, exit 0) against dedicated local test DB; Telegram live/production BELUM |
-| B10 | Payment User Control Center consolidation | PLANNED | detail/actions/history terpadu |
+| B10 | Payment User Control Center consolidation | DONE | Implementation `51532c6` — frontend consolidation only; package-name mapping, entitlement empty state, Telegram Action/Audit preview with truthful count indicators, user-scoped navigation via `?user_id=` query params, Telegram Actions and Audit Logs pages accept valid user_id filtering; OWNER/ADMIN role behavior preserved; backend/API/DB/migrations untouched; TypeScript/lint/build/final review PASS; production belum diklaim |
 | B11 | Payment regression + Telegram E2E | PLANNED | retry/idempotency |
 | B12 | PostgreSQL rehearsal/shared roundtrip | PLANNED | isolated environment |
 
@@ -296,7 +296,7 @@ Tag verifikasi yang digunakan: `CODED`, `UNIT`, `INTEGRATION`, `LOCAL-SMOKE`, `E
 
 # M. Tugas Saat Ini
 
-**Batch aktif:** `B10 — Payment User Control Center consolidation` (**PLANNED / NEXT — BELUM DIMULAI**).
+**Batch aktif:** `B11 — Payment regression + Telegram E2E` (**PLANNED / NEXT — BELUM DIMULAI**).
 
 Status aktual:
 
@@ -312,8 +312,13 @@ Status aktual:
   locking; 35 targeted + 180 broadcast regression PASS (8 skipped), serta 2
   real PostgreSQL lifecycle tests PASS (25 deselected, exit code 0); Telegram
   live / production / deployment BELUM;
-- B10 Payment User Control Center: **PLANNED / NEXT** — belum scoping/dimulai;
-- B11 regression + Telegram E2E / retry-idempotency: **PLANNED**;
+- B10 Payment User Control Center: **DONE / MERGED / STABEL DI MAIN**;
+  implementation `51532c6` — frontend consolidation only; package-name mapping,
+  entitlement empty state, Telegram Action/Audit preview count indicators,
+  user-scoped navigation via `?user_id=` query params; OWNER/ADMIN behavior
+  preserved; backend/API/DB/migrations untouched; TypeScript/lint/build/final
+  review PASS; production / deployment BELUM;
+- B11 regression + Telegram E2E / retry-idempotency: **PLANNED / NEXT**;
 - B12 PostgreSQL rehearsal/shared roundtrip: **PLANNED**;
 - WEB MILESTONE CLOSEOUT: **PLANNED**;
 - B03/B03F DONE untuk scope non-production dengan controlled Telegram staging
@@ -353,9 +358,9 @@ VS Code/Git lokal.
 Final [audit B03F](../audits/BATCH_03F_TELEGRAM_STAGING_READINESS_AUDIT.md)
 mencatat staging happy-path E2E PASS. Production verification tetap **BELUM**.
 
-**Next checkpoint:** scoping/planning owner untuk B10 — Payment User Control
-Center consolidation. Production verification dan deployment tetap checkpoint
-terpisah dan tidak diklaim.
+**Next checkpoint:** scoping/planning owner untuk B11 — Payment regression +
+Telegram E2E / retry-idempotency. Production verification dan deployment tetap
+checkpoint terpisah dan tidak diklaim.
 
 ---
 

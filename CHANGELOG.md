@@ -5,6 +5,30 @@ This changelog records stable/merged milestones only. Active work belongs in
 
 ## 2026-09-15
 
+### Web — B10 Payment User Control Center consolidation
+
+- Implementation commit `51532c6` — feat(payment): consolidate user control
+  center. Frontend-only consolidation; no backend, API, database, or migration
+  changes.
+- Resolved package names for entitlements and member links using existing
+  `getPaymentPackages()` data with safe fallback to `Package #<id>`. Works for
+  both OWNER and ADMIN roles.
+- Added entitlement empty state ("Belum ada entitlement.") and audit log empty
+  state ("Tidak ada audit log.").
+- Telegram Action and Audit Log previews now show truthful count indicators:
+  "Menampilkan X dari Y action" and "Menampilkan X dari Y aktivitas yang dimuat".
+- User-scoped navigation: "Buka Telegram Actions" and "Buka Semua Audit Log"
+  links now preserve `?user_id=<id>` context.
+- Telegram Actions page accepts valid positive `?user_id=` query parameter;
+  initial load filtered, pagination preserves filter, Apply Filter still works,
+  invalid query fails safely.
+- Audit Logs page accepts valid positive `?user_id=` query parameter; filtered
+  UI indicator with "Semua Audit Log" link back to global view.
+- OWNER/ADMIN role behavior preserved; no inline mutations added.
+- Recorded evidence: TypeScript PASS, ESLint PASS, Next.js production build
+  PASS (24 pages compiled), `git diff --check` PASS, senior final review PASS.
+- Production and deployment were not claimed.
+
 ### Web — B09D Broadcast Lifecycle / Ops
 
 - Implementation commit `c7c2d32`; stable main checkpoint `58a1717`. Merged
