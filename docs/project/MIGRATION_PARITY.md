@@ -43,9 +43,33 @@ Status ini mengikuti `payment-bot` sebagai baseline final business logic.
 - B04 Promo Management: **LOCAL COMPLETE / AUTOMATED TESTED / LOCAL BUILD PASS /
   LOCAL BROWSER SMOKE PASS**. Production belum diverifikasi, belum dideploy,
   dan out of scope untuk checkpoint ini.
-- B11 regression/Telegram E2E masih perlu menutup optional no-resend rerun dan
-  retry/idempotency coverage yang tidak dibuktikan oleh happy-path B03F.
-- Final PostgreSQL migration rehearsal dari snapshot production terbaru.
+- B11 regression/Telegram E2E: **IN PROGRESS / BLOCKED ON ENVIRONMENT** —
+  checkpointed on separate branch `feat/b11-payment-regression-e2e` at
+  `06e5270`, **not merged to main** (B11 code not in this branch/main).
+  B11B+C **DONE / VERIFIED** (commit `9658a0e` on B11 branch; real PostgreSQL
+  16: 10 passed; non-PG regression: 560 passed / 4 skipped; senior review
+  PASS; production source unchanged). B11D readiness **DONE** (staging reject
+  harness ready; 29 staging harness tests PASS; 93 targeted transaction
+  regression PASS). B11D live controlled reject E2E **BLOCKED — STAGING
+  RESOURCE MISSING** (dedicated staging PostgreSQL, staging bot/token +
+  expected bot ID, staging allowlists missing). NOT a source defect;
+  production untouched; B11 overall NOT DONE.
+- B12 automated/local PostgreSQL rehearsal + shared roundtrip: **DONE /
+  VERIFIED** (synthetic, branch `feat/b12-postgres-roundtrip`) — real
+  PostgreSQL 16.15 disposable localhost-only (`viralinmas_b12_test` /
+  `viralinmas_b12`), fresh Alembic head `a1b2c3d4e5f6` + second upgrade
+  safe/no-op, synthetic legacy SQLite import, normalization, FK/semantic
+  integrity, sequence reset, transactional rollback, import safety guards,
+  external → Web dan Web → external roundtrip via independent sessions/
+  connections, isolation, schema contract; **10 B12 PG PASS**, **14 import
+  regression PASS**, **816 full backend PASS / 10 skipped**; production
+  untouched, snapshot NOT READ. B12 overall tetap **IN PROGRESS / OWNER
+  OPERATIONAL GATE REMAINS** (final rehearsal dari snapshot production
+  terbaru hanya setelah explicit OWNER authorization; production NOT
+  verified). Bukan payment-bot runtime integration / production parity /
+  production connectivity (payment-bot repo intentionally not read).
+- Final PostgreSQL migration rehearsal dari snapshot production terbaru
+  (OWNER-authorized operational gate, bukan source implementation blocker).
 - Shared schema/user/payment roundtrip pada database development/staging.
 - B05 frontend integration dan final local OWNER browser smoke.
 

@@ -75,8 +75,8 @@ Tag verifikasi yang digunakan: `CODED`, `UNIT`, `INTEGRATION`, `LOCAL-SMOKE`, `E
 | B09C | Broadcast Delivery Parity | DONE | VERIFIED: HTML-safe deterministic splitting (entity/tag atomic, attributed tags preserved, nested order correct), fail-closed pre-send validation (unsupported tags/entities/malformed ditolak sebelum Telegram call), oversized photo/video → media tanpa caption dengan `reply_markup=None`, lalu teks lengkap dengan `reply_markup` hanya pada bagian teks terakhir; short-caption media tetap mendukung `reply_markup`; 42 focused + 102 regression subset + 804 full backend (9 skipped) PASS; FE tsc/lint/build PASS; Sol targeted final re-review PASS; Telegram live/production BELUM |
 | B09D | Broadcast Lifecycle / Ops | DONE / MERGED | Implementation `c7c2d32` — feat(broadcast): harden lifecycle operations; stable main checkpoint `58a1717` (fast-forward, no merge commit); `origin/main` push VERIFIED; code audit PASS, no fixes; senior final review PASS; safe cancel lifecycle / row locking; 35 targeted + 180 broadcast regression PASS (8 skipped); 2 real PostgreSQL lifecycle tests PASS (25 deselected, exit 0) against dedicated local test DB; Telegram live/production BELUM |
 | B10 | Payment User Control Center consolidation | DONE | Implementation `51532c6` — frontend consolidation only; package-name mapping, entitlement empty state, Telegram Action/Audit preview with truthful count indicators, user-scoped navigation via `?user_id=` query params, Telegram Actions and Audit Logs pages accept valid user_id filtering; OWNER/ADMIN role behavior preserved; backend/API/DB/migrations untouched; TypeScript/lint/build/final review PASS; production belum diklaim |
-| B11 | Payment regression + Telegram E2E | PLANNED | retry/idempotency |
-| B12 | PostgreSQL rehearsal/shared roundtrip | PLANNED | isolated environment |
+| B11 | Payment regression + Telegram E2E | IN PROGRESS / BLOCKED ON ENVIRONMENT | Checkpointed on separate branch `feat/b11-payment-regression-e2e` at `06e5270`, NOT merged to main. B11B+C DONE / VERIFIED (commit `9658a0e`, PostgreSQL 16 10 passed, non-PG 560 passed / 4 skipped, senior review PASS, production source unchanged); B11D readiness DONE (29 staging harness + 93 targeted transaction regression PASS, no code change); B11D live controlled reject E2E BLOCKED — staging PostgreSQL, staging bot/token + expected bot ID, staging allowlists missing; NOT a source defect; overall NOT DONE |
+| B12 | PostgreSQL rehearsal/shared roundtrip | IN PROGRESS | automated/local DONE / VERIFIED (synthetic); OWNER production-snapshot gate REMAINS |
 
 ## Functional parity
 
@@ -296,7 +296,11 @@ Tag verifikasi yang digunakan: `CODED`, `UNIT`, `INTEGRATION`, `LOCAL-SMOKE`, `E
 
 # M. Tugas Saat Ini
 
-**Batch aktif:** `B11 — Payment regression + Telegram E2E` (**PLANNED / NEXT — BELUM DIMULAI**).
+**Batch aktif:** `B12 — PostgreSQL rehearsal/shared roundtrip` (current branch
+`feat/b12-postgres-roundtrip`): automated/local proof **DONE / VERIFIED**
+(synthetic); overall **IN PROGRESS / OWNER OPERATIONAL GATE REMAINS**.
+B11 is separate branch `feat/b11-payment-regression-e2e` at `06e5270`,
+**IN PROGRESS / BLOCKED ON ENVIRONMENT**, not merged to main.
 
 Status aktual:
 
@@ -318,8 +322,21 @@ Status aktual:
   user-scoped navigation via `?user_id=` query params; OWNER/ADMIN behavior
   preserved; backend/API/DB/migrations untouched; TypeScript/lint/build/final
   review PASS; production / deployment BELUM;
-- B11 regression + Telegram E2E / retry-idempotency: **PLANNED / NEXT**;
-- B12 PostgreSQL rehearsal/shared roundtrip: **PLANNED**;
+- B11 regression + Telegram E2E: **IN PROGRESS / BLOCKED ON ENVIRONMENT**
+  (checkpointed on separate branch `feat/b11-payment-regression-e2e` at
+  `06e5270`, not merged to main; B11 code not in this branch/main);
+  B11B+C DONE / VERIFIED, B11D readiness DONE, B11D live E2E BLOCKED on
+  staging resources (staging PostgreSQL, staging bot/token + expected bot ID,
+  staging allowlists missing); overall NOT DONE;
+- B12 PostgreSQL rehearsal/shared roundtrip: **automated/local DONE /
+  VERIFIED** — real PostgreSQL 16.15 disposable, fresh Alembic head
+  `a1b2c3d4e5f6` + second upgrade safe, synthetic legacy import,
+  normalization, rollback, import safety, sequence reset, schema contract,
+  external → Web, Web → external, isolation; **10 B12 PG PASS**, **14 import
+  regression PASS**, **816 full backend PASS / 10 skipped**; production
+  untouched/snapshot NOT READ; overall **IN PROGRESS / OWNER OPERATIONAL GATE
+  REMAINS** (latest production snapshot rehearsal, hanya setelah explicit
+  OWNER authorization; production NOT verified);
 - WEB MILESTONE CLOSEOUT: **PLANNED**;
 - B03/B03F DONE untuk scope non-production dengan controlled Telegram staging
   happy-path E2E PASS;
@@ -358,9 +375,11 @@ VS Code/Git lokal.
 Final [audit B03F](../audits/BATCH_03F_TELEGRAM_STAGING_READINESS_AUDIT.md)
 mencatat staging happy-path E2E PASS. Production verification tetap **BELUM**.
 
-**Next checkpoint:** scoping/planning owner untuk B11 — Payment regression +
-Telegram E2E / retry-idempotency. Production verification dan deployment tetap
-checkpoint terpisah dan tidak diklaim.
+**Next checkpoint:** B11D controlled Telegram reject staging E2E after staging
+resources restored (separate branch `feat/b11-payment-regression-e2e`), and
+B12 production-snapshot rehearsal after explicit OWNER authorization (current
+branch `feat/b12-postgres-roundtrip`). Production verification and deployment
+tetap checkpoint terpisah dan tidak diklaim.
 
 ---
 
