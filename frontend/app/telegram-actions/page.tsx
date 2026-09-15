@@ -239,6 +239,33 @@ export default function TelegramActionsPage() {
           me.data
         );
 
+        const searchParams =
+          new URLSearchParams(
+            window.location.search
+          );
+
+        const initialUserId =
+          searchParams.get(
+            "user_id"
+          );
+
+        const validUserId =
+          initialUserId &&
+          /^\d+$/.test(
+            initialUserId
+          ) &&
+          Number(
+            initialUserId
+          ) > 0
+            ? initialUserId
+            : "";
+
+        if (validUserId) {
+          setUserIdFilter(
+            validUserId
+          );
+        }
+
         const [
           summaryResponse,
           listResponse,
@@ -250,6 +277,10 @@ export default function TelegramActionsPage() {
               page: 1,
               pageSize:
                 PAGE_SIZE,
+
+              userId:
+                validUserId ||
+                undefined,
             }),
           ]);
 

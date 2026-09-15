@@ -31,11 +31,13 @@ import {
   PaymentTransaction,
   PaymentUser,
   VipEntitlement,
+  VipPackage,
   getAuditLogs,
   getMe,
   getPaymentEntitlements,
   getPaymentMemberLinks,
   getPaymentMembership,
+  getPaymentPackages,
   getPaymentTransactions,
   getPaymentUser,
 } from "@/lib/api";
@@ -81,6 +83,9 @@ export default function PaymentUserDetailPage() {
   const [links, setLinks] =
     useState<MemberLink[]>([]);
 
+  const [packages, setPackages] =
+    useState<VipPackage[]>([]);
+
   const [membership, setMembership] =
     useState<PaymentMembership | null>(null);
 
@@ -92,6 +97,9 @@ export default function PaymentUserDetailPage() {
 
   const [telegramActions, setTelegramActions] =
     useState<TelegramAction[]>([]);
+
+  const [telegramActionsTotal, setTelegramActionsTotal] =
+    useState(0);
 
   const [userAuditLogs, setUserAuditLogs] =
     useState<AuditLog[]>([]);
@@ -136,6 +144,7 @@ export default function PaymentUserDetailPage() {
           transactionData,
           entitlementData,
           linkData,
+          packageData,
         ] = await Promise.all([
           getPaymentUser(userId),
 
@@ -156,6 +165,8 @@ export default function PaymentUserDetailPage() {
             page: 1,
             limit: 50,
           }),
+
+          getPaymentPackages(),
         ]);
 
         if (cancelled) return;
@@ -174,6 +185,10 @@ export default function PaymentUserDetailPage() {
 
         setLinks(
           linkData.data
+        );
+
+        setPackages(
+          packageData.data
         );
 
         // Audit adalah optional read module.
@@ -271,6 +286,11 @@ export default function PaymentUserDetailPage() {
             telegramActionsResult
               .value.data.items
           );
+
+          setTelegramActionsTotal(
+            telegramActionsResult
+              .value.data.total
+          );
         } else {
           failedModules.push(
             "Telegram Action"
@@ -326,6 +346,10 @@ export default function PaymentUserDetailPage() {
       </main>
     );
   }
+
+  const packageNameMap = new Map(
+    packages.map((pkg) => [pkg.id, pkg.nama])
+  );
 
   return (
     <AppShell
@@ -676,9 +700,23 @@ export default function PaymentUserDetailPage() {
               ))}
           </div>
 
+          {telegramActionsTotal > 0 && (
+            <div style={{ marginTop: "12px" }}>
+              <span className="muted">
+                Menampilkan{" "}
+                {Math.min(
+                  10,
+                  telegramActions.length
+                )}{" "}
+                dari {telegramActionsTotal}{" "}
+                action
+              </span>
+            </div>
+          )}
+
           <div style={{ marginTop: "18px" }}>
             <Link
-              href="/telegram-actions"
+              href={`/telegram-actions?user_id=${userId}`}
               className="secondaryButton"
             >
               Buka Telegram Actions
@@ -729,9 +767,23 @@ export default function PaymentUserDetailPage() {
             ))}
         </div>
 
+        {userAuditLogs.length > 0 && (
+          <div style={{ marginTop: "12px" }}>
+            <span className="muted">
+              Menampilkan{" "}
+              {Math.min(
+                10,
+                userAuditLogs.length
+              )}{" "}
+              dari {userAuditLogs.length}{" "}
+              aktivitas yang dimuat
+            </span>
+          </div>
+        )}
+
         <div style={{ marginTop: "18px" }}>
           <Link
-            href="/audit-logs"
+            href={`/audit-logs?user_id=${userId}`}
             className="secondaryButton"
           >
             Buka Semua Audit Log
@@ -801,11 +853,24 @@ export default function PaymentUserDetailPage() {
           <h2>Hak Akses</h2>
 
           <div className="moduleList">
+            {entitlements.length === 0 && (
+              <div className="moduleRow">
+                <span className="muted">
+                  Belum ada entitlement.
+                </span>
+              </div>
+            )}
+
             {entitlements.map(
               (item) => {
                 const displayStatus = item.is_expired
                   ? "expired"
                   : item.status;
+
+                const pkgName =
+                  packageNameMap.get(
+                    item.package_id
+                  );
 
                 return (
                   <div
@@ -814,8 +879,8 @@ export default function PaymentUserDetailPage() {
                   >
                     <div>
                       <strong>
-                        Package #
-                        {item.package_id}
+                        {pkgName ??
+                          `Package #${item.package_id}`}
                       </strong>
 
                       <span>
@@ -860,9 +925,12 @@ export default function PaymentUserDetailPage() {
                   </strong>
 
                   <span>
-                    Package{" "}
-                    {link.package_id ??
-                      "-"}
+                    {link.package_id != null
+                      ? (packageNameMap.get(
+                          link.package_id
+                        ) ??
+                        `Package #${link.package_id}`)
+                      : "Package -"}
                   </span>
                 </div>
 
