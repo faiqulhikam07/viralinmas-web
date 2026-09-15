@@ -1,0 +1,20 @@
+version: "3.8"
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: viralinmas-postgres-b12-test
+    environment:
+      POSTGRES_DB: viralinmas_b12_test
+      POSTGRES_USER: viralinmas_b12
+      POSTGRES_PASSWORD: viralinmas_b12
+      POSTGRES_HOST_AUTH_METHOD: trust
+    ports:
+      - "55442:5432"
+    tmpfs:
+      - /var/lib/postgresql/data:exec,nosuid,nodev,size=512m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U viralinmas_b12 -d viralinmas_b12_test"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
