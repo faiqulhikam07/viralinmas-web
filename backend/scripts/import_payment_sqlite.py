@@ -84,6 +84,19 @@ SERIAL_TABLES = [
 ]
 
 
+# B12 rehearsal identity.
+# Disposable local PostgreSQL ONLY.
+# Never a production/dev/staging alias.
+B12_REHEARSAL_DATABASE = "viralinmas_b12_test"
+B12_REHEARSAL_USER = "viralinmas_b12"
+B12_REHEARSAL_HOSTS = frozenset(
+    {
+        "localhost",
+        "127.0.0.1",
+    }
+)
+
+
 def sha256(path: Path) -> str:
     digest = hashlib.sha256()
 
@@ -222,6 +235,17 @@ def reset_sequence(
     )
 
 
+def is_b12_rehearsal_target() -> bool:
+    url = engine.url
+
+    return bool(
+        url.drivername.startswith("postgresql")
+        and url.database == B12_REHEARSAL_DATABASE
+        and url.username == B12_REHEARSAL_USER
+        and url.host in B12_REHEARSAL_HOSTS
+    )
+
+
 def verify_target_database(
     *,
     replace: bool = False,
@@ -235,6 +259,17 @@ def verify_target_database(
         raise SystemExit(
             "STOP: target bukan PostgreSQL."
         )
+
+    if is_b12_rehearsal_target():
+        if settings.app_env != "test":
+            raise SystemExit(
+                "STOP: B12 rehearsal hanya boleh "
+                "dengan APP_ENV='test'. "
+                f"Target={database_name!r}, "
+                f"APP_ENV={settings.app_env!r}"
+            )
+
+        return
 
     fixed_targets = {
         "viralinmas_dev": "development",
