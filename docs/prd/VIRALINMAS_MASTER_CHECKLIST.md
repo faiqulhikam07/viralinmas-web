@@ -87,7 +87,7 @@ Tag verifikasi yang digunakan: `CODED`, `UNIT`, `INTEGRATION`, `LOCAL-SMOKE`, `E
 | PAY-002 | Transaction list/detail | DONE | Existing baseline |
 | PAY-003 | Transaction approve/reject queue | DONE | B01 |
 | PAY-004 | Transaction approve/reject worker | DONE | B02 LOCAL PASS; automated tests + local safety smoke lulus; staging/production pending |
-| PAY-005 | Transaction recovery/manual resolution | VERIFY | B03C+D pushed; B03E real PostgreSQL recovery safety/liveness LOCAL PASS; Telegram E2E/staging/production belum |
+| PAY-005 | Transaction recovery/manual resolution | DONE / LOCAL VERIFIED | B03C+D pushed; B03E real PostgreSQL recovery safety/liveness LOCAL PASS; Telegram E2E/staging/production belum |
 | PAY-006 | Package create/edit/visibility | DONE | Existing baseline |
 | PAY-007 | Package safe retire/delete policy | DONE | retire/reactivate V1 only; hard delete disabled; PATCH is_visible blocked; reactivate validates usable access; LOCAL COMPLETE / VERIFIED |
 | PAY-008 | Payment settings termasuk `main_caption` | DONE | Prior batch |
@@ -103,18 +103,22 @@ Tag verifikasi yang digunakan: `CODED`, `UNIT`, `INTEGRATION`, `LOCAL-SMOKE`, `E
 | PAY-018 | Broadcast | DONE | B09B/B09C/B09D parity complete and merged to main (`5f26bac`/`76905ec`/`58a1717`); audit gates PASS; Telegram live/production belum diklaim |
 | PAY-019 | Telegram action monitoring | DONE | Existing baseline |
 | PAY-020 | Audit trail | DONE | Existing baseline |
-| PAY-021 | Dangerous recovery tetap guarded | VERIFY | OWNER-only + RECOVER + validated identity + atomic audit; real PostgreSQL retry-cap/crash recovery PASS; B03F-1 offline foundation LOCAL PASS; recovery-after-flags-disabled policy masih open |
+| PAY-021 | Dangerous recovery tetap guarded | DONE / LOCAL VERIFIED | execution-disabled state does NOT create unsafe fallback; recovery fails closed; exact transaction items/package identity required; no fuzzy matching; retry cap/checkpoint rules enforced |
 
 ### Exit criteria Payment phase
 
-- [ ] Operasi owner penting tidak lagi membutuhkan panel Telegram lama.
-- [ ] Approve/reject transaction aman dan E2E-tested.
-- [ ] Tidak ada fuzzy package matching dalam financial/access finalization.
-- [ ] Retry/idempotency diuji.
-- [ ] Promo/manual/support/rejoin memiliki Web parity.
-- [ ] Failure recovery terdokumentasi.
-- [ ] Local/staging regression lulus.
-- [ ] README dan checklist sesuai implementasi.
+- [x] Operasi owner penting tidak lagi membutuhkan panel Telegram lama.
+- [x] No fuzzy package matching in financial/access finalization.
+- [x] Retry/idempotency locally tested.
+- [x] Promo/manual/support/rejoin memiliki Web parity.
+- [x] Failure recovery terdokumentasi dan diuji lokal.
+- [x] Package/channel lifecycle safe locally.
+- [x] Local regression passed.
+- [x] Canonical local docs/checklist synchronized.
+
+Transaction approve/reject E2E:
+DO NOT mark operational E2E complete karena B11 controlled staging reject remains blocked.
+Jika checklist yang ada menggabungkan local+staging, tulis ulangnya sehingga perbedaan eksplisit rather than false checking it.
 
 ---
 

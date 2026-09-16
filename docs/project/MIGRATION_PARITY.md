@@ -76,11 +76,24 @@ Status ini mengikuti `payment-bot` sebagai baseline final business logic.
 - B12 PostgreSQL rehearsal / shared roundtrip: **LOCAL COMPLETE / OPERATIONAL GATE REMAINS**
   pada branch terpisah `feat/b12-postgres-roundtrip` (commit `518717f`, `90a222c`);
   automated synthetic roundtrip PASS, rehearsal snapshot production menunggu otorisasi owner.
-- Next development focus: **Payment phase closeout gap audit**.
+- **B14 Payment Closeout Lifecycle:**
+  - **DONE / VERIFIED ON FEATURE BRANCH**
+  - implementation: `bdb0519`
+  - docs: `2f45f17`
+  - package lifecycle V1
+  - channel lifecycle V1
+  - hard delete intentionally disabled
+  - transaction recovery Web parity
+  - real PostgreSQL service-lock validation
+  - Sol PASS
+  - Astra PASS
+  - no migration
+  - production not verified
+- Next development focus: Payment phase closeout gap audit.
 
 ## Belum dipindahkan penuh
 
-- Package/channel destructive delete policy.
+- No migration gate outstanding.
 
 ## Hold sampai parity Payment Bot selesai
 
