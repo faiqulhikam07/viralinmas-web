@@ -23,6 +23,7 @@ import {
   PaymentChannel,
   PaymentChannelAccessType,
   PaymentChannelPurpose,
+  changePaymentChannelLifecycle,
   createPaymentChannel,
   getPaymentChannels,
   updatePaymentChannel,
@@ -139,6 +140,18 @@ export default function PaymentChannelsPage() {
     useState("");
 
   const [
+    lifecycleReason,
+    setLifecycleReason,
+  ] =
+    useState("");
+
+  const [
+    lifecycleBusy,
+    setLifecycleBusy,
+  ] =
+    useState(false);
+
+  const [
     loading,
     setLoading,
   ] =
@@ -184,6 +197,7 @@ export default function PaymentChannelsPage() {
     setUsername("");
     setLink("");
     setReason("");
+    setLifecycleReason("");
 
     setError("");
     setSuccess("");
@@ -221,6 +235,7 @@ export default function PaymentChannelsPage() {
     );
 
     setReason("");
+    setLifecycleReason("");
     setError("");
     setSuccess("");
   }
@@ -425,6 +440,7 @@ export default function PaymentChannelsPage() {
       setUsername("");
       setLink("");
       setReason("");
+      setLifecycleReason("");
 
     } catch (e) {
       setError(
@@ -438,6 +454,78 @@ export default function PaymentChannelsPage() {
 
     } finally {
       setSaving(false);
+    }
+  }
+
+
+  async function changeLifecycle(
+    retired: boolean
+  ) {
+    if (!selected) {
+      return;
+    }
+
+    if (lifecycleBusy) {
+      return;
+    }
+
+    setError("");
+    setSuccess("");
+
+    if (
+      lifecycleReason.trim().length < 3
+    ) {
+      setError(
+        "Alasan lifecycle minimal "
+        + "3 karakter."
+      );
+
+      return;
+    }
+
+    setLifecycleBusy(true);
+
+    try {
+      const response =
+        await changePaymentChannelLifecycle(
+          selected.id,
+          {
+            retired,
+            reason:
+              lifecycleReason.trim(),
+          }
+        );
+
+      await loadChannels();
+
+      setSelected((current) =>
+        current
+          ? {
+              ...current,
+              status:
+                response.data.status,
+            }
+          : current
+      );
+
+      setSuccess(
+        response.data.changed
+          ? retired
+            ? "Channel di-retire."
+            : "Channel diaktifkan kembali."
+          : "Tidak ada perubahan lifecycle."
+      );
+    } catch (e) {
+      setError(
+        e instanceof Error
+          ? e.message
+          : (
+              "Gagal mengubah "
+              + "lifecycle channel."
+            )
+      );
+    } finally {
+      setLifecycleBusy(false);
     }
   }
 
@@ -795,6 +883,127 @@ export default function PaymentChannelsPage() {
             >
               Batal Edit
             </button>
+          )}
+
+          {mode === "edit" && selected && (
+            <section
+              style={{
+                marginTop: "18px",
+                padding: "14px 16px",
+                border:
+                  "1px solid #e2e8f0",
+                borderRadius: "10px",
+                background: "#f8fafc",
+              }}
+            >
+              <p className="eyebrow">
+                CHANNEL LIFECYCLE
+              </p>
+
+              <p className="muted">
+                Status saat ini:{" "}
+                {selected.status}.
+                Retire membutuhkan channel tidak
+                terikat paket/runtime aktif.
+                Channel inactive tidak dapat diikat
+                ulang atau diubah identitasnya
+                sebelum reactivate/reverify.
+                Retire tidak otomatis mengeluarkan
+                user Telegram yang sudah terikat.
+              </p>
+
+              <label>
+                Alasan lifecycle / hapus
+              </label>
+
+              <textarea
+                value={lifecycleReason}
+                onChange={(e) =>
+                  setLifecycleReason(
+                    e.target.value
+                  )
+                }
+                rows={3}
+                placeholder={
+                  "Minimal 3 karakter, "
+                  + "tanpa token/secret."
+                }
+                style={{
+                  width: "100%",
+                  padding: "12px 13px",
+                  border:
+                    "1px solid #e2e8f0",
+                  borderRadius: "10px",
+                  resize: "vertical",
+                  font: "inherit",
+                }}
+              />
+
+              <div
+                style={{
+                  display: "flex",
+                  gap: "10px",
+                  flexWrap: "wrap",
+                  marginTop: "12px",
+                }}
+              >
+                <button
+                  type="button"
+                  className="secondaryButton"
+                  disabled={lifecycleBusy}
+                  onClick={() =>
+                    void changeLifecycle(
+                      true
+                    )
+                  }
+                >
+                  {lifecycleBusy
+                    ? "Memproses..."
+                    : "Retire Channel"}
+                </button>
+
+                <button
+                  type="button"
+                  className="secondaryButton"
+                  disabled={lifecycleBusy}
+                  onClick={() =>
+                    void changeLifecycle(
+                      false
+                    )
+                  }
+                >
+                  {lifecycleBusy
+                    ? "Memproses..."
+                    : "Aktifkan Kembali"}
+                </button>
+              </div>
+
+              <div
+                style={{
+                  marginTop: "16px",
+                  paddingTop: "12px",
+                  borderTop:
+                    "1px solid #fecaca",
+                }}
+              >
+                <p className="muted">
+                  Hard delete disabled; retire channel instead.
+                </p>
+
+                <button
+                  type="button"
+                  className="secondaryButton"
+                  disabled
+                  title="Hard delete disabled; retire channel instead."
+                  style={{
+                    width: "100%",
+                    marginTop: "10px",
+                  }}
+                >
+                  Hapus Permanen (Disabled)
+                </button>
+              </div>
+            </section>
           )}
         </section>
       </section>

@@ -18,11 +18,14 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
+from fastapi import HTTPException
+
 from app.models import (
     AdminRole,
     AdminUser,
     AuditLog,
     ManualClaim,
+    PaymentChannel,
     PaymentTransaction,
     PaymentUser,
     TelegramAction,
@@ -48,6 +51,7 @@ MODELS = (
     AdminUser,
     AuditLog,
     ManualClaim,
+    PaymentChannel,
     PaymentUser,
     PaymentTransaction,
     TelegramAction,
@@ -400,7 +404,10 @@ def test_hidden_package_blocks_manual_claim_creation(b08b_db):
 
 
 def test_owner_can_update_hidden_package_properties(b08b_db):
-    """B08B: Owner can manage hidden package — update is_visible and other fields."""
+    """B14-V1: Owner manages hidden package via lifecycle; PATCH visibility rejected."""
+    from app.schemas.payment_package_write import VipPackageLifecycleUpdate
+    from app.services.payment_package_write_service import set_package_retired
+
     db = b08b_db.db
     owner = b08b_db.owner
 
@@ -417,18 +424,29 @@ def test_owner_can_update_hidden_package_properties(b08b_db):
 
     assert package.is_visible == 0
 
-    result = update_package(
-        db=db,
-        owner=owner,
-        package=package,
-        payload=VipPackageUpdate(is_visible=1),
+    with pytest.raises(HTTPException) as exc:
+        update_package(
+            db=db,
+            owner=owner,
+            package=package,
+            payload=VipPackageUpdate(is_visible=1),
+        )
+    assert exc.value.status_code == 409
+    db.rollback()
+
+    updated, changed = set_package_retired(
+        db, owner, package,
+        VipPackageLifecycleUpdate(
+            retired=False, reason="B14 reactivate", confirmation="RETIRE"
+        ),
     )
-    assert result.is_visible == 1
+    assert changed is True
+    assert updated.is_visible == 1
 
     result2 = update_package(
         db=db,
         owner=owner,
-        package=result,
+        package=updated,
         payload=VipPackageUpdate(nama="Rebranded Hidden"),
     )
     assert result2.nama == "Rebranded Hidden"
@@ -441,13 +459,14 @@ def test_owner_can_update_hidden_package_properties(b08b_db):
     )
     assert result3.harga == 75000
 
-    result4 = update_package(
-        db=db,
-        owner=owner,
-        package=result3,
-        payload=VipPackageUpdate(is_visible=0),
+    retired, changed = set_package_retired(
+        db, owner, result3,
+        VipPackageLifecycleUpdate(
+            retired=True, reason="B14 retire", confirmation="RETIRE"
+        ),
     )
-    assert result4.is_visible == 0
+    assert changed is True
+    assert retired.is_visible == 0
 
 
 def test_existing_entitlement_unaffected_by_hiding_package(b08b_db):
@@ -486,11 +505,14 @@ def test_existing_entitlement_unaffected_by_hiding_package(b08b_db):
     ent_source_ref = entitlement.source_ref
     ent_user_id = entitlement.user_id
 
-    update_package(
-        db=db,
-        owner=owner,
-        package=package,
-        payload=VipPackageUpdate(is_visible=0),
+    from app.schemas.payment_package_write import VipPackageLifecycleUpdate
+    from app.services.payment_package_write_service import set_package_retired
+
+    set_package_retired(
+        db, owner, package,
+        VipPackageLifecycleUpdate(
+            retired=True, reason="B14 retire", confirmation="RETIRE"
+        ),
     )
 
     db.expire_all()
@@ -541,11 +563,14 @@ def test_inflight_transaction_survives_package_hiding(b08b_db):
     tx_code = result.transaction.transaction_code
     assert result.transaction.status == "pending"
 
-    update_package(
-        db=db,
-        owner=owner,
-        package=package,
-        payload=VipPackageUpdate(is_visible=0),
+    from app.schemas.payment_package_write import VipPackageLifecycleUpdate
+    from app.services.payment_package_write_service import set_package_retired
+
+    set_package_retired(
+        db, owner, package,
+        VipPackageLifecycleUpdate(
+            retired=True, reason="B14 retire", confirmation="RETIRE"
+        ),
     )
 
     db.expire_all()

@@ -225,3 +225,50 @@ export function retryTelegramAction(
     }
   );
 }
+
+
+export type TelegramTransactionRecoveryResolution =
+  | "DELIVERED"
+  | "NOT_DELIVERED";
+
+
+export function recoverTelegramTransactionAction(
+  actionId: number,
+  input: {
+    resolution: TelegramTransactionRecoveryResolution;
+    reason: string;
+    telegramMessageId?: number | null;
+    telegramChatId?: number | null;
+  }
+) {
+  return request<TelegramAction>(
+    `/telegram-actions/${actionId}/transaction-recovery`,
+    {
+      method: "POST",
+
+      headers: {
+        "Content-Type":
+          "application/json",
+      },
+
+      body: JSON.stringify({
+        confirmation:
+          "RECOVER",
+
+        resolution:
+          input.resolution,
+
+        reason:
+          input.reason,
+
+        telegram_message_id:
+          input.telegramMessageId ??
+          null,
+
+        telegram_chat_id:
+          input.telegramChatId ??
+          null,
+      }),
+    }
+  );
+}

@@ -1,6 +1,27 @@
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+
+
+class VipPackageReasonBase(BaseModel):
+    reason: str = Field(
+        min_length=3,
+        max_length=500,
+    )
+
+    @field_validator("reason")
+    @classmethod
+    def normalize_reason(cls, value: str) -> str:
+        clean = value.strip()
+        if len(clean) < 3:
+            raise ValueError("Alasan minimal 3 karakter.")
+        return clean
+
+
+class VipPackageLifecycleUpdate(VipPackageReasonBase):
+    retired: bool
+
+    confirmation: Literal["RETIRE"]
 
 
 class VipPackageCreate(BaseModel):
@@ -78,3 +99,19 @@ class VipPackageUsageData(BaseModel):
     has_dependencies: bool
 
     legacy_transaction_note: str
+
+
+class VipPackageLifecycleData(BaseModel):
+    id: int
+    retired: bool
+    is_visible: int | None
+    changed: bool
+
+
+class VipPackageDeleteRequest(VipPackageReasonBase):
+    confirmation: Literal["HAPUS"]
+
+
+class VipPackageDeleteData(BaseModel):
+    deleted: bool
+    id: int

@@ -39,6 +39,18 @@ export type PaymentChannel = {
 };
 
 
+export type PaymentChannelLifecycle = {
+  id: number;
+  retired: boolean;
+  status: PaymentChannelStatus;
+  changed: boolean;
+};
+
+export type PaymentChannelDeleteResult = {
+  deleted: boolean;
+  id: number;
+};
+
 export type PaymentChannelMutation = {
   name: string;
 
@@ -134,6 +146,57 @@ export function updatePaymentChannel(
         ...input,
         confirmation:
           "CHANNEL",
+      }),
+    }
+  );
+}
+
+
+export function changePaymentChannelLifecycle(
+  channelId: number,
+  input: {
+    retired: boolean;
+    reason: string;
+  }
+) {
+  return request<PaymentChannelLifecycle>(
+    `/payment/channels/${channelId}/lifecycle`,
+    {
+      method: "POST",
+
+      headers: {
+        "Content-Type":
+          "application/json",
+      },
+
+      body: JSON.stringify({
+        ...input,
+        confirmation:
+          "CHANNEL",
+      }),
+    }
+  );
+}
+
+
+export function deletePaymentChannel(
+  channelId: number,
+  reason: string
+) {
+  return request<PaymentChannelDeleteResult>(
+    `/payment/channels/${channelId}`,
+    {
+      method: "DELETE",
+
+      headers: {
+        "Content-Type":
+          "application/json",
+      },
+
+      body: JSON.stringify({
+        reason,
+        confirmation:
+          "HAPUS",
       }),
     }
   );

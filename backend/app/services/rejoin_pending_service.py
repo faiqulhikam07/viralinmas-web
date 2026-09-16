@@ -157,6 +157,10 @@ def build_detail_context(
         )
     if not package_exists:
         blockers.append("Package tidak ditemukan.")
+    if package is not None and int(package.is_visible or 0) == 0:
+        blockers.append(
+            "Package retired/tidak tersedia untuk rejoin baru."
+        )
     if package and (
         package.group_id is None
         or int(package.group_id) == 0

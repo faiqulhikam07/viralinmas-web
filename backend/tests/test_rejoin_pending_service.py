@@ -72,6 +72,7 @@ def fake_package(**overrides):
         "nama": "VIP Gold",
         "group_id": GROUP_ID,
         "link": None,
+        "is_visible": 1,
     }
     values.update(overrides)
     return SimpleNamespace(**values)
@@ -281,6 +282,18 @@ class TestBuildDetailContext:
         ctx = service.build_detail_context(db, record)
         assert ctx["can_approve"] is False
         assert any("group_id" in b for b in ctx["blockers"])
+
+    def test_retired_package_blocks_approve(self):
+        record = pending_record()
+        entitlement = fake_entitlement()
+        pkg = fake_package(is_visible=0)
+        db = FakeDb(
+            scalar_results=[None, entitlement, None],
+            get_results=[pkg],
+        )
+        ctx = service.build_detail_context(db, record)
+        assert ctx["can_approve"] is False
+        assert any("retired" in b.lower() for b in ctx["blockers"])
 
     def test_existing_valid_invite(self):
         record = pending_record()

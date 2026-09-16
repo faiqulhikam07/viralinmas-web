@@ -5,8 +5,6 @@ from sqlalchemy.orm import Session
 from app.models import (
     AdminUser,
     AuditLog,
-    PaymentTransaction,
-    TransactionItem,
     VipEntitlement,
     VipPackage,
 )
@@ -15,24 +13,70 @@ from app.models.vip_entitlement import (
 )
 from app.schemas.payment_package_write import (
     VipPackageCreate,
+    VipPackageDeleteRequest,
+    VipPackageLifecycleUpdate,
     VipPackageUpdate,
 )
 
 
 NON_TERMINAL_TRANSACTION_STATUSES = ("pending", "processing")
 
+NON_TERMINAL_ACTION_STATUSES = ("planned", "processing")
+
+PACKAGE_DELETE_CONFIRMATION = "HAPUS"
+
+PACKAGE_LIFECYCLE_CONFIRMATION = "RETIRE"
+
+HARD_DELETE_DISABLED_MESSAGE = (
+    "Hard delete dinonaktifkan. Gunakan retire/inactive."
+)
+
+PATCH_VISIBILITY_DISABLED_MESSAGE = (
+    "Perubahan is_visible via PATCH dinonaktifkan. "
+    "Gunakan endpoint lifecycle retire/reactivate."
+)
+
+
+class PackageLifecycleConflictError(Exception):
+    def __init__(self, message: str, blockers: list[str] | None = None):
+        super().__init__(message)
+        self.blockers = blockers or [message]
+
+
+class PackageNotFoundError(Exception):
+    pass
+
+
+class PackageHardDeleteDisabledError(PackageLifecycleConflictError):
+    def __init__(self) -> None:
+        super().__init__(HARD_DELETE_DISABLED_MESSAGE)
+
+
+def package_is_retired(package: VipPackage) -> bool:
+    return int(package.is_visible or 0) == 0
+
+
+def package_usable_access_error(package: VipPackage) -> str | None:
+    if not (package.nama or "").strip():
+        return "Paket tidak memiliki nama yang valid."
+    has_static_link = bool((package.link or "").strip())
+    has_group_id = (
+        package.group_id is not None and int(package.group_id) != 0
+    )
+    if not has_static_link and not has_group_id:
+        return (
+            "Paket tidak memiliki delivery configuration yang valid. "
+            "Paket harus memiliki static link atau group_id."
+        )
+    return None
+
 
 def count_non_terminal_transactions(
     db: Session,
     package_id: int,
 ) -> int:
-    """Count in-flight transactions that reference the package.
+    from app.models import PaymentTransaction, TransactionItem
 
-    TransactionItem.package_id is the live package reference for a
-    transaction; it is linked to its PaymentTransaction via
-    transaction_code (same join used by load_context and
-    load_transaction_bundle).
-    """
     return int(
         db.scalar(
             select(func.count())
@@ -53,6 +97,46 @@ def count_non_terminal_transactions(
     )
 
 
+def _assert_channel_binding_allowed(
+    db: Session,
+    *,
+    group_id: int | None,
+    link: str | None,
+) -> None:
+    from app.services.payment_channels_service import (
+        find_matching_channel_for_update,
+    )
+
+    target_chat_id: int | None = None
+    if group_id is not None:
+        try:
+            target_chat_id = int(group_id)
+        except (TypeError, ValueError):
+            target_chat_id = None
+    if target_chat_id == 0:
+        target_chat_id = None
+    target_link = (link or "").strip() or None
+    if target_chat_id is None and not target_link:
+        return
+    matched = find_matching_channel_for_update(
+        db,
+        target_chat_id=target_chat_id,
+        target_link=target_link,
+    )
+    if matched is None:
+        return
+    from app.models import PaymentChannelStatus
+
+    if matched.status == PaymentChannelStatus.INACTIVE:
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                "Channel registry inactive, tidak dapat diikat ke paket baru. "
+                "Reactivate/reverify via lifecycle terlebih dahulu."
+            ),
+        )
+
+
 def create_package(
     db: Session,
     owner: AdminUser,
@@ -70,6 +154,22 @@ def create_package(
     )
 
     try:
+        if int(package.is_visible or 0) == 1:
+            usable_error = package_usable_access_error(package)
+            if usable_error is not None:
+                raise HTTPException(
+                    status_code=409,
+                    detail=(
+                        "Paket tidak dapat dibuat visible: "
+                        + usable_error
+                    ),
+                )
+        _assert_channel_binding_allowed(
+            db,
+            group_id=package.group_id,
+            link=package.link,
+        )
+
         db.add(package)
         db.flush()
 
@@ -119,24 +219,23 @@ def update_package(
         exclude_unset=True
     )
 
+    if "is_visible" in changes:
+        raise HTTPException(
+            status_code=409,
+            detail=PATCH_VISIBILITY_DISABLED_MESSAGE,
+        )
+
     if "nama" in changes:
         value = changes["nama"]
 
         if value is not None:
             changes["nama"] = value.strip()
 
-    # B08A/B08C: fulfillment-critical field mutation safety
-    # group_id, link, and duration_days are read LIVE at transaction
-    # finalization. While a non-terminal transaction references this
-    # package, mutating them would silently drift the delivery target
-    # or entitlement duration of that transaction.
     if "group_id" in changes:
         new_group_id = changes["group_id"]
         old_group_id = package.group_id
 
-        # Only check if group_id actually changes
         if old_group_id != new_group_id:
-            # B08A: active-entitlement guard (preserved verbatim)
             active_count = int(
                 db.scalar(
                     select(func.count())
@@ -160,7 +259,6 @@ def update_package(
                     ),
                 )
 
-            # B08C: in-flight transaction guard
             in_flight_count = count_non_terminal_transactions(
                 db, int(package.id)
             )
@@ -180,7 +278,6 @@ def update_package(
         new_link = changes["link"]
         old_link = package.link
 
-        # Normalize on strip: blank variants are functionally identical
         if (old_link or "").strip() != (new_link or "").strip():
             in_flight_count = count_non_terminal_transactions(
                 db, int(package.id)
@@ -216,6 +313,40 @@ def update_package(
                         f"semua transaksi finished."
                     ),
                 )
+
+    new_group_id = changes.get("group_id", package.group_id)
+    new_link = changes.get("link", package.link)
+    new_nama = changes.get("nama", package.nama)
+    old_group_id = package.group_id
+    old_link = package.link
+    binding_changed = (
+        (old_group_id != new_group_id)
+        or ((old_link or "").strip() != (new_link or "").strip())
+    )
+    if binding_changed:
+        _assert_channel_binding_allowed(
+            db,
+            group_id=new_group_id,
+            link=new_link,
+        )
+
+    if not package_is_retired(package):
+        from types import SimpleNamespace
+
+        usable_error = package_usable_access_error(
+            SimpleNamespace(
+                nama=new_nama,
+                link=new_link,
+                group_id=new_group_id,
+            )
+        )
+        if usable_error is not None:
+            raise HTTPException(
+                status_code=409,
+                detail=(
+                    "Paket tidak dapat diperbarui: " + usable_error
+                ),
+            )
 
     changed_fields = []
 
@@ -263,3 +394,82 @@ def update_package(
     except Exception:
         db.rollback()
         raise
+
+
+def load_package_for_update(
+    db: Session,
+    package_id: int,
+) -> VipPackage:
+    package = db.scalar(
+        select(VipPackage)
+        .where(VipPackage.id == package_id)
+        .with_for_update()
+    )
+    if package is None:
+        raise PackageNotFoundError()
+    return package
+
+
+def set_package_retired(
+    db: Session,
+    owner: AdminUser,
+    package: VipPackage,
+    payload: VipPackageLifecycleUpdate,
+) -> tuple[VipPackage, bool]:
+    desired_retired = bool(payload.retired)
+    currently_retired = package_is_retired(package)
+
+    if desired_retired == currently_retired:
+        return package, False
+
+    if not desired_retired:
+        usable_error = package_usable_access_error(package)
+        if usable_error is not None:
+            raise PackageLifecycleConflictError(
+                "Paket tidak dapat diaktifkan kembali: " + usable_error,
+                blockers=[usable_error],
+            )
+
+    package.is_visible = 0 if desired_retired else 1
+    action = (
+        "payment.package.retire"
+        if desired_retired
+        else "payment.package.reactivate"
+    )
+
+    try:
+        db.add(
+            AuditLog(
+                admin_user_id=owner.id,
+                action=action,
+                resource_type="vip_package",
+                resource_id=str(package.id),
+                description=(
+                    f"Paket VIP {'di-retire' if desired_retired else 'diaktifkan kembali'}: "
+                    f"{package.nama or package.id}"
+                ),
+                details={
+                    "package_id": package.id,
+                    "retired": desired_retired,
+                    "is_visible": package.is_visible,
+                    "reason": payload.reason.strip(),
+                },
+            )
+        )
+
+        db.commit()
+        db.refresh(package)
+        return package, True
+
+    except Exception:
+        db.rollback()
+        raise
+
+
+def delete_package(
+    db: Session,
+    owner: AdminUser,
+    package: VipPackage,
+    payload: VipPackageDeleteRequest,
+) -> int:
+    raise PackageHardDeleteDisabledError()

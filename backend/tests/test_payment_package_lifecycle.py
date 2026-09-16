@@ -23,6 +23,7 @@ from app.models import (
     AdminRole,
     AdminUser,
     AuditLog,
+    PaymentChannel,
     PaymentTransaction,
     TransactionItem,
     VipEntitlement,
@@ -39,6 +40,7 @@ MODELS = (
     VipPackage,
     VipEntitlement,
     AuditLog,
+    PaymentChannel,
     PaymentTransaction,
     TransactionItem,
 )
@@ -285,13 +287,15 @@ def test_blocked_group_id_change_leaves_package_unchanged(
     assert base_package.nama == original_nama
 
 
-def test_visibility_change_does_not_affect_entitlement(
+def test_visibility_patch_rejected_entitlement_unchanged(
     db_session: Session,
     owner_user: AdminUser,
     base_package: VipPackage,
 ):
-    """J. is_visible true → false: succeeds, existing entitlement unchanged"""
-    # Create active entitlement
+    """B14-V1: generic PATCH is_visible is rejected; entitlement unchanged."""
+    from app.services.payment_package_write_service import set_package_retired
+    from app.schemas.payment_package_write import VipPackageLifecycleUpdate
+
     entitlement = VipEntitlement(
         user_id=123456789,
         package_id=base_package.id,
@@ -305,33 +309,37 @@ def test_visibility_change_does_not_affect_entitlement(
     original_status = entitlement.status
     original_expires_at = entitlement.expires_at
 
-    # Change visibility to hidden
-    payload = VipPackageUpdate(
-        is_visible=0,
-    )
+    with pytest.raises(HTTPException) as exc:
+        update_package(
+            db=db_session,
+            owner=owner_user,
+            package=base_package,
+            payload=VipPackageUpdate(is_visible=0),
+        )
+    assert exc.value.status_code == 409
+    db_session.rollback()
 
-    updated = update_package(
-        db=db_session,
-        owner=owner_user,
-        package=base_package,
-        payload=payload,
+    updated, changed = set_package_retired(
+        db_session,
+        owner_user,
+        db_session.get(VipPackage, base_package.id),
+        VipPackageLifecycleUpdate(
+            retired=True,
+            reason="B14 lifecycle test",
+            confirmation="RETIRE",
+        ),
     )
-
-    # Package visibility changed
+    assert changed is True
     assert updated.is_visible == 0
 
-    # Entitlement unchanged
     db_session.refresh(entitlement)
     assert entitlement.status == original_status
-    # SQLite doesn't preserve timezone, so compare datetime values
-    if original_expires_at.tzinfo is None:
-        assert entitlement.expires_at == original_expires_at
-    else:
-        # Compare as aware datetimes
-        entitlement_expires = entitlement.expires_at
-        if entitlement_expires.tzinfo is None:
-            entitlement_expires = entitlement_expires.replace(tzinfo=timezone.utc)
+    entitlement_expires = entitlement.expires_at
+    if original_expires_at.tzinfo is not None and entitlement_expires is not None and entitlement_expires.tzinfo is None:
+        entitlement_expires = entitlement_expires.replace(tzinfo=timezone.utc)
         assert abs((entitlement_expires - original_expires_at).total_seconds()) < 1
+    else:
+        assert entitlement_expires == original_expires_at
 
 
 def test_group_id_change_with_revoked_entitlement_allowed(

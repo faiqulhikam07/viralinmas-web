@@ -13,6 +13,7 @@ import {
   VipPackage,
   VipPackageManage,
   VipPackageUsage,
+  changePaymentPackageLifecycle,
   createPaymentPackage,
   getMe,
   getPaymentPackageManage,
@@ -74,14 +75,17 @@ export default function PackageManagementPage() {
   const [caption, setCaption] =
     useState("");
 
-  const [isVisible, setIsVisible] =
-    useState(true);
-
   const [mode, setMode] =
     useState<"create" | "edit">("create");
 
   const [saving, setSaving] =
     useState(false);
+
+  const [lifecycleBusy, setLifecycleBusy] =
+    useState(false);
+
+  const [lifecycleReason, setLifecycleReason] =
+    useState("");
 
   const [loading, setLoading] =
     useState(true);
@@ -114,7 +118,8 @@ export default function PackageManagementPage() {
     setLink("");
     setBannerFileId("");
     setCaption("");
-    setIsVisible(true);
+
+    setLifecycleReason("");
 
     setError("");
     setSuccess("");
@@ -186,9 +191,7 @@ export default function PackageManagementPage() {
         data.caption ?? ""
       );
 
-      setIsVisible(
-        data.is_visible === 1
-      );
+      setLifecycleReason("");
     } catch (e) {
       setError(
         e instanceof Error
@@ -372,11 +375,6 @@ export default function PackageManagementPage() {
               caption:
                 caption ||
                 null,
-
-              is_visible:
-                isVisible
-                  ? 1
-                  : 0,
             }
           );
 
@@ -419,11 +417,6 @@ export default function PackageManagementPage() {
           caption:
             caption ||
             null,
-
-          is_visible:
-            isVisible
-              ? 1
-              : 0,
         });
 
         await loadPackages();
@@ -446,55 +439,75 @@ export default function PackageManagementPage() {
   }
 
 
-  async function toggleVisibility(
-    pkg: VipPackage
+  async function changeLifecycle(
+    retired: boolean
   ) {
+    if (!selected) {
+      return;
+    }
+
+    if (lifecycleBusy) {
+      return;
+    }
+
     setError("");
     setSuccess("");
 
+    if (
+      lifecycleReason.trim().length < 3
+    ) {
+      setError(
+        "Alasan lifecycle minimal 3 karakter."
+      );
+
+      return;
+    }
+
+    setLifecycleBusy(true);
+
     try {
       const response =
-        await updatePaymentPackage(
-          pkg.id,
+        await changePaymentPackageLifecycle(
+          selected.id,
           {
-            is_visible:
-              pkg.is_visible === 1
-                ? 0
-                : 1,
+            retired,
+            reason:
+              lifecycleReason.trim(),
           }
         );
 
-      await loadPackages();
+      await Promise.all([
+        loadPackages(),
+        refreshSelectedUsage(
+          selected.id
+        ),
+      ]);
 
-      setSuccess(
-        pkg.is_visible === 1
-          ? "Paket disembunyikan."
-          : "Paket ditampilkan."
+      setSelected((current) =>
+        current
+          ? {
+              ...current,
+              is_visible:
+                response.data.is_visible,
+            }
+          : current
       );
 
-      if (
-        selected?.id ===
-        pkg.id
-      ) {
-        setSelected(
-          response.data
-        );
-
-        setIsVisible(
-          response.data
-            .is_visible === 1
-        );
-
-        await refreshSelectedUsage(
-          pkg.id
-        );
-      }
+      setSuccess(
+        response.data.changed
+          ? retired
+            ? "Paket di-retire. Pembelian baru diblokir, histori tetap utuh."
+            : "Paket diaktifkan kembali."
+          : "Tidak ada perubahan lifecycle."
+      );
     } catch (e) {
       setError(
         e instanceof Error
           ? e.message
-          : "Gagal mengubah visibility."
+          : "Gagal mengubah lifecycle paket."
       );
+    } finally {
+      setLifecycleBusy(false);
     }
   }
 
@@ -637,20 +650,6 @@ export default function PackageManagementPage() {
                       }
                     >
                       Edit
-                    </button>
-
-                    <button
-                      className="secondaryButton smallButton"
-                      onClick={() =>
-                        toggleVisibility(
-                          pkg
-                        )
-                      }
-                    >
-                      {pkg.is_visible ===
-                      1
-                        ? "Hide"
-                        : "Show"}
                     </button>
                   </div>
                 </div>
@@ -801,31 +800,11 @@ export default function PackageManagementPage() {
               }}
             />
 
-            <label
-              style={{
-                display: "flex",
-                alignItems:
-                  "center",
-                gap: "10px",
-              }}
-            >
-              <input
-                type="checkbox"
-                checked={
-                  isVisible
-                }
-                onChange={(e) =>
-                  setIsVisible(
-                    e.target.checked
-                  )
-                }
-                style={{
-                  width: "auto",
-                }}
-              />
-
-              Tampilkan paket
-            </label>
+            <p className="muted">
+              Visibility hanya dikontrol via lifecycle
+              retire/reactivate di bawah. Retired =
+              hidden, aktif = visible.
+            </p>
 
             <button
               disabled={saving}
@@ -995,6 +974,136 @@ export default function PackageManagementPage() {
                   }}
                 >
                   <strong>
+                    Lifecycle aman
+                  </strong>
+
+                  <p
+                    style={{
+                      margin:
+                        "8px 0 12px",
+                      fontSize:
+                        "13px",
+                      lineHeight:
+                        "1.6",
+                    }}
+                  >
+                    Retire mencegah pembelian/penggunaan baru setelah
+                    retire commit, tanpa menghapus histori, entitlement,
+                    atau audit. Hard delete dinonaktifkan di V1;
+                    gunakan retire/inactive.
+                  </p>
+
+                  <label>
+                    Alasan lifecycle / hapus
+                  </label>
+
+                  <textarea
+                    value={lifecycleReason}
+                    onChange={(e) =>
+                      setLifecycleReason(
+                        e.target.value
+                      )
+                    }
+                    rows={3}
+                    placeholder="Minimal 3 karakter, tanpa secret."
+                    style={{
+                      width: "100%",
+                      padding:
+                        "12px 13px",
+                      border:
+                        "1px solid #e2e8f0",
+                      borderRadius:
+                        "10px",
+                      resize:
+                        "vertical",
+                      font:
+                        "inherit",
+                    }}
+                  />
+
+                  <div
+                    style={{
+                      display: "flex",
+                      gap: "10px",
+                      flexWrap: "wrap",
+                      marginTop: "12px",
+                    }}
+                  >
+                    <button
+                      type="button"
+                      className="secondaryButton"
+                      disabled={
+                        lifecycleBusy ||
+                        !selected
+                      }
+                      onClick={() =>
+                        void changeLifecycle(true)
+                      }
+                    >
+                      {lifecycleBusy
+                        ? "Memproses..."
+                        : "Retire Paket"}
+                    </button>
+
+                    <button
+                      type="button"
+                      className="secondaryButton"
+                      disabled={
+                        lifecycleBusy ||
+                        !selected
+                      }
+                      onClick={() =>
+                        void changeLifecycle(false)
+                      }
+                    >
+                      {lifecycleBusy
+                        ? "Memproses..."
+                        : "Aktifkan Kembali"}
+                    </button>
+                  </div>
+
+                  <div
+                    style={{
+                      marginTop: "16px",
+                      paddingTop: "12px",
+                      borderTop:
+                        "1px solid #fecaca",
+                    }}
+                  >
+                    <p className="muted">
+                      Hard delete disabled; retire package instead.
+                    </p>
+
+                    <button
+                      type="button"
+                      className="secondaryButton"
+                      disabled
+                      title="Hard delete disabled; retire package instead."
+                      style={{
+                        width: "100%",
+                        marginTop: "10px",
+                      }}
+                    >
+                      Hapus Permanen (Disabled)
+                    </button>
+                  </div>
+                </div>
+
+                <div
+                  style={{
+                    marginTop:
+                      "12px",
+                    padding:
+                      "14px 16px",
+                    border:
+                      "1px solid #e2e8f0",
+                    borderRadius:
+                      "10px",
+                    background:
+                      "#f8fafc",
+                  }}
+                >
+                  <strong>
                     Catatan transaksi legacy
                   </strong>
 
@@ -1020,33 +1129,31 @@ export default function PackageManagementPage() {
                     padding:
                       "14px 16px",
                     border:
-                      "1px solid #fecaca",
+                      "1px solid #bbf7d0",
                     borderRadius:
                       "10px",
                     background:
-                      "#fef2f2",
+                      "#f0fdf4",
                   }}
                 >
-                  <strong>
-                    Hard Delete tidak tersedia
-                  </strong>
+                    <strong>
+                      Lifecycle adalah satu-satunya kontrol visibility
+                    </strong>
 
-                  <p
-                    style={{
-                      margin:
-                        "8px 0 0",
-                      fontSize:
-                        "13px",
-                      lineHeight:
-                        "1.6",
-                    }}
-                  >
-                    Package Management hanya
-                    mendukung create, edit dan
-                    show/hide. Paket tidak
-                    dihapus permanen agar histori
-                    Payment tetap aman.
-                  </p>
+                    <p
+                      style={{
+                        margin:
+                          "8px 0 0",
+                        fontSize:
+                          "13px",
+                        lineHeight:
+                          "1.6",
+                      }}
+                    >
+                      Retire/reactivate resmi dengan alasan dan audit
+                      adalah satu-satunya cara mengubah visibility;
+                      histori Payment tetap aman.
+                    </p>
                 </div>
               </>
             )}

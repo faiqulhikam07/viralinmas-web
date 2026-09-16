@@ -173,3 +173,40 @@ class PaymentChannelUpdate(
     PaymentChannelMutationBase
 ):
     pass
+
+
+class PaymentChannelReasonBase(BaseModel):
+    reason: str = Field(
+        min_length=3,
+        max_length=500,
+    )
+
+    @field_validator("reason")
+    @classmethod
+    def normalize_lifecycle_reason(cls, value: str) -> str:
+        clean = value.strip()
+        if len(clean) < 3:
+            raise ValueError("Reason minimal 3 karakter.")
+        return clean
+
+
+class PaymentChannelLifecycleUpdate(PaymentChannelReasonBase):
+    retired: bool
+
+    confirmation: Literal["CHANNEL"]
+
+
+class PaymentChannelLifecycleData(BaseModel):
+    id: int
+    retired: bool
+    status: PaymentChannelStatusValue
+    changed: bool
+
+
+class PaymentChannelDeleteRequest(PaymentChannelReasonBase):
+    confirmation: Literal["HAPUS"]
+
+
+class PaymentChannelDeleteData(BaseModel):
+    deleted: bool
+    id: int

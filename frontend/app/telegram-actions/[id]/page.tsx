@@ -23,8 +23,10 @@ import {
 
 import {
   TelegramAction,
+  TelegramTransactionRecoveryResolution,
   cancelTelegramAction,
   getTelegramAction,
+  recoverTelegramTransactionAction,
   retryTelegramAction,
 } from "@/lib/telegram-actions";
 
@@ -105,6 +107,38 @@ export default function TelegramActionDetailPage() {
   const [
     submitting,
     setSubmitting,
+  ] =
+    useState(false);
+
+  const [
+    recoveryResolution,
+    setRecoveryResolution,
+  ] =
+    useState<TelegramTransactionRecoveryResolution>(
+      "NOT_DELIVERED"
+    );
+
+  const [
+    recoveryMessageId,
+    setRecoveryMessageId,
+  ] =
+    useState("");
+
+  const [
+    recoveryChatId,
+    setRecoveryChatId,
+  ] =
+    useState("");
+
+  const [
+    recoveryConfirmation,
+    setRecoveryConfirmation,
+  ] =
+    useState("");
+
+  const [
+    recoverySubmitting,
+    setRecoverySubmitting,
   ] =
     useState(false);
 
@@ -263,6 +297,144 @@ export default function TelegramActionDetailPage() {
 
     } finally {
       setSubmitting(
+        false
+      );
+    }
+  }
+
+
+  function isTransactionDecisionAction(
+    value: TelegramAction | null
+  ) {
+    return (
+      value?.bot_key ===
+        "payment" &&
+      (
+        value.action_type ===
+          "payment_transaction_approve" ||
+        value.action_type ===
+          "payment_transaction_reject"
+      )
+    );
+  }
+
+
+  async function submitRecovery(
+    e: FormEvent
+  ) {
+    e.preventDefault();
+
+    if (!action) {
+      return;
+    }
+
+    if (recoverySubmitting) {
+      return;
+    }
+
+    setError("");
+    setSuccess("");
+
+    const cleanReason =
+      reason.trim();
+
+    if (
+      cleanReason.length < 3
+    ) {
+      setError(
+        "Alasan recovery minimal 3 karakter."
+      );
+
+      return;
+    }
+
+    if (
+      recoveryConfirmation !==
+      "RECOVER"
+    ) {
+      setError(
+        'Ketik "RECOVER".'
+      );
+
+      return;
+    }
+
+    let messageId: number | null =
+      null;
+
+    let chatId: number | null =
+      null;
+
+    if (
+      recoveryResolution ===
+      "DELIVERED"
+    ) {
+      messageId = Number(
+        recoveryMessageId
+      );
+
+      chatId = Number(
+        recoveryChatId
+      );
+
+      if (
+        !Number.isInteger(
+          messageId
+        ) ||
+        messageId <= 0 ||
+        !Number.isInteger(
+          chatId
+        ) ||
+        chatId <= 0
+      ) {
+        setError(
+          "DELIVERED membutuhkan telegram_message_id dan telegram_chat_id positif."
+        );
+
+        return;
+      }
+    }
+
+    setRecoverySubmitting(
+      true
+    );
+
+    try {
+      await recoverTelegramTransactionAction(
+        action.id,
+        {
+          resolution:
+            recoveryResolution,
+          reason:
+            cleanReason,
+          telegramMessageId:
+            messageId,
+          telegramChatId:
+            chatId,
+        }
+      );
+
+      setSuccess(
+        recoveryResolution ===
+          "DELIVERED"
+          ? "Recovery DELIVERED dicatat. Finalisasi diklaim tanpa resend."
+          : "Recovery NOT_DELIVERED dicatat. Transaksi dikembalikan untuk retry aman."
+      );
+
+      setReason("");
+      setRecoveryConfirmation("");
+      setRecoveryMessageId("");
+      setRecoveryChatId("");
+
+      await loadAction();
+    } catch (e) {
+      setError(
+        e instanceof Error
+          ? e.message
+          : "Gagal memproses recovery."
+      );
+    } finally {
+      setRecoverySubmitting(
         false
       );
     }
@@ -631,6 +803,154 @@ export default function TelegramActionDetailPage() {
               </form>
             </section>
           )}
+
+          {isTransactionDecisionAction(
+            action
+          ) &&
+            action.status ===
+              "failed" && (
+              <section className="card dashboardSection">
+                <p className="eyebrow">
+                  TRANSACTION RECOVERY
+                </p>
+
+                <h2>
+                  Recovery Ambiguous Delivery
+                </h2>
+
+                <p className="muted">
+                  OWNER only. Recovery tidak
+                  mengirim Telegram. DELIVERED
+                  mencatat checkpoint final
+                  tanpa resend; NOT_DELIVERED
+                  mengembalikan transaksi
+                  untuk retry aman.
+                </p>
+
+                <form
+                  className="adminForm"
+                  onSubmit={
+                    submitRecovery
+                  }
+                >
+                  <label>
+                    Resolution
+                  </label>
+
+                  <select
+                    value={
+                      recoveryResolution
+                    }
+                    onChange={(e) =>
+                      setRecoveryResolution(
+                        e.target.value ===
+                          "DELIVERED"
+                          ? "DELIVERED"
+                          : "NOT_DELIVERED"
+                      )
+                    }
+                  >
+                    <option value="NOT_DELIVERED">
+                      NOT_DELIVERED
+                    </option>
+
+                    <option value="DELIVERED">
+                      DELIVERED
+                    </option>
+                  </select>
+
+                  {recoveryResolution ===
+                    "DELIVERED" && (
+                    <>
+                      <label>
+                        Telegram Message ID
+                      </label>
+
+                      <input
+                        type="number"
+                        value={
+                          recoveryMessageId
+                        }
+                        onChange={(e) =>
+                          setRecoveryMessageId(
+                            e.target.value
+                          )
+                        }
+                        placeholder="456"
+                      />
+
+                      <label>
+                        Telegram Chat ID
+                      </label>
+
+                      <input
+                        type="number"
+                        value={
+                          recoveryChatId
+                        }
+                        onChange={(e) =>
+                          setRecoveryChatId(
+                            e.target.value
+                          )
+                        }
+                        placeholder="123"
+                      />
+
+                      <p className="muted">
+                        Chat ID harus sama
+                        dengan penerima
+                        transaksi.
+                      </p>
+                    </>
+                  )}
+
+                  <label>
+                    Alasan recovery
+                  </label>
+
+                  <textarea
+                    rows={4}
+                    value={reason}
+                    onChange={(e) =>
+                      setReason(
+                        e.target.value
+                      )
+                    }
+                    placeholder="Minimal 3 karakter."
+                  />
+
+                  <label>
+                    Ketik RECOVER
+                  </label>
+
+                  <input
+                    value={
+                      recoveryConfirmation
+                    }
+                    onChange={(e) =>
+                      setRecoveryConfirmation(
+                        e.target.value
+                      )
+                    }
+                    placeholder="RECOVER"
+                  />
+
+                  <button
+                    disabled={
+                      recoverySubmitting ||
+                      reason.trim().length <
+                        3 ||
+                      recoveryConfirmation !==
+                        "RECOVER"
+                    }
+                  >
+                    {recoverySubmitting
+                      ? "Memproses..."
+                      : "Submit Recovery"}
+                  </button>
+                </form>
+              </section>
+            )}
         </>
       )}
     </AppShell>

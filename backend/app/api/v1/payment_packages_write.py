@@ -22,12 +22,23 @@ from app.models.vip_entitlement import (
 from app.schemas.common import ApiResponse
 from app.schemas.payment_package_write import (
     VipPackageCreate,
+    VipPackageDeleteData,
+    VipPackageDeleteRequest,
+    VipPackageLifecycleData,
+    VipPackageLifecycleUpdate,
     VipPackageManageData,
     VipPackageUpdate,
     VipPackageUsageData,
 )
 from app.services.payment_package_write_service import (
+    PackageHardDeleteDisabledError,
+    PackageLifecycleConflictError,
+    PackageNotFoundError,
     create_package,
+    delete_package,
+    load_package_for_update,
+    package_is_retired,
+    set_package_retired,
     update_package,
 )
 
@@ -271,4 +282,105 @@ def update_vip_package(
 
     return ApiResponse(
         data=manage_data(package)
+    )
+
+
+@router.post(
+    "/{package_id}/lifecycle",
+    response_model=ApiResponse[
+        VipPackageLifecycleData
+    ],
+)
+def change_package_lifecycle(
+    package_id: int,
+    payload: VipPackageLifecycleUpdate,
+    db: Session = Depends(get_db),
+    owner: AdminUser = Depends(
+        require_owner
+    ),
+):
+    try:
+        package = load_package_for_update(
+            db, package_id
+        )
+    except PackageNotFoundError:
+        raise HTTPException(
+            status_code=404,
+            detail="Paket VIP tidak ditemukan.",
+        )
+
+    try:
+        package, changed = set_package_retired(
+            db=db,
+            owner=owner,
+            package=package,
+            payload=payload,
+        )
+    except PackageLifecycleConflictError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail=str(exc),
+        )
+
+    return ApiResponse(
+        data=VipPackageLifecycleData(
+            id=package.id,
+            retired=package_is_retired(package),
+            is_visible=package.is_visible,
+            changed=changed,
+        ),
+        meta={"changed": changed},
+    )
+
+
+@router.delete(
+    "/{package_id}",
+    response_model=ApiResponse[
+        VipPackageDeleteData
+    ],
+)
+def remove_vip_package(
+    package_id: int,
+    payload: VipPackageDeleteRequest,
+    db: Session = Depends(get_db),
+    owner: AdminUser = Depends(
+        require_owner
+    ),
+):
+    try:
+        package = load_package_for_update(
+            db, package_id
+        )
+    except PackageNotFoundError:
+        raise HTTPException(
+            status_code=404,
+            detail="Paket VIP tidak ditemukan.",
+        )
+
+    try:
+        deleted_id = delete_package(
+            db=db,
+            owner=owner,
+            package=package,
+            payload=payload,
+        )
+    except PackageHardDeleteDisabledError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail=str(exc),
+        )
+    except PackageLifecycleConflictError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail=str(exc),
+        )
+
+    return ApiResponse(
+        data=VipPackageDeleteData(
+            deleted=True,
+            id=deleted_id,
+        )
     )

@@ -179,6 +179,18 @@ export type VipPackageCreate = {
   is_visible?: 0 | 1;
 };
 
+export type VipPackageLifecycle = {
+  id: number;
+  retired: boolean;
+  is_visible: number | null;
+  changed: boolean;
+};
+
+export type VipPackageDeleteResult = {
+  deleted: boolean;
+  id: number;
+};
+
 export type VipPackageUpdate = {
   nama?: string;
   harga?: number;
@@ -721,6 +733,47 @@ export const updatePaymentPackage = (
       body: JSON.stringify(
         payload
       ),
+    }
+  );
+
+export const changePaymentPackageLifecycle = (
+  packageId: number,
+  payload: {
+    retired: boolean;
+    reason: string;
+  }
+) =>
+  request<VipPackageLifecycle>(
+    `/payment/packages/${packageId}/lifecycle`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type":
+          "application/json",
+      },
+      body: JSON.stringify({
+        ...payload,
+        confirmation: "RETIRE",
+      }),
+    }
+  );
+
+export const deletePaymentPackage = (
+  packageId: number,
+  reason: string
+) =>
+  request<VipPackageDeleteResult>(
+    `/payment/packages/${packageId}`,
+    {
+      method: "DELETE",
+      headers: {
+        "Content-Type":
+          "application/json",
+      },
+      body: JSON.stringify({
+        reason,
+        confirmation: "HAPUS",
+      }),
     }
   );
 

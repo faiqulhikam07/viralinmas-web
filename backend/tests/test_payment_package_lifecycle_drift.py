@@ -40,6 +40,7 @@ from app.models import (
     AdminRole,
     AdminUser,
     AuditLog,
+    PaymentChannel,
     PaymentTransaction,
     TransactionItem,
     VipEntitlement,
@@ -58,6 +59,7 @@ from app.services.payment_package_write_service import (
 MODELS = (
     AdminUser,
     AuditLog,
+    PaymentChannel,
     PaymentTransaction,
     TransactionItem,
     VipEntitlement,
@@ -348,28 +350,23 @@ def test_blank_to_blank_link_is_same_value(b08c_db):
     assert (result.link or "").strip() == ""
 
 
-def test_is_visible_change_allowed_with_pending_transaction(b08c_db):
-    """B08C-G: is_visible is a new-purchase gate; hiding must not block."""
+def test_is_visible_change_rejected_use_lifecycle(b08c_db):
+    """B14-V1: generic PATCH visibility bypass is rejected; use lifecycle."""
     db = b08c_db.db
     owner = b08c_db.owner
     package = create_package(db, owner, _telegram_package())
     _make_pending_transaction(db, package=package)
 
-    result = update_package(
-        db=db,
-        owner=owner,
-        package=package,
-        payload=VipPackageUpdate(is_visible=0),
-    )
-    assert result.is_visible == 0
-
-    result = update_package(
-        db=db,
-        owner=owner,
-        package=result,
-        payload=VipPackageUpdate(is_visible=1),
-    )
-    assert result.is_visible == 1
+    with pytest.raises(HTTPException) as exc:
+        update_package(
+            db=db,
+            owner=owner,
+            package=package,
+            payload=VipPackageUpdate(is_visible=0),
+        )
+    assert exc.value.status_code == 409
+    db.rollback()
+    assert int(db.get(VipPackage, package.id).is_visible or 0) == 1
 
 
 def test_price_change_allowed_with_pending_transaction(b08c_db):

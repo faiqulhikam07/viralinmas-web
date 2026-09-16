@@ -1,0 +1,23 @@
+name: viralinmas-b14
+services:
+  postgres-b14:
+    image: postgres:16-alpine
+    container_name: viralinmas-postgres-b14-test
+    restart: "no"
+    environment:
+      POSTGRES_DB: viralinmas_b14_test
+      POSTGRES_USER: viralinmas_b14
+      POSTGRES_PASSWORD: b14-local-only
+    ports:
+      - "127.0.0.1:55444:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U viralinmas_b14 -d viralinmas_b14_test"
+        ]
+      interval: 2s
+      timeout: 3s
+      retries: 20
