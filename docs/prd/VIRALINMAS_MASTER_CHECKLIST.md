@@ -69,7 +69,7 @@ Tag verifikasi yang digunakan: `CODED`, `UNIT`, `INTEGRATION`, `LOCAL-SMOKE`, `E
 | B05 | Manual Sale / Manual Claim | LOCAL COMPLETE / WEB OWNER PARITY VERIFIED | OWNER-only Manual Sale (`/payment/manual-sales`) + Manual Claim create/redeem (`/payment/manual-claims`, `/[claim_code]`), deterministic replay, canonical transaction/outbox/finalizer, audit, promo-safe, stable request_id, 12 targeted + 248 payment regression + 2 real PostgreSQL concurrency tests PASS; frontend B13 implemented and validated (lint/build PASS); production belum diverifikasi / out of scope |
 | B06 | Support actions | LOCAL COMPLETE / WEB OWNER PARITY VERIFIED | OWNER-only reply/close/reopen (`/payment/support`), audited Telegram outbox/worker, deterministic replay, stale/ambiguous delivery safety, explicit confirmations, reopen local/no-outbox, 32 targeted + 269 payment regression + 3 real PostgreSQL concurrency/claim tests PASS; frontend B13 complete and validated (lint/build PASS); Telegram live / production tetap belum diverifikasi |
 | B07 | Rejoin/restore management | LOCAL COMPLETE / WEB OWNER PARITY VERIFIED | Rejoin / restore owner operations: backend service/API/real PostgreSQL harness sudah complete; frontend B13 (`/payment/rejoin`) pending/all requests, detail/readiness, blocker inspection, approve/reject, literal APPROVE confirmation, backend can_approve/blockers authoritative, double-submit guard; lint/build PASS; production out of scope |
-| B08 | Package/channel lifecycle policy | DONE / LOCAL VERIFIED | retire/delete guard |
+| B08 | Package/channel lifecycle policy | DONE / LOCAL VERIFIED | Package/channel retire-reactivate V1; hard delete disabled (409); visible package usable-access guard; bound/inactive channel guards; shared PaymentChannel row locking; real PostgreSQL validation PASS. |
 | B09 | Broadcast remaining parity | DONE | B09B DONE / MERGED (`5f26bac`); B09C DONE / MERGED; B09D DONE / MERGED / stable on main (implementation `c7c2d32`, main checkpoint `58a1717`) |
 | B09B | Broadcast Audience Parity | DONE | Merged to main (`5f26bac`): pending audience, package audience, package/package_id invariant, idempotency hardening, PostgreSQL race handling, blocklist retry safety, isolated PostgreSQL migration rehearsal, Alembic exact supplied-connection proof, final Sol + Astra gates PASS |
 | B09C | Broadcast Delivery Parity | DONE | VERIFIED: HTML-safe deterministic splitting (entity/tag atomic, attributed tags preserved, nested order correct), fail-closed pre-send validation (unsupported tags/entities/malformed ditolak sebelum Telegram call), oversized photo/video → media tanpa caption dengan `reply_markup=None`, lalu teks lengkap dengan `reply_markup` hanya pada bagian teks terakhir; short-caption media tetap mendukung `reply_markup`; 42 focused + 102 regression subset + 804 full backend (9 skipped) PASS; FE tsc/lint/build PASS; Sol targeted final re-review PASS; Telegram live/production BELUM |
@@ -119,8 +119,8 @@ Tag verifikasi yang digunakan: `CODED`, `UNIT`, `INTEGRATION`, `LOCAL-SMOKE`, `E
 - [x] Canonical local docs/checklist synchronized.
 
 Transaction approve/reject E2E:
-DO NOT mark operational E2E complete karena B11 controlled staging reject remains blocked.
-Jika checklist yang ada menggabungkan local+staging, tulis ulangnya sehingga perbedaan eksplisit rather than false checking it.
+- [ ] Operational transaction approve/reject E2E closeout — B11 controlled
+      staging reject remains BLOCKED ON ENVIRONMENT.
 
 ---
 

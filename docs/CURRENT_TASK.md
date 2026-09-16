@@ -5,36 +5,23 @@
 
 ## Current focus
 
-**Payment LOCAL SOURCE/FUNCTIONAL Closeout:**
-DONE / MERGED / STABLE ON MAIN
+**B11 / B12 OPERATIONAL GATES**
 
-B14:
-DONE / MERGED / STABLE ON MAIN
-
-Evidence:
-- implementation bdb0519
-- stable main 6475e69
+### DONE
+- Payment LOCAL SOURCE/FUNCTIONAL closeout — DONE / MERGED / STABLE ON MAIN
+- B14 — DONE / MERGED / STABLE ON MAIN
+- implementation `bdb0519`
+- B14 merge/docs chain `6475e69`, `40dd7a3`
 - Sol PASS
 - Astra PASS
 - no migration
 - production not verified
 
-Current focus should be:
+### PROSES
+- B11 — IN PROGRESS / BLOCKED ON ENVIRONMENT
+- B12 — LOCAL AUTOMATED PROOF DONE / VERIFIED; OWNER OPERATIONAL GATE REMAINS
 
-B11 / B12 OPERATIONAL GATES
-
-Preserve:
-
-B11:
-IN PROGRESS / BLOCKED ON ENVIRONMENT
-
-B12:
-LOCAL AUTOMATED PROOF DONE / VERIFIED
-OWNER OPERATIONAL GATE REMAINS
-
-BELUM:
+### BELUM
 - B11 controlled staging reject E2E
 - B12 latest production snapshot rehearsal
 - production verification/deployment
-
-Do NOT list Payment closeout gap audit as remaining.
