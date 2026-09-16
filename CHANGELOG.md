@@ -28,6 +28,19 @@ This changelog records stable/merged milestones only. Active work belongs in
   Next.js production build PASS; `git diff --check` PASS.
 - Production was not verified. Deployment was not claimed.
 
+### Web — B14 Payment Closeout (feature branch; not merged main)
+
+- Implementation commit `bdb0519` — feat(payment): harden lifecycle closeout.
+- Package lifecycle V1: retire/reactivate only; hard delete disabled;
+  PATCH is_visible rejected; reactivate validates usable access.
+- Channel lifecycle V1: retire/reactivate only; hard delete disabled;
+  bound/inactive channels blocked; identity mutation safety with row-level locking.
+- No migration required; all checks verified locally on disposable PostgreSQL 16.
+- Senior final review PASS; Astra adversarial recheck PASS (one P2 fixed).
+- Frontend typecheck/lint/build PASS; full backend 864 PASS / 10 skipped.
+- Alembic check: no new upgrade operations; `git diff --check` PASS.
+- Production not verified; not deployed.
+
 ## 2026-09-15
 
 ### Web — B10 Payment User Control Center consolidation

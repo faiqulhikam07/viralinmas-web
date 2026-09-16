@@ -89,7 +89,7 @@ Tag verifikasi yang digunakan: `CODED`, `UNIT`, `INTEGRATION`, `LOCAL-SMOKE`, `E
 | PAY-004 | Transaction approve/reject worker | DONE | B02 LOCAL PASS; automated tests + local safety smoke lulus; staging/production pending |
 | PAY-005 | Transaction recovery/manual resolution | VERIFY | B03C+D pushed; B03E real PostgreSQL recovery safety/liveness LOCAL PASS; Telegram E2E/staging/production belum |
 | PAY-006 | Package create/edit/visibility | DONE | Existing baseline |
-| PAY-007 | Package safe retire/delete policy | PLANNED | Stable-ID guard |
+| PAY-007 | Package safe retire/delete policy | DONE | retire/reactivate V1 only; hard delete disabled; PATCH is_visible blocked; reactivate validates usable access; LOCAL COMPLETE / VERIFIED |
 | PAY-008 | Payment settings termasuk `main_caption` | DONE | Prior batch |
 | PAY-009 | Membership revoke/restore | DONE | Existing baseline |
 | PAY-010 | Blocklist | DONE | Existing baseline |
@@ -99,7 +99,7 @@ Tag verifikasi yang digunakan: `CODED`, `UNIT`, `INTEGRATION`, `LOCAL-SMOKE`, `E
 | PAY-014 | Support read | DONE | Existing baseline |
 | PAY-015 | Support reply/close/reopen | LOCAL COMPLETE / WEB OWNER PARITY VERIFIED | B06 API/domain/worker automated + disposable PostgreSQL PASS; B13 frontend reply/close/reopen complete with explicit confirmations; Telegram live/production belum diverifikasi |
 | PAY-016 | Rejoin management | LOCAL COMPLETE / WEB OWNER PARITY VERIFIED | Backend service/API PASS; B13 frontend `/payment/rejoin` approve/reject, literal APPROVE confirmation, blocker inspection complete; production belum diverifikasi |
-| PAY-017 | Channel management | IN PROGRESS | create/update ada; lifecycle pending |
+| PAY-017 | Channel management | DONE | retire/reactivate V1 only; hard delete disabled; bound/inactive channels blocked; identity mutation safety with row-level locking; LOCAL COMPLETE / VERIFIED |
 | PAY-018 | Broadcast | DONE | B09B/B09C/B09D parity complete and merged to main (`5f26bac`/`76905ec`/`58a1717`); audit gates PASS; Telegram live/production belum diklaim |
 | PAY-019 | Telegram action monitoring | DONE | Existing baseline |
 | PAY-020 | Audit trail | DONE | Existing baseline |
