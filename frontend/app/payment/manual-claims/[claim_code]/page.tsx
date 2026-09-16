@@ -3,6 +3,7 @@
 import Link from "next/link";
 import {
   useEffect,
+  useRef,
   useState,
 } from "react";
 import {
@@ -17,6 +18,11 @@ import {
   getMe,
   getPaymentManualClaim,
 } from "@/lib/api";
+import {
+  ManualClaimRedeemResult,
+  newRequestId,
+  redeemManualClaim,
+} from "@/lib/payment-manual-operations";
 
 function rupiah(value: number) {
   return new Intl.NumberFormat("id-ID", {
@@ -55,6 +61,81 @@ export default function ManualClaimDetailPage() {
     useState<ManualClaim | null>(null);
 
   const [error, setError] = useState("");
+  const [redeemUserId, setRedeemUserId] =
+    useState("");
+  const [redeemConfirm, setRedeemConfirm] =
+    useState("");
+  const [redeemBusy, setRedeemBusy] =
+    useState(false);
+  const [redeemResult, setRedeemResult] =
+    useState<ManualClaimRedeemResult | null>(
+      null
+    );
+  const [redeemError, setRedeemError] =
+    useState("");
+  const stableRedeemRef = useRef<{ key: string; id: string } | null>(null);
+
+  async function submitRedeem(
+    e: React.FormEvent
+  ) {
+    e.preventDefault();
+    if (redeemBusy) return;
+    setRedeemError("");
+    setRedeemResult(null);
+    const uid = Number(redeemUserId);
+    if (
+      !Number.isInteger(uid) ||
+      uid <= 0
+    ) {
+      setRedeemError(
+        "Redeem User ID harus angka valid."
+      );
+      return;
+    }
+    if (redeemConfirm !== "REDEEM") {
+      setRedeemError(
+        'Ketik "REDEEM" untuk konfirmasi.'
+      );
+      return;
+    }
+    const payloadKey = JSON.stringify({ claim_code: claimCode, user_id: uid });
+    if (
+      !stableRedeemRef.current ||
+      stableRedeemRef.current.key !== payloadKey
+    ) {
+      stableRedeemRef.current = {
+        key: payloadKey,
+        id: newRequestId("manual-redeem"),
+      };
+    }
+    const requestId = stableRedeemRef.current.id;
+    setRedeemBusy(true);
+    try {
+      const response =
+        await redeemManualClaim(
+          claimCode,
+          {
+            request_id: requestId,
+            user_id: uid,
+          }
+        );
+      stableRedeemRef.current = null;
+      setRedeemResult(response.data);
+      const refreshed =
+        await getPaymentManualClaim(
+          claimCode
+        );
+      setClaim(refreshed.data);
+    } catch (e) {
+      setRedeemError(
+        e instanceof Error
+          ? e.message
+          : "Redeem gagal."
+      );
+    } finally {
+      setRedeemBusy(false);
+    }
+  }
 
   useEffect(() => {
     if (!claimCode) {
@@ -212,12 +293,121 @@ export default function ManualClaimDetailPage() {
         </p>
       </section>
 
+      {user.role === "OWNER" &&
+        claim.status !== "completed" &&
+        claim.status !== "cancelled" && (
+          <section className="card dashboardSection">
+            <p className="eyebrow">
+              OWNER REDEEM
+            </p>
+
+            <h2>Redeem Claim</h2>
+
+            {redeemError && (
+              <div className="errorBox">
+                {redeemError}
+              </div>
+            )}
+
+            <form
+              className="adminForm"
+              onSubmit={submitRedeem}
+            >
+              <label>
+                Target User ID
+              </label>
+
+              <input
+                type="number"
+                value={redeemUserId}
+                onChange={(e) =>
+                  setRedeemUserId(
+                    e.target.value
+                  )
+                }
+                placeholder="Telegram User ID"
+              />
+
+              <label>
+                Ketik REDEEM untuk konfirmasi
+              </label>
+
+              <input
+                value={redeemConfirm}
+                onChange={(e) =>
+                  setRedeemConfirm(
+                    e.target.value
+                  )
+                }
+                placeholder="REDEEM"
+                autoComplete="off"
+              />
+
+              <button
+                disabled={
+                  redeemBusy ||
+                  redeemConfirm !==
+                    "REDEEM"
+                }
+              >
+                {redeemBusy
+                  ? "Memproses..."
+                  : "Redeem Claim"}
+              </button>
+            </form>
+
+            {redeemResult && (
+              <div
+                className="moduleList"
+                style={{
+                  marginTop: "12px",
+                }}
+              >
+                <div className="moduleRow">
+                  <span>
+                    Transaction
+                  </span>
+
+                  <strong>
+                    {redeemResult.transaction
+                      .transaction_code ??
+                      `#${redeemResult.transaction.id}`}
+                  </strong>
+                </div>
+
+                <div className="moduleRow">
+                  <span>Action</span>
+
+                  <strong>
+                    {
+                      redeemResult.action
+                        .action_type
+                    }{" "}
+                    /{" "}
+                    {
+                      redeemResult.action
+                        .action_status
+                    }
+                  </strong>
+                </div>
+
+                <Link
+                  href={`/payment/transactions/${redeemResult.transaction.id}`}
+                  className="secondaryButton smallButton"
+                >
+                  Buka Transaksi
+                </Link>
+              </div>
+            )}
+          </section>
+        )}
+
       <div style={{ marginTop: "20px" }}>
         <Link
-          href="/payment"
+          href="/payment/manual-claims"
           className="secondaryButton"
         >
-          Kembali ke Payment
+          Kembali ke Manual Claims
         </Link>
       </div>
     </AppShell>

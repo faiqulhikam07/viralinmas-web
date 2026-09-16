@@ -23,9 +23,14 @@ import {
 
 import {
   PaymentSupportTicket,
+  SupportTicketAction,
   SupportTicketStatus,
+  closeSupportTicket,
   getSupportTicket,
   getSupportTickets,
+  newSupportRequestId,
+  reopenSupportTicket,
+  replySupportTicket,
 } from "@/lib/payment-support";
 
 
@@ -134,6 +139,40 @@ export default function SupportInboxPage() {
     setError,
   ] =
     useState("");
+
+  const [
+    replyMessage,
+    setReplyMessage,
+  ] = useState("");
+
+  const [
+    actionBusy,
+    setActionBusy,
+  ] = useState<
+    "reply" | "close" | "reopen" | null
+  >(null);
+
+  const [
+    actionError,
+    setActionError,
+  ] = useState("");
+
+  const [
+    lastAction,
+    setLastAction,
+  ] = useState<SupportTicketAction | null>(
+    null
+  );
+
+  const [
+    closeConfirm,
+    setCloseConfirm,
+  ] = useState("");
+
+  const [
+    reopenConfirm,
+    setReopenConfirm,
+  ] = useState("");
 
 
   async function loadTickets(
@@ -357,6 +396,11 @@ export default function SupportInboxPage() {
     ticket: PaymentSupportTicket
   ) {
     setError("");
+    setActionError("");
+    setLastAction(null);
+    setReplyMessage("");
+    setCloseConfirm("");
+    setReopenConfirm("");
 
     try {
       const response =
@@ -374,6 +418,155 @@ export default function SupportInboxPage() {
           ? e.message
           : "Gagal membuka ticket."
       );
+    }
+  }
+
+  async function refreshSelected(
+    ticketId: number
+  ) {
+    const response =
+      await getSupportTicket(
+        ticketId
+      );
+    setSelected(response.data);
+    await loadTickets(
+      statusFilter,
+      activeSearch,
+      offset
+    );
+  }
+
+  async function submitReply(
+    e: FormEvent
+  ) {
+    e.preventDefault();
+    if (!selected) return;
+    setActionError("");
+    setLastAction(null);
+    const clean =
+      replyMessage.trim();
+    if (!clean) {
+      setActionError(
+        "Balasan wajib diisi."
+      );
+      return;
+    }
+    setActionBusy("reply");
+    try {
+      const response =
+        await replySupportTicket(
+          selected.id,
+          {
+            request_id:
+              newSupportRequestId(
+                selected.id,
+                "reply"
+              ),
+            message: clean,
+          }
+        );
+      setLastAction(
+        response.data
+      );
+      setReplyMessage("");
+      await refreshSelected(
+        selected.id
+      );
+    } catch (e) {
+      setActionError(
+        e instanceof Error
+          ? e.message
+          : "Reply gagal."
+      );
+    } finally {
+      setActionBusy(null);
+    }
+  }
+
+  async function submitClose() {
+    if (!selected) return;
+    setActionError("");
+    setLastAction(null);
+    if (
+      closeConfirm !== "CLOSE"
+    ) {
+      setActionError(
+        'Ketik "CLOSE" untuk konfirmasi.'
+      );
+      return;
+    }
+    setActionBusy("close");
+    try {
+      const response =
+        await closeSupportTicket(
+          selected.id,
+          {
+            request_id:
+              newSupportRequestId(
+                selected.id,
+                "close"
+              ),
+          }
+        );
+      setLastAction(
+        response.data
+      );
+      setCloseConfirm("");
+      await refreshSelected(
+        selected.id
+      );
+    } catch (e) {
+      setActionError(
+        e instanceof Error
+          ? e.message
+          : "Close gagal."
+      );
+    } finally {
+      setActionBusy(null);
+    }
+  }
+
+  async function submitReopen() {
+    if (!selected) return;
+    setActionError("");
+    setLastAction(null);
+    if (
+      reopenConfirm !==
+      "REOPEN"
+    ) {
+      setActionError(
+        'Ketik "REOPEN" untuk konfirmasi.'
+      );
+      return;
+    }
+    setActionBusy("reopen");
+    try {
+      const response =
+        await reopenSupportTicket(
+          selected.id,
+          {
+            request_id:
+              newSupportRequestId(
+                selected.id,
+                "reopen"
+              ),
+          }
+        );
+      setLastAction(
+        response.data
+      );
+      setReopenConfirm("");
+      await refreshSelected(
+        selected.id
+      );
+    } catch (e) {
+      setActionError(
+        e instanceof Error
+          ? e.message
+          : "Reopen gagal."
+      );
+    } finally {
+      setActionBusy(null);
     }
   }
 
@@ -405,7 +598,7 @@ export default function SupportInboxPage() {
         className="card dashboardSection"
       >
         <p className="eyebrow">
-          READ-ONLY INBOX
+          OWNER OPERATIONS
         </p>
 
         <h2>
@@ -413,15 +606,18 @@ export default function SupportInboxPage() {
         </h2>
 
         <p className="muted">
-          Menampilkan histori support
-          yang sudah dimigrasikan ke
-          PostgreSQL DEV.
+          OWNER dapat reply / close /
+          reopen. Mutasi diantrikan
+          sebagai Telegram action
+          (planned), bukan pengiriman
+          langsung dari browser.
         </p>
 
         <p className="muted">
-          Belum ada Telegram Reply,
-          perubahan status, atau
-          perubahan VPS production.
+          Status queued berbeda dengan
+          delivered. Lihat Telegram
+          Actions untuk status eksekusi
+          worker.
         </p>
       </section>
 
@@ -762,6 +958,300 @@ export default function SupportInboxPage() {
                   </div>
                 </div>
               </div>
+
+              {actionError && (
+                <div
+                  className="errorBox"
+                  style={{
+                    marginTop:
+                      "12px",
+                  }}
+                >
+                  {actionError}
+                </div>
+              )}
+
+              {lastAction && (
+                <div
+                  className="moduleList"
+                  style={{
+                    marginTop:
+                      "12px",
+                  }}
+                >
+                  <div className="moduleRow">
+                    <span>
+                      Hasil aksi
+                    </span>
+
+                    <strong>
+                      {lastAction.replayed
+                        ? "replay (sudah ada)"
+                        : "queued"}
+                    </strong>
+                  </div>
+
+                  {lastAction.action && (
+                    <div className="moduleRow">
+                      <span>
+                        Telegram action
+                      </span>
+
+                      <strong>
+                        #
+                        {
+                          lastAction
+                            .action.id
+                        }{" "}
+                        /{" "}
+                        {
+                          lastAction
+                            .action
+                            .status
+                        }
+                      </strong>
+                    </div>
+                  )}
+
+                  {!lastAction.action && (
+                    <div className="moduleRow">
+                      <span>
+                        Telegram action
+                      </span>
+
+                      <strong>
+                        tanpa outbox
+                        (reopen lokal)
+                      </strong>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {user &&
+                user.role ===
+                  "OWNER" && (
+                  <>
+                    <form
+                      className="adminForm"
+                      onSubmit={
+                        submitReply
+                      }
+                      style={{
+                        marginTop:
+                          "14px",
+                      }}
+                    >
+                      <label>
+                        Balas Ticket
+                        (OWNER)
+                      </label>
+
+                      <textarea
+                        value={
+                          replyMessage
+                        }
+                        onChange={(
+                          e
+                        ) =>
+                          setReplyMessage(
+                            e.target
+                              .value
+                          )
+                        }
+                        placeholder="Tulis balasan owner..."
+                        rows={4}
+                        maxLength={
+                          3900
+                        }
+                        style={{
+                          width:
+                            "100%",
+                          padding:
+                            "12px 13px",
+                          border:
+                            "1px solid #e2e8f0",
+                          borderRadius:
+                            "10px",
+                          resize:
+                            "vertical",
+                          font:
+                            "inherit",
+                        }}
+                      />
+
+                      <button
+                        disabled={
+                          actionBusy !==
+                            null ||
+                          !replyMessage.trim()
+                        }
+                      >
+                        {actionBusy ===
+                        "reply"
+                          ? "Mengantrikan..."
+                          : "Kirim Balasan"}
+                      </button>
+
+                      <p
+                        className="muted"
+                        style={{
+                          margin: 0,
+                        }}
+                      >
+                        Balasan diantrikan
+                        sebagai planned
+                        Telegram action.
+                        Bukan bukti
+                        delivered.
+                      </p>
+                    </form>
+
+                    {selected.status !==
+                      "closed" && (
+                      <div
+                        style={{
+                          marginTop:
+                            "14px",
+                          padding:
+                            "14px",
+                          border:
+                            "1px solid #fecaca",
+                          borderRadius:
+                            "10px",
+                          background:
+                            "#fef2f2",
+                        }}
+                      >
+                        <strong>
+                          Close Ticket
+                        </strong>
+
+                        <input
+                          value={
+                            closeConfirm
+                          }
+                          onChange={(
+                            e
+                          ) =>
+                            setCloseConfirm(
+                              e.target
+                                .value
+                            )
+                          }
+                          placeholder="CLOSE"
+                          autoComplete="off"
+                          style={{
+                            marginTop:
+                              "10px",
+                            width:
+                              "100%",
+                            padding:
+                              "10px 12px",
+                            border:
+                              "1px solid #e2e8f0",
+                            borderRadius:
+                              "8px",
+                          }}
+                        />
+
+                        <button
+                          className="secondaryButton"
+                          disabled={
+                            actionBusy !==
+                              null ||
+                            closeConfirm !==
+                              "CLOSE"
+                          }
+                          onClick={
+                            submitClose
+                          }
+                          style={{
+                            marginTop:
+                              "10px",
+                          }}
+                        >
+                          {actionBusy ===
+                          "close"
+                            ? "Memproses..."
+                            : "Close Ticket"}
+                        </button>
+                      </div>
+                    )}
+
+                    {selected.status ===
+                      "closed" && (
+                      <div
+                        style={{
+                          marginTop:
+                            "14px",
+                          padding:
+                            "14px",
+                          border:
+                            "1px solid #bbf7d0",
+                          borderRadius:
+                            "10px",
+                          background:
+                            "#f0fdf4",
+                        }}
+                      >
+                        <strong>
+                          Reopen Ticket
+                        </strong>
+
+                        <input
+                          value={
+                            reopenConfirm
+                          }
+                          onChange={(
+                            e
+                          ) =>
+                            setReopenConfirm(
+                              e.target
+                                .value
+                            )
+                          }
+                          placeholder="REOPEN"
+                          autoComplete="off"
+                          style={{
+                            marginTop:
+                              "10px",
+                            width:
+                              "100%",
+                            padding:
+                              "10px 12px",
+                            border:
+                              "1px solid #e2e8f0",
+                            borderRadius:
+                              "8px",
+                          }}
+                        />
+
+                        <button
+                          className="secondaryButton"
+                          disabled={
+                            actionBusy !==
+                              null ||
+                            reopenConfirm !==
+                              "REOPEN"
+                          }
+                          onClick={
+                            submitReopen
+                          }
+                          style={{
+                            marginTop:
+                              "10px",
+                          }}
+                        >
+                          {actionBusy ===
+                          "reopen"
+                            ? "Memproses..."
+                            : "Reopen Ticket"}
+                        </button>
+                      </div>
+                    )}
+                  </>
+                )}
 
               <Link
                 className="secondaryButton"

@@ -122,3 +122,70 @@ export function getSupportTicket(
     `/payment/support/${ticketId}`
   );
 }
+
+export type SupportTicketAction = {
+  ticket: PaymentSupportTicket;
+  action: {
+    id: number;
+    action_type: string;
+    status: string;
+    user_id: number;
+    chat_id: number | null;
+    idempotency_key: string;
+    payload: Record<string, unknown>;
+  } | null;
+  replayed: boolean;
+};
+
+export function replySupportTicket(
+  ticketId: number,
+  payload: { request_id: string; message: string }
+) {
+  return request<SupportTicketAction>(
+    `/payment/support/${ticketId}/reply`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }
+  );
+}
+
+export function closeSupportTicket(
+  ticketId: number,
+  payload: { request_id: string }
+) {
+  return request<SupportTicketAction>(
+    `/payment/support/${ticketId}/close`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }
+  );
+}
+
+export function reopenSupportTicket(
+  ticketId: number,
+  payload: { request_id: string }
+) {
+  return request<SupportTicketAction>(
+    `/payment/support/${ticketId}/reopen`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }
+  );
+}
+
+export function newSupportRequestId(
+  ticketId: number,
+  operation: string
+) {
+  const rand =
+    typeof crypto !== "undefined" && "randomUUID" in crypto
+      ? crypto.randomUUID().replace(/-/g, "").slice(0, 12)
+      : String(Date.now());
+  return `web-${ticketId}-${operation}-${Date.now().toString(36)}-${rand}`;
+}

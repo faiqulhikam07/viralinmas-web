@@ -488,12 +488,33 @@ export default function PaymentUserDetailPage() {
             </div>
           </div>
 
-          <div style={{ marginTop: "18px" }}>
+          <div
+            style={{
+              marginTop: "18px",
+              display: "flex",
+              gap: "10px",
+              flexWrap: "wrap",
+            }}
+          >
             <Link
               href={`/payment/membership-management?user_id=${userId}`}
               className="secondaryButton"
             >
               Kelola Revoke / Restore
+            </Link>
+
+            <Link
+              href="/payment/rejoin"
+              className="secondaryButton"
+            >
+              Rejoin Requests
+            </Link>
+
+            <Link
+              href={`/payment/manual-sales?user_id=${userId}`}
+              className="secondaryButton"
+            >
+              Manual Sale
             </Link>
           </div>
         </section>
