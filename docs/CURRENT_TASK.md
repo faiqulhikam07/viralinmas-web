@@ -1,15 +1,12 @@
 # VIRALINMAS Web — Current Task
 
-**Status:** ACTIVE — B13 DONE / VERIFIED ON FEATURE BRANCH (not merged to main)
+**Status:** ACTIVE — Next: Payment Phase Closeout Gap Audit
 **Updated:** 2026-09-16
 
 ## Current focus
 
-**B13 — Payment Owner Operations Completion** — **DONE / VERIFIED ON FEATURE BRANCH**
-(branch `feat/b13-payment-owner-ops`, implementation commit `87391da`). Not merged to main yet.
-
-Next development focus: **Payment phase closeout gap audit**.
-(Overall Payment phase is NOT automatically marked DONE; gap audit and remaining gates must be evaluated first).
+**Payment Phase Closeout Gap Audit** — not yet started.
+(Overall Payment phase is NOT automatically marked DONE; closeout audit and remaining gates must be evaluated first).
 
 ## Preserved Branch Status (B11 & B12)
 
@@ -36,11 +33,12 @@ Checkpointed on separate branch `feat/b12-postgres-roundtrip` at `90a222c`
   `backend/tests/test_payment_b12_postgres_roundtrip.py`, and disposable `docker-compose.b12.yml`.
 - Remaining gate: rehearsal on latest production snapshot pending explicit OWNER authorization.
 
-## B13 — Payment Owner Operations Completion (DONE / VERIFIED ON FEATURE BRANCH)
+## B13 — Payment Owner Operations Completion (DONE / MERGED / STABLE ON MAIN)
 
 - Implementation commit: `87391da` — feat(payment): complete owner operations frontend.
-- Feature branch: `feat/b13-payment-owner-ops` (base `85730ea`).
-- State: **DONE / VERIFIED ON FEATURE BRANCH**; not merged to main yet.
+- Stable main checkpoint: `ea16461` — docs(payment): checkpoint B13 owner operations.
+- Feature branch: `feat/b13-payment-owner-ops` (base `85730ea`); fast-forward merged to main.
+- State: **DONE / MERGED / STABLE ON MAIN**; `origin/main` push **VERIFIED**.
 - Scope: frontend only. No backend changes. No migration. No Telegram live. No production.
 
 B13 closes major frontend gaps for:
@@ -110,7 +108,7 @@ B13 closes major frontend gaps for:
 
 ### Evidence (B13)
 
-- Implementation commit: `87391da` on `feat/b13-payment-owner-ops`.
+- Implementation commit: `87391da`; stable main checkpoint: `ea16461`.
 - Senior final review: **PASS**.
 - Micro-hardening: **PASS** (closed P2 findings: stable request_id across unchanged-payload retries, explicit literal APPROVE confirmation for rejoin).
 - Initial backend evidence: focused B05/B06/B07: 132 PASS; related payment regression: 444 PASS; full backend: 816 PASS / 10 skipped.
@@ -190,8 +188,8 @@ Files changed by B10:
 - B11D readiness DONE (harness ready, 29 tests PASS, 93 regression PASS).
 - B12 automated/local rehearsal DONE / VERIFIED (separate branch `feat/b12-postgres-roundtrip`,
   commit `518717f`, docs `90a222c`).
-- B13 implementation DONE / VERIFIED on feature branch `feat/b13-payment-owner-ops`
-  (commit `87391da`).
+- B13 implementation DONE, merged to main and stable; implementation commit
+  `87391da`; stable main checkpoint `ea16461`; `origin/main` push VERIFIED.
 
 ### PROSES
 
@@ -199,14 +197,11 @@ Files changed by B10:
   separate branch, not merged main).
 - B12 overall: automated/local DONE, OWNER production-snapshot operational gate
   remains (separate branch, not merged main).
-- B13 overall: DONE / VERIFIED on feature branch `feat/b13-payment-owner-ops`
-  (commit `87391da`), not merged to main yet.
 - Next development focus: Payment phase closeout gap audit.
 
 ### BELUM
 
 - B11 exit gate: one controlled staging reject E2E after staging resources restored.
 - B12 owner production-snapshot rehearsal gate.
-- Merging feature branches to main.
 - Payment phase closeout gap audit completion.
 - Production verification/deployment (NOT VERIFIED / NOT DEPLOYED).

@@ -3,6 +3,31 @@
 This changelog records stable/merged milestones only. Active work belongs in
 `docs/CURRENT_TASK.md`; portfolio status belongs in the Master Checklist.
 
+## 2026-09-16
+
+### Web — B13 Payment Owner Operations Completion (stable main)
+
+- Implementation commit `87391da` — feat(payment): complete owner operations
+  frontend. Stable main checkpoint `ea16461` — docs(payment): checkpoint B13
+  owner operations. Fast-forward merged to main; `origin/main` push VERIFIED.
+  Frontend only; no backend, API, database, or migration changes.
+- Manual Sale/Claim frontend parity: `/payment/manual-sales`,
+  `/payment/manual-claims`, `/[claim_code]` — OWNER-only UX with exact user/
+  package lookup, backend-authoritative price, explicit confirmation, stable
+  `request_id` retry, double-submit guard, truthful states.
+- Support reply/close/reopen frontend parity: `/payment/support` — OWNER-only
+  mutations, truthful queued-not-delivered wording, explicit close/reopen
+  confirmations, backend authority for lifecycle, reopen local/no-outbox.
+- Rejoin owner frontend parity: `/payment/rejoin` — pending/all requests tabs,
+  detail/readiness/blocker inspection, approve/reject with literal `APPROVE`
+  confirmation, backend `can_approve`/blockers authoritative, busy guard.
+- Stable `request_id` retry hardening: unchanged-payload retries reuse
+  `request_id`; material payload change generates new one; success clears it.
+- Senior review PASS; micro-hardening PASS; focused backend regression 100 PASS
+  (9 skipped); frontend lint PASS; frontend build/type validation PASS;
+  Next.js production build PASS; `git diff --check` PASS.
+- Production was not verified. Deployment was not claimed.
+
 ## 2026-09-15
 
 ### Web — B10 Payment User Control Center consolidation

@@ -77,7 +77,7 @@ Tag verifikasi yang digunakan: `CODED`, `UNIT`, `INTEGRATION`, `LOCAL-SMOKE`, `E
 | B10 | Payment User Control Center consolidation | DONE | Implementation `51532c6` — frontend consolidation only; package-name mapping, entitlement empty state, Telegram Action/Audit preview with truthful count indicators, user-scoped navigation via `?user_id=` query params, Telegram Actions and Audit Logs pages accept valid user_id filtering; OWNER/ADMIN role behavior preserved; backend/API/DB/migrations untouched; TypeScript/lint/build/final review PASS; production belum diklaim |
 | B11 | Payment regression + Telegram E2E | IN PROGRESS / BLOCKED ON ENVIRONMENT | Checkpoint branch terpisah `feat/b11-payment-regression-e2e` (commit `9658a0e`, `06e5270`), belum merge main; B11B+C retry/idempotency/PostgreSQL regression 10 PASS (PG 16) + 560 regression PASS; B11D staging harness ready (29 tests PASS); controlled staging reject E2E BLOCKED karena staging resources (DB, bot, allowlists) belum tersedia lokal; production belum disentuh |
 | B12 | PostgreSQL rehearsal/shared roundtrip | LOCAL COMPLETE / OPERATIONAL GATE REMAINS | Checkpoint branch terpisah `feat/b12-postgres-roundtrip` (commit `518717f`, `90a222c`), belum merge main; synthetic PostgreSQL rehearsal + import script + shared schema/roundtrip PASS (10 PG tests PASS, 14 import regression PASS, 816 full backend PASS); operational gate rehearsal snapshot production aktual menunggu otorisasi owner; production belum disentuh |
-| B13 | Payment Owner Operations Completion | DONE / VERIFIED (FEATURE BRANCH) | Frontend only: Manual Sale (`/payment/manual-sales`), Manual Claim (`/payment/manual-claims`, `/[claim_code]`), Support Actions (`/payment/support reply/close/reopen`), Rejoin (`/payment/rejoin approval/rejection`); owner navigation updated; commit `87391da` pada branch `feat/b13-payment-owner-ops` (belum merge main); senior review PASS, micro-hardening PASS; 100 backend regression PASS (9 skipped), lint/build PASS; production out of scope |
+| B13 | Payment Owner Operations Completion | DONE / MERGED / STABLE ON MAIN | Frontend only: Manual Sale (`/payment/manual-sales`), Manual Claim (`/payment/manual-claims`, `/[claim_code]`), Support Actions (`/payment/support reply/close/reopen`), Rejoin (`/payment/rejoin approval/rejection`); owner navigation updated; implementation `87391da`, stable main checkpoint `ea16461` (fast-forward merged to main); senior review PASS, micro-hardening PASS; 100 backend regression PASS (9 skipped), lint/build PASS; production out of scope |
 
 ## Functional parity
 
@@ -297,7 +297,8 @@ Tag verifikasi yang digunakan: `CODED`, `UNIT`, `INTEGRATION`, `LOCAL-SMOKE`, `E
 
 # M. Tugas Saat Ini
 
-**Batch aktif:** `B13 — Payment Owner Operations Completion` (**DONE / VERIFIED ON FEATURE BRANCH — BELUM MERGE MAIN**).
+**Batch aktif:** Payment Phase Closeout Gap Audit (next development focus).
+**Terakhir diselesaikan:** `B13 — Payment Owner Operations Completion` (**DONE / MERGED / STABLE ON MAIN**).
 
 Status aktual:
 
@@ -331,13 +332,13 @@ Status aktual:
   14 import regression PASS, 816 full backend PASS; commit `518717f`);
   operational gate rehearsal snapshot production aktual menunggu otorisasi owner;
   production belum disentuh;
-- B13 Payment Owner Operations Completion: **DONE / VERIFIED ON FEATURE BRANCH**
-  (branch `feat/b13-payment-owner-ops`, commit `87391da`), belum merge main;
-  frontend only, menutup major frontend gaps untuk B05 (Manual Sale/Claim),
-  B06 (Support Actions), dan B07 (Rejoin/restore); senior review PASS;
-  micro-hardening PASS (stable request_id, literal APPROVE confirmation);
-  100 backend regression PASS (9 skipped); frontend lint/build/type validation PASS;
-  production out of scope;
+- B13 Payment Owner Operations Completion: **DONE / MERGED / STABLE ON MAIN**
+  (implementation `87391da`, stable main checkpoint `ea16461`, fast-forward merged
+  to main, `origin/main` push VERIFIED); frontend only, menutup major frontend gaps
+  untuk B05 (Manual Sale/Claim), B06 (Support Actions), dan B07 (Rejoin/restore);
+  senior review PASS; micro-hardening PASS (stable request_id, literal APPROVE
+  confirmation); 100 backend regression PASS (9 skipped); frontend lint/build/type
+  validation PASS; production out of scope;
 - B03/B03F DONE untuk scope non-production dengan controlled Telegram staging
   happy-path E2E PASS;
 - production verification tetap BELUM, production deployment tetap BELUM, dan
@@ -352,7 +353,10 @@ Status aktual:
   (backend + frontend verified lokal; production belum diverifikasi);
 - WEB MILESTONE CLOSEOUT: **PLANNED**;
 - Next development focus: **Payment phase closeout gap audit** (fase Payment
-  tidak secara otomatis ditandai selesai; gap audit dan exit criteria harus dievaluasi).
+  tidak secara otomatis ditandai selesai; gap audit dan exit criteria harus dievaluasi;
+  remaining: B08 package/channel lifecycle, PAY-005 recovery, PAY-007 safe package
+  retire/delete, PAY-017 channel lifecycle, PAY-021 dangerous recovery guard, owner
+  operations still dependent on legacy Telegram panel, B11/B12 outstanding operational gates).
 
 **Fresh-PC local setup: LOCAL PASS**, dikonfirmasi owner 2026-09-11:
 

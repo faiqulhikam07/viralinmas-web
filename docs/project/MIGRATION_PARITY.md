@@ -55,8 +55,9 @@ Status ini mengikuti `payment-bot` sebagai baseline final business logic.
   duplication), approve requires literal `APPROVE` confirmation, busy/double-submit guard,
   queued Telegram action not represented as completed membership; lint/build PASS.
   Production out of scope.
-- B13 Payment Owner Operations Completion: **DONE / VERIFIED ON FEATURE BRANCH**
-  (`feat/b13-payment-owner-ops`, commit `87391da`, belum merge main). Menutup major
+- B13 Payment Owner Operations Completion: **DONE / MERGED / STABLE ON MAIN**
+  (implementation `87391da`, stable main checkpoint `ea16461`, fast-forward merged
+  to main, `origin/main` push VERIFIED). Menutup major
   frontend gaps untuk B05, B06, dan B07: Manual Sale (`/payment/manual-sales`),
   Manual Claims (`/payment/manual-claims`, `/[claim_code]`), Support Actions
   (`/payment/support`), Rejoin Management (`/payment/rejoin`), serta owner navigation
@@ -75,8 +76,6 @@ Status ini mengikuti `payment-bot` sebagai baseline final business logic.
 - B12 PostgreSQL rehearsal / shared roundtrip: **LOCAL COMPLETE / OPERATIONAL GATE REMAINS**
   pada branch terpisah `feat/b12-postgres-roundtrip` (commit `518717f`, `90a222c`);
   automated synthetic roundtrip PASS, rehearsal snapshot production menunggu otorisasi owner.
-- B13 Payment Owner Operations: **DONE / VERIFIED ON FEATURE BRANCH** (`feat/b13-payment-owner-ops`,
-  commit `87391da`), awaiting main merge.
 - Next development focus: **Payment phase closeout gap audit**.
 
 ## Belum dipindahkan penuh
@@ -104,7 +103,7 @@ Prioritas & status:
 5. **B07 Rejoin / Restore Management** — LOCAL COMPLETE / WEB OWNER PARITY VERIFIED; frontend implemented and validated via B13.
 6. **B11 Payment regression + Telegram E2E** — IN PROGRESS / BLOCKED ON ENVIRONMENT (staging resources missing; branch `feat/b11-payment-regression-e2e`).
 7. **B12 PostgreSQL rehearsal / shared roundtrip** — LOCAL COMPLETE / OPERATIONAL GATE REMAINS (branch `feat/b12-postgres-roundtrip`).
-8. **B13 Payment Owner Operations Completion** — DONE / VERIFIED ON FEATURE BRANCH (`feat/b13-payment-owner-ops`, commit `87391da`).
+8. **B13 Payment Owner Operations Completion** — DONE / MERGED / STABLE ON MAIN (implementation `87391da`, stable main checkpoint `ea16461`).
 9. **Next focus: Payment phase closeout gap audit** (evaluasi exit criteria sebelum closeout Payment phase).
 10. Package/channel destructive delete policy.
 
