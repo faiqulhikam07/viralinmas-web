@@ -2,7 +2,7 @@
 
 **Versi acuan PRD:** 3.0
 **Status:** AKTIF — LIVING CHECKLIST
-**Terakhir diperbarui:** 16 September 2026
+**Terakhir diperbarui:** 17 September 2026
 
 > Checklist ini adalah sumber utama untuk **status implementasi aktual**. Master PRD menentukan arah; checklist ini menentukan apa yang sudah selesai, sedang diverifikasi, direncanakan, atau ditunda.
 
@@ -75,7 +75,7 @@ Tag verifikasi yang digunakan: `CODED`, `UNIT`, `INTEGRATION`, `LOCAL-SMOKE`, `E
 | B09C | Broadcast Delivery Parity | DONE | VERIFIED: HTML-safe deterministic splitting (entity/tag atomic, attributed tags preserved, nested order correct), fail-closed pre-send validation (unsupported tags/entities/malformed ditolak sebelum Telegram call), oversized photo/video → media tanpa caption dengan `reply_markup=None`, lalu teks lengkap dengan `reply_markup` hanya pada bagian teks terakhir; short-caption media tetap mendukung `reply_markup`; 42 focused + 102 regression subset + 804 full backend (9 skipped) PASS; FE tsc/lint/build PASS; Sol targeted final re-review PASS; Telegram live/production BELUM |
 | B09D | Broadcast Lifecycle / Ops | DONE / MERGED | Implementation `c7c2d32` — feat(broadcast): harden lifecycle operations; stable main checkpoint `58a1717` (fast-forward, no merge commit); `origin/main` push VERIFIED; code audit PASS, no fixes; senior final review PASS; safe cancel lifecycle / row locking; 35 targeted + 180 broadcast regression PASS (8 skipped); 2 real PostgreSQL lifecycle tests PASS (25 deselected, exit 0) against dedicated local test DB; Telegram live/production BELUM |
 | B10 | Payment User Control Center consolidation | DONE | Implementation `51532c6` — frontend consolidation only; package-name mapping, entitlement empty state, Telegram Action/Audit preview with truthful count indicators, user-scoped navigation via `?user_id=` query params, Telegram Actions and Audit Logs pages accept valid user_id filtering; OWNER/ADMIN role behavior preserved; backend/API/DB/migrations untouched; TypeScript/lint/build/final review PASS; production belum diklaim |
-| B11 | Payment regression + Telegram E2E | IN PROGRESS / BLOCKED ON ENVIRONMENT | Checkpoint branch terpisah `feat/b11-payment-regression-e2e` (commit `9658a0e`, `06e5270`), belum merge main; B11B+C retry/idempotency/PostgreSQL regression 10 PASS (PG 16) + 560 regression PASS; B11D staging harness ready (29 tests PASS); controlled staging reject E2E BLOCKED karena staging resources (DB, bot, allowlists) belum tersedia lokal; production belum disentuh |
+| B11 | Payment regression + Telegram E2E | DONE / E2E-STAGING VERIFIED / MERGE PENDING | Commits `9ef15be` + `94709e9` (branch `feat/b11-operational-closeout`, belum merge main); retry/idempotency real PG verified (43 PG PASS); staging execution pack (62 PASS, staging subset 181 PASS, full backend 970 PASS / 10 foreign skips); local staging rehearsal on dedicated PG `viralinmas_b11_staging` preflight PASS; controlled live reject: dedicated staging bot & recipient, `Processed: 1`, Telegram recipient received, transaction rejected, action completed (`attempt_count = 1`, `completed_at` present, `last_error` absent), reject.finalize audit count exactly once (count = 1), entitlement zero (count = 0), verifier PASS, rerun/second verification owner-confirmed safe; production untouched/not deployed |
 | B12 | PostgreSQL rehearsal/shared roundtrip | LOCAL COMPLETE / OPERATIONAL GATE REMAINS | Checkpoint branch terpisah `feat/b12-postgres-roundtrip` (commit `518717f`, `90a222c`), belum merge main; synthetic PostgreSQL rehearsal + import script + shared schema/roundtrip PASS (10 PG tests PASS, 14 import regression PASS, 816 full backend PASS); operational gate rehearsal snapshot production aktual menunggu otorisasi owner; production belum disentuh |
 | B13 | Payment Owner Operations Completion | DONE / MERGED / STABLE ON MAIN | Frontend only: Manual Sale (`/payment/manual-sales`), Manual Claim (`/payment/manual-claims`, `/[claim_code]`), Support Actions (`/payment/support reply/close/reopen`), Rejoin (`/payment/rejoin approval/rejection`); owner navigation updated; implementation `87391da`, stable main checkpoint `ea16461` (fast-forward merged to main); senior review PASS, micro-hardening PASS; 100 backend regression PASS (9 skipped), lint/build PASS; production out of scope |
 
@@ -119,8 +119,7 @@ Tag verifikasi yang digunakan: `CODED`, `UNIT`, `INTEGRATION`, `LOCAL-SMOKE`, `E
 - [x] Canonical local docs/checklist synchronized.
 
 Transaction approve/reject E2E:
-- [ ] Operational transaction approve/reject E2E closeout — B11 controlled
-      staging reject remains BLOCKED ON ENVIRONMENT.
+- [x] Operational transaction approve/reject E2E closeout — controlled B11 staging reject PASS.
 
 ---
 
