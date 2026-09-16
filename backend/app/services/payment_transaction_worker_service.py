@@ -27,6 +27,9 @@ from app.services.payment_promo_finalization_service import (
     consume_transaction_promo,
     release_transaction_promo,
 )
+from app.services.payment_transaction_staging_guard import (
+    configured_staging_identity,
+)
 from app.services.telegram_api_client import TelegramApiClient
 from app.services.telegram_worker_service import (
     DEFAULT_STALE_SECONDS,
@@ -1169,24 +1172,23 @@ def verify_staging_transaction_worker_runtime() -> None:
         raise PaymentTransactionWorkerSafetyError("Target staging worker bukan PostgreSQL.")
     if settings.app_env != "staging":
         raise PaymentTransactionWorkerSafetyError("APP_ENV harus staging.")
-    expected_database = settings.payment_import_staging_database.strip()
-    expected_host = settings.payment_import_staging_host.strip()
-    expected_user = settings.payment_import_staging_user.strip()
-    expected_port = settings.payment_import_staging_port
+    # Controlled transaction staging identity only: the payment-import
+    # settings describe a different domain and must not arm this worker.
+    expected = configured_staging_identity(settings)
     if (
-        not expected_database
-        or not expected_host
-        or not expected_user
-        or expected_port <= 0
+        not expected.database
+        or not expected.host
+        or not expected.user
+        or expected.port <= 0
     ):
         raise PaymentTransactionWorkerSafetyError(
             "Exact staging database identity belum dikonfigurasi."
         )
     if (
-        database_name != expected_database
-        or engine.url.host != expected_host
-        or engine.url.port != expected_port
-        or engine.url.username != expected_user
+        database_name != expected.database
+        or engine.url.host != expected.host
+        or engine.url.port != expected.port
+        or engine.url.username != expected.user
     ):
         raise PaymentTransactionWorkerSafetyError(
             "Transaction worker tidak terhubung ke exact staging database identity."

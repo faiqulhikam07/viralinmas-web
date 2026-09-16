@@ -334,10 +334,22 @@ def test_staging_validator_accepts_valid_current_execution_flags(monkeypatch):
 
 def _runtime_settings(monkeypatch):
     monkeypatch.setattr(worker.settings, "app_env", "staging")
-    monkeypatch.setattr(worker.settings, "payment_import_staging_database", "viralinmas_staging")
-    monkeypatch.setattr(worker.settings, "payment_import_staging_host", "staging-db")
-    monkeypatch.setattr(worker.settings, "payment_import_staging_port", 5432)
-    monkeypatch.setattr(worker.settings, "payment_import_staging_user", "staging-worker")
+    monkeypatch.setattr(
+        worker.settings,
+        "telegram_transaction_staging_db_name",
+        "viralinmas_staging",
+    )
+    monkeypatch.setattr(
+        worker.settings, "telegram_transaction_staging_db_host", "staging-db"
+    )
+    monkeypatch.setattr(
+        worker.settings, "telegram_transaction_staging_db_port", 5432
+    )
+    monkeypatch.setattr(
+        worker.settings,
+        "telegram_transaction_staging_db_user",
+        "staging-worker",
+    )
     monkeypatch.setattr(worker.settings, "telegram_live_execution", True)
     monkeypatch.setattr(worker.settings, "telegram_transaction_staging_execution_enabled", True)
     monkeypatch.setattr(
@@ -381,6 +393,22 @@ def test_staging_runtime_rejects_wrong_database_identity(
 
 def test_staging_runtime_accepts_exact_database_identity(monkeypatch):
     _runtime_settings(monkeypatch)
+    monkeypatch.setattr(worker, "engine", _runtime_engine())
+    worker.verify_staging_transaction_worker_runtime()
+
+
+def test_staging_runtime_identity_is_independent_of_payment_import(monkeypatch):
+    """Only the transaction staging identity may arm this worker.
+
+    The engine matches the transaction staging identity while the
+    payment-import staging settings deliberately point elsewhere. If the
+    worker still consulted them, this would raise.
+    """
+    _runtime_settings(monkeypatch)
+    monkeypatch.setattr(worker.settings, "payment_import_staging_database", "import-db")
+    monkeypatch.setattr(worker.settings, "payment_import_staging_host", "import-host")
+    monkeypatch.setattr(worker.settings, "payment_import_staging_port", 9999)
+    monkeypatch.setattr(worker.settings, "payment_import_staging_user", "import-user")
     monkeypatch.setattr(worker, "engine", _runtime_engine())
     worker.verify_staging_transaction_worker_runtime()
 

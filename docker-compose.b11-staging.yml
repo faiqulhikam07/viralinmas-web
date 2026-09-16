@@ -1,0 +1,68 @@
+# B11 CONTROLLED LIVE STAGING PostgreSQL — NON-PRODUCTION.
+#
+# This is a SEPARATE world from the B11 automated test database. They must
+# never be the same database, container or host port:
+#
+#   automated B11 tests   docker-compose.b11 (test contract)
+#                         127.0.0.1:55443  viralinmas_b11_test   / viralinmas_b11
+#
+#   controlled B11 live   THIS FILE
+#                         127.0.0.1:55445  viralinmas_b11_staging / viralinmas_b11_staging
+#
+# A staging execution script must never run against the automated test
+# database, and an automated test must never point at live staging. The
+# distinct database name, role, container and host port make an accidental
+# crossover impossible rather than merely discouraged.
+#
+# The B11 staging tools read this identity from their OWN settings, never
+# from the payment-import ones:
+#
+#   TELEGRAM_TRANSACTION_STAGING_DB_HOST=127.0.0.1
+#   TELEGRAM_TRANSACTION_STAGING_DB_PORT=55445
+#   TELEGRAM_TRANSACTION_STAGING_DB_NAME=viralinmas_b11_staging
+#   TELEGRAM_TRANSACTION_STAGING_DB_USER=viralinmas_b11_staging
+#
+# and DATABASE_URL must name the same database and role. The password
+# below is a throwaway local credential that exists only for this
+# container; it is not a project secret.
+#
+# Port note: 55444 is already claimed by docker-compose.b14.yml, so the
+# B11 live staging host port is 55445 to avoid a collision.
+#
+# Other properties:
+#   * throwaway credentials, stored here on purpose, used nowhere else
+#   * loopback bind only (127.0.0.1), never exposed on the network
+#   * `tmpfs` storage: every start begins from an empty database
+#   * `restart: "no"`: it never comes back on its own
+#
+# Start / stop deliberately, e.g.:
+#   docker compose -f docker-compose.b11-staging.yml up -d
+#   docker compose -f docker-compose.b11-staging.yml down
+name: viralinmas-b11-live-staging
+
+services:
+  postgres-b11-staging:
+    image: postgres:16-alpine
+    container_name: viralinmas-postgres-b11-staging
+    restart: "no"
+
+    environment:
+      POSTGRES_DB: viralinmas_b11_staging
+      POSTGRES_USER: viralinmas_b11_staging
+      POSTGRES_PASSWORD: b11-staging-local-only
+
+    ports:
+      - "127.0.0.1:55445:5432"
+
+    tmpfs:
+      - /var/lib/postgresql/data
+
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U viralinmas_b11_staging -d viralinmas_b11_staging"
+        ]
+      interval: 2s
+      timeout: 3s
+      retries: 20

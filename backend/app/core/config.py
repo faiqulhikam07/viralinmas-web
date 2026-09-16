@@ -68,6 +68,21 @@ class Settings(BaseSettings):
 
     telegram_transaction_staging_static_links: str = ""
 
+    # Exact database identity for CONTROLLED B11 Telegram transaction
+    # staging. Kept separate from ``payment_import_staging_*`` on purpose:
+    # B11 controlled transaction staging and payment-import rehearsal
+    # staging are different domains and must be able to move
+    # independently. These are assertions only; the connection string
+    # (and its password) stays in DATABASE_URL.
+
+    telegram_transaction_staging_db_host: str = ""
+
+    telegram_transaction_staging_db_port: int = 0
+
+    telegram_transaction_staging_db_name: str = ""
+
+    telegram_transaction_staging_db_user: str = ""
+
     telegram_support_execution_enabled: bool = False
 
     telegram_broadcast_execution_enabled: bool = False

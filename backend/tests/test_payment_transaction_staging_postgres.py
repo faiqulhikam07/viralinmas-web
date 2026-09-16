@@ -256,10 +256,10 @@ def test_b03f_pg_recovery_flags_disabled_is_characterized_gap(db, monkeypatch):
 
 def test_b03f_pg_runtime_verifier_accepts_exact_identity_without_getme(monkeypatch):
     monkeypatch.setattr(service.settings, "app_env", "staging")
-    monkeypatch.setattr(service.settings, "payment_import_staging_database", engine.url.database)
-    monkeypatch.setattr(service.settings, "payment_import_staging_host", engine.url.host)
-    monkeypatch.setattr(service.settings, "payment_import_staging_port", engine.url.port)
-    monkeypatch.setattr(service.settings, "payment_import_staging_user", engine.url.username)
+    monkeypatch.setattr(service.settings, "telegram_transaction_staging_db_name", engine.url.database)
+    monkeypatch.setattr(service.settings, "telegram_transaction_staging_db_host", engine.url.host)
+    monkeypatch.setattr(service.settings, "telegram_transaction_staging_db_port", engine.url.port)
+    monkeypatch.setattr(service.settings, "telegram_transaction_staging_db_user", engine.url.username)
     monkeypatch.setattr(service.settings, "telegram_live_execution", True)
     monkeypatch.setattr(service.settings, "telegram_transaction_staging_execution_enabled", True)
     monkeypatch.setattr(service.settings, "telegram_payment_bot_token", SimpleNamespace(get_secret_value=lambda: "fake"))
@@ -270,16 +270,16 @@ def test_b03f_pg_runtime_verifier_accepts_exact_identity_without_getme(monkeypat
 @pytest.mark.parametrize("field", ["database", "host", "port", "user"])
 def test_b03f_pg_runtime_verifier_rejects_identity_mismatch(monkeypatch, field):
     monkeypatch.setattr(service.settings, "app_env", "staging")
-    monkeypatch.setattr(service.settings, "payment_import_staging_database", engine.url.database)
-    monkeypatch.setattr(service.settings, "payment_import_staging_host", engine.url.host)
-    monkeypatch.setattr(service.settings, "payment_import_staging_port", engine.url.port)
-    monkeypatch.setattr(service.settings, "payment_import_staging_user", engine.url.username)
+    monkeypatch.setattr(service.settings, "telegram_transaction_staging_db_name", engine.url.database)
+    monkeypatch.setattr(service.settings, "telegram_transaction_staging_db_host", engine.url.host)
+    monkeypatch.setattr(service.settings, "telegram_transaction_staging_db_port", engine.url.port)
+    monkeypatch.setattr(service.settings, "telegram_transaction_staging_db_user", engine.url.username)
     values = {"database": "wrong", "host": "127.0.0.2", "port": 55433, "user": "wrong"}
     attr = {
-        "database": "payment_import_staging_database",
-        "host": "payment_import_staging_host",
-        "port": "payment_import_staging_port",
-        "user": "payment_import_staging_user",
+        "database": "telegram_transaction_staging_db_name",
+        "host": "telegram_transaction_staging_db_host",
+        "port": "telegram_transaction_staging_db_port",
+        "user": "telegram_transaction_staging_db_user",
     }[field]
     monkeypatch.setattr(service.settings, attr, values[field])
     with pytest.raises(service.PaymentTransactionWorkerSafetyError):

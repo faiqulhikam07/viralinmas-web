@@ -21,22 +21,53 @@ from app.services.payment_transaction_worker_service import (
 from app.services.telegram_api_client import get_payment_telegram_client
 
 
+#: B11 controlled execution processes exactly ONE action.
+CONTROLLED_MAX_JOBS = 1
+
+
 def parse_args():
     parser = argparse.ArgumentParser(description="VIRALINMAS staging transaction worker.")
     parser.add_argument("--worker-name", default="transaction-staging-1")
-    parser.add_argument("--max-jobs", type=int, default=1)
+    parser.add_argument("--max-jobs", type=int, default=CONTROLLED_MAX_JOBS)
     parser.add_argument(
         "--execute-staging",
         action="store_true",
         help="Explicit opt-in; without it this command performs no DB claim or Telegram request.",
     )
+    parser.add_argument(
+        "--allow-multi-job",
+        action="store_true",
+        help=(
+            "Acknowledge that --max-jobs > 1 claims more than one action. "
+            "Controlled B11 rejects must run with --max-jobs 1."
+        ),
+    )
     return parser.parse_args()
+
+
+def assert_controlled_job_budget(args) -> None:
+    """Refuse an accidental multi-job staging execution.
+
+    Processing more than one action remains possible, but it must be
+    stated deliberately: without --allow-multi-job the worker stops
+    before any claim.
+    """
+    max_jobs = int(getattr(args, "max_jobs", CONTROLLED_MAX_JOBS) or 0)
+    if max_jobs <= 0:
+        raise SystemExit("STOP: --max-jobs harus > 0.")
+    if (
+        max_jobs > CONTROLLED_MAX_JOBS
+        and not getattr(args, "allow_multi_job", False)
+    ):
+        raise SystemExit(
+            "STOP: --max-jobs > 1 memerlukan --allow-multi-job. "
+            "Kontrolled B11 reject harus memakai --max-jobs 1."
+        )
 
 
 def main() -> None:
     args = parse_args()
-    if args.max_jobs <= 0:
-        raise SystemExit("STOP: --max-jobs harus > 0.")
+    assert_controlled_job_budget(args)
     if not args.execute_staging:
         print("DRY-RUN: staging transaction worker tidak melakukan claim atau Telegram request.")
         print("Environment:", settings.app_env)

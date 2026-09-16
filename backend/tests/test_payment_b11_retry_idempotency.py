@@ -6,7 +6,8 @@ from unittest.mock import MagicMock
 
 import pytest
 from sqlalchemy import delete, select
-from sqlalchemy.engine import make_url
+
+from b11_postgres_guard import assert_safe_b11_test_database  # noqa: E402
 
 
 if os.getenv("B11_POSTGRES_TEST") != "1":
@@ -15,39 +16,9 @@ if os.getenv("B11_POSTGRES_TEST") != "1":
         allow_module_level=True,
     )
 
-_guard_errors: list[str] = []
-if os.getenv("APP_ENV") != "test":
-    _guard_errors.append("APP_ENV must be exactly 'test'.")
-
-try:
-    _url = make_url(os.getenv("DATABASE_URL", ""))
-except Exception as exc:
-    raise RuntimeError("B11 safety guard rejected invalid DATABASE_URL.") from exc
-
-if not _url.drivername.startswith("postgresql"):
-    _guard_errors.append("DATABASE_URL dialect must be PostgreSQL.")
-if _url.host not in {"localhost", "127.0.0.1"}:
-    _guard_errors.append("DATABASE_URL host must be localhost or 127.0.0.1.")
-if _url.database != "viralinmas_b11_test":
-    _guard_errors.append("DATABASE_URL database must be viralinmas_b11_test.")
-if _url.username != "viralinmas_b11":
-    _guard_errors.append("DATABASE_URL username must be exactly viralinmas_b11.")
-
-for _flag in (
-    "TELEGRAM_LIVE_EXECUTION",
-    "TELEGRAM_TRANSACTION_EXECUTION_ENABLED",
-    "TELEGRAM_MEMBERSHIP_EXECUTION_ENABLED",
-    "TELEGRAM_BROADCAST_EXECUTION_ENABLED",
-    "TELEGRAM_HEALTHCHECK_ENABLED",
-):
-    _value = os.getenv(_flag)
-    if _value is None or _value.strip().lower() not in {"0", "false", "no", "off"}:
-        _guard_errors.append(f"{_flag} must be explicitly false.")
-
-if _guard_errors:
-    raise RuntimeError(
-        "Unsafe B11 PostgreSQL test environment:\n- " + "\n- ".join(_guard_errors)
-    )
+# Fail-closed identity guard: APP_ENV, PostgreSQL dialect, loopback host,
+# pinned test port, database, user and every Telegram execution flag.
+assert_safe_b11_test_database()
 
 from app.db.session import SessionLocal
 from app.models import (
