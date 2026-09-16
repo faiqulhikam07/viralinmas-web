@@ -25,33 +25,62 @@ Status ini mengikuti `payment-bot` sebagai baseline final business logic.
   fixed/percent validation, inactive state, dan request-state guard. CORS
   PUT/PATCH, TypeScript, ESLint, serta Next.js build telah PASS; promo backend
   targeted **21 passed**.
-- B05 Manual Sale / Manual Claim backend: OWNER-only create/redeem API, canonical
-  `manual_owner` transaction + exact item snapshot, transaction decision outbox,
-  finalizer/entitlement reuse, deterministic replay, atomic claim completion,
-  audit, dan promo-safe. Local gates: 12 targeted, 248 payment regression, dan
-  2 disposable PostgreSQL concurrency tests PASS. Frontend/browser/production
-  belum diklaim.
-- B06 Support Actions backend: OWNER-only reply/close/reopen memakai lifecycle
-  existing `open/replied/closed`, row lock ticket, deterministic outbox
-  idempotency, audit, exact user target, delivery checkpoint, dan fail-closed
-  ambiguous no-resend. Local gates: 32 targeted, 269 payment regression, dan
-  3 disposable PostgreSQL concurrency/claim tests PASS. Frontend/Telegram live/
-  production belum diklaim.
+- B05 Manual Sale / Manual Claim: **LOCAL COMPLETE / WEB OWNER PARITY VERIFIED**.
+  Backend: OWNER-only create/redeem API, canonical `manual_owner` transaction + exact
+  item snapshot, transaction decision outbox, finalizer/entitlement reuse,
+  deterministic replay, atomic claim completion, audit, promo-safe (12 targeted,
+  248 payment regression, dan 2 disposable PostgreSQL concurrency tests PASS).
+  Frontend (B13): OWNER-only UX pada `/payment/manual-sales` dan `/payment/manual-claims`
+  serta `/[claim_code]`; exact user lookup, exact package selection, backend-authoritative
+  price/finalization, explicit confirmation, stable request_id per unchanged payload
+  (retry reuses request_id, material change generates new request_id, success clears),
+  double-submit guard, truthful transaction/action states, explicit REDEEM confirmation;
+  lint/build PASS. Production belum diverifikasi / out of scope.
+- B06 Support Actions: **LOCAL COMPLETE / WEB OWNER PARITY VERIFIED**.
+  Backend: OWNER-only reply/close/reopen memakai lifecycle existing `open/replied/closed`,
+  row lock ticket, deterministic outbox idempotency, audit, exact user target,
+  delivery checkpoint, dan fail-closed ambiguous no-resend (32 targeted, 269 payment
+  regression, dan 3 disposable PostgreSQL concurrency/claim tests PASS).
+  Frontend (B13): OWNER-only actions pada `/payment/support` (reply, close, reopen);
+  truthful wording (queued != delivered), explicit close/reopen confirmations,
+  double-submit blocked, backend remains authority, reopen correctly shown as
+  local/no-outbox operation, no browser Telegram execution; lint/build PASS.
+  Telegram live / production tetap belum diverifikasi.
+- B07 Rejoin / Restore management: **LOCAL COMPLETE / WEB OWNER PARITY VERIFIED**.
+  Backend: pending/all rejoin service, readiness, blocker inspection, approve/reject
+  API, audited outbox, deterministic replay, real PostgreSQL tests PASS.
+  Frontend (B13): `/payment/rejoin` OWNER management; pending/all requests tabs,
+  detail/readiness and blockers display, approve and reject actions, exact user/package
+  identity, backend `can_approve`/blockers authoritative (no frontend entitlement-rule
+  duplication), approve requires literal `APPROVE` confirmation, busy/double-submit guard,
+  queued Telegram action not represented as completed membership; lint/build PASS.
+  Production out of scope.
+- B13 Payment Owner Operations Completion: **DONE / VERIFIED ON FEATURE BRANCH**
+  (`feat/b13-payment-owner-ops`, commit `87391da`, belum merge main). Menutup major
+  frontend gaps untuk B05, B06, dan B07: Manual Sale (`/payment/manual-sales`),
+  Manual Claims (`/payment/manual-claims`, `/[claim_code]`), Support Actions
+  (`/payment/support`), Rejoin Management (`/payment/rejoin`), serta owner navigation
+  dan user detail links (`/payment/users/[user_id]`). Senior review PASS,
+  micro-hardening PASS; 100 backend regression PASS (9 skipped), frontend lint/build PASS.
+  Production out of scope.
 
 ## Sedang dipersiapkan
 
 - B04 Promo Management: **LOCAL COMPLETE / AUTOMATED TESTED / LOCAL BUILD PASS /
   LOCAL BROWSER SMOKE PASS**. Production belum diverifikasi, belum dideploy,
   dan out of scope untuk checkpoint ini.
-- B11 regression/Telegram E2E masih perlu menutup optional no-resend rerun dan
-  retry/idempotency coverage yang tidak dibuktikan oleh happy-path B03F.
-- Final PostgreSQL migration rehearsal dari snapshot production terbaru.
-- Shared schema/user/payment roundtrip pada database development/staging.
-- B05 frontend integration dan final local OWNER browser smoke.
+- B11 regression/Telegram E2E: **IN PROGRESS / BLOCKED ON ENVIRONMENT** pada branch
+  terpisah `feat/b11-payment-regression-e2e` (commit `9658a0e`, `06e5270`);
+  automated retry/idempotency PASS, live controlled reject E2E blocked on staging resources.
+- B12 PostgreSQL rehearsal / shared roundtrip: **LOCAL COMPLETE / OPERATIONAL GATE REMAINS**
+  pada branch terpisah `feat/b12-postgres-roundtrip` (commit `518717f`, `90a222c`);
+  automated synthetic roundtrip PASS, rehearsal snapshot production menunggu otorisasi owner.
+- B13 Payment Owner Operations: **DONE / VERIFIED ON FEATURE BRANCH** (`feat/b13-payment-owner-ops`,
+  commit `87391da`), awaiting main merge.
+- Next development focus: **Payment phase closeout gap audit**.
 
 ## Belum dipindahkan penuh
 
-- Rejoin approval/recovery queue.
 - Package/channel destructive delete policy.
 
 ## Hold sampai parity Payment Bot selesai
@@ -67,15 +96,17 @@ Web tidak boleh menganggap transaksi selesai hanya karena `status=approved`. App
 
 ## Audit setelah Transaction Decision Batch 2
 
-Prioritas berikutnya:
+Prioritas & status:
 1. **B03F Telegram Staging / Non-Production E2E** — controlled staging happy-path PASS; recovery contract, no-resend saat ambiguous, dan produksi tetap terkunci.
 2. **B04 Promo Management** — LOCAL COMPLETE / AUTOMATED TESTED / LOCAL BUILD PASS / LOCAL BROWSER SMOKE PASS; production belum diverifikasi, belum dideploy, dan out of scope untuk checkpoint ini.
-3. PostgreSQL migration rehearsal + shared schema/user/payment roundtrip.
-4. B05 frontend integration + local OWNER browser smoke.
-5. **B06 Support Actions** — BACKEND LOCAL COMPLETE / AUTOMATED TESTED /
-   DISPOSABLE POSTGRESQL VERIFIED; frontend/Telegram live/production belum.
-6. **B07 Rejoin/restore management** — next planned batch.
-7. Package/channel destructive delete policy.
+3. **B05 Manual Sale / Manual Claim** — LOCAL COMPLETE / WEB OWNER PARITY VERIFIED; frontend implemented and validated via B13.
+4. **B06 Support Actions** — LOCAL COMPLETE / WEB OWNER PARITY VERIFIED; frontend implemented and validated via B13.
+5. **B07 Rejoin / Restore Management** — LOCAL COMPLETE / WEB OWNER PARITY VERIFIED; frontend implemented and validated via B13.
+6. **B11 Payment regression + Telegram E2E** — IN PROGRESS / BLOCKED ON ENVIRONMENT (staging resources missing; branch `feat/b11-payment-regression-e2e`).
+7. **B12 PostgreSQL rehearsal / shared roundtrip** — LOCAL COMPLETE / OPERATIONAL GATE REMAINS (branch `feat/b12-postgres-roundtrip`).
+8. **B13 Payment Owner Operations Completion** — DONE / VERIFIED ON FEATURE BRANCH (`feat/b13-payment-owner-ops`, commit `87391da`).
+9. **Next focus: Payment phase closeout gap audit** (evaluasi exit criteria sebelum closeout Payment phase).
+10. Package/channel destructive delete policy.
 
 Batas safety Batch 2:
 - Development action `worker_ready=true` tetapi `execution_enabled=false`.

@@ -2,7 +2,7 @@
 
 **Versi acuan PRD:** 3.0
 **Status:** AKTIF — LIVING CHECKLIST
-**Terakhir diperbarui:** 15 September 2026
+**Terakhir diperbarui:** 16 September 2026
 
 > Checklist ini adalah sumber utama untuk **status implementasi aktual**. Master PRD menentukan arah; checklist ini menentukan apa yang sudah selesai, sedang diverifikasi, direncanakan, atau ditunda.
 
@@ -66,17 +66,18 @@ Tag verifikasi yang digunakan: `CODED`, `UNIT`, `INTEGRATION`, `LOCAL-SMOKE`, `E
 | B03E | Disposable PostgreSQL recovery harness | DONE | CODED / AUTOMATED TESTED / LOCAL PASS: PostgreSQL 16 + Alembic head; JSONB/SKIP LOCKED/retry cap/Safety/Liveness PASS; historical 9 PG tests + 93 regression; commit `fcc4b2e` dalam `origin/main`; Telegram staging terpisah di B03F |
 | B03F | Telegram Staging / Non-Production E2E | DONE | STAGING HAPPY-PATH E2E PASS: `viralinmas_staging`, dedicated bot/allowlists, exact-one candidate, `Processed: 1`, exit `0`, pesan diterima, transaction approved, action completed, entitlement/audit PASS; bukan production verification atau universal exactly-once proof |
 | B04 | Promo management | LOCAL COMPLETE | Backend lifecycle/reservation, frontend list/create/edit/lifecycle, promo code validation, request-state overlap hardening, dan final local browser smoke sudah PASS pada level lokal/non-production; automated promo tests PASS; TypeScript, ESLint, dan Next.js build PASS; production belum diverifikasi, belum dideploy, dan out of scope untuk checkpoint ini |
-| B05 | Manual Sale / Manual Claim | BACKEND LOCAL COMPLETE | OWNER-only Manual Sale + Manual Claim create/redeem, deterministic replay, canonical transaction/outbox/finalizer, audit, promo-safe, 12 targeted + 248 payment regression + 2 real PostgreSQL concurrency tests PASS; frontend/browser/production terpisah |
-| B06 | Support actions | BACKEND LOCAL COMPLETE | OWNER-only reply/close/reopen, audited Telegram outbox/worker, deterministic replay, stale/ambiguous delivery safety, 32 targeted + 269 payment regression + 3 real PostgreSQL concurrency/claim tests PASS; frontend/Telegram live/production terpisah |
-| B07 | Rejoin/restore management | PLANNED | owner workflow |
+| B05 | Manual Sale / Manual Claim | LOCAL COMPLETE / WEB OWNER PARITY VERIFIED | OWNER-only Manual Sale (`/payment/manual-sales`) + Manual Claim create/redeem (`/payment/manual-claims`, `/[claim_code]`), deterministic replay, canonical transaction/outbox/finalizer, audit, promo-safe, stable request_id, 12 targeted + 248 payment regression + 2 real PostgreSQL concurrency tests PASS; frontend B13 implemented and validated (lint/build PASS); production belum diverifikasi / out of scope |
+| B06 | Support actions | LOCAL COMPLETE / WEB OWNER PARITY VERIFIED | OWNER-only reply/close/reopen (`/payment/support`), audited Telegram outbox/worker, deterministic replay, stale/ambiguous delivery safety, explicit confirmations, reopen local/no-outbox, 32 targeted + 269 payment regression + 3 real PostgreSQL concurrency/claim tests PASS; frontend B13 complete and validated (lint/build PASS); Telegram live / production tetap belum diverifikasi |
+| B07 | Rejoin/restore management | LOCAL COMPLETE / WEB OWNER PARITY VERIFIED | Rejoin / restore owner operations: backend service/API/real PostgreSQL harness sudah complete; frontend B13 (`/payment/rejoin`) pending/all requests, detail/readiness, blocker inspection, approve/reject, literal APPROVE confirmation, backend can_approve/blockers authoritative, double-submit guard; lint/build PASS; production out of scope |
 | B08 | Package/channel lifecycle policy | PLANNED | retire/delete guard |
 | B09 | Broadcast remaining parity | DONE | B09B DONE / MERGED (`5f26bac`); B09C DONE / MERGED; B09D DONE / MERGED / stable on main (implementation `c7c2d32`, main checkpoint `58a1717`) |
 | B09B | Broadcast Audience Parity | DONE | Merged to main (`5f26bac`): pending audience, package audience, package/package_id invariant, idempotency hardening, PostgreSQL race handling, blocklist retry safety, isolated PostgreSQL migration rehearsal, Alembic exact supplied-connection proof, final Sol + Astra gates PASS |
 | B09C | Broadcast Delivery Parity | DONE | VERIFIED: HTML-safe deterministic splitting (entity/tag atomic, attributed tags preserved, nested order correct), fail-closed pre-send validation (unsupported tags/entities/malformed ditolak sebelum Telegram call), oversized photo/video → media tanpa caption dengan `reply_markup=None`, lalu teks lengkap dengan `reply_markup` hanya pada bagian teks terakhir; short-caption media tetap mendukung `reply_markup`; 42 focused + 102 regression subset + 804 full backend (9 skipped) PASS; FE tsc/lint/build PASS; Sol targeted final re-review PASS; Telegram live/production BELUM |
 | B09D | Broadcast Lifecycle / Ops | DONE / MERGED | Implementation `c7c2d32` — feat(broadcast): harden lifecycle operations; stable main checkpoint `58a1717` (fast-forward, no merge commit); `origin/main` push VERIFIED; code audit PASS, no fixes; senior final review PASS; safe cancel lifecycle / row locking; 35 targeted + 180 broadcast regression PASS (8 skipped); 2 real PostgreSQL lifecycle tests PASS (25 deselected, exit 0) against dedicated local test DB; Telegram live/production BELUM |
 | B10 | Payment User Control Center consolidation | DONE | Implementation `51532c6` — frontend consolidation only; package-name mapping, entitlement empty state, Telegram Action/Audit preview with truthful count indicators, user-scoped navigation via `?user_id=` query params, Telegram Actions and Audit Logs pages accept valid user_id filtering; OWNER/ADMIN role behavior preserved; backend/API/DB/migrations untouched; TypeScript/lint/build/final review PASS; production belum diklaim |
-| B11 | Payment regression + Telegram E2E | PLANNED | retry/idempotency |
-| B12 | PostgreSQL rehearsal/shared roundtrip | PLANNED | isolated environment |
+| B11 | Payment regression + Telegram E2E | IN PROGRESS / BLOCKED ON ENVIRONMENT | Checkpoint branch terpisah `feat/b11-payment-regression-e2e` (commit `9658a0e`, `06e5270`), belum merge main; B11B+C retry/idempotency/PostgreSQL regression 10 PASS (PG 16) + 560 regression PASS; B11D staging harness ready (29 tests PASS); controlled staging reject E2E BLOCKED karena staging resources (DB, bot, allowlists) belum tersedia lokal; production belum disentuh |
+| B12 | PostgreSQL rehearsal/shared roundtrip | LOCAL COMPLETE / OPERATIONAL GATE REMAINS | Checkpoint branch terpisah `feat/b12-postgres-roundtrip` (commit `518717f`, `90a222c`), belum merge main; synthetic PostgreSQL rehearsal + import script + shared schema/roundtrip PASS (10 PG tests PASS, 14 import regression PASS, 816 full backend PASS); operational gate rehearsal snapshot production aktual menunggu otorisasi owner; production belum disentuh |
+| B13 | Payment Owner Operations Completion | DONE / VERIFIED (FEATURE BRANCH) | Frontend only: Manual Sale (`/payment/manual-sales`), Manual Claim (`/payment/manual-claims`, `/[claim_code]`), Support Actions (`/payment/support reply/close/reopen`), Rejoin (`/payment/rejoin approval/rejection`); owner navigation updated; commit `87391da` pada branch `feat/b13-payment-owner-ops` (belum merge main); senior review PASS, micro-hardening PASS; 100 backend regression PASS (9 skipped), lint/build PASS; production out of scope |
 
 ## Functional parity
 
@@ -94,10 +95,10 @@ Tag verifikasi yang digunakan: `CODED`, `UNIT`, `INTEGRATION`, `LOCAL-SMOKE`, `E
 | PAY-010 | Blocklist | DONE | Existing baseline |
 | PAY-011 | Talent management | DONE | Prior batch |
 | PAY-012 | Promo management | LOCAL COMPLETE | Backend dan frontend sudah AUTOMATED TESTED / LOCAL BUILD PASS / LOCAL BROWSER SMOKE PASS; `is_active`, OWNER CRUD/lifecycle, audit, quota/reservation integrity, promo code validation, request-state overlap hardening, dan promo unlimited telah tercakup; production belum diverifikasi, belum dideploy, dan out of scope untuk checkpoint ini |
-| PAY-013 | Manual sales/claims | BACKEND LOCAL COMPLETE | B05 backend automated + disposable PostgreSQL PASS; frontend/browser/production belum diklaim |
+| PAY-013 | Manual sales/claims | LOCAL COMPLETE / WEB OWNER PARITY VERIFIED | B05 backend automated + disposable PostgreSQL PASS; B13 frontend Manual Sale & Claim implemented, OWNER-only, stable request_id, validation PASS; production belum diverifikasi |
 | PAY-014 | Support read | DONE | Existing baseline |
-| PAY-015 | Support reply/close/reopen | BACKEND LOCAL COMPLETE | B06 API/domain/worker automated + disposable PostgreSQL PASS; frontend/Telegram live/production belum diklaim |
-| PAY-016 | Rejoin management | PLANNED | B07 |
+| PAY-015 | Support reply/close/reopen | LOCAL COMPLETE / WEB OWNER PARITY VERIFIED | B06 API/domain/worker automated + disposable PostgreSQL PASS; B13 frontend reply/close/reopen complete with explicit confirmations; Telegram live/production belum diverifikasi |
+| PAY-016 | Rejoin management | LOCAL COMPLETE / WEB OWNER PARITY VERIFIED | Backend service/API PASS; B13 frontend `/payment/rejoin` approve/reject, literal APPROVE confirmation, blocker inspection complete; production belum diverifikasi |
 | PAY-017 | Channel management | IN PROGRESS | create/update ada; lifecycle pending |
 | PAY-018 | Broadcast | DONE | B09B/B09C/B09D parity complete and merged to main (`5f26bac`/`76905ec`/`58a1717`); audit gates PASS; Telegram live/production belum diklaim |
 | PAY-019 | Telegram action monitoring | DONE | Existing baseline |
@@ -296,7 +297,7 @@ Tag verifikasi yang digunakan: `CODED`, `UNIT`, `INTEGRATION`, `LOCAL-SMOKE`, `E
 
 # M. Tugas Saat Ini
 
-**Batch aktif:** `B11 — Payment regression + Telegram E2E` (**PLANNED / NEXT — BELUM DIMULAI**).
+**Batch aktif:** `B13 — Payment Owner Operations Completion` (**DONE / VERIFIED ON FEATURE BRANCH — BELUM MERGE MAIN**).
 
 Status aktual:
 
@@ -318,25 +319,40 @@ Status aktual:
   user-scoped navigation via `?user_id=` query params; OWNER/ADMIN behavior
   preserved; backend/API/DB/migrations untouched; TypeScript/lint/build/final
   review PASS; production / deployment BELUM;
-- B11 regression + Telegram E2E / retry-idempotency: **PLANNED / NEXT**;
-- B12 PostgreSQL rehearsal/shared roundtrip: **PLANNED**;
-- WEB MILESTONE CLOSEOUT: **PLANNED**;
+- B11 Payment regression + Telegram E2E: **IN PROGRESS / BLOCKED ON ENVIRONMENT**
+  pada branch terpisah `feat/b11-payment-regression-e2e` (checkpoint `06e5270`),
+  belum merge main; B11B+C retry/idempotency/PostgreSQL regression 10 PASS
+  (PG 16) + 560 regression PASS (`9658a0e`); B11D staging harness ready (29 tests
+  PASS); controlled staging reject E2E BLOCKED karena staging resources (DB, bot,
+  allowlists) belum tersedia lokal; production belum disentuh; overall B11 NOT DONE;
+- B12 PostgreSQL rehearsal/shared roundtrip: **LOCAL COMPLETE / OPERATIONAL GATE REMAINS**
+  pada branch terpisah `feat/b12-postgres-roundtrip` (checkpoint `90a222c`),
+  belum merge main; automated synthetic roundtrip PASS (10 PG tests PASS,
+  14 import regression PASS, 816 full backend PASS; commit `518717f`);
+  operational gate rehearsal snapshot production aktual menunggu otorisasi owner;
+  production belum disentuh;
+- B13 Payment Owner Operations Completion: **DONE / VERIFIED ON FEATURE BRANCH**
+  (branch `feat/b13-payment-owner-ops`, commit `87391da`), belum merge main;
+  frontend only, menutup major frontend gaps untuk B05 (Manual Sale/Claim),
+  B06 (Support Actions), dan B07 (Rejoin/restore); senior review PASS;
+  micro-hardening PASS (stable request_id, literal APPROVE confirmation);
+  100 backend regression PASS (9 skipped); frontend lint/build/type validation PASS;
+  production out of scope;
 - B03/B03F DONE untuk scope non-production dengan controlled Telegram staging
   happy-path E2E PASS;
 - production verification tetap BELUM, production deployment tetap BELUM, dan
   universal exactly-once tidak diklaim;
-- optional no-resend rerun dijadwalkan pada B11;
 - B04 Promo Management **LOCAL COMPLETE**; production tetap NOT VERIFIED /
   NOT DEPLOYED;
-- B05 Manual Sale / Manual Claim backend **BACKEND LOCAL COMPLETE**; frontend,
-  browser smoke, dan production tetap terpisah;
-- B06 Support Actions backend **BACKEND LOCAL COMPLETE / AUTOMATED TESTED /
-  DISPOSABLE POSTGRESQL VERIFIED**: OWNER-only reply/close/reopen, audited
-  outbox/worker, replay safety, row locking, serta ambiguous no-resend guard;
-- evidence B06: **32 targeted passed**, **269 payment regression passed**, dan
-  **3 disposable PostgreSQL concurrency/claim tests passed**;
-- frontend B06, Telegram live, production verification, dan deployment belum
-  dilakukan atau diklaim.
+- B05 Manual Sale / Manual Claim **LOCAL COMPLETE / WEB OWNER PARITY VERIFIED**
+  (backend + frontend verified lokal; production belum diverifikasi);
+- B06 Support Actions **LOCAL COMPLETE / WEB OWNER PARITY VERIFIED**
+  (backend + frontend verified lokal; Telegram live / production belum diverifikasi);
+- B07 Rejoin / Restore **LOCAL COMPLETE / WEB OWNER PARITY VERIFIED**
+  (backend + frontend verified lokal; production belum diverifikasi);
+- WEB MILESTONE CLOSEOUT: **PLANNED**;
+- Next development focus: **Payment phase closeout gap audit** (fase Payment
+  tidak secara otomatis ditandai selesai; gap audit dan exit criteria harus dievaluasi).
 
 **Fresh-PC local setup: LOCAL PASS**, dikonfirmasi owner 2026-09-11:
 
@@ -358,9 +374,8 @@ VS Code/Git lokal.
 Final [audit B03F](../audits/BATCH_03F_TELEGRAM_STAGING_READINESS_AUDIT.md)
 mencatat staging happy-path E2E PASS. Production verification tetap **BELUM**.
 
-**Next checkpoint:** scoping/planning owner untuk B11 — Payment regression +
-Telegram E2E / retry-idempotency. Production verification dan deployment tetap
-checkpoint terpisah dan tidak diklaim.
+**Next checkpoint:** Payment phase closeout gap audit. Production verification
+dan deployment tetap checkpoint terpisah dan tidak diklaim.
 
 ---
 
