@@ -28,7 +28,7 @@ This changelog records stable/merged milestones only. Active work belongs in
   Next.js production build PASS; `git diff --check` PASS.
 - Production was not verified. Deployment was not claimed.
 
-### Web — B14 Payment Closeout (feature branch; not merged main)
+### Web — B14 Payment Closeout (DONE / MERGED / STABLE ON MAIN)
 
 - Implementation commit `bdb0519` — feat(payment): harden lifecycle closeout.
 - Package lifecycle V1: retire/reactivate only; hard delete disabled;
@@ -39,6 +39,7 @@ This changelog records stable/merged milestones only. Active work belongs in
 - Senior final review PASS; Astra adversarial recheck PASS (one P2 fixed).
 - Frontend typecheck/lint/build PASS; full backend 864 PASS / 10 skipped.
 - Alembic check: no new upgrade operations; `git diff --check` PASS.
+- Stable main `6475e69` — docs(payment): closeout B14; merged and verified.
 - Production not verified; not deployed.
 
 ## 2026-09-15

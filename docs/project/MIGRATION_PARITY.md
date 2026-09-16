@@ -77,7 +77,7 @@ Status ini mengikuti `payment-bot` sebagai baseline final business logic.
   pada branch terpisah `feat/b12-postgres-roundtrip` (commit `518717f`, `90a222c`);
   automated synthetic roundtrip PASS, rehearsal snapshot production menunggu otorisasi owner.
 - **B14 Payment Closeout Lifecycle:**
-  - **DONE / VERIFIED ON FEATURE BRANCH**
+  - **DONE / MERGED / STABLE ON MAIN**
   - implementation: `bdb0519`
   - docs: `2f45f17`
   - package lifecycle V1
@@ -88,19 +88,16 @@ Status ini mengikuti `payment-bot` sebagai baseline final business logic.
   - Sol PASS
   - Astra PASS
   - no migration
+  - stable main `6475e69`
   - production not verified
-- Next development focus: Payment phase closeout gap audit.
 
-## Belum dipindahkan penuh
+Payment LOCAL SOURCE/FUNCTIONAL parity:
+DONE / STABLE ON MAIN
 
-- No migration gate outstanding.
-
-## Hold sampai parity Payment Bot selesai
-
-- Marketplace customer-facing.
-- Payment gateway publik.
-- Customer portal.
-- Multi-bot expansion.
+Remaining operational gates:
+- B11 controlled staging reject
+- B12 latest production snapshot rehearsal
+- production verification/deployment
 
 ## Transaction approval rule
 
