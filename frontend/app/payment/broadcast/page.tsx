@@ -15,6 +15,10 @@ import {
 } from "@/components/app-shell";
 
 import {
+  Select,
+} from "@/components/select";
+
+import {
   AuthUser,
   getMe,
 } from "@/lib/api";
@@ -596,30 +600,19 @@ export default function BroadcastPage() {
               Media Type
             </label>
 
-            <select
+            <Select
               value={mediaType}
-              onChange={(e) =>
+              onChange={(v) =>
                 setMediaType(
-                  e.target.value === "photo"
-                    ? "photo"
-                    : e.target.value === "video"
-                      ? "video"
-                      : "text"
+                  v === "photo" ? "photo" : v === "video" ? "video" : "text"
                 )
               }
-            >
-              <option value="text">
-                Text
-              </option>
-
-              <option value="photo">
-                Photo
-              </option>
-
-              <option value="video">
-                Video
-              </option>
-            </select>
+              options={[
+                { value: "text", label: "Text" },
+                { value: "photo", label: "Photo" },
+                { value: "video", label: "Video" },
+              ]}
+            />
 
             {mediaType !== "text" && (
               <>

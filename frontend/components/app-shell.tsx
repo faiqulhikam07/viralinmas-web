@@ -949,6 +949,10 @@ export function AppShell({ user, title, subtitle, children }: Props) {
             </div>
             <div className="headerUser" title={`${user.username} · ${user.role}`}>
               <span className="userAvatar">{user.username.charAt(0).toUpperCase()}</span>
+              <span className="headerUserName">
+                <strong>{user.username}</strong>
+                <small>{user.role}</small>
+              </span>
             </div>
           </div>
         </header>

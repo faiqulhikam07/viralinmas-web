@@ -10,6 +10,7 @@ import {
 import { useRouter } from "next/navigation";
 
 import { AppShell } from "@/components/app-shell";
+import { Select } from "@/components/select";
 import {
   AuthUser,
   VipPackage,
@@ -192,23 +193,23 @@ export default function ManualSalePage() {
           {userCheck && <p className="muted">{userCheck}</p>}
 
           <label>Package (pilih dari daftar)</label>
-          <select
+          <Select
             value={packageId}
-            onChange={(e) => {
-              setPackageId(e.target.value);
+            onChange={(v) => {
+              setPackageId(v);
               const pkg = packages.find(
-                (p) => String(p.id) === e.target.value
+                (p) => String(p.id) === v
               );
               if (pkg && pkg.harga !== null) setAmount(String(pkg.harga));
             }}
-          >
-            <option value="">-- Pilih package --</option>
-            {packages.map((pkg) => (
-              <option key={pkg.id} value={pkg.id}>
-                #{pkg.id} · {pkg.nama ?? "Tanpa nama"} · {rupiah(pkg.harga)}
-              </option>
-            ))}
-          </select>
+            options={[
+              { value: "", label: "-- Pilih package --" },
+              ...packages.map((pkg) => ({
+                value: String(pkg.id),
+                label: `#${pkg.id} · ${pkg.nama ?? "Tanpa nama"} · ${rupiah(pkg.harga)}`,
+              })),
+            ]}
+          />
 
           <label>Amount (IDR)</label>
           <input

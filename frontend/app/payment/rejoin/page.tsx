@@ -9,6 +9,7 @@ import {
 import { useRouter } from "next/navigation";
 
 import { AppShell } from "@/components/app-shell";
+import { Select } from "@/components/select";
 import { AuthUser, getMe } from "@/lib/api";
 import {
   RejoinPendingDetail,
@@ -175,15 +176,16 @@ export default function RejoinManagementPage() {
         <h2>Pending / History</h2>
         <form className="adminForm" onSubmit={applyFilter}>
           <label>Status</label>
-          <select
+          <Select
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-          >
-            <option value="pending">Pending</option>
-            <option value="">Semua</option>
-            <option value="approved">Approved</option>
-            <option value="rejected">Rejected</option>
-          </select>
+            onChange={setStatusFilter}
+            options={[
+              { value: "pending", label: "Pending" },
+              { value: "", label: "Semua" },
+              { value: "approved", label: "Approved" },
+              { value: "rejected", label: "Rejected" },
+            ]}
+          />
           <button>Terapkan</button>
         </form>
         <p className="muted" style={{ marginTop: "10px" }}>

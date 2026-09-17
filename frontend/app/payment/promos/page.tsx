@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { AppShell } from "@/components/app-shell";
+import { Select } from "@/components/select";
 import { AuthUser, getMe } from "@/lib/api";
 import {
   PaymentPromo,
@@ -309,10 +310,16 @@ export default function PaymentPromosPage() {
             {mode === "edit" && <p className="fieldHint">Kode promo tidak dapat diubah setelah dibuat.</p>}
 
             <label htmlFor="promo-type">Tipe promo</label>
-            <select id="promo-type" disabled={interactionPending} onChange={(event) => setType(event.target.value as PaymentPromoType)} value={type}>
-              <option value="fixed">Fixed — potongan nominal</option>
-              <option value="percent">Percent — potongan persentase</option>
-            </select>
+            <Select
+              id="promo-type"
+              disabled={interactionPending}
+              value={type}
+              onChange={(v) => setType(v as PaymentPromoType)}
+              options={[
+                { value: "fixed", label: "Fixed — potongan nominal" },
+                { value: "percent", label: "Percent — potongan persentase" },
+              ]}
+            />
 
             {type === "fixed" ? (
               <>

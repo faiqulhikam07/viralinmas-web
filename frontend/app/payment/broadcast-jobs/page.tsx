@@ -15,6 +15,10 @@ import {
 } from "@/components/app-shell";
 
 import {
+  Select,
+} from "@/components/select";
+
+import {
   AuthUser,
   VipPackage,
   getMe,
@@ -577,52 +581,24 @@ export default function BroadcastJobsPage() {
               Template
             </label>
 
-            <select
+            <Select
               value={templateId}
-              onChange={(e) =>
-                setTemplateId(
-                  e.target.value
-                )
-              }
-              required
-            >
-              {templates.map(
-                (template) => (
-                  <option
-                    key={template.id}
-                    value={template.id}
-                  >
-                    #{template.id}
-                    {" - "}
-                    {template.name}
-                  </option>
-                )
-              )}
-            </select>
+              onChange={setTemplateId}
+              options={templates.map((template) => ({
+                value: String(template.id),
+                label: `#${template.id} - ${template.name}`,
+              }))}
+            />
 
             <label>
               Target Audience
             </label>
 
-            <select
+            <Select
               value={audience}
-              onChange={(e) =>
-                changeAudience(
-                  e.target.value
-                )
-              }
-            >
-              {AUDIENCE_OPTIONS.map(
-                (option) => (
-                  <option
-                    key={option.value}
-                    value={option.value}
-                  >
-                    {option.label}
-                  </option>
-                )
-              )}
-            </select>
+              onChange={(v) => changeAudience(v)}
+              options={AUDIENCE_OPTIONS}
+            />
 
             {audience === "package" && (
               <>
@@ -630,34 +606,17 @@ export default function BroadcastJobsPage() {
                   Package
                 </label>
 
-                <select
-                  value={
-                    audiencePackageId
-                  }
-                  onChange={(e) =>
-                    setAudiencePackageId(
-                      e.target.value
-                    )
-                  }
-                  required
-                >
-                  <option value="">
-                    -- Pilih package --
-                  </option>
-
-                  {packages.map(
-                    (item) => (
-                      <option
-                        key={item.id}
-                        value={item.id}
-                      >
-                        {packageLabel(
-                          item
-                        )}
-                      </option>
-                    )
-                  )}
-                </select>
+                <Select
+                  value={audiencePackageId}
+                  onChange={setAudiencePackageId}
+                  options={[
+                    { value: "", label: "-- Pilih package --" },
+                    ...packages.map((item) => ({
+                      value: String(item.id),
+                      label: packageLabel(item),
+                    })),
+                  ]}
+                />
 
                 <p className="muted">
                   Hanya user dengan

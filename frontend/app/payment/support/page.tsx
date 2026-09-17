@@ -17,6 +17,10 @@ import {
 } from "@/components/app-shell";
 
 import {
+  Select,
+} from "@/components/select";
+
+import {
   AuthUser,
   getMe,
 } from "@/lib/api";
@@ -655,38 +659,20 @@ export default function SupportInboxPage() {
             Status
           </label>
 
-          <select
+          <Select
             value={statusFilter}
-            onChange={(e) =>
+            onChange={(v) =>
               setStatusFilter(
-                e.target.value === "open"
-                  ? "open"
-                  : e.target.value
-                    === "replied"
-                    ? "replied"
-                    : e.target.value
-                      === "closed"
-                      ? "closed"
-                      : ""
+                v === "open" ? "open" : v === "replied" ? "replied" : v === "closed" ? "closed" : ""
               )
             }
-          >
-            <option value="">
-              Semua Status
-            </option>
-
-            <option value="open">
-              Open
-            </option>
-
-            <option value="replied">
-              Replied
-            </option>
-
-            <option value="closed">
-              Closed
-            </option>
-          </select>
+            options={[
+              { value: "", label: "Semua Status" },
+              { value: "open", label: "Open" },
+              { value: "replied", label: "Replied" },
+              { value: "closed", label: "Closed" },
+            ]}
+          />
 
           <button>
             Terapkan Filter

@@ -10,7 +10,7 @@ Internal Web/control-plane VIRALINMAS: dashboard owner/admin, API, shared Postgr
 
 `C:\dev-vir\viralinmas-web`
 
-Branch saat penulisan: `feat/frontend-redesign-phase1` (Phase 1 commit `6604a5b`) dengan pekerjaan **Frontend Redesign** lanjutan belum di-commit di worktree; base main `8884908`.
+Branch saat penulisan: `feat/frontend-redesign-phase1` (HEAD `3b46fcf`) dengan pekerjaan **AdminCN fidelity redesign** belum di-commit di worktree; base `main` @ `8884908` = `origin/main`.
 
 ## SOURCE OF TRUTH
 
@@ -32,8 +32,16 @@ File ini hanya continuity; bila beda dengan source di atas, source terbaru yang 
 
 ## PROSES
 
-- **FRONTEND REDESIGN** — COMPLETE / OWNER MERGE PENDING.
-  - `reference/frontend/admincn/` = visual reference lokal saja (di-`.gitignore`); tidak ada runtime import dari reference.
+- **ADMINCN FIDELITY REDESIGN** — COMPLETE / OWNER MERGE PENDING (menggantikan lapisan visual batch sebelumnya).
+  - **Native select dark-theme defect FIXED:** semua native `<select>`/`<option>` Control Plane telah dimigrasikan ke `frontend/components/select.tsx`, Select reusable tanpa dependency baru dengan token popover AdminCN dark/light, 36px/radius/ring, hover/focus/check, disabled option, keyboard, click-outside, dan placement viewport-aware. Scan native-select = 0; lint/tsc/build PASS.
+  - **Authenticated Chromium QA PASS:** 22 controls di 11 routes diuji iteratif (API Session Injection -> Next.js SSR) dengan desktop & mobile viewports.
+  - Analytics timezone tetap OPEN terpisah.
+  - `reference/frontend/admincn/` = visual reference lokal saja (di-`.gitignore`); tidak ada runtime import dari reference. AdminCN juga dijalankan lokal di `localhost:3100` (665 paket) untuk perbandingan berdampingan dengan VIRALINMAS di `localhost:3000`.
+  - **Fidelity diambil dari source AdminCN**: `--radius: 0.625rem` + skala `×0.6/×0.8/×1.4` identik, control height `2.25rem` (= `h-9`), badge kotak kompak, tabel flush ke tepi kartu (`py-0`), sidebar `16rem` + rail collapse `3rem`, topbar sticky single bottom border, KPI tile bergaya statistic card AdminCN. Palet tetap brand VIRALINMAS.
+  - `frontend/app/globals.css` di-rewrite menyeluruh (≈3.8k baris) di atas vocabulary kelas 29 route; `/payment` diubah ke pola tabel orders AdminCN (`/dashboard/orders`) dengan toolbar + footer pagination dan **tanpa search/filter palsu**; topbar memakai profil avatar + nama bergaya AdminCN; surface `body` light theme diperbaiki.
+  - **Final fidelity pass (terukur, bukan klaim visual):** headless Chrome via CDP (Node built-in, tanpa dependency baru) membuka AdminCN `:3100` dan VIRALINMAS `:3000` ter-autentikasi, lalu membandingkan computed style + geometry elemen sejenis di dark & light. Setelah perbaikan: judul kartu 18px/600/28px, sel tabel 8px vertikal, label KPI 18px/600 foreground — menyamai AdminCN; sisanya (radius 14px, kartu padding 24px, ring shadow identik, th 14px/500, badge 12px `2px 6px`/6px, kontrol 36px/8px, sidebar/bagian nav 32px, topbar 57px, label grup nav 12px/500/uppercase/0.6px/50%) sudah identik. Perilaku diverifikasi: login form asli, 7 route, no overflow di 1440x900/768x1024/390x844, drawer mobile buka→navigasi→tutup, kontrol theme Dark→Light lewat UI. Harness temp dihapus.
+  - **Temuan baru (P2, belum diperbaiki):** `/analytics` berakhir di dashboard karena `Promise.all([getMe(), getAnalyticsOverview()])` + `router.replace("/login")` pada kegagalan apa pun, memicu rantai `/analytics` → `/login` → `/` akibat backend analytics 500 (P1 di BELUM). Root cause tetap backend; handling frontend perlu dipilah.
+  - **Deviasi jujur:** tidak dibuat component layer React baru (AppSidebar/Card/DataTable/dst.) — redesign tetap pada design system kelas existing agar kontrak/business logic beku di seluruh halaman.
   - Design token foundation + AppShell (sidebar flush + grup nav uppercase, topbar sticky dengan breadcrumb, page body ber-`max-width`); sidebar menjadi drawer off-canvas di ≤800px.
   - Seluruh primitive bersama di-redesign sehingga berlaku ke semua 30 route: kartu/`cardHeader`, stat/KPI card, `moduleRow`, tabel (`.transactionTable` + `.dataTable`), form `adminForm`, hierarki tombol, pill status + `statusDot`/`healthDot`, `errorBox`/`successBox`/`warningBox`/`infoBox`, `emptyState`, `loadingInline` + spinner, segmented control, `chartBox`.
   - **Light theme diperbaiki**: primitive sebelumnya menyimpan warna dark-only (`input #0f172a`, teks `#f8fafc`) sehingga light mode rusak; sekarang token/`color-mix` per tema. `.emptyState` duplikat digabung.
@@ -61,8 +69,8 @@ WEB MILESTONE CLOSEOUT (development level) sudah stable di main; tanpa Telegram 
 ## NEXT
 
 - **Batch backend kecil:** perbaiki timezone `analytics_service._get_retention_data` + test regresi `/analytics/overview`.
-- OWNER review + commit/merge Frontend Redesign (branch `feat/frontend-redesign-phase1`; perubahan ada di worktree).
-- Frontend Redesign Phase 2: redesign halaman detail (dashboard, payment, tabel, login) di atas design system yang sama.
+- OWNER review + commit/merge AdminCN fidelity redesign (branch `feat/frontend-redesign-phase1`, HEAD `3b46fcf`; perubahan tak ter-commit: `frontend/app/globals.css`, `frontend/app/page.tsx`, `frontend/app/payment/page.tsx`, `frontend/components/app-shell.tsx`, `docs/*`).
+- Bandingkan berdampingan `localhost:3100` (AdminCN reference) vs `localhost:3000` (VIRALINMAS); environment QA disposable masih hidup sehingga halaman ter-autentikasi bisa dibuka dari Preview.
 - Setelah frontend, next roadmap batch: Public Storefront / Commerce foundation.
 
 ## IMPORTANT BOUNDARIES

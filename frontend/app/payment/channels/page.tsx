@@ -15,6 +15,10 @@ import {
 } from "@/components/app-shell";
 
 import {
+  Select,
+} from "@/components/select";
+
+import {
   AuthUser,
   getMe,
 } from "@/lib/api";
@@ -739,43 +743,35 @@ export default function PaymentChannelsPage() {
               Purpose
             </label>
 
-            <select
+            <Select
               value={purpose}
-              onChange={(e) =>
+              onChange={(v) =>
                 setPurpose(
-                  (e.target.value === "testimonial" ? "testimonial" : "connected")
+                  v === "testimonial" ? "testimonial" : "connected"
                 )
               }
-            >
-              <option value="connected">
-                Connected
-              </option>
-
-              <option value="testimonial">
-                Testimonial
-              </option>
-            </select>
+              options={[
+                { value: "connected", label: "Connected" },
+                { value: "testimonial", label: "Testimonial" },
+              ]}
+            />
 
             <label>
               Access Type
             </label>
 
-            <select
+            <Select
               value={accessType}
-              onChange={(e) =>
+              onChange={(v) =>
                 setAccessType(
-                  (e.target.value === "public" ? "public" : "private")
+                  v === "public" ? "public" : "private"
                 )
               }
-            >
-              <option value="private">
-                Private
-              </option>
-
-              <option value="public">
-                Public
-              </option>
-            </select>
+              options={[
+                { value: "private", label: "Private" },
+                { value: "public", label: "Public" },
+              ]}
+            />
 
             <label>
               Telegram Chat ID

@@ -9,6 +9,7 @@ import {
 import { useRouter } from "next/navigation";
 
 import { AppShell } from "@/components/app-shell";
+import { Select } from "@/components/select";
 import {
   AuthUser,
   ManualClaim,
@@ -37,14 +38,6 @@ type Tab =
   | "claims";
 
 const PAGE_SIZE = 20;
-
-const controlStyle = {
-  width: "100%",
-  padding: "12px 13px",
-  border: "1px solid #e2e8f0",
-  borderRadius: "10px",
-  background: "#fff",
-};
 
 function rupiah(value: number | null) {
   if (value === null) return "-";
@@ -583,182 +576,176 @@ export default function PaymentPage() {
 
         <h2>Data Payment</h2>
 
-        <div
-          className="botActions"
-          style={{
-            flexWrap: "wrap",
-            marginBottom: "18px",
-          }}
-        >
-          {tabs.map((item) => (
-            <button
-              key={item.key}
-              className="secondaryButton smallButton"
-              style={
-                tab === item.key
-                  ? {
-                      background: "#eff6ff",
-                      borderColor: "#93c5fd",
-                      color: "#1d4ed8",
-                    }
-                  : undefined
-              }
-              onClick={() => setTab(item.key)}
-            >
-              {item.label}
-            </button>
-          ))}
+        <div className="segmentedWrap">
+          <div className="segmented" role="tablist">
+            {tabs.map((item) => (
+              <button
+                key={item.key}
+                type="button"
+                role="tab"
+                aria-selected={tab === item.key}
+                className={tab === item.key ? "active" : undefined}
+                onClick={() => setTab(item.key)}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
         </div>
 
         {tab === "transactions" && (
           <>
-            <form
-              className="adminForm"
-              onSubmit={searchTransactions}
-            >
-              <label>Cari transaksi</label>
+            <div className="card cardTable">
+              <div className="tableToolbar">
+                <form
+                  className="toolbarForm"
+                  onSubmit={searchTransactions}
+                >
+                  <label className="toolbarField">
+                    <span>Cari transaksi</span>
 
-              <input
-                value={txQuery}
-                onChange={(e) =>
-                  setTxQuery(e.target.value)
-                }
-                placeholder="Kode transaksi, paket, promo..."
-              />
+                    <input
+                      value={txQuery}
+                      onChange={(e) => setTxQuery(e.target.value)}
+                      placeholder="Kode transaksi, paket, promo..."
+                    />
+                  </label>
 
-              <label>Status</label>
+                  <label className="toolbarField">
+                    <span>Status</span>
 
-              <select
-                value={txStatus}
-                onChange={(e) =>
-                  setTxStatus(e.target.value)
-                }
-                style={controlStyle}
-              >
-                <option value="">
-                  Semua status
-                </option>
-                <option value="approved">
-                  Approved
-                </option>
-                <option value="rejected">
-                  Rejected
-                </option>
-                <option value="pending">
-                  Pending
-                </option>
-                <option value="processing">
-                  Processing
-                </option>
-                <option value="cancelled">
-                  Cancelled
-                </option>
-              </select>
+                    <Select
+                      value={txStatus}
+                      onChange={setTxStatus}
+                      options={[
+                        { value: "", label: "Semua status" },
+                        { value: "approved", label: "Approved" },
+                        { value: "rejected", label: "Rejected" },
+                        { value: "pending", label: "Pending" },
+                        { value: "processing", label: "Processing" },
+                        { value: "cancelled", label: "Cancelled" },
+                      ]}
+                    />
+                  </label>
 
-              <button>
-                Terapkan Filter
-              </button>
-            </form>
+                  <button type="submit">Terapkan Filter</button>
+                </form>
+              </div>
 
-            <div className="moduleList">
-              {transactions.length === 0 && (
-                <div className="moduleRow">
-                  <span className="muted">
-                    Data tidak ditemukan.
-                  </span>
-                </div>
-              )}
+              <div className="dataTableWrap">
+                <table className="dataTable">
+                  <thead>
+                    <tr>
+                      <th>Transaksi</th>
+                      <th>User</th>
+                      <th>Paket</th>
+                      <th>Nominal</th>
+                      <th>Dibuat</th>
+                      <th>Status</th>
+                      <th>Aksi</th>
+                    </tr>
+                  </thead>
 
-              {transactions.map(
-                (transaction) => (
-                  <div
-                    className="moduleRow"
-                    key={transaction.id}
+                  <tbody>
+                    {transactions.length === 0 && (
+                      <tr>
+                        <td colSpan={7}>
+                          <div className="emptyState">Data tidak ditemukan.</div>
+                        </td>
+                      </tr>
+                    )}
+
+                    {transactions.map(
+                      (transaction) => (
+                        <tr key={transaction.id}>
+                          <td>
+                            <strong>
+                              {transaction.transaction_code ??
+                                `Transaction #${transaction.id}`}
+                            </strong>
+                          </td>
+
+                          <td>{transaction.user_id ?? "-"}</td>
+
+                          <td>
+                            {transaction.package_label ??
+                              transaction.package_type ??
+                              "-"}
+                          </td>
+
+                          <td>{rupiah(transaction.harga_bayar)}</td>
+
+                          <td className="muted">
+                            {dateTime(transaction.created_at)}
+                          </td>
+
+                          <td>
+                            <span
+                              className={`pill tableBadge ${transactionPill(
+                                transaction.status
+                              )}`}
+                            >
+                              {transaction.status ?? "unknown"}
+                            </span>
+                          </td>
+
+                          <td>
+                            <div className="botActions">
+                              <Link
+                                href={`/payment/transactions/${transaction.id}`}
+                                className="secondaryButton smallButton"
+                              >
+                                Detail
+                              </Link>
+                            </div>
+                          </td>
+                        </tr>
+                      )
+                    )}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="tableFooter">
+                <span className="paginationInfo">
+                  Menampilkan{" "}
+                  {txTotal === 0 ? 0 : (txPage - 1) * PAGE_SIZE + 1}
+                  {"–"}
+                  {Math.min(txPage * PAGE_SIZE, txTotal)} dari {txTotal} data
+                </span>
+
+                <div className="pagination">
+                  <button
+                    type="button"
+                    className="secondaryButton smallButton"
+                    disabled={txPage <= 1}
+                    onClick={() =>
+                      runAction(() =>
+                        loadTransactions(txPage - 1)
+                      )
+                    }
                   >
-                    <div>
-                      <strong>
-                        {transaction.transaction_code ??
-                          `Transaction #${transaction.id}`}
-                      </strong>
+                    Sebelumnya
+                  </button>
 
-                      <span>
-                        User{" "}
-                        {transaction.user_id ?? "-"} ·{" "}
-                        {transaction.package_label ??
-                          transaction.package_type ??
-                          "-"}
-                      </span>
+                  <span className="paginationInfo muted">
+                    {txPage} / {txLastPage}
+                  </span>
 
-                      <span>
-                        {rupiah(
-                          transaction.harga_bayar
-                        )}{" "}
-                        ·{" "}
-                        {dateTime(
-                          transaction.created_at
-                        )}
-                      </span>
-                    </div>
-
-                    <div className="botActions">
-                      <span
-                        className={`pill ${transactionPill(
-                          transaction.status
-                        )}`}
-                      >
-                        {transaction.status ??
-                          "unknown"}
-                      </span>
-
-                      <Link
-                        href={`/payment/transactions/${transaction.id}`}
-                        className="secondaryButton smallButton"
-                      >
-                        Detail
-                      </Link>
-                    </div>
-                  </div>
-                )
-              )}
-            </div>
-
-            <div
-              className="botActions"
-              style={{
-                marginTop: "18px",
-                justifyContent: "space-between",
-              }}
-            >
-              <button
-                className="secondaryButton smallButton"
-                disabled={txPage <= 1}
-                onClick={() =>
-                  runAction(() =>
-                    loadTransactions(txPage - 1)
-                  )
-                }
-              >
-                Sebelumnya
-              </button>
-
-              <span className="muted">
-                Halaman {txPage} / {txLastPage} ·{" "}
-                {txTotal} data
-              </span>
-
-              <button
-                className="secondaryButton smallButton"
-                disabled={
-                  txPage >= txLastPage
-                }
-                onClick={() =>
-                  runAction(() =>
-                    loadTransactions(txPage + 1)
-                  )
-                }
-              >
-                Berikutnya
-              </button>
+                  <button
+                    type="button"
+                    className="secondaryButton smallButton"
+                    disabled={txPage >= txLastPage}
+                    onClick={() =>
+                      runAction(() =>
+                        loadTransactions(txPage + 1)
+                      )
+                    }
+                  >
+                    Berikutnya
+                  </button>
+                </div>
+              </div>
             </div>
           </>
         )}
@@ -935,23 +922,15 @@ export default function PaymentPage() {
             >
               <label>Status</label>
 
-              <select
+              <Select
                 value={entStatus}
-                onChange={(e) =>
-                  setEntStatus(e.target.value)
-                }
-                style={controlStyle}
-              >
-                <option value="">
-                  Semua status
-                </option>
-                <option value="active">
-                  Active
-                </option>
-                <option value="revoked">
-                  Revoked
-                </option>
-              </select>
+                onChange={setEntStatus}
+                options={[
+                  { value: "", label: "Semua status" },
+                  { value: "active", label: "Active" },
+                  { value: "revoked", label: "Revoked" },
+                ]}
+              />
 
               <label>User ID</label>
 
@@ -1096,23 +1075,15 @@ export default function PaymentPage() {
 
               <label>Status</label>
 
-              <select
+              <Select
                 value={linkStatus}
-                onChange={(e) =>
-                  setLinkStatus(e.target.value)
-                }
-                style={controlStyle}
-              >
-                <option value="">
-                  Semua status
-                </option>
-                <option value="Aktif">
-                  Aktif
-                </option>
-                <option value="Dihapus">
-                  Dihapus
-                </option>
-              </select>
+                onChange={setLinkStatus}
+                options={[
+                  { value: "", label: "Semua status" },
+                  { value: "Aktif", label: "Aktif" },
+                  { value: "Dihapus", label: "Dihapus" },
+                ]}
+              />
 
               <label>User ID</label>
 
@@ -1245,29 +1216,17 @@ export default function PaymentPage() {
 
               <label>Status</label>
 
-              <select
+              <Select
                 value={claimStatus}
-                onChange={(e) =>
-                  setClaimStatus(e.target.value)
-                }
-                style={controlStyle}
-              >
-                <option value="">
-                  Semua status
-                </option>
-                <option value="pending">
-                  Pending
-                </option>
-                <option value="processing">
-                  Processing
-                </option>
-                <option value="completed">
-                  Completed
-                </option>
-                <option value="cancelled">
-                  Cancelled
-                </option>
-              </select>
+                onChange={setClaimStatus}
+                options={[
+                  { value: "", label: "Semua status" },
+                  { value: "pending", label: "Pending" },
+                  { value: "processing", label: "Processing" },
+                  { value: "completed", label: "Completed" },
+                  { value: "cancelled", label: "Cancelled" },
+                ]}
+              />
 
               <button>
                 Terapkan Filter

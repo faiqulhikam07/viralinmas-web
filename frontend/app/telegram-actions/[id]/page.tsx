@@ -17,6 +17,10 @@ import {
 } from "@/components/app-shell";
 
 import {
+  Select,
+} from "@/components/select";
+
+import {
   AuthUser,
   getMe,
 } from "@/lib/api";
@@ -837,27 +841,18 @@ export default function TelegramActionDetailPage() {
                     Resolution
                   </label>
 
-                  <select
-                    value={
-                      recoveryResolution
-                    }
-                    onChange={(e) =>
+                  <Select
+                    value={recoveryResolution}
+                    onChange={(v) =>
                       setRecoveryResolution(
-                        e.target.value ===
-                          "DELIVERED"
-                          ? "DELIVERED"
-                          : "NOT_DELIVERED"
+                        v === "DELIVERED" ? "DELIVERED" : "NOT_DELIVERED"
                       )
                     }
-                  >
-                    <option value="NOT_DELIVERED">
-                      NOT_DELIVERED
-                    </option>
-
-                    <option value="DELIVERED">
-                      DELIVERED
-                    </option>
-                  </select>
+                    options={[
+                      { value: "NOT_DELIVERED", label: "NOT_DELIVERED" },
+                      { value: "DELIVERED", label: "DELIVERED" },
+                    ]}
+                  />
 
                   {recoveryResolution ===
                     "DELIVERED" && (

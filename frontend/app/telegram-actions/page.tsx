@@ -17,6 +17,10 @@ import {
 } from "@/components/app-shell";
 
 import {
+  Select,
+} from "@/components/select";
+
+import {
   AuthUser,
   getMe,
 } from "@/lib/api";
@@ -612,68 +616,33 @@ export default function TelegramActionsPage() {
             Status
           </label>
 
-          <select
-            value={
-              statusFilter
-            }
-            onChange={(e) =>
-              setStatusFilter(
-                e.target.value
-              )
-            }
-          >
-            <option value="">
-              Semua
-            </option>
-
-            <option value="planned">
-              Planned
-            </option>
-
-            <option value="processing">
-              Processing
-            </option>
-
-            <option value="completed">
-              Completed
-            </option>
-
-            <option value="failed">
-              Failed
-            </option>
-
-            <option value="cancelled">
-              Cancelled
-            </option>
-          </select>
+          <Select
+            value={statusFilter}
+            onChange={setStatusFilter}
+            options={[
+              { value: "", label: "Semua" },
+              { value: "planned", label: "Planned" },
+              { value: "processing", label: "Processing" },
+              { value: "completed", label: "Completed" },
+              { value: "failed", label: "Failed" },
+              { value: "cancelled", label: "Cancelled" },
+            ]}
+          />
 
 
           <label>
             Membership Action
           </label>
 
-          <select
-            value={
-              actionFilter
-            }
-            onChange={(e) =>
-              setActionFilter(
-                e.target.value
-              )
-            }
-          >
-            <option value="">
-              Semua
-            </option>
-
-            <option value="revoke">
-              Revoke
-            </option>
-
-            <option value="restore">
-              Restore
-            </option>
-          </select>
+          <Select
+            value={actionFilter}
+            onChange={setActionFilter}
+            options={[
+              { value: "", label: "Semua" },
+              { value: "revoke", label: "Revoke" },
+              { value: "restore", label: "Restore" },
+            ]}
+          />
 
 
           <label>

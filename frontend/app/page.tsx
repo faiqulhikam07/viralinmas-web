@@ -214,14 +214,14 @@ export default function DashboardPage() {
                 <AreaChart data={chartData}>
                   <defs>
                     <linearGradient id="revenueFill" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#6366f1" stopOpacity={0.28} />
-                      <stop offset="100%" stopColor="#6366f1" stopOpacity={0} />
+                      <stop offset="0%" stopColor="var(--chart-1)" stopOpacity={0.28} />
+                      <stop offset="100%" stopColor="var(--chart-1)" stopOpacity={0} />
                     </linearGradient>
                   </defs>
                   <XAxis dataKey="date" tickFormatter={(value) => new Date(value).toLocaleDateString("id-ID", { day: "numeric", month: "short" })} />
                   <YAxis tickFormatter={(value) => `${Math.round(value / 1000000)}jt`} width={40} />
                   <Tooltip formatter={(value) => currency(Number(value))} />
-                  <Area type="monotone" dataKey="revenue" stroke="#818cf8" fill="url(#revenueFill)" strokeWidth={2} />
+                  <Area type="monotone" dataKey="revenue" stroke="var(--chart-1)" fill="url(#revenueFill)" strokeWidth={2} />
                 </AreaChart>
               </ResponsiveContainer>
             ) : (

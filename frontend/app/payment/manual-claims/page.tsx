@@ -10,6 +10,7 @@ import {
 import { useRouter } from "next/navigation";
 
 import { AppShell } from "@/components/app-shell";
+import { Select } from "@/components/select";
 import {
   AuthUser,
   ManualClaim,
@@ -232,14 +233,17 @@ export default function ManualClaimsPage() {
           <h2>Buat Manual Claim</h2>
           <form className="adminForm" onSubmit={submitCreate}>
             <label>Package</label>
-            <select value={pkgId} onChange={(e) => setPkgId(e.target.value)}>
-              <option value="">-- Pilih package --</option>
-              {packages.map((pkg) => (
-                <option key={pkg.id} value={pkg.id}>
-                  #{pkg.id} · {pkg.nama ?? "Tanpa nama"}
-                </option>
-              ))}
-            </select>
+            <Select
+              value={pkgId}
+              onChange={setPkgId}
+              options={[
+                { value: "", label: "-- Pilih package --" },
+                ...packages.map((pkg) => ({
+                  value: String(pkg.id),
+                  label: `#${pkg.id} · ${pkg.nama ?? "Tanpa nama"}`,
+                })),
+              ]}
+            />
             <label>Amount (IDR)</label>
             <input
               type="number"
@@ -336,16 +340,17 @@ export default function ManualClaimsPage() {
             placeholder="Claim code, paket, transaction..."
           />
           <label>Status</label>
-          <select
+          <Select
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-          >
-            <option value="">Semua</option>
-            <option value="pending">Pending</option>
-            <option value="processing">Processing</option>
-            <option value="completed">Completed</option>
-            <option value="cancelled">Cancelled</option>
-          </select>
+            onChange={setStatusFilter}
+            options={[
+              { value: "", label: "Semua" },
+              { value: "pending", label: "Pending" },
+              { value: "processing", label: "Processing" },
+              { value: "completed", label: "Completed" },
+              { value: "cancelled", label: "Cancelled" },
+            ]}
+          />
           <button>Terapkan Filter</button>
         </form>
         <div className="moduleList" style={{ marginTop: "14px" }}>
