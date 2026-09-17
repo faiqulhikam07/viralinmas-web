@@ -5,6 +5,19 @@ This changelog records stable/merged milestones only. Active work belongs in
 
 ## 2026-09-17
 
+### Web — Phase 2A Operations Foundation
+
+- Stable on main in commit `36eea63`.
+- Unified health model with heartbeat/status tracking.
+- INFO/WARNING/CRITICAL alert lifecycle with PostgreSQL-safe active-alert
+  fingerprint dedupe.
+- Incident open/acknowledged/resolved lifecycle.
+- OWNER mutation RBAC with audit coverage.
+- Migration `a3f6c9b2d5e8`; Alembic check clean.
+- Evidence: service 34 PASS, operations/API 52 PASS, real PostgreSQL 7 PASS.
+- Full backend: 979 PASS / 14 expected gated skips / 0 failed.
+- Production untouched; no deployment and no Telegram live execution.
+
 ### Web — B12 PostgreSQL Production-Snapshot Rehearsal (stable main)
 
 - Commits:

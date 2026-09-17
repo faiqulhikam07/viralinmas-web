@@ -1,11 +1,11 @@
 # VIRALINMAS Web — Current Task
 
-**Status:** ACTIVE — PHASE 2 OPERATIONS HARDENING (FOUNDATION IN PROGRESS)
+**Status:** DONE — PHASE 2A OPERATIONS FOUNDATION MERGED / STABLE ON MAIN
 **Updated:** 2026-09-17
 
 ## Current focus
 
-**PHASE 2A — OPERATIONS FOUNDATION (OPS-001/002/003)**
+**PHASE 2A — OPERATIONS FOUNDATION (OPS-001/002/003) — DONE / MERGED / STABLE ON MAIN**
 
 ### DONE
 - Payment local source/functional closeout — DONE / MERGED / STABLE ON MAIN
@@ -32,13 +32,17 @@
 - Payment Web phase operational gates (B11 controlled staging reject + B12 production-snapshot rehearsal) closed and stable on main; no longer active blockers.
 
 ### PROSES
-- PHASE 2A — OPS FOUNDATION (branch `feat/ops01-health-alert-incident`, MERGE PENDING):
-  - OPS-001 Unified health/heartbeat model — LOCAL COMPLETE / AUTOMATED TESTED (HealthComponent upsert: healthy/degraded/unhealthy/unknown, status_changed_at, consecutive_failures, last_seen_at; bot heartbeat integration reuses BotRegistry effective status (unknown stays unknown, no fake healthy); database self-check; GET health summary/components ADMIN/OWNER + POST record OWNER-only)
-  - OPS-002 Alert severity/lifecycle — LOCAL COMPLETE / AUTOMATED TESTED / REAL POSTGRESQL DEDUPE VERIFIED (INFO/WARNING/CRITICAL; fingerprint dedupe via partial unique index ACTIVE/ACKNOWLEDGED (member names); occurrence escalation no-downgrade; IntegrityError race retry -> exactly one active row (two-session race proven on real PG); resolve-then-retrigger fresh alert; OWNER-only + audited)
-  - OPS-003 Incident lifecycle — LOCAL COMPLETE / AUTOMATED TESTED (open/acknowledged/resolved incl. explicit OPEN->RESOLVED, idempotent ack/resolve, no silent reopen (ack after resolve -> 400), INC-YYYYMMDD-NNNN, alert linkage validated, OWNER-only mutations + audit)
+- **PHASE 2B — BACKUP + RESTORE FOUNDATION**
+  - Next: OPS-004 + OPS-005 + OPS-006
+
+### CLOSED
+- PHASE 2A — OPS FOUNDATION — DONE / MERGED / STABLE ON MAIN (`36eea63`):
+  - OPS-001 Unified health/heartbeat model — DONE / MERGED / STABLE ON MAIN (HealthComponent upsert: healthy/degraded/unhealthy/unknown, status_changed_at, consecutive_failures, last_seen_at; bot heartbeat integration reuses BotRegistry effective status; database self-check; GET health summary/components ADMIN/OWNER + POST record OWNER-only)
+  - OPS-002 Alert severity/lifecycle — DONE / MERGED / POSTGRESQL VERIFIED / STABLE ON MAIN (INFO/WARNING/CRITICAL; fingerprint dedupe via partial unique index ACTIVE/ACKNOWLEDGED; occurrence escalation no-downgrade; IntegrityError race retry -> exactly one active row on real PG; resolve-then-retrigger fresh alert; OWNER-only + audited)
+  - OPS-003 Incident lifecycle — DONE / MERGED / STABLE ON MAIN (open/acknowledged/resolved incl. explicit OPEN->RESOLVED, idempotent ack/resolve, no silent reopen, INC-YYYYMMDD-NNNN, alert linkage validated, OWNER-only mutations + audit)
   - Evidence: service tests 34 PASS; operations/API suite 52 PASS; real PostgreSQL proof 7 PASS (fresh disposable PG 16 `viralinmas_ops_test` @ 127.0.0.1:55446: migration to head, partial index semantics, race dedupe, member-name enums); full backend 979 PASS / 14 expected gated skips / 0 failed; migration `a3f6c9b2d5e8`; `alembic check` CLEAN; production untouched; no Telegram live; no deployment
 
 ### BELUM
-- Phase 2 next: OPS-004 + OPS-005 + OPS-006 Backup / Off-server Backup / Restore Drill foundation
+- OPS-004 + OPS-005 + OPS-006 Backup / Off-server Backup / Restore Drill foundation
 - Phase 2 later: OPS-007..OPS-010 collectors/SOP; MON-001..MON-010 Monitor Bot
 - Production verification/deployment (remains NOT VERIFIED / NOT DEPLOYED; separate operational phase)
