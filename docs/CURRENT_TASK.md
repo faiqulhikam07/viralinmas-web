@@ -1,11 +1,11 @@
 # VIRALINMAS Web — Current Task
 
-**Status:** DONE — PHASE 2A OPERATIONS FOUNDATION MERGED / STABLE ON MAIN
+**Status:** ACTIVE — PHASE 2B BACKUP + RESTORE FOUNDATION (LOCAL COMPLETE)
 **Updated:** 2026-09-17
 
 ## Current focus
 
-**PHASE 2A — OPERATIONS FOUNDATION (OPS-001/002/003) — DONE / MERGED / STABLE ON MAIN**
+**PHASE 2B — BACKUP + RESTORE FOUNDATION (OPS-004/005/006) — LOCAL COMPLETE / AUTOMATED TESTED**
 
 ### DONE
 - Payment local source/functional closeout — DONE / MERGED / STABLE ON MAIN
@@ -32,8 +32,11 @@
 - Payment Web phase operational gates (B11 controlled staging reject + B12 production-snapshot rehearsal) closed and stable on main; no longer active blockers.
 
 ### PROSES
-- **PHASE 2B — BACKUP + RESTORE FOUNDATION**
-  - Next: OPS-004 + OPS-005 + OPS-006
+- **PHASE 2B — BACKUP + RESTORE FOUNDATION — LOCAL COMPLETE / AUTOMATED TESTED / MERGE PENDING:**
+  - OPS-004 Automated PostgreSQL backup — LOCAL COMPLETE (BackupRecord model + migration `b7c4d1e9f2a3`; pg_dump custom-format via `scripts/create_postgres_backup.py` with dry-run default; SHA256 checksum + credential-free manifest; retention keep-last/keep-days fail-closed, managed-artifact-only deletion; APP_ENV=production refused in-process; output dir refused inside Git repo)
+  - OPS-005 Off-server backup foundation — LOCAL COMPLETE (FilesystemBackupProvider roundtrip upload/verify; delete refuses unmanaged keys; no real Drive connector claimed)
+  - OPS-006 Restore drill — LOCAL COMPLETE / REAL POSTGRESQL VERIFIED (dedicated disposable restore instance `viralinmas_ops_restore_test` @ 127.0.0.1:55448, separate from record store; checksum verify -> guard-validated target -> schema reset -> pg_restore -> alembic revision + row-count + ORM smoke invariants -> `restore_tested_at` recorded; drill CLI proven twice incl. reset contract; `restore_drill_database_url` isolates restore target from record store; guards refuse production names, non-loopback hosts, identity mismatch)
+  - Evidence: focused backup/ops tests 94 PASS; real PG proof `test_backup_postgres.py` PASS (real pg_dump/pg_restore in version-matched containers); full backend 1021 PASS / 15 gated skips / 0 failed; `alembic check` CLEAN; production untouched; no Telegram live; no deployment
 
 ### CLOSED
 - PHASE 2A — OPS FOUNDATION — DONE / MERGED / STABLE ON MAIN (`36eea63`):
@@ -43,6 +46,6 @@
   - Evidence: service tests 34 PASS; operations/API suite 52 PASS; real PostgreSQL proof 7 PASS (fresh disposable PG 16 `viralinmas_ops_test` @ 127.0.0.1:55446: migration to head, partial index semantics, race dedupe, member-name enums); full backend 979 PASS / 14 expected gated skips / 0 failed; migration `a3f6c9b2d5e8`; `alembic check` CLEAN; production untouched; no Telegram live; no deployment
 
 ### BELUM
-- OPS-004 + OPS-005 + OPS-006 Backup / Off-server Backup / Restore Drill foundation
+- Real Google Drive off-server connector (adapter-ready only; not claimed)
 - Phase 2 later: OPS-007..OPS-010 collectors/SOP; MON-001..MON-010 Monitor Bot
 - Production verification/deployment (remains NOT VERIFIED / NOT DEPLOYED; separate operational phase)

@@ -152,9 +152,9 @@ Status exit criteria:
 | OPS-001 | Unified health/heartbeat model | DONE / MERGED / STABLE ON MAIN | HealthComponent upsert + bot heartbeat integration + summary API; service 34 PASS; stable main commit `36eea63` |
 | OPS-002 | Alert severity model | DONE / MERGED / POSTGRESQL VERIFIED / STABLE ON MAIN | INFO/WARNING/CRITICAL; fingerprint dedupe partial unique index; two-session race -> exactly one active alert on real PG; stable main commit `36eea63` |
 | OPS-003 | Incident model | DONE / MERGED / STABLE ON MAIN | open/ack/resolved incl. explicit OPEN->RESOLVED, idempotent, no silent reopen, OWNER-only + audit; stable main commit `36eea63` |
-| OPS-004 | Automated PostgreSQL backup | PLANNED | retention |
-| OPS-005 | Off-server backup | PLANNED | encrypted/Drive policy |
-| OPS-006 | Restore drill | PLANNED | isolated DB |
+| OPS-004 | Automated PostgreSQL backup | LOCAL COMPLETE / AUTOMATED TESTED | BackupRecord + migration `b7c4d1e9f2a3`; pg_dump custom-format CLI (dry-run default); SHA256 + credential-free manifest; retention keep-last/days fail-closed, managed-only deletion; production env refused |
+| OPS-005 | Off-server backup | LOCAL COMPLETE (FOUNDATION) / AUTOMATED TESTED | FilesystemBackupProvider roundtrip upload/verify; delete refuses unmanaged keys; no real Drive connector claimed |
+| OPS-006 | Restore drill | LOCAL COMPLETE / REAL POSTGRESQL VERIFIED | dedicated restore instance 55448 `viralinmas_ops_restore_test`; checksum -> guard -> reset -> pg_restore -> alembic/row/ORM invariants -> restore_tested_at; drill proven 2x incl. reset contract; `restore_drill_database_url` isolates target from record store |
 | OPS-007 | Queue failure/dead-letter SOP | PLANNED | retry/manual resolution |
 | OPS-008 | Disk/memory/process monitoring | PLANNED | threshold |
 | OPS-009 | TLS/domain expiry monitoring | PLANNED | alert |
@@ -306,12 +306,12 @@ Status exit criteria:
 
 # M. Tugas Saat Ini
 
-**Batch aktif:** PHASE 2B — BACKUP + RESTORE FOUNDATION. Next: OPS-004/005/006.
-**Terakhir diselesaikan:** `Phase 2A OPS foundation` (**DONE / MERGED / STABLE ON MAIN**, commit `36eea63`):
-OPS-001/002/003 implemented (health model + alert dedupe + incident lifecycle, migration `a3f6c9b2d5e8`);
-operations suites 53 service/API PASS + 7 real PostgreSQL PASS (fresh disposable `viralinmas_ops_test`);
-full backend 979 PASS / 14 expected gated skips / 0 failed; alembic check CLEAN; production untouched;
-no Telegram live; no deployment.
+**Batch aktif:** PHASE 2B — BACKUP + RESTORE FOUNDATION — LOCAL COMPLETE / MERGE PENDING.
+**Terakhir diselesaikan:** `Phase 2B backup/restore foundation` (**LOCAL COMPLETE / AUTOMATED TESTED / MERGE PENDING**):
+OPS-004/005/006 implemented (BackupRecord migration `b7c4d1e9f2a3`, pg_dump/checksum/manifest/retention,
+filesystem off-server provider, guard-validated restore drill with real pg_restore into dedicated 55448 instance);
+focused backup/ops tests 94 PASS; real PostgreSQL proof PASS; full backend 1021 PASS / 15 expected gated skips / 0 failed;
+alembic check CLEAN; production untouched; no Telegram live; no deployment.
 
 Status aktual:
 
