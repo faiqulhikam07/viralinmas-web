@@ -420,6 +420,38 @@ def trigger_alert(
     return new_alert, True
 
 
+def resolve_alerts_by_fingerprints(
+    db: Session,
+    *,
+    source: str,
+    fingerprints: list[str],
+    resolution_note: str = "Auto-resolved: monitored condition returned to healthy.",
+) -> int:
+    """Deterministically resolve ACTIVE/ACKNOWLEDGED alerts for the given
+    source + exact fingerprints. Never touches unrelated alerts.
+    Returns the number of alerts resolved. Idempotent: re-running on an
+    already-healthy condition resolves zero rows."""
+    if not fingerprints:
+        return 0
+    now = datetime.now(timezone.utc)
+    alerts = list(
+        db.scalars(
+            select(OperationalAlert).where(
+                OperationalAlert.source == source,
+                OperationalAlert.fingerprint.in_(fingerprints),
+                OperationalAlert.status != AlertStatus.RESOLVED,
+            )
+        ).all()
+    )
+    for alert in alerts:
+        alert.status = AlertStatus.RESOLVED
+        alert.resolved_at = now
+        alert.resolution_note = resolution_note
+    if alerts:
+        db.commit()
+    return len(alerts)
+
+
 def acknowledge_alert(
     db: Session,
     alert_id: int,

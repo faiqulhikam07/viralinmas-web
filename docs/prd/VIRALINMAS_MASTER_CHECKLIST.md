@@ -155,10 +155,10 @@ Status exit criteria:
 | OPS-004 | Automated PostgreSQL backup | LOCAL COMPLETE / REAL POSTGRESQL VERIFIED | BackupRecord + migration `b7c4d1e9f2a3`; pg_dump custom-format CLI (dry-run default); SHA256 + credential-free manifest; exact configured/connected source identity guard; retention memakai timestamp backup key dan irisan seluruh rule aktif, tidak bergantung filesystem mtime, serta hanya menghapus triplet managed lengkap; production-like source serta output di dalam repo ditolak |
 | OPS-005 | Off-server backup | LOCAL COMPLETE (FOUNDATION) / AUTOMATED TESTED | FilesystemBackupProvider roundtrip upload/verify; delete refuses unmanaged keys; no real Drive connector claimed |
 | OPS-006 | Restore drill | LOCAL COMPLETE / REAL POSTGRESQL VERIFIED | source disposable 55447 `viralinmas_ops_backup_test` dan target disposable terpisah 55448 `viralinmas_ops_restore_test`; checksum -> exact identity guard -> reset -> pg_restore -> Alembic/row/ORM invariants; failure/success checkpoint persisted dan `restore_tested_at` hanya saat PASS; drill proven 2x; data-bearing downgrade fail-closed |
-| OPS-007 | Queue failure/dead-letter SOP | PLANNED | retry/manual resolution |
-| OPS-008 | Disk/memory/process monitoring | PLANNED | threshold |
-| OPS-009 | TLS/domain expiry monitoring | PLANNED | alert |
-| OPS-010 | Release/version monitoring | PLANNED | detect drift |
+| OPS-007 | Queue failure/dead-letter SOP | LOCAL COMPLETE / AUTOMATED TESTED | read-only QueueHealthSummary over telegram_actions/broadcast_jobs/expiry_notifications; ambiguous delivery evidence (delivery_started_at/delivery_checkpoint) excluded from retryable and escalated CRITICAL — never auto retried; fingerprints `queue:<q>:failed`/`:stale`; runbook docs/runbooks/QUEUE_FAILURE_RECOVERY.md |
+| OPS-008 | Disk/memory/process monitoring | LOCAL COMPLETE / AUTOMATED TESTED | stdlib-only (shutil.disk_usage + /proc/meminfo/GlobalMemoryStatusEx, no psutil/shell); pid excluded from payloads; thresholds validated 0<warning<critical<=100; alert lifecycle bad->dedupe, healthy->resolve same fingerprint only |
+| OPS-009 | TLS/domain expiry monitoring | LOCAL COMPLETE / AUTOMATED TESTED | stdlib ssl probe with verification ENABLED; configured domains only via OPS_TLS_DOMAINS (no arbitrary-host API, SSRF-safe); warning/critical days validated 0<critical<warning; network failure -> unhealthy + deduped alert; automated suite never touches public internet |
+| OPS-010 | Release/version monitoring | LOCAL COMPLETE / AUTOMATED TESTED | APP_RELEASE_SHA/VERSION vs APP_RUNNING_*; DB revision dari alembic_version vs head dari migration metadata (no Git executable); healthy/degraded/unhealthy mapping; fingerprint release:web:drift |
 | MON-001 | Monitor Bot skeleton | PLANNED | Internal bot |
 | MON-002 | `/status` | PLANNED | Read-only |
 | MON-003 | `/bots` | PLANNED | Fleet status |
@@ -306,12 +306,15 @@ Status exit criteria:
 
 # M. Tugas Saat Ini
 
-**Batch aktif:** PHASE 2B — BACKUP + RESTORE FOUNDATION — LOCAL COMPLETE / MERGE PENDING.
-**Terakhir diselesaikan:** `Phase 2B backup/restore foundation` (**LOCAL COMPLETE / AUTOMATED TESTED / MERGE PENDING**):
-OPS-004/005/006 implemented (BackupRecord migration `b7c4d1e9f2a3`, pg_dump/checksum/manifest/retention,
-filesystem off-server provider, exact source/target guards, serta real pg_restore dari dedicated 55447 source ke dedicated 55448 target);
-retention focused 10 PASS; backup targeted 78 PASS; operations regression 53 PASS (131 combined); real PostgreSQL proof 3 PASS; full backend 1058 PASS / 15 expected gated skips / 0 failed;
-alembic current `b7c4d1e9f2a3 (head)` dan check CLEAN; compileall PASS; production untouched; no Telegram live; no deployment.
+**Batch aktif:** PHASE 2C — OPERATIONAL MONITORING — LOCAL COMPLETE / MERGE PENDING.
+**Terakhir diselesaikan:** `Phase 2C operational monitoring` (**LOCAL COMPLETE / AUTOMATED TESTED / MERGE PENDING**):
+OPS-007..010 implemented (queue health summary read-only + dead-letter classification, stdlib resource monitoring,
+TLS expiry checker with configured-domains-only contract, release drift detection) + 4 read-only APIs
+(`/operations/queues|system|tls|release`) + one-shot collector `scripts/run_operations_checks.py` (+dry-run)
++ runbooks QUEUE_FAILURE_RECOVERY & OPERATIONS_MONITORING; monitoring tests 46 PASS (40 service + 6 API);
+combined targeted 162 PASS (ops+backup+monitoring); collector smoke on real PG 55446 PASS (queues healthy,
+release db_revision == head `b7c4d1e9f2a3`); full backend 1104 PASS / 15 gated skips / 0 failed;
+no new migration (reuses Phase 2A schema); production untouched; no Telegram live; no deployment.
 
 Status aktual:
 

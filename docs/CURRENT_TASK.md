@@ -1,11 +1,11 @@
 # VIRALINMAS Web — Current Task
 
-**Status:** ACTIVE — PHASE 2B BACKUP + RESTORE FOUNDATION (LOCAL COMPLETE)
+**Status:** ACTIVE — PHASE 2C OPERATIONAL MONITORING (LOCAL COMPLETE)
 **Updated:** 2026-09-17
 
 ## Current focus
 
-**PHASE 2B — BACKUP + RESTORE FOUNDATION (OPS-004/005/006) — LOCAL COMPLETE / AUTOMATED TESTED**
+**PHASE 2C — OPERATIONAL MONITORING (OPS-007/008/009/010) — LOCAL COMPLETE / AUTOMATED TESTED**
 
 ### DONE
 - Payment local source/functional closeout — DONE / MERGED / STABLE ON MAIN
@@ -32,6 +32,14 @@
 - Payment Web phase operational gates (B11 controlled staging reject + B12 production-snapshot rehearsal) closed and stable on main; no longer active blockers.
 
 ### PROSES
+- **PHASE 2C — OPERATIONAL MONITORING — LOCAL COMPLETE / AUTOMATED TESTED / MERGE PENDING:**
+  - OPS-007 Queue failure/dead-letter — LOCAL COMPLETE (read-only QueueHealthSummary over telegram_actions/broadcast_jobs/expiry_notifications; pending/processing/stale/failed/retryable/ambiguous/oldest-age per queue; ambiguous delivery evidence EXCLUDED from retryable and escalated CRITICAL — never auto retried; existing fail-closed worker semantics untouched; runbook `docs/runbooks/QUEUE_FAILURE_RECOVERY.md`)
+  - OPS-008 Resource monitoring — LOCAL COMPLETE (stdlib-only: shutil.disk_usage + /proc/meminfo atau GlobalMemoryStatusEx, no psutil/shell; disk/memory thresholds validated 0<warning<critical<=100; `system:api_process` uptime only — pid excluded from payloads)
+  - OPS-009 TLS/domain expiry — LOCAL COMPLETE (stdlib ssl probe verification ENABLED; configured domains only via OPS_TLS_DOMAINS, no arbitrary-host API — SSRF-safe; expiry thresholds validated 0<critical<warning days; network failure -> unhealthy + deduped alert)
+  - OPS-010 Release drift — LOCAL COMPLETE (APP_RELEASE_SHA/VERSION vs APP_RUNNING_*; DB revision dari alembic_version vs expected head dari migration metadata — no Git executable; healthy/degraded/unhealthy mapping)
+  - Unified: `resolve_alerts_by_fingerprints` deterministic recovery (bad -> dedupe same fingerprint, healthy -> resolve same fingerprint only); 4 read-only APIs `/operations/queues|system|tls|release` (ADMIN/OWNER, viewer/unauth blocked); collector `scripts/run_operations_checks.py` + `--dry-run`; runbook `docs/runbooks/OPERATIONS_MONITORING.md`
+  - Evidence: monitoring tests 46 PASS (40 service + 6 API); combined targeted 162 PASS (ops+backup+monitoring incl. real PG 55446 proof); collector smoke on real PG PASS (queues healthy, release db_revision == head `b7c4d1e9f2a3`, memory 89% observed -> alert contract exercised); full backend 1104 PASS / 15 gated skips / 0 failed; no new migration (reuses Phase 2A schema + partial unique index); production untouched; no Telegram live; no deployment
+
 - **PHASE 2B — BACKUP + RESTORE FOUNDATION — LOCAL COMPLETE / AUTOMATED TESTED / MERGE PENDING:**
   - OPS-004 Automated PostgreSQL backup — LOCAL COMPLETE / REAL POSTGRESQL VERIFIED (BackupRecord model + migration `b7c4d1e9f2a3`; pg_dump custom-format via `scripts/create_postgres_backup.py` with dry-run default; SHA256 checksum + credential-free manifest; exact configured and connected source identity verified before execution; retention keep-last/keep-days menggunakan irisan seluruh rule aktif dan timestamp canonical dari backup key, bukan filesystem mtime; complete managed-artifact-only deletion; production-like source refused; output dir refused inside Git repo)
   - OPS-005 Off-server backup foundation — LOCAL COMPLETE (FilesystemBackupProvider roundtrip upload/verify; delete refuses unmanaged keys; no real Drive connector claimed)
@@ -47,5 +55,7 @@
 
 ### BELUM
 - Real Google Drive off-server connector (adapter-ready only; not claimed)
-- Phase 2 later: OPS-007..OPS-010 collectors/SOP; MON-001..MON-010 Monitor Bot
+- Frontend monitoring page (deferred; Monitor Bot consumes the APIs first)
+- NEXT: MON-001..MON-009 MONITOR BOT
+- Phase 2 later: MON-010
 - Production verification/deployment (remains NOT VERIFIED / NOT DEPLOYED; separate operational phase)

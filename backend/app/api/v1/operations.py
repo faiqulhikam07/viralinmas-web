@@ -1,6 +1,8 @@
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
+
 from app.auth.rbac import require_admin_or_owner, require_owner
 from app.db.session import get_db
 from app.models.admin_user import AdminUser
@@ -198,3 +200,90 @@ def resolve_operations_incident(
 ) -> ApiResponse[IncidentData]:
     incident = resolve_incident(db, incident_id, current_admin, resolution_note=payload.resolution_note)
     return ApiResponse(data=_to_incident_data(incident))
+
+
+# ==========================================
+# PHASE 2C MONITORING ENDPOINTS (read-only)
+# ==========================================
+
+@router.get("/queues", response_model=ApiResponse[list[dict]])
+def get_operations_queues(
+    db: Session = Depends(get_db),
+    current_admin: AdminUser = Depends(require_admin_or_owner),
+) -> ApiResponse[list[dict]]:
+    """Queue health summary over EXISTING state machines (read-only).
+
+    Triggers HealthComponent upsert + dedupe alerts for failures/staleness.
+    Never mutates queue rows and never auto-retries anything.
+    """
+    from app.services.operational_monitoring_service import run_queue_health_check
+
+    metrics = run_queue_health_check(db)
+    return ApiResponse(data=[
+        {
+            "queue_key": m.queue_key,
+            "classification": m.classification,
+            **m.to_metadata(),
+        }
+        for m in metrics
+    ])
+
+
+@router.get("/system", response_model=ApiResponse[dict])
+def get_operations_system(
+    db: Session = Depends(get_db),
+    current_admin: AdminUser = Depends(require_admin_or_owner),
+) -> ApiResponse[dict]:
+    """Disk/memory/process health (OPS-008). No environment or cmdline exposure."""
+    from app.services.operational_monitoring_service import run_system_health_check
+
+    metrics = run_system_health_check(
+        db,
+        disk_warning=settings.ops_disk_warning_percent,
+        disk_critical=settings.ops_disk_critical_percent,
+        memory_warning=settings.ops_memory_warning_percent,
+        memory_critical=settings.ops_memory_critical_percent,
+    )
+    # Strip pid: internal runtime detail, not needed by consumers.
+    if "process" in metrics:
+        metrics["process"].pop("pid", None)
+    return ApiResponse(data=metrics)
+
+
+@router.get("/tls", response_model=ApiResponse[list[dict]])
+def get_operations_tls(
+    db: Session = Depends(get_db),
+    current_admin: AdminUser = Depends(require_admin_or_owner),
+) -> ApiResponse[list[dict]]:
+    """TLS certificate expiry for CONFIGURED domains only (OPS-009).
+
+    The allowlist comes from settings.ops_tls_domains; no arbitrary host input
+    is accepted (SSRF-safe). Probes run synchronously; on failure the
+    HealthComponent is degraded/unhealthy with a deduped alert.
+    """
+    from app.services.operational_monitoring_service import run_tls_health_check
+
+    domains = [d.strip() for d in settings.ops_tls_domains.split(",") if d.strip()]
+    if not domains:
+        return ApiResponse(data=[])
+    results = run_tls_health_check(
+        db,
+        domains,
+        warning_days=settings.ops_tls_warning_days,
+        critical_days=settings.ops_tls_critical_days,
+        timeout_seconds=settings.ops_tls_timeout_seconds,
+    )
+    return ApiResponse(data=[r.to_metadata() | {"status": r.status} for r in results])
+
+
+@router.get("/release", response_model=ApiResponse[dict])
+def get_operations_release(
+    db: Session = Depends(get_db),
+    current_admin: AdminUser = Depends(require_admin_or_owner),
+) -> ApiResponse[dict]:
+    """Release/version drift (OPS-010). Expected values come from env config;
+    DB revision comes from alembic_version. No Git executable required."""
+    from app.services.operational_monitoring_service import run_release_health_check
+
+    health = run_release_health_check(db)
+    return ApiResponse(data=health.to_metadata() | {"status": health.status})

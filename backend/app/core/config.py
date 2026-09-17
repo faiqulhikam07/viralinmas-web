@@ -160,6 +160,28 @@ class Settings(BaseSettings):
     # Comma-separated database names that must never be a restore target.
     restore_forbidden_db_names: str = "viralinmas,viralinmas_production,postgres"
 
+    # --- Phase 2C operational monitoring (read-only collectors) ---
+
+    # OPS-008: resource thresholds. Must satisfy 0 < warning < critical <= 100.
+    ops_disk_warning_percent: float = 80.0
+
+    ops_disk_critical_percent: float = 92.0
+
+    ops_memory_warning_percent: float = 85.0
+
+    ops_memory_critical_percent: float = 95.0
+
+    # OPS-009: certificate expiry thresholds (days). Must satisfy
+    # 0 < critical < warning. Domains are configured server-side only;
+    # no API accepts arbitrary hosts (SSRF-safe).
+    ops_tls_domains: str = ""
+
+    ops_tls_warning_days: float = 30.0
+
+    ops_tls_critical_days: float = 7.0
+
+    ops_tls_timeout_seconds: float = 5.0
+
 
 @lru_cache
 def get_settings() -> Settings:
