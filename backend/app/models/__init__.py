@@ -122,10 +122,14 @@ from app.models.product_catalog import (
 from app.models.operations import (
     AlertSeverity,
     AlertStatus,
+    BackupKind,
+    BackupRecord,
+    BackupStatus,
     HealthComponent,
     HealthStatus,
     IncidentSeverity,
     IncidentStatus,
+    OffServerStatus,
     OperationalAlert,
     OperationalIncident,
 )
@@ -180,6 +184,10 @@ __all__ = [
     "AlertSeverity",
     "AlertStatus",
     "OperationalIncident",
+    "BackupRecord",
+    "BackupStatus",
+    "BackupKind",
+    "OffServerStatus",
     "IncidentSeverity",
     "IncidentStatus",
 ]

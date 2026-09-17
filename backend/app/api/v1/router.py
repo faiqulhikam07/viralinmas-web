@@ -84,6 +84,9 @@ from app.api.v1.analytics import (
 from app.api.v1.operations import (
     router as operations_router,
 )
+from app.api.v1.backups import (
+    router as backups_router,
+)
 
 api_router = APIRouter()
 
@@ -198,4 +201,8 @@ api_router.include_router(
 
 api_router.include_router(
     operations_router
+)
+
+api_router.include_router(
+    backups_router
 )

@@ -3,6 +3,7 @@ from datetime import datetime
 from typing import Any
 
 from sqlalchemy import (
+    BigInteger,
     DateTime,
     Enum,
     ForeignKey,
@@ -43,7 +44,6 @@ class IncidentSeverity(str, enum.Enum):
     INFO = "INFO"
     WARNING = "WARNING"
     CRITICAL = "CRITICAL"
-
 
 class IncidentStatus(str, enum.Enum):
     OPEN = "open"
@@ -247,6 +247,115 @@ class OperationalIncident(Base):
         nullable=True,
     )
     resolution_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    metadata_json: Mapped[dict[str, Any] | None] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"),
+        nullable=True,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+        onupdate=func.now(),
+    )
+
+
+class BackupStatus(str, enum.Enum):
+    """Lifecycle of one backup artifact. Explicit, deterministic states."""
+
+    RUNNING = "running"
+    COMPLETED = "completed"
+    FAILED = "failed"
+
+
+class OffServerStatus(str, enum.Enum):
+    """Off-server upload state. PENDING until a provider proves the upload."""
+
+    PENDING = "pending"
+    UPLOADED = "uploaded"
+    FAILED = "failed"
+    SKIPPED = "skipped"
+
+
+class BackupKind(str, enum.Enum):
+    """Which backup subsystem produced the artifact."""
+
+    POSTGRES_CUSTOM = "postgres_custom"
+
+
+class BackupRecord(Base):
+    """Persistent operational record of one PostgreSQL backup artifact.
+
+    Safety invariants:
+    - never stores credentials (password/token live only in DATABASE_URL
+      / provider configuration at runtime);
+    - ``local_path`` stores a FILENAME relative to the configured backup
+      directory, never an absolute filesystem path;
+    - ``error_summary`` carries exception class names / short messages,
+      never connection strings.
+    """
+
+    __tablename__ = "backup_records"
+
+    __table_args__ = (
+        Index("ix_backup_records_created_at", "created_at"),
+        Index("ix_backup_records_status", "status"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    backup_key: Mapped[str] = mapped_column(
+        String(64),
+        unique=True,
+        nullable=False,
+        index=True,
+    )
+    kind: Mapped[BackupKind] = mapped_column(
+        Enum(BackupKind, name="backup_kind"),
+        nullable=False,
+        default=BackupKind.POSTGRES_CUSTOM,
+    )
+    status: Mapped[BackupStatus] = mapped_column(
+        Enum(BackupStatus, name="backup_status"),
+        nullable=False,
+        default=BackupStatus.RUNNING,
+        # indexed via __table_args__ (ix_backup_records_status)
+    )
+    database_name: Mapped[str] = mapped_column(String(100), nullable=False)
+    database_host: Mapped[str] = mapped_column(String(100), nullable=False)
+    database_port: Mapped[int] = mapped_column(Integer, nullable=False)
+    database_user: Mapped[str] = mapped_column(String(100), nullable=False)
+    filename: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    size_bytes: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    checksum_sha256: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    format: Mapped[str] = mapped_column(
+        String(32),
+        nullable=False,
+        default="custom",
+    )
+    alembic_revision: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    offserver_status: Mapped[OffServerStatus] = mapped_column(
+        Enum(OffServerStatus, name="offserver_status"),
+        nullable=False,
+        default=OffServerStatus.PENDING,
+    )
+    offserver_key: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    verified_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+    restore_tested_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+    completed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+    error_summary: Mapped[str | None] = mapped_column(Text, nullable=True)
     metadata_json: Mapped[dict[str, Any] | None] = mapped_column(
         JSON().with_variant(JSONB, "postgresql"),
         nullable=True,

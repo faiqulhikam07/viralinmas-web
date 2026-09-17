@@ -152,9 +152,9 @@ Status exit criteria:
 | OPS-001 | Unified health/heartbeat model | DONE / MERGED / STABLE ON MAIN | HealthComponent upsert + bot heartbeat integration + summary API; service 34 PASS; stable main commit `36eea63` |
 | OPS-002 | Alert severity model | DONE / MERGED / POSTGRESQL VERIFIED / STABLE ON MAIN | INFO/WARNING/CRITICAL; fingerprint dedupe partial unique index; two-session race -> exactly one active alert on real PG; stable main commit `36eea63` |
 | OPS-003 | Incident model | DONE / MERGED / STABLE ON MAIN | open/ack/resolved incl. explicit OPEN->RESOLVED, idempotent, no silent reopen, OWNER-only + audit; stable main commit `36eea63` |
-| OPS-004 | Automated PostgreSQL backup | LOCAL COMPLETE / AUTOMATED TESTED | BackupRecord + migration `b7c4d1e9f2a3`; pg_dump custom-format CLI (dry-run default); SHA256 + credential-free manifest; retention keep-last/days fail-closed, managed-only deletion; production env refused |
+| OPS-004 | Automated PostgreSQL backup | LOCAL COMPLETE / REAL POSTGRESQL VERIFIED | BackupRecord + migration `b7c4d1e9f2a3`; pg_dump custom-format CLI (dry-run default); SHA256 + credential-free manifest; exact configured/connected source identity guard; retention keep-last/days fail-closed dan hanya menghapus triplet managed lengkap; production-like source serta output di dalam repo ditolak |
 | OPS-005 | Off-server backup | LOCAL COMPLETE (FOUNDATION) / AUTOMATED TESTED | FilesystemBackupProvider roundtrip upload/verify; delete refuses unmanaged keys; no real Drive connector claimed |
-| OPS-006 | Restore drill | LOCAL COMPLETE / REAL POSTGRESQL VERIFIED | dedicated restore instance 55448 `viralinmas_ops_restore_test`; checksum -> guard -> reset -> pg_restore -> alembic/row/ORM invariants -> restore_tested_at; drill proven 2x incl. reset contract; `restore_drill_database_url` isolates target from record store |
+| OPS-006 | Restore drill | LOCAL COMPLETE / REAL POSTGRESQL VERIFIED | source disposable 55447 `viralinmas_ops_backup_test` dan target disposable terpisah 55448 `viralinmas_ops_restore_test`; checksum -> exact identity guard -> reset -> pg_restore -> Alembic/row/ORM invariants; failure/success checkpoint persisted dan `restore_tested_at` hanya saat PASS; drill proven 2x; data-bearing downgrade fail-closed |
 | OPS-007 | Queue failure/dead-letter SOP | PLANNED | retry/manual resolution |
 | OPS-008 | Disk/memory/process monitoring | PLANNED | threshold |
 | OPS-009 | TLS/domain expiry monitoring | PLANNED | alert |
@@ -309,9 +309,9 @@ Status exit criteria:
 **Batch aktif:** PHASE 2B — BACKUP + RESTORE FOUNDATION — LOCAL COMPLETE / MERGE PENDING.
 **Terakhir diselesaikan:** `Phase 2B backup/restore foundation` (**LOCAL COMPLETE / AUTOMATED TESTED / MERGE PENDING**):
 OPS-004/005/006 implemented (BackupRecord migration `b7c4d1e9f2a3`, pg_dump/checksum/manifest/retention,
-filesystem off-server provider, guard-validated restore drill with real pg_restore into dedicated 55448 instance);
-focused backup/ops tests 94 PASS; real PostgreSQL proof PASS; full backend 1021 PASS / 15 expected gated skips / 0 failed;
-alembic check CLEAN; production untouched; no Telegram live; no deployment.
+filesystem off-server provider, exact source/target guards, serta real pg_restore dari dedicated 55447 source ke dedicated 55448 target);
+focused backup/operations 125 PASS; real PostgreSQL proof 3 PASS; full backend 1052 PASS / 15 expected gated skips / 0 failed;
+alembic current `b7c4d1e9f2a3 (head)` dan check CLEAN; compileall PASS; production untouched; no Telegram live; no deployment.
 
 Status aktual:
 

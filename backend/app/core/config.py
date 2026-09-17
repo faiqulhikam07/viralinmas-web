@@ -111,6 +111,55 @@ class Settings(BaseSettings):
 
     payment_import_allow_production: bool = False
 
+    # Phase 2B backup/restore foundation. Identity assertions only — the
+    # connection string (and its password) stays in DATABASE_URL. Defaults
+    # FAIL CLOSED: unset/zero values refuse to run rather than assuming a
+    # safe default.
+    backup_output_dir: str = ""
+
+    backup_pg_dump_bin: str = "pg_dump"
+
+    backup_pg_restore_bin: str = "pg_restore"
+
+    backup_retention_keep_last: int = 0
+
+    backup_retention_keep_days: int = 0
+
+    backup_source_db_host: str = ""
+
+    backup_source_db_port: int = 0
+
+    backup_source_db_name: str = ""
+
+    backup_source_db_user: str = ""
+
+    backup_source_allowed_hosts: str = "127.0.0.1,localhost"
+
+    backup_forbidden_db_names: str = "viralinmas,viralinmas_production,postgres"
+
+    # Restore-drill disposable target identity. The drill refuses any
+    # target that does not match EXACTLY (host in loopback allowlist,
+    # explicit port, exact database/user). Production names are refused
+    # unconditionally.
+    #
+    # Dedicated target connection string. Empty is refused: restore drills
+    # must never fall back to DATABASE_URL because that is the record/source
+    # database and must not be reset.
+    restore_drill_database_url: str = ""
+
+    restore_drill_db_host: str = ""
+
+    restore_drill_db_port: int = 0
+
+    restore_drill_db_name: str = ""
+
+    restore_drill_db_user: str = ""
+
+    restore_drill_allowed_hosts: str = "127.0.0.1,localhost"
+
+    # Comma-separated database names that must never be a restore target.
+    restore_forbidden_db_names: str = "viralinmas,viralinmas_production,postgres"
+
 
 @lru_cache
 def get_settings() -> Settings:
