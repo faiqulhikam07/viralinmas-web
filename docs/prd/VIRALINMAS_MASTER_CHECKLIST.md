@@ -76,7 +76,7 @@ Tag verifikasi yang digunakan: `CODED`, `UNIT`, `INTEGRATION`, `LOCAL-SMOKE`, `E
 | B09D | Broadcast Lifecycle / Ops | DONE / MERGED | Implementation `c7c2d32` — feat(broadcast): harden lifecycle operations; stable main checkpoint `58a1717` (fast-forward, no merge commit); `origin/main` push VERIFIED; code audit PASS, no fixes; senior final review PASS; safe cancel lifecycle / row locking; 35 targeted + 180 broadcast regression PASS (8 skipped); 2 real PostgreSQL lifecycle tests PASS (25 deselected, exit 0) against dedicated local test DB; Telegram live/production BELUM |
 | B10 | Payment User Control Center consolidation | DONE | Implementation `51532c6` — frontend consolidation only; package-name mapping, entitlement empty state, Telegram Action/Audit preview with truthful count indicators, user-scoped navigation via `?user_id=` query params, Telegram Actions and Audit Logs pages accept valid user_id filtering; OWNER/ADMIN role behavior preserved; backend/API/DB/migrations untouched; TypeScript/lint/build/final review PASS; production belum diklaim |
 | B11 | Payment regression + Telegram E2E | DONE / MERGED / E2E-STAGING VERIFIED / STABLE ON MAIN | Commits: implementation/tests `9ef15be` + staging hardening `94709e9` + stable main checkpoint `1b20b60` (fast-forward merged to main); retry/idempotency real PG verified (43 PG PASS); staging execution pack (62 PASS, staging subset 181 PASS, full backend 970 PASS / 10 foreign skips); local staging rehearsal on dedicated PG `viralinmas_b11_staging` preflight PASS; controlled staging reject PASS: dedicated staging bot & recipient, `Processed: 1`, Telegram recipient received, transaction rejected, action completed (`attempt_count = 1`, `completed_at` present, `last_error` absent), exactly-once audit proof (`reject.finalize` audit count = 1), entitlement zero (count = 0), verifier PASS, rerun/second verification owner-confirmed safe; production untouched/not deployed |
-| B12 | PostgreSQL rehearsal/shared roundtrip | LOCAL COMPLETE / OPERATIONAL GATE REMAINS | Revalidated on latest main on branch `feat/b12-operational-closeout` (commit `265a051`, base main `dc81c01`); synthetic PostgreSQL rehearsal + import script + bidirectional shared roundtrip PASS (10 PG tests PASS, 14 import regression PASS, 288 targeted payment regression PASS, 927 full backend PASS / 13 foreign dedicated-DB skips / 0 failed; B12 0 skip when armed); operational gate rehearsal snapshot production aktual menunggu otorisasi owner; production belum disentuh |
+| B12 | PostgreSQL rehearsal/shared roundtrip | DONE / PRODUCTION-SNAPSHOT REHEARSAL VERIFIED / MERGE PENDING | Revalidated on branch `feat/b12-operational-closeout` (base main `dc81c01`); synthetic PG rehearsal + import + roundtrip PASS; latest available canonical production backup 2026-09-14 (`VIRALINMAS-DOMAINESIA-BACKUP-2026-09-14.tar.gz`, SHA256 verified) restored into disposable local PostgreSQL (`viralinmas_b12_test`, port 55442), source revision `44e43b77a691` upgraded to head `a1b2c3d4e5f6`, alembic check clean, core row counts preserved (users: 668, vip_packages: 5, transactions: 161, transaction_items: 19, member_links: 379, manual_claims: 0, vip_entitlements: 344, broadcast_jobs: 0, promos: 2), schema/constraint/ORM read smoke PASS, live production untouched, deployment NOT performed |
 | B13 | Payment Owner Operations Completion | DONE / MERGED / STABLE ON MAIN | Frontend only: Manual Sale (`/payment/manual-sales`), Manual Claim (`/payment/manual-claims`, `/[claim_code]`), Support Actions (`/payment/support reply/close/reopen`), Rejoin (`/payment/rejoin approval/rejection`); owner navigation updated; implementation `87391da`, stable main checkpoint `ea16461` (fast-forward merged to main); senior review PASS, micro-hardening PASS; 100 backend regression PASS (9 skipped), lint/build PASS; production out of scope |
 
 | B14 | Payment Closeout Lifecycle | DONE / MERGED / STABLE ON MAIN | evidence: implementation bdb0519; stable main 6475e69; package/channel lifecycle V1; recovery Web parity; PostgreSQL locking validation; full backend 864 PASS / 10 skipped; B14 PG 13 PASS; frontend type/lint/build PASS; Sol + Astra PASS; no migration; production not verified |
@@ -302,7 +302,7 @@ Transaction approve/reject E2E:
 
 # M. Tugas Saat Ini
 
-**Batch aktif:** B12 Operational Gate (next development focus).
+**Batch aktif:** B12 Operational Closeout (DONE / PRODUCTION-SNAPSHOT REHEARSAL VERIFIED / MERGE PENDING).
 **Terakhir diselesaikan:** `B11 — Payment regression + Telegram E2E` (**DONE / MERGED / E2E-STAGING VERIFIED / STABLE ON MAIN**).
 
 Status aktual:
@@ -333,12 +333,12 @@ Status aktual:
   (dedicated staging bot & recipient, `Processed: 1`, Telegram recipient received, transaction
   rejected, action completed); exactly-once audit proof (`reject.finalize` audit count = 1);
   entitlement zero (count = 0); verifier PASS, rerun safe; production untouched/not deployed;
-- B12 PostgreSQL rehearsal/shared roundtrip: **LOCAL COMPLETE / OPERATIONAL GATE REMAINS**
-  revalidated pada branch `feat/b12-operational-closeout` (commit `265a051`, base main `dc81c01`),
-  belum merge main; automated synthetic roundtrip PASS (10 PG tests PASS,
-  14 import regression PASS, 288 targeted payment regression PASS, 927 full backend PASS / 13 foreign
-  dedicated-DB skips / 0 failed; B12 0 skip saat di-arm); operational gate rehearsal snapshot production
-  aktual menunggu otorisasi owner; production belum disentuh;
+- B12 PostgreSQL rehearsal/shared roundtrip: **DONE / PRODUCTION-SNAPSHOT REHEARSAL VERIFIED / MERGE PENDING**
+  pada branch `feat/b12-operational-closeout` (base main `dc81c01`); automated synthetic roundtrip PASS;
+  rehearsal production snapshot aktual 2026-09-14 (`VIRALINMAS-DOMAINESIA-BACKUP-2026-09-14.tar.gz`,
+  SHA256 verified) restored ke disposable local PostgreSQL (`viralinmas_b12_test`), upgrade Alembic
+  dari `44e43b77a691` ke head `a1b2c3d4e5f6` sukses, alembic check clean, core table counts preserved,
+  invariants/constraints dan Web ORM read smoke PASS; production tidak disentuh / tidak dideploy;
 - B13 Payment Owner Operations Completion: **DONE / MERGED / STABLE ON MAIN**
   (implementation `87391da`, stable main checkpoint `ea16461`, fast-forward merged
   to main, `origin/main` push VERIFIED); frontend only, menutup major frontend gaps
@@ -363,7 +363,7 @@ Status aktual:
   tidak secara otomatis ditandai selesai; gap audit dan exit criteria harus dievaluasi;
   remaining: B08 package/channel lifecycle, PAY-005 recovery, PAY-007 safe package
   retire/delete, PAY-017 channel lifecycle, PAY-021 dangerous recovery guard, owner
-  operations still dependent on legacy Telegram panel, B12 outstanding operational gate).
+  operations still dependent on legacy Telegram panel, B12 production snapshot rehearsal verified pending merge).
 
 **Fresh-PC local setup: LOCAL PASS**, dikonfirmasi owner 2026-09-11:
 

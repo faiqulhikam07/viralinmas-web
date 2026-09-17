@@ -73,9 +73,11 @@ Status ini mengikuti `payment-bot` sebagai baseline final business logic.
 - B11 regression/Telegram E2E: **IN PROGRESS / BLOCKED ON ENVIRONMENT** pada branch
   terpisah `feat/b11-payment-regression-e2e` (commit `9658a0e`, `06e5270`);
   automated retry/idempotency PASS, live controlled reject E2E blocked on staging resources.
-- B12 PostgreSQL rehearsal / shared roundtrip: **LOCAL COMPLETE / OPERATIONAL GATE REMAINS**
-  pada branch terpisah `feat/b12-postgres-roundtrip` (commit `518717f`, `90a222c`);
-  automated synthetic roundtrip PASS, rehearsal snapshot production menunggu otorisasi owner.
+- B12 PostgreSQL rehearsal / shared roundtrip: **DONE / PRODUCTION-SNAPSHOT REHEARSAL VERIFIED / MERGE PENDING**
+  pada branch `feat/b12-operational-closeout` (base main `dc81c01`);
+  latest available 2026-09-14 production snapshot restored into isolated local
+  B12 DB and upgraded to current head successfully; core table counts preserved,
+  constraints/indexes and Web ORM read smoke PASS; live production untouched.
 - **B14 Payment Closeout Lifecycle:**
   - **DONE / MERGED / STABLE ON MAIN**
   - implementation: `bdb0519`
@@ -95,8 +97,7 @@ Payment LOCAL SOURCE/FUNCTIONAL parity:
 DONE / STABLE ON MAIN
 
 Remaining operational gates:
-- B11 controlled staging reject
-- B12 latest production snapshot rehearsal
+- B12 pre-merge checkpoint / merge to main
 - production verification/deployment
 
 ## Transaction approval rule
@@ -112,7 +113,7 @@ Prioritas & status:
 4. **B06 Support Actions** — LOCAL COMPLETE / WEB OWNER PARITY VERIFIED; frontend implemented and validated via B13.
 5. **B07 Rejoin / Restore Management** — LOCAL COMPLETE / WEB OWNER PARITY VERIFIED; frontend implemented and validated via B13.
 6. **B11 Payment regression + Telegram E2E** — IN PROGRESS / BLOCKED ON ENVIRONMENT (staging resources missing; branch `feat/b11-payment-regression-e2e`).
-7. **B12 PostgreSQL rehearsal / shared roundtrip** — LOCAL COMPLETE / OPERATIONAL GATE REMAINS (branch `feat/b12-postgres-roundtrip`).
+7. **B12 PostgreSQL rehearsal / shared roundtrip** — DONE / PRODUCTION-SNAPSHOT REHEARSAL VERIFIED / MERGE PENDING (latest available 2026-09-14 production snapshot restored into isolated local B12 DB and upgraded to current head successfully; core table counts preserved, schema/constraint/ORM checks PASS).
 8. **B13 Payment Owner Operations Completion** — DONE / MERGED / STABLE ON MAIN (implementation `87391da`, stable main checkpoint `ea16461`).
 9. **Next focus: Payment phase closeout gap audit** (evaluasi exit criteria sebelum closeout Payment phase).
 10. Package/channel destructive delete policy.
