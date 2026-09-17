@@ -5,6 +5,37 @@ This changelog records stable/merged milestones only. Active work belongs in
 
 ## 2026-09-17
 
+### Web — B12 PostgreSQL Production-Snapshot Rehearsal (stable main)
+
+- Commits:
+  - `265a051` — test(payment): add B12 postgres rehearsal and roundtrip
+  - `fbd52ee` — docs(payment): checkpoint B12 rehearsal readiness
+  - `e4fd44b` — docs(payment): close B12 snapshot rehearsal (stable main checkpoint)
+- Merged to main; stable on main.
+- Production backup verification:
+  - Latest available canonical backup archive: `VIRALINMAS-DOMAINESIA-BACKUP-2026-09-14.tar.gz` (2026-09-14)
+  - SHA256 checksum verified: `f1509251dcebb5952318596dabe1530f9bb2e24908b97fe6713234a0e66120fa` (PASS)
+  - Exact DB member extracted: `VPS-BACKUP/database/viralinmas_prod.dump` (138,970 bytes); unrelated archive members untouched
+- Isolated local restore & Alembic upgrade:
+  - Restored only to isolated disposable local PostgreSQL (`viralinmas_b12_test`, port 55442, container `viralinmas-postgres-b12-test`)
+  - Restored source Alembic revision: `44e43b77a691`
+  - Canonical migration path: `44e43b77a691` → `7c9d2b4e6f10` → `8e2f91c6b4a0` → `b04f1a2c3d4e` → `a1b2c3d4e5f6` (PASS)
+  - Post-migration Alembic check clean: `No new upgrade operations detected`
+- Preservation and schema invariants:
+  - Core table row counts preserved pre/post migration: users (668), vip_packages (5), transactions (161), transaction_items (19), member_links (379), manual_claims (0), vip_entitlements (344), broadcast_jobs (0), promos (2)
+  - Added columns and tables verified: `broadcast_jobs.execution_requested_by`, `execution_requested_at`, `audience_package_id`, `vip_packages.duration_days`, `vip_entitlements.expires_at`, `promos.is_active`, table `expiry_notifications`
+  - Semantic defaults preserved: `duration_days` NULL, `expires_at` NULL, `expiry_notifications` count 0, `promos.is_active = true`, `audience_package_id` NULL
+  - Constraints and indexes verified: check constraints `ck_vip_packages_duration_days`, `ck_broadcast_jobs_audience`, `ck_broadcast_jobs_package_id_consistency`, unique constraints and indexes `ux_transactions_transaction_code`, `ux_transactions_one_active_per_user`, `uq_transaction_items_transaction_package`, `ux_member_links_transaction_package_active`, `uq_vip_entitlements_user_package`
+- Web ORM read smoke:
+  - Read-only ORM queries for `PaymentUser`, `VipPackage`, `PaymentTransaction`, `TransactionItem`, `MemberLink`, `ManualClaim`, `VipEntitlement` PASS without schema or mapping errors
+- Safety boundaries:
+  - Live production database was never connected or written
+  - No Telegram network calls
+  - No customer row contents or secrets exposed
+  - Production deployment was not performed
+- Milestone statement:
+  Payment owner-control-plane implementation/rehearsal phase is locally/staging operationally closed according to checklist, while production deployment/verification remains separate.
+
 ### Web — B11 Payment Regression + Controlled Telegram E2E (stable main)
 
 - Commits:
