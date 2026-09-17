@@ -17,8 +17,12 @@
   - Controlled live staging reject: dedicated staging bot & recipient verified, exactly 1 eligible live reject action, worker first execution Processed: 1, recipient confirmed Telegram reject message received, transaction -> rejected, action -> completed (`attempt_count = 1`, `completed_at` present, `last_error` absent), `reject.finalize` audit count = exactly 1, entitlement count = 0, verifier PASS, rerun/second verification owner-confirmed safe, production untouched
 
 ### PROSES
-- B12 LOCAL AUTOMATED PROOF DONE / OWNER OPERATIONAL GATE REMAINS
+- B12: LOCAL AUTOMATED PROOF REVALIDATED ON LATEST MAIN / READY FOR OWNER-AUTHORIZED PRODUCTION SNAPSHOT REHEARSAL
+  - Branch: `feat/b12-operational-closeout` (commit `265a051` based on latest main `dc81c01`)
+  - Automated proof: B12 real PostgreSQL roundtrip 10 PASS (0 fail / 0 skip), import regression 14 PASS (0 fail / 0 skip), targeted payment regression 288 PASS (0 fail / 0 skip), full backend 927 PASS (13 foreign dedicated-DB gated skips / 0 failed; B12 0 skip when B12 environment armed)
+  - Proof covers: fresh PostgreSQL -> Alembic head (`a1b2c3d4e5f6`), second upgrade no-op, synthetic legacy SQLite import, normalization, FK/semantic integrity, sequence reset, rollback on duplicate, importer safety gates, bidirectional Web/external roundtrip, transaction isolation, and shared schema constraints
+  - NOT DONE overall until latest production snapshot rehearsal
 
 ### BELUM
-- B12 latest production snapshot rehearsal
+- B12 latest production snapshot rehearsal (requires explicit owner authorization)
 - production verification/deployment
