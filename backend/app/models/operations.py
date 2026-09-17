@@ -264,6 +264,81 @@ class OperationalIncident(Base):
     )
 
 
+class MonitorDeliveryStatus(str, enum.Enum):
+    """Delivery state of one monitor-bot alert notification.
+
+    Best-effort at-least-once: SENT means Telegram acknowledged receipt.
+    FAILED/AMBIGUOUS remain observable and may be retried after
+    next_retry_at; ambiguous sends never blind-resend in a tight loop.
+    """
+
+    SENT = "sent"
+    FAILED = "failed"
+    AMBIGUOUS = "ambiguous"
+
+
+class MonitorAlertDelivery(Base):
+    """Durable dedupe checkpoint for monitor-bot alert notifications.
+
+    One row per (alert_id, chat_id): the same alert is never re-sent to
+    the same operator chat once SENT. Restart-safe: SENT rows persist.
+    Only exception class names are stored in last_error, never tokens,
+    URLs, or message content.
+    """
+
+    __tablename__ = "monitor_alert_deliveries"
+
+    __table_args__ = (
+        Index("ix_monitor_alert_deliveries_alert_id", "alert_id"),
+        Index("ix_monitor_alert_deliveries_chat_id", "chat_id"),
+        Index("ix_monitor_alert_deliveries_status", "status"),
+        Index(
+            "uq_monitor_alert_deliveries_alert_chat",
+            "alert_id",
+            "chat_id",
+            unique=True,
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    alert_id: Mapped[int] = mapped_column(
+        ForeignKey("operational_alerts.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    chat_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    status: Mapped[MonitorDeliveryStatus] = mapped_column(
+        Enum(MonitorDeliveryStatus, name="monitor_delivery_status"),
+        nullable=False,
+        default=MonitorDeliveryStatus.FAILED,
+        # indexed via __table_args__ (ix_monitor_alert_deliveries_status)
+    )
+    attempt_count: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+        default=0,
+    )
+    next_retry_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+    last_error: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    sent_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+        onupdate=func.now(),
+    )
+
+
 class BackupStatus(str, enum.Enum):
     """Lifecycle of one backup artifact. Explicit, deterministic states."""
 

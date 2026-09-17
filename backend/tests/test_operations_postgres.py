@@ -82,7 +82,7 @@ def test_migration_head_reached():
     current = text("SELECT version_num FROM alembic_version")
     with engine.connect() as conn:
         version = conn.execute(current).scalar()
-    assert version == "a3f6c9b2d5e8"
+    assert version == "f3a7c9e1b5d2"
 
 
 def test_partial_index_is_genuinely_partial(dbs):

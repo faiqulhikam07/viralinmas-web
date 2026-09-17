@@ -10,7 +10,7 @@ Internal Web/control-plane VIRALINMAS: dashboard owner/admin, API, shared Postgr
 
 `C:\dev-vir\viralinmas-web`
 
-Branch aktif saat penulisan: `feat/ops03-operational-monitoring`.
+Branch aktif saat penulisan: `feat/monitor-bot-v1` (dibuat dari main `522054e`; Phase 2C sudah di main).
 
 ## SOURCE OF TRUTH
 
@@ -24,26 +24,26 @@ File ini hanya continuity; bila beda dengan source di atas, source terbaru yang 
 
 - Payment Web control-plane milestone besar sudah selesai / merged / stabil di main.
 - Phase 2A ops foundation selesai / merged.
+- Phase 2C operations/monitoring (OPS-007..010) selesai / merged / stabil di main.
 - Phase 2B backup + restore foundation selesai / merged.
 
 ## PROSES
 
-- Operations/monitoring (Phase 2C, OPS-007..010) adalah phase aktif sesuai CURRENT_TASK: local complete / automated tested / merge pending di branch aktif.
+- Monitor Bot V1 (MON-001..MON-009) adalah phase aktif: local complete / automated tested / merge pending di branch aktif. MON-010 DEFERRED.
 
 ## BELUM
 
-- Merge Phase 2C ke main.
+- Merge Monitor Bot V1 ke main.
 - Cloud off-server connector, production backup scheduler, frontend monitoring page.
 - Production verification/deployment: NOT VERIFIED / NOT DEPLOYED.
 
 ## LAST CHECKPOINT
 
-Phase 2C local complete, automated tested, merge pending; tanpa Telegram live.
+Monitor Bot V1 local complete, automated tested (targeted 69 + PG proof 4 + full backend 1166 PASS), merge pending; tanpa Telegram live.
 
 ## NEXT
 
-- Owner Git checkpoint merge Phase 2C.
-- MON-001..MON-009 Monitor Bot konsumsi operations APIs.
+- Owner Git checkpoint merge Monitor Bot V1.
 
 ## IMPORTANT BOUNDARIES
 

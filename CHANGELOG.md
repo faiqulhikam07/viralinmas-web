@@ -5,6 +5,30 @@ This changelog records stable/merged milestones only. Active work belongs in
 
 ## 2026-09-17
 
+### Web — Phase 2C Operational Monitoring
+
+- Stable on main: implementation `672cc50` (feat(ops): add operational
+  monitoring foundation) + follow-up `d46ca8f`; continuity checkpoint `522054e`.
+- OPS-007: read-only queue health summary over `telegram_actions`,
+  `broadcast_jobs`, `expiry_notifications`; dead-letter classification with
+  deterministic fingerprints; ambiguous delivery (delivery_started_at /
+  delivery_checkpoint) escalated CRITICAL and never auto-retried.
+- OPS-008: stdlib-only disk/memory/process monitoring (no psutil, no shell);
+  thresholds validated 0 < warning < critical <= 100.
+- OPS-009: stdlib TLS probe with verification ENABLED; configured domains
+  only (`OPS_TLS_DOMAINS`, SSRF-safe); automated suite never touches the
+  public internet.
+- OPS-010: release/migration drift detection from env config + alembic
+  metadata (no Git executable).
+- Read-only APIs `/operations/queues|system|tls|release` (ADMIN/OWNER) +
+  one-shot collector `scripts/run_operations_checks.py` (+dry-run) +
+  runbooks QUEUE_FAILURE_RECOVERY & OPERATIONS_MONITORING.
+- No new migration (reuses Phase 2A schema).
+- Evidence: monitoring tests 46 PASS; combined targeted 162 PASS; full
+  backend 1104 PASS / 15 gated skips / 0 failed; collector smoke on real PG.
+- Production untouched; production scheduling/deployment not performed; no
+  Telegram live execution.
+
 ### Web — Phase 2B Backup + Restore Foundation
 
 - Stable on main: implementation `b6498f3` (feat(ops): add backup and restore

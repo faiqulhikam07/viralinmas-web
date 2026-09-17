@@ -158,6 +158,31 @@ class TelegramApiClient:
         )
 
 
+    def get_updates(
+        self,
+        *,
+        offset: int | None = None,
+        timeout: int = 5,
+        limit: int = 100,
+    ) -> list[dict[str, Any]]:
+        """Long-poll Telegram updates (additive; payment behavior unchanged)."""
+        payload: dict[str, Any] = {
+            "timeout": timeout,
+            "limit": limit,
+        }
+        if offset is not None:
+            payload["offset"] = offset
+        result = self._request(
+            "getUpdates",
+            payload=payload,
+        )
+        if not isinstance(result, list):
+            raise TelegramApiError(
+                "Response getUpdates tidak valid."
+            )
+        return result
+
+
     def get_me(
         self,
     ) -> dict[str, Any]:

@@ -155,19 +155,19 @@ Status exit criteria:
 | OPS-004 | Automated PostgreSQL backup | DONE / MERGED / POSTGRESQL VERIFIED / STABLE ON MAIN | commits `b6498f3` + `00d1afd`; migration `b7c4d1e9f2a3`; pg_dump custom-format CLI (dry-run default); SHA256 + credential-free manifest; exact configured/connected source identity guard; retention memakai timestamp canonical UTC dari backup key dan irisan seluruh rule aktif, tidak bergantung filesystem mtime, malformed timestamp fail-closed, hanya menghapus triplet managed lengkap; production-like source serta output di dalam repo ditolak; production scheduler/cron NOT DEPLOYED |
 | OPS-005 | Off-server backup | FOUNDATION DONE / MERGED / STABLE ON MAIN — REAL CLOUD INTEGRATION PENDING | FilesystemBackupProvider roundtrip upload/verify; delete refuses unmanaged keys; real Google Drive/cloud connector not implemented |
 | OPS-006 | Restore drill | DONE / MERGED / POSTGRESQL VERIFIED / STABLE ON MAIN | isolated pg_restore drill: source disposable 55447 `viralinmas_ops_backup_test` dan target disposable terpisah 55448 `viralinmas_ops_restore_test`; checksum -> exact identity guard (incl. connected-identity proof, loopback alias normalization, empty target URL refused) -> reset -> pg_restore -> Alembic/row/ORM invariants; failure/success checkpoint persisted dan `restore_tested_at` hanya saat PASS; drill proven 2x; corrupt dump + data-bearing downgrade fail-closed |
-| OPS-007 | Queue failure/dead-letter SOP | LOCAL COMPLETE / AUTOMATED TESTED | read-only QueueHealthSummary over telegram_actions/broadcast_jobs/expiry_notifications; ambiguous delivery evidence (delivery_started_at/delivery_checkpoint) excluded from retryable and escalated CRITICAL — never auto retried; fingerprints `queue:<q>:failed`/`:stale`; runbook docs/runbooks/QUEUE_FAILURE_RECOVERY.md |
-| OPS-008 | Disk/memory/process monitoring | LOCAL COMPLETE / AUTOMATED TESTED | stdlib-only (shutil.disk_usage + /proc/meminfo/GlobalMemoryStatusEx, no psutil/shell); pid excluded from payloads; thresholds validated 0<warning<critical<=100; alert lifecycle bad->dedupe, healthy->resolve same fingerprint only |
-| OPS-009 | TLS/domain expiry monitoring | LOCAL COMPLETE / AUTOMATED TESTED | stdlib ssl probe with verification ENABLED; configured domains only via OPS_TLS_DOMAINS (no arbitrary-host API, SSRF-safe); warning/critical days validated 0<critical<warning; network failure -> unhealthy + deduped alert; automated suite never touches public internet |
-| OPS-010 | Release/version monitoring | LOCAL COMPLETE / AUTOMATED TESTED | APP_RELEASE_SHA/VERSION vs APP_RUNNING_*; DB revision dari alembic_version vs head dari migration metadata (no Git executable); healthy/degraded/unhealthy mapping; fingerprint release:web:drift |
-| MON-001 | Monitor Bot skeleton | PLANNED | Internal bot |
-| MON-002 | `/status` | PLANNED | Read-only |
-| MON-003 | `/bots` | PLANNED | Fleet status |
-| MON-004 | `/alerts` | PLANNED | Active alerts |
-| MON-005 | `/queues` | PLANNED | Queue health |
-| MON-006 | `/backups` | PLANNED | Backup status |
-| MON-007 | `/incidents` | PLANNED | Incident list |
-| MON-008 | Critical Telegram notification | PLANNED | Owner/admin |
-| MON-009 | Alert acknowledgement | PLANNED | Audited |
+| OPS-007 | Queue failure/dead-letter SOP | DONE / MERGED / STABLE ON MAIN | `672cc50` (+`d46ca8f`); read-only QueueHealthSummary over telegram_actions/broadcast_jobs/expiry_notifications; ambiguous delivery evidence (delivery_started_at/delivery_checkpoint) excluded from retryable and escalated CRITICAL — never auto retried; fingerprints `queue:<q>:failed`/`:stale`; runbook docs/runbooks/QUEUE_FAILURE_RECOVERY.md |
+| OPS-008 | Disk/memory/process monitoring | DONE / MERGED / STABLE ON MAIN | `672cc50`; stdlib-only (shutil.disk_usage + /proc/meminfo/GlobalMemoryStatusEx, no psutil/shell); pid excluded from payloads; thresholds validated 0<warning<critical<=100; alert lifecycle bad->dedupe, healthy->resolve same fingerprint only |
+| OPS-009 | TLS/domain expiry monitoring | DONE / MERGED / STABLE ON MAIN | `672cc50`; stdlib ssl probe with verification ENABLED; configured domains only via OPS_TLS_DOMAINS (no arbitrary-host API, SSRF-safe); warning/critical days validated 0<critical<warning; network failure -> unhealthy + deduped alert; automated suite never touches public internet |
+| OPS-010 | Release/version monitoring | DONE / MERGED / STABLE ON MAIN | `672cc50`; APP_RELEASE_SHA/VERSION vs APP_RUNNING_*; DB revision dari alembic_version vs head dari migration metadata (no Git executable); healthy/degraded/unhealthy mapping; fingerprint release:web:drift |
+| MON-001 | Monitor Bot skeleton | LOCAL COMPLETE / AUTOMATED TESTED / MERGE PENDING | Branch `feat/monitor-bot-v1`: config fail-closed `MONITOR_BOT_*` (token namespace sendiri), transport injectable (`TelegramMonitorTransport`), runner `scripts/run_monitor_bot.py` (`--once`, `--dry-run`, loop bersih, fail fast); targeted 69 PASS, PG proof 4 PASS, full backend 1166 PASS / 16 skipped |
+| MON-002 | `/status` | LOCAL COMPLETE / AUTOMATED TESTED / MERGE PENDING | Ringkasan overall/components/alert/incident/queue/backup/release dari existing services; credential-free; covered di `test_monitor_bot.py` |
+| MON-003 | `/bots` | LOCAL COMPLETE / AUTOMATED TESTED / MERGE PENDING | Reuse bot registry `list_bots`/`effective_bot_status`/`monitoring_summary`; covered di `test_monitor_bot.py` |
+| MON-004 | `/alerts` | LOCAL COMPLETE / AUTOMATED TESTED / MERGE PENDING | CRITICAL-first ordering + pagination `page_size`; covered di `test_monitor_bot.py` |
+| MON-005 | `/queues` | LOCAL COMPLETE / AUTOMATED TESTED / MERGE PENDING | Reuse Phase 2C `collect_queue_metrics`; read-only, tanpa retry; covered di `test_monitor_bot.py` |
+| MON-006 | `/backups` | LOCAL COMPLETE / AUTOMATED TESTED / MERGE PENDING | Reuse `list_backups`/`backup_to_data` fields (credential/path-free); covered di `test_monitor_bot.py` |
+| MON-007 | `/incidents` | LOCAL COMPLETE / AUTOMATED TESTED / MERGE PENDING | Open/ack list via `list_incidents`; covered di `test_monitor_bot.py` |
+| MON-008 | Critical Telegram notification | LOCAL COMPLETE / AUTOMATED TESTED / MERGE PENDING | Dedupe durable `monitor_alert_deliveries` (migration `f3a7c9e1b5d2`): SENT restart-safe tidak dikirim ulang, FAILED/AMBIGUOUS backoff, recovery tanpa flood; fake transport only, no live call; PG proof 4 PASS |
+| MON-009 | Alert acknowledgement | LOCAL COMPLETE / AUTOMATED TESTED / MERGE PENDING | `/ack alert <id>` + `/ack incident <nomor>` reuse existing acknowledgement service (idempotent, audited atas AdminUser mapped); covered di `test_monitor_bot.py` |
 | MON-010 | Remote destructive controls | DEFERRED | Tidak ada di V1 |
 
 ---
@@ -306,16 +306,23 @@ Status exit criteria:
 
 # M. Tugas Saat Ini
 
-**Batch aktif:** PHASE 2C — OPERATIONAL MONITORING — LOCAL COMPLETE / AUTOMATED TESTED / MERGE PENDING.
-**Terakhir diselesaikan:** `Phase 2B backup/restore stable main` (**DONE / MERGED / STABLE ON MAIN**: `b6498f3` + `00d1afd`, migration `b7c4d1e9f2a3`) — detail lihat CHANGELOG.
-**Sedang dikerjakan:** `Phase 2C operational monitoring` (**LOCAL COMPLETE / AUTOMATED TESTED / MERGE PENDING**, commit `672cc50`):
+**Batch aktif:** MONITOR BOT V1 (MON-001..MON-009) — LOCAL COMPLETE / AUTOMATED TESTED / MERGE PENDING.
+**Terakhir diselesaikan:** `Phase 2C operational monitoring` (**DONE / MERGED / STABLE ON MAIN**: `672cc50` + `d46ca8f`):
 OPS-007..010 implemented (queue health summary read-only + dead-letter classification, stdlib resource monitoring,
 TLS expiry checker with configured-domains-only contract, release drift detection) + 4 read-only APIs
 (`/operations/queues|system|tls|release`) + one-shot collector `scripts/run_operations_checks.py` (+dry-run)
 + runbooks QUEUE_FAILURE_RECOVERY & OPERATIONS_MONITORING; monitoring tests 46 PASS (40 service + 6 API);
-combined targeted 162 PASS; collector smoke on real PG 55446 PASS (release db_revision == head `b7c4d1e9f2a3`);
-full backend 1104 PASS / 15 gated skips / 0 failed; no new migration (reuses Phase 2A schema);
+combined targeted 162 PASS; collector smoke on real PG 55446 PASS (release db_revision == head `b7c4d1e9f2a3`
+pada saat itu); full backend 1104 PASS / 15 gated skips / 0 failed; no new migration (reuses Phase 2A schema);
 production untouched; no Telegram live; no deployment.
+**Sedang dikerjakan:** `Monitor Bot V1` (**LOCAL COMPLETE / AUTOMATED TESTED / MERGE PENDING**, branch `feat/monitor-bot-v1`):
+MON-001 skeleton (config fail-closed, transport injectable, runner + `--once`/`--dry-run`) + MON-002..007
+read commands di atas existing services + MON-008 durable notification dedupe
+(migration `f3a7c9e1b5d2`) + MON-009 audited `/ack`; MON-010 DEFERRED.
+Evidence: targeted 69 PASS; PG proof 4 PASS (disposable `viralinmas_ops_test:55446`);
+combined ops/backup/monitor 231 PASS; PG ops+monitor 11 PASS; backup PG 3 PASS;
+full backend 1166 PASS / 16 skipped / 0 failed (run sebelum final review; perubahan review ter-cover targeted + combined); `alembic check` clean;
+no Telegram live; production untouched.
 
 Status ringkas batch sebelumnya (detail evidence ada di Git history / audit / CHANGELOG):
 
@@ -330,7 +337,7 @@ Status ringkas batch sebelumnya (detail evidence ada di Git history / audit / CH
   (`b6498f3` + `00d1afd`, migration `b7c4d1e9f2a3`); real cloud off-server
   connector dan production scheduler/cron rollout **BELUM**;
 - WEB MILESTONE CLOSEOUT: **PLANNED**;
-- Next development focus: **MON-001..MON-009 Monitor Bot** setelah Phase 2C merge.
+- Next development focus: **owner merge Monitor Bot V1**, lalu fokus berikutnya sesuai checklist.
 
 **Fresh-PC local setup: LOCAL PASS**, dikonfirmasi owner 2026-09-11:
 PostgreSQL lokal + `viralinmas_dev`, Alembic head + seed DEV owner,
@@ -341,7 +348,7 @@ batch; commit/push tetap checkpoint owner. Final
 [audit B03F](../audits/BATCH_03F_TELEGRAM_STAGING_READINESS_AUDIT.md) mencatat
 staging happy-path E2E PASS. Production verification tetap **BELUM**.
 
-**Next checkpoint:** merge Phase 2C, lalu MON-001..MON-009 Monitor Bot.
+**Next checkpoint:** owner merge Monitor Bot V1, lalu fokus berikutnya sesuai checklist (MON-010 tetap DEFERRED).
 Production verification dan deployment tetap checkpoint terpisah.
 
 ---

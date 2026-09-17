@@ -182,6 +182,28 @@ class Settings(BaseSettings):
 
     ops_tls_timeout_seconds: float = 5.0
 
+    # --- Monitor Bot V1 (MON-001..009, internal OWNER/ADMIN only) ---
+    # Token namespace sendiri; tidak pernah memakai payment token.
+    monitor_bot_token: (
+        SecretStr | None
+    ) = None
+
+    # Format: "telegram_id:admin_username,telegram_id:admin_username,..."
+    # Contoh bentuk (dummy): "1001:owner-user,1002:admin-user".
+    # Fail closed: kosong/invalid -> runner menolak start.
+    monitor_bot_allowed_operators: str = ""
+
+    monitor_bot_poll_interval_seconds: float = 5.0
+
+    monitor_bot_poll_timeout_seconds: float = 30.0
+
+    monitor_bot_notify_enabled: bool = False
+
+    # Subset dari INFO,WARNING,CRITICAL.
+    monitor_bot_notify_severities: str = "CRITICAL,WARNING"
+
+    monitor_bot_page_size: int = 10
+
 
 @lru_cache
 def get_settings() -> Settings:
