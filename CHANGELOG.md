@@ -5,6 +5,30 @@ This changelog records stable/merged milestones only. Active work belongs in
 
 ## 2026-09-17
 
+### Web — Phase 2B Backup + Restore Foundation
+
+- Stable on main: implementation `b6498f3` (feat(ops): add backup and restore
+  foundation) + retention/restore hardening `00d1afd`
+  (fix(ops): harden backup retention policy).
+- Migration `b7c4d1e9f2a3` (backup_records); Alembic check clean.
+- OPS-004: PostgreSQL custom-format pg_dump backup; SHA256 checksum +
+  credential-free manifest; BackupRecord model; conservative retention using
+  the canonical backup-key UTC timestamp (not filesystem mtime);
+  keep_last + keep_days via conservative intersection; malformed timestamps
+  fail closed; managed artifacts only. Production scheduler/cron NOT deployed.
+- OPS-005: Filesystem off-server provider foundation (upload + checksum
+  verification; traversal/unmanaged keys refused). Real Google Drive / cloud
+  integration remains pending.
+- OPS-006: isolated real PostgreSQL restore drill — separate source/target
+  endpoint, localhost/127.0.0.1/::1 alias normalization, connected target
+  identity verified before destructive DDL, corrupt dump fails safely,
+  `restore_tested_at` only on PASS, repeated restore/reset contract proven.
+- Evidence: backup targeted 78 PASS; operations regression 53 PASS
+  (131 combined); real PostgreSQL 3 PASS; full backend 1058 PASS /
+  15 expected gated skips / 0 failed.
+- Production untouched; production scheduling/deployment not performed; no
+  Telegram live execution.
+
 ### Web — Phase 2A Operations Foundation
 
 - Stable on main in commit `36eea63`.
