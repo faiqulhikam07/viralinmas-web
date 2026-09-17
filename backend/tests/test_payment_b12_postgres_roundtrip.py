@@ -2,6 +2,7 @@ import os
 import sqlite3
 import sys
 from datetime import datetime, timezone
+from pathlib import Path
 
 import pytest
 from sqlalchemy import inspect, select, text
@@ -62,6 +63,7 @@ if _guard_errors:
 from alembic import command
 from alembic.config import Config
 from alembic.migration import MigrationContext
+from alembic.script import ScriptDirectory
 
 from app.db.session import SessionLocal, engine
 from app.models import (
@@ -75,7 +77,24 @@ from app.models import (
 )
 from scripts import import_payment_sqlite as importer
 
-HEAD_REVISION = "a1b2c3d4e5f6"
+BACKEND_DIR = Path(__file__).resolve().parents[1]
+
+
+def _migration_head() -> str:
+    """Resolve the expected Alembic head from the migration scripts.
+
+    The rehearsal always upgrades to ``head``. Deriving the expected revision
+    from the migration metadata (instead of hardcoding it) keeps this guard
+    correct as later milestones append revisions to the chain.
+    """
+    cfg = Config(str(BACKEND_DIR / "alembic.ini"))
+    cfg.set_main_option("script_location", str(BACKEND_DIR / "migrations"))
+    head = ScriptDirectory.from_config(cfg).get_heads()[0]
+    assert head, "Alembic migration metadata exposes no head revision."
+    return head
+
+
+HEAD_REVISION = _migration_head()
 
 NAIVE_TZ = "Asia/Jakarta"
 

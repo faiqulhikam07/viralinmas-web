@@ -1,5 +1,12 @@
 # Payment Bot -> Web Migration Parity
 
+> **Status dokumen: HISTORICAL REFERENCE.** Migrasi Payment Bot ke Web sudah
+> ditutup pada level development. Status per-batch di bawah ini bersifat historis
+> dan sebagian sudah SUPERSEDED. Sumber status aktif:
+> [`../CURRENT_TASK.md`](../CURRENT_TASK.md) dan
+> [`../prd/VIRALINMAS_MASTER_CHECKLIST.md`](../prd/VIRALINMAS_MASTER_CHECKLIST.md).
+> Production verification/deployment tetap NOT VERIFIED / NOT DEPLOYED.
+
 Status ini mengikuti `payment-bot` sebagai baseline final business logic.
 
 ## Selesai / tersedia
@@ -70,11 +77,17 @@ Status ini mengikuti `payment-bot` sebagai baseline final business logic.
 - B04 Promo Management: **LOCAL COMPLETE / AUTOMATED TESTED / LOCAL BUILD PASS /
   LOCAL BROWSER SMOKE PASS**. Production belum diverifikasi, belum dideploy,
   dan out of scope untuk checkpoint ini.
-- B11 regression/Telegram E2E: **IN PROGRESS / BLOCKED ON ENVIRONMENT** pada branch
+- B11 regression/Telegram E2E: **SUPERSEDED — sekarang DONE / MERGED /
+  E2E-STAGING VERIFIED / STABLE ON MAIN**. Catatan historis: batch ini sempat
+  `IN PROGRESS / BLOCKED ON ENVIRONMENT` pada branch
   terpisah `feat/b11-payment-regression-e2e` (commit `9658a0e`, `06e5270`);
-  automated retry/idempotency PASS, live controlled reject E2E blocked on staging resources.
-- B12 PostgreSQL rehearsal / shared roundtrip: **DONE / PRODUCTION-SNAPSHOT REHEARSAL VERIFIED / MERGE PENDING**
-  pada branch `feat/b12-operational-closeout` (base main `dc81c01`);
+  automated retry/idempotency PASS, live controlled reject E2E blocked on staging resources;
+  staging resources kemudian diprovision dan controlled staging reject PASS
+  (lihat `docs/prd/VIRALINMAS_MASTER_CHECKLIST.md` baris B11).
+- B12 PostgreSQL rehearsal / shared roundtrip: **SUPERSEDED — sekarang DONE / MERGED /
+  PRODUCTION-SNAPSHOT REHEARSAL VERIFIED / STABLE ON MAIN** (stable main `e4fd44b`).
+  Catatan historis: dikerjakan pada branch `feat/b12-operational-closeout`
+  (base main `dc81c01`) dan saat itu masih `MERGE PENDING`;
   latest available 2026-09-14 production snapshot restored into isolated local
   B12 DB and upgraded to current head successfully; core table counts preserved,
   constraints/indexes and Web ORM read smoke PASS; live production untouched.
@@ -97,7 +110,7 @@ Payment LOCAL SOURCE/FUNCTIONAL parity:
 DONE / STABLE ON MAIN
 
 Remaining operational gates:
-- B12 pre-merge checkpoint / merge to main
+- B12 pre-merge checkpoint / merge to main (SUPERSEDED — sudah merged, stable main `e4fd44b`)
 - production verification/deployment
 
 ## Transaction approval rule
@@ -112,8 +125,8 @@ Prioritas & status:
 3. **B05 Manual Sale / Manual Claim** — LOCAL COMPLETE / WEB OWNER PARITY VERIFIED; frontend implemented and validated via B13.
 4. **B06 Support Actions** — LOCAL COMPLETE / WEB OWNER PARITY VERIFIED; frontend implemented and validated via B13.
 5. **B07 Rejoin / Restore Management** — LOCAL COMPLETE / WEB OWNER PARITY VERIFIED; frontend implemented and validated via B13.
-6. **B11 Payment regression + Telegram E2E** — IN PROGRESS / BLOCKED ON ENVIRONMENT (staging resources missing; branch `feat/b11-payment-regression-e2e`).
-7. **B12 PostgreSQL rehearsal / shared roundtrip** — DONE / PRODUCTION-SNAPSHOT REHEARSAL VERIFIED / MERGE PENDING (latest available 2026-09-14 production snapshot restored into isolated local B12 DB and upgraded to current head successfully; core table counts preserved, schema/constraint/ORM checks PASS).
+6. **B11 Payment regression + Telegram E2E** — SUPERSEDED: sekarang DONE / MERGED / E2E-STAGING VERIFIED / STABLE ON MAIN (historis: IN PROGRESS / BLOCKED ON ENVIRONMENT, staging resources belum ada saat itu).
+7. **B12 PostgreSQL rehearsal / shared roundtrip** — SUPERSEDED: sekarang DONE / MERGED / PRODUCTION-SNAPSHOT REHEARSAL VERIFIED / STABLE ON MAIN (historis: MERGE PENDING; latest available 2026-09-14 production snapshot restored into isolated local B12 DB dan di-upgrade ke head saat itu; core table counts preserved, schema/constraint/ORM checks PASS).
 8. **B13 Payment Owner Operations Completion** — DONE / MERGED / STABLE ON MAIN (implementation `87391da`, stable main checkpoint `ea16461`).
 9. **Next focus: Payment phase closeout gap audit** (evaluasi exit criteria sebelum closeout Payment phase).
 10. Package/channel destructive delete policy.

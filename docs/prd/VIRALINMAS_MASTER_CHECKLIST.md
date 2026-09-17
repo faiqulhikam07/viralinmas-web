@@ -2,7 +2,7 @@
 
 **Versi acuan PRD:** 3.0
 **Status:** AKTIF — LIVING CHECKLIST
-**Terakhir diperbarui:** 17 September 2026
+**Terakhir diperbarui:** 18 September 2026
 
 > Checklist ini adalah sumber utama untuk **status implementasi aktual**. Master PRD menentukan arah; checklist ini menentukan apa yang sudah selesai, sedang diverifikasi, direncanakan, atau ditunda.
 
@@ -306,8 +306,28 @@ Status exit criteria:
 
 # M. Tugas Saat Ini
 
-**Batch aktif:** tidak ada — Monitor Bot V1 selesai, menunggu owner memulai WEB MILESTONE CLOSEOUT.
-**Terakhir diselesaikan:** `Monitor Bot V1 (MON-001..MON-009)` (**DONE / MERGED / STABLE ON MAIN**: `5753b9e`):
+**Batch aktif:** tidak ada — WEB MILESTONE CLOSEOUT selesai pada level development; menunggu owner merge.
+**Terakhir diselesaikan:** `WEB CONTROL PLANE MILESTONE CLOSEOUT`
+(**DEVELOPMENT MILESTONE COMPLETE / OWNER MERGE PENDING**: branch `audit/web-milestone-closeout`, base main `aee44c0`).
+Scope yang diaudit: Payment Web + Phase 2A + Phase 2B + Phase 2C + Monitor Bot V1.
+Evidence: full backend **1173 passed / 16 gated skips / 0 failed**;
+Alembic single head `f3a7c9e1b5d2`; `alembic check` clean; fresh-upgrade dan old-head (`a1b2c3d4e5f6`) → head keduanya PASS.
+PostgreSQL disposable proofs diulang: ops **7 PASS** (55446), monitor **4 PASS** (55446),
+backup+restore drill **3 PASS** (55447→55448), B12 roundtrip **10 PASS** (55442),
+B11 payment **36 PASS** + retry/idempotency **7 PASS** (55443).
+Frontend: eslint / `tsc --noEmit` / `next build` (30 route) PASS.
+2 blocker terisolasi diperbaiki: stale Alembic head assertion di B12 roundtrip test DAN di B09B migration rehearsal;
+keduanya kini menurunkan head dari metadata migrasi Alembic (`HEAD_REVISION`) alih-alih hardcode.
+B09B diremediasi dan diverifikasi di disposable PostgreSQL 16.15 (`127.0.0.1:55449`, `viralinmas_b09b_test`):
+**B09B migration rehearsal 15 PASS** (sebelumnya 3 failed / 12 passed), **B09B PG 27 PASS**, **B09B guard unit 184 PASS**.
+Temuan yang dibuktikan lalu diasersi: downgrade lintas revisi TIDAK atomik (`transaction_per_migration=True`) —
+downgrade dari head ke `b04f1a2c3d4e` sudah menghapus tabel Phase 2B/2A/MON sebelum guard B09B menolak di revisi `a1b2c3d4e5f6`,
+sementara schema dan data milik step B09B tetap utuh. Dicatat di `docs/architecture/DEPLOYMENT.md`.
+Kontradiksi docs di `docs/project/MIGRATION_PARITY.md` (B11 `IN PROGRESS`, B12 `MERGE PENDING`) diperbaiki.
+**Production verification/deployment TIDAK diklaim**; tidak ada Telegram live; tidak ada Git mutation.
+CHANGELOG belum diubah (repo rule: hanya milestone stable/merged).
+
+**Sebelumnya:** `Monitor Bot V1 (MON-001..MON-009)` (**DONE / MERGED / STABLE ON MAIN**: `5753b9e`):
 MON-001 skeleton (config fail-closed, transport injectable, runner + `--once`/`--dry-run`) + MON-002..007
 read commands di atas existing services + MON-008 durable notification dedupe
 (migration `f3a7c9e1b5d2`) + MON-009 audited `/ack` + stale-mapping deny (final review); MON-010 DEFERRED.
@@ -330,8 +350,9 @@ Status ringkas batch sebelumnya (detail evidence ada di Git history / audit / CH
 - Phase 2B Backup + Restore: **DONE / MERGED / STABLE ON MAIN**
   (`b6498f3` + `00d1afd`, migration `b7c4d1e9f2a3`); real cloud off-server
   connector dan production scheduler/cron rollout **BELUM**;
-- WEB MILESTONE CLOSEOUT: **NEXT** (batch readiness/closeout Web control-plane; MON-010 tetap DEFERRED);
-- Next development focus: **WEB MILESTONE CLOSEOUT**.
+- WEB MILESTONE CLOSEOUT: **DEVELOPMENT MILESTONE COMPLETE / OWNER MERGE PENDING**
+  (batch `audit/web-milestone-closeout`, base main `aee44c0`; MON-010 tetap DEFERRED);
+- Next development focus: **Public Storefront / Commerce foundation** (remediasi gated B09B sudah selesai).
 
 **Fresh-PC local setup: LOCAL PASS**, dikonfirmasi owner 2026-09-11:
 PostgreSQL lokal + `viralinmas_dev`, Alembic head + seed DEV owner,
@@ -342,7 +363,8 @@ batch; commit/push tetap checkpoint owner. Final
 [audit B03F](../audits/BATCH_03F_TELEGRAM_STAGING_READINESS_AUDIT.md) mencatat
 staging happy-path E2E PASS. Production verification tetap **BELUM**.
 
-**Next checkpoint:** WEB MILESTONE CLOSEOUT (MON-010 tetap DEFERRED).
+**Next checkpoint:** OWNER merge batch `audit/web-milestone-closeout`, lalu satu
+batch berikutnya (Public Storefront / Commerce foundation).
 Production verification dan deployment tetap checkpoint terpisah.
 
 ---

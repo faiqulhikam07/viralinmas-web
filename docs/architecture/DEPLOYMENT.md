@@ -67,6 +67,25 @@ Tidak ada automated one-command rollback pada repository saat ini. Jangan
 menjalankan Alembic downgrade atau restore tanpa memahami migration dan dampak
 data.
 
+### Downgrade lintas revisi TIDAK atomik (terbukti)
+
+Direhearsal di disposable PostgreSQL oleh
+`tests/test_broadcast_b09b_migration_postgres.py`. Harness itu memakai
+`transaction_per_migration=True`, dan perilaku yang sama berlaku untuk Alembic
+lain pada PostgreSQL dengan transactional DDL:
+
+- satu perintah `alembic downgrade <revisi_lama>` menjalankan setiap revisi
+dalam transaksinya sendiri;
+- bila guard pada revisi ke-N menolak, revisi-revisi di atasnya **sudah commit**
+dan tabelnya sudah hilang — yang tersisa adalah revisi tepat di atas guard;
+- guard hanya melindungi step miliknya sendiri: kolom, constraint, dan baris
+  pada migration itu tetap utuh.
+
+Konsekuensi operasional: jangan memakai `downgrade` ke revisi yang jauh di
+belakang sebagai mekanisme rollback. Rollback schema lintas milestone harus
+berupa restore dari backup (lihat `deploy/README.md`), bukan downgrade
+berantai.
+
 ## Troubleshooting terverifikasi
 
 - Preflight menolak RAM tidak cukup, command hilang, repository hilang,

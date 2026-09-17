@@ -5,15 +5,41 @@ test database:
 
 A. upgrade to head works
 B. pending/package rows can be inserted
-C. downgrade REFUSES safely while such rows exist
-D. after refusal the transaction rollback preserves
-   data + the new column + both constraints
+C. a downgrade that would cross the B09B boundary
+   REFUSES safely while such rows exist
+D. the refusing B09B step protects ITS OWN schema and
+   data: the revision stops at the B09B revision, its
+   column and both constraints survive, and no row is
+   deleted
 E. removing the test rows allows the downgrade
 F. downgrade succeeds
 G. upgrade to head succeeds again
 
 The rehearsal runs the REAL Alembic revision scripts
 programmatically.
+
+Cross-revision downgrade is NOT atomic (proven here)
+----------------------------------------------------
+The rehearsal enables ``transaction_per_migration``, so
+``downgrade(PREVIOUS_REVISION)`` from head runs the
+newer revisions' downgrades FIRST, each committing in
+its own transaction, and only then reaches the B09B step.
+When the B09B guard refuses, the revisions ABOVE B09B
+have already been committed away:
+
+* the revision is left at the B09B revision
+  (``B09B_REVISION``), not at head;
+* the tables introduced by the newer milestones are gone;
+* the B09B step's own column, constraints and rows are
+  untouched, because its guard aborts before its DDL.
+
+That is the real, asserted behaviour below. It is not a
+B09B defect: the guard can only protect its own step.
+``B09B_REVISION`` and ``PREVIOUS_REVISION`` are fixed
+historical revisions, so the rehearsal keeps its meaning
+as later milestones append revisions; the live head is
+always resolved from the Alembic migration metadata and
+is never hardcoded.
 
 Same-connection isolation (Blocker B09B #5)
 -------------------------------------------
@@ -132,6 +158,30 @@ from app.core.config import settings  # noqa: E402
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 
+
+def _migration_head() -> str:
+    """Resolve the expected Alembic head from migration metadata.
+
+    The rehearsal upgrades to ``head``. Deriving the expected revision
+    from the migration scripts (instead of hardcoding it) keeps this
+    guard correct as later milestones append revisions to the chain -
+    the same pattern used by the B12 roundtrip guard.
+    """
+    from alembic.script import ScriptDirectory
+
+    cfg = Config(str(BACKEND_DIR / "alembic.ini"))
+    cfg.set_main_option(
+        "script_location", str(BACKEND_DIR / "migrations")
+    )
+    head = ScriptDirectory.from_config(cfg).get_heads()[0]
+    assert head, (
+        "Alembic migration metadata exposes no head revision."
+    )
+    return head
+
+
+HEAD_REVISION = _migration_head()
+
 # Attribute ``migrations/env.py`` uses to record the
 # caller-supplied connection it consumed. Must match
 # ``migrations/env.py``.
@@ -139,8 +189,28 @@ CONSUMED_CONNECTIONS_ATTRIBUTE = (
     "b09b_consumed_connections"
 )
 
-REVISION = "a1b2c3d4e5f6"
+# The revision the B09B migration introduces
+# (``b04f1a2c3d4e -> a1b2c3d4e5f6``). This is the upper end
+# of the migration pair this rehearsal exercises, so it is a
+# fixed historical value - it is NOT "head".
+B09B_REVISION = "a1b2c3d4e5f6"
+
+# The revision immediately below the B09B pair: the
+# downgrade target whose guard this rehearsal proves.
 PREVIOUS_REVISION = "b04f1a2c3d4e"
+
+# Tables introduced by the revisions that sit ABOVE the B09B
+# pair (Phase 2A operations, Phase 2B backup, Monitor Bot
+# deliveries). A refused B09B downgrade has already committed
+# those revisions' downgrades, so these tables must be gone
+# afterwards.
+NEWER_REVISION_TABLES = (
+    "monitor_alert_deliveries",
+    "backup_records",
+    "health_components",
+    "operational_alerts",
+    "operational_incidents",
+)
 
 SCHEMA_PREFIX = "b09b_migration_test"
 
@@ -609,6 +679,42 @@ def _public_has_no_tables() -> bool:
     return _public_table_count() == 0
 
 
+def _table_exists(name: str) -> bool:
+    """True when ``name`` exists in the run's owned schema."""
+    engine = _scoped_engine()
+
+    try:
+        with engine.connect() as conn:
+            return bool(
+                conn.execute(
+                    text(
+                        "SELECT to_regclass(:qualified) "
+                        "IS NOT NULL"
+                    ),
+                    {"qualified": f"{OWNERSHIP.name}.{name}"},
+                ).scalar()
+            )
+
+    finally:
+        engine.dispose()
+
+
+def _assert_newer_revision_tables_dropped() -> None:
+    """Prove the revisions ABOVE the B09B pair downgraded.
+
+    A refused B09B downgrade is only reached after the newer
+    revisions have committed their own downgrades, so their
+    tables must be absent. Asserting this keeps the rehearsal
+    honest about what a cross-revision downgrade really does.
+    """
+    for table in NEWER_REVISION_TABLES:
+        assert _table_exists(table) is False, (
+            f"{table} masih ada setelah downgrade lintas "
+            f"revisi ditolak; rehearsal tidak mengamati "
+            f"perilaku yang diharapkan."
+        )
+
+
 def _rehearsal_backends_idle_in_transaction() -> int:
     """Rehearsal backends left ``idle in transaction``.
 
@@ -704,7 +810,7 @@ class TestMigrationDowngradeGuardRehearsal:
         _alembic_upgrade("head")
 
         assert (
-            _current_revision() == REVISION
+            _current_revision() == HEAD_REVISION
         )
         assert _column_exists() is True
         assert _constraint_exists(
@@ -748,13 +854,18 @@ class TestMigrationDowngradeGuardRehearsal:
         )
         assert "package" in message
 
-        # ---- D. nothing mutated ----
-        # Guard berjalan sebelum perubahan schema,
-        # jadi revision, kolom, dan constraint
-        # harus utuh.
+        # ---- D. the B09B step protected itself ----
+        # ``transaction_per_migration`` aktif, jadi downgrade
+        # revisi-revisi DI ATAS pasangan B09B sudah commit saat
+        # guard menolak. Revision berhenti di revisi B09B dan
+        # tabel milestone yang lebih baru sudah hilang - itu
+        # perilaku nyata downgrade lintas revisi.
         assert (
-            _current_revision() == REVISION
+            _current_revision() == B09B_REVISION
         )
+        _assert_newer_revision_tables_dropped()
+        # Guard B09B berjalan SEBELUM DDL-nya, jadi kolom dan
+        # kedua constraint milik step ini tetap utuh.
         assert _column_exists() is True
         assert _constraint_exists(
             "ck_broadcast_jobs_audience"
@@ -818,7 +929,7 @@ class TestMigrationDowngradeGuardRehearsal:
         _alembic_upgrade("head")
 
         assert (
-            _current_revision() == REVISION
+            _current_revision() == HEAD_REVISION
         )
         assert _column_exists() is True
         assert _constraint_exists(
@@ -850,7 +961,7 @@ class TestMigrationDowngradeGuardRehearsal:
         _alembic_upgrade("head")
 
         assert (
-            _current_revision() == REVISION
+            _current_revision() == HEAD_REVISION
         )
 
 
@@ -992,10 +1103,13 @@ class TestSameConnectionIdentity:
             == proof.observed.backend_pid
         )
 
-        # Nothing was mutated by the refused downgrade.
+        # The refused downgrade stops at the B09B revision: the
+        # revisions above it already committed their downgrades,
+        # while the B09B step's own guard preserved its schema.
         assert (
-            _current_revision() == REVISION
+            _current_revision() == B09B_REVISION
         )
+        _assert_newer_revision_tables_dropped()
         assert _column_exists() is True
 
         _delete_all_jobs()
@@ -1345,7 +1459,7 @@ class TestMigrationSearchPathFailClosed:
         assert _public_has_no_tables() is True
 
         _alembic_upgrade("head")
-        assert _current_revision() == REVISION
+        assert _current_revision() == HEAD_REVISION
 
         _delete_all_jobs()
 
@@ -1358,6 +1472,6 @@ class TestMigrationSearchPathFailClosed:
         )
 
         _alembic_upgrade("head")
-        assert _current_revision() == REVISION
+        assert _current_revision() == HEAD_REVISION
 
         assert _public_has_no_tables() is True
