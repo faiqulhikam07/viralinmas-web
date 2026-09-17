@@ -81,37 +81,22 @@ export default function AnalyticsPage() {
       subtitle="Dashboard analitik pendapatan dan performa bisnis"
     >
       {/* Period Selector */}
-      <div className="flex gap-2 mb-6">
-        <button
-          onClick={() => setPeriod("daily")}
-          className={`px-4 py-2 rounded-lg ${
-            period === "daily"
-              ? "bg-blue-600 text-white"
-              : "bg-gray-200 text-gray-700 hover:bg-gray-300"
-          }`}
-        >
-          Harian
-        </button>
-        <button
-          onClick={() => setPeriod("weekly")}
-          className={`px-4 py-2 rounded-lg ${
-            period === "weekly"
-              ? "bg-blue-600 text-white"
-              : "bg-gray-200 text-gray-700 hover:bg-gray-300"
-          }`}
-        >
-          Mingguan
-        </button>
-        <button
-          onClick={() => setPeriod("monthly")}
-          className={`px-4 py-2 rounded-lg ${
-            period === "monthly"
-              ? "bg-blue-600 text-white"
-              : "bg-gray-200 text-gray-700 hover:bg-gray-300"
-          }`}
-        >
-          Bulanan
-        </button>
+      <div className="segmented" role="group" aria-label="Periode analitik">
+        {(["daily", "weekly", "monthly"] as const).map((option) => (
+          <button
+            key={option}
+            type="button"
+            onClick={() => setPeriod(option)}
+            aria-pressed={period === option}
+            className={
+              period === option
+                ? "segmentedItem segmentedItemActive"
+                : "segmentedItem"
+            }
+          >
+            {option === "daily" ? "Harian" : option === "weekly" ? "Mingguan" : "Bulanan"}
+          </button>
+        ))}
       </div>
 
       {/* Summary Cards */}
@@ -152,7 +137,7 @@ export default function AnalyticsPage() {
         <p className="eyebrow">REVENUE OVER TIME</p>
         <h2>Grafik Pendapatan</h2>
 
-        <div className="h-80">
+        <div className="chartBox">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={analytics.revenue_chart.data}>
               <CartesianGrid strokeDasharray="3 3" />
@@ -192,7 +177,7 @@ export default function AnalyticsPage() {
         <p className="eyebrow">PACKAGE PERFORMANCE</p>
         <h2>Performa Paket VIP</h2>
 
-        <div className="h-80">
+        <div className="chartBox">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={analytics.package_performance.data}>
               <CartesianGrid strokeDasharray="3 3" />
@@ -205,21 +190,25 @@ export default function AnalyticsPage() {
           </ResponsiveContainer>
         </div>
 
-        <div className="mt-4">
+        <div className="cardSubsection">
           <h3>Top Performing Packages</h3>
-          <div className="moduleList">
-            {analytics.package_performance.data.map((pkg) => (
-              <div className="moduleRow" key={pkg.package_id}>
-                <div>
-                  <strong>{pkg.package_name}</strong>
-                  <span>
-                    {pkg.transaction_count} transaksi · {pkg.percentage.toFixed(1)}% dari total
-                  </span>
+          {analytics.package_performance.data.length ? (
+            <div className="moduleList">
+              {analytics.package_performance.data.map((pkg) => (
+                <div className="moduleRow" key={pkg.package_id}>
+                  <div>
+                    <strong>{pkg.package_name}</strong>
+                    <span>
+                      {pkg.transaction_count} transaksi · {pkg.percentage.toFixed(1)}% dari total
+                    </span>
+                  </div>
+                  <span className="pill">{formatCurrency(pkg.total_revenue)}</span>
                 </div>
-                <span className="pill">{formatCurrency(pkg.total_revenue)}</span>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          ) : (
+            <div className="emptyState">Belum ada performa paket untuk periode ini.</div>
+          )}
         </div>
       </section>
 
@@ -228,7 +217,7 @@ export default function AnalyticsPage() {
         <p className="eyebrow">TRANSACTION STATUS</p>
         <h2>Status Transaksi</h2>
 
-        <div className="h-80">
+        <div className="chartBox">
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
               <Pie
@@ -254,18 +243,22 @@ export default function AnalyticsPage() {
           </ResponsiveContainer>
         </div>
 
-        <div className="mt-4">
-          <div className="moduleList">
-            {analytics.transaction_status.data.map((status) => (
-              <div className="moduleRow" key={status.status}>
-                <div>
-                  <strong>{status.status.toUpperCase()}</strong>
-                  <span>{status.count} transaksi</span>
+        <div className="cardSubsection">
+          {analytics.transaction_status.data.length ? (
+            <div className="moduleList">
+              {analytics.transaction_status.data.map((status) => (
+                <div className="moduleRow" key={status.status}>
+                  <div>
+                    <strong>{status.status.toUpperCase()}</strong>
+                    <span>{status.count} transaksi</span>
+                  </div>
+                  <span className="pill">{formatCurrency(status.total_revenue)}</span>
                 </div>
-                <span className="pill">{formatCurrency(status.total_revenue)}</span>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          ) : (
+            <div className="emptyState">Belum ada data status transaksi.</div>
+          )}
         </div>
       </section>
 
@@ -274,7 +267,7 @@ export default function AnalyticsPage() {
         <p className="eyebrow">CUSTOMER RETENTION</p>
         <h2>Retensi Pelanggan</h2>
 
-        <div className="h-80">
+        <div className="chartBox">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={analytics.retention.data}>
               <CartesianGrid strokeDasharray="3 3" />

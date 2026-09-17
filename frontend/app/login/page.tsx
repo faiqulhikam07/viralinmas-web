@@ -37,19 +37,50 @@ export default function LoginPage(){
   }
 
   return <main className="loginShell">
-    <form className="loginCard" onSubmit={submit}>
-      <p className="brand">VIRALINMAS</p>
-      <h1>Management Login</h1>
+    <form className="loginCard" onSubmit={submit} aria-labelledby="loginTitle">
+      <div className="loginBrand">
+        <span className="loginBrandMark" aria-hidden="true">V</span>
+        <div>
+          <strong>VIRALINMAS</strong>
+          <span>Owner Control Panel</span>
+        </div>
+      </div>
+
+      <h1 id="loginTitle">Management Login</h1>
       <p className="subtitle">Internal Management Platform · Web 1.0A</p>
 
-      <label>Username</label>
-      <input value={username} onChange={e=>setUsername(e.target.value)} autoComplete="username" required/>
+      {error && <div className="errorBox" role="alert">{error}</div>}
 
-      <label>Password</label>
-      <input type="password" value={password} onChange={e=>setPassword(e.target.value)} autoComplete="current-password" required/>
+      <label htmlFor="loginUsername">Username</label>
+      <input
+        id="loginUsername"
+        name="username"
+        value={username}
+        onChange={e=>setUsername(e.target.value)}
+        autoComplete="username"
+        aria-invalid={error ? true : undefined}
+        autoFocus
+        required
+      />
 
-      {error&&<p className="errorText">{error}</p>}
-      <button disabled={loading}>{loading?"Memproses...":"Login"}</button>
+      <label htmlFor="loginPassword">Password</label>
+      <input
+        id="loginPassword"
+        name="password"
+        type="password"
+        value={password}
+        onChange={e=>setPassword(e.target.value)}
+        autoComplete="current-password"
+        aria-invalid={error ? true : undefined}
+        required
+      />
+
+      <button type="submit" disabled={loading}>
+        {loading && <span aria-hidden="true" className="spinner" />}
+        {loading ? "Memproses..." : "Login"}
+      </button>
+
+      <p className="loginMeta">Akses terbatas untuk operator internal.</p>
     </form>
   </main>;
 }

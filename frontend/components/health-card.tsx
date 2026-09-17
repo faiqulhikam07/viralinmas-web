@@ -24,6 +24,8 @@ export function HealthCard() {
     return () => controller.abort();
   }, []);
 
+  const healthy = health?.status === "ok";
+
   return (
     <section className="card">
       <div className="cardHeader">
@@ -31,24 +33,35 @@ export function HealthCard() {
           <p className="eyebrow">SYSTEM HEALTH</p>
           <h2>Foundation Status</h2>
         </div>
-        <span className={`statusDot ${health?.status === "ok" ? "online" : "warning"}`} />
+        {health ? (
+          <span
+            aria-hidden="true"
+            className={healthy ? "statusDot online" : "statusDot degraded"}
+          />
+        ) : null}
       </div>
 
-      {!health && !error ? <p className="muted">Checking FastAPI...</p> : null}
+      {!health && !error ? (
+        <p className="loadingInline">
+          <span aria-hidden="true" className="spinner" />
+          Checking FastAPI...
+        </p>
+      ) : null}
+
       {error ? <p className="errorText">{error}</p> : null}
 
       {health ? (
         <div className="healthGrid">
           <div>
-            <span className="label">API</span>
-            <strong>{health.status === "ok" ? "Online" : "Degraded"}</strong>
+            <span className="healthLabel">API</span>
+            <strong>{healthy ? "Online" : "Degraded"}</strong>
           </div>
           <div>
-            <span className="label">Database</span>
+            <span className="healthLabel">Database</span>
             <strong>{health.database.status === "ok" ? "Connected" : "Unavailable"}</strong>
           </div>
           <div>
-            <span className="label">Environment</span>
+            <span className="healthLabel">Environment</span>
             <strong>{health.environment}</strong>
           </div>
         </div>
