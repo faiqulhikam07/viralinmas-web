@@ -10,7 +10,7 @@ Internal Web/control-plane VIRALINMAS: dashboard owner/admin, API, shared Postgr
 
 `C:\dev-vir\viralinmas-web`
 
-Branch saat penulisan: `audit/web-milestone-closeout` @ base main `aee44c0`.
+Branch saat penulisan: `main` @ `8884908` (milestone closeout sudah merged), plus pekerjaan **Frontend Redesign Phase 1** yang belum di-commit di worktree.
 
 ## SOURCE OF TRUTH
 
@@ -27,12 +27,18 @@ File ini hanya continuity; bila beda dengan source di atas, source terbaru yang 
 - Phase 2B backup + restore foundation selesai / merged (`b6498f3` + `00d1afd`).
 - Phase 2C operations/monitoring (OPS-007..010) selesai / merged / stabil di main (`672cc50` + `d46ca8f`).
 - Monitor Bot V1 (MON-001..MON-009) selesai / merged / stabil di main (`5753b9e`). MON-010 DEFERRED.
-- **WEB MILESTONE CLOSEOUT selesai pada level development** (batch `audit/web-milestone-closeout`, base main `aee44c0`): full backend 1173 passed / 16 gated skips / 0 failed; Alembic single head `f3a7c9e1b5d2` + `alembic check` clean; PostgreSQL disposable proofs (ops 7, monitor 4, backup 3, B12 10, B11 36+7) PASS; frontend eslint/tsc/build PASS.
+- **WEB MILESTONE CLOSEOUT selesai pada level development dan sudah STABLE ON MAIN** (`aee44c0` + `8884908`): full backend 1173 passed / 16 gated skips / 0 failed; Alembic single head `f3a7c9e1b5d2` + `alembic check` clean; PostgreSQL disposable proofs (ops 7, monitor 4, backup 3, B12 10, B11 36+7) PASS; frontend eslint/tsc/build PASS. Production tetap NOT VERIFIED / NOT DEPLOYED.
 - **Gated B09B diremediasi**: `test_broadcast_b09b_migration_postgres.py` tidak lagi hardcode head (memakai `HEAD_REVISION` dari metadata migrasi Alembic + konstanta historis `B09B_REVISION`/`PREVIOUS_REVISION`). Terverifikasi di disposable PostgreSQL 16.15 (55449): B09B migration rehearsal 15 PASS, B09B PG 27 PASS, guard unit 184 PASS. Temuan: downgrade lintas revisi tidak atomik — guard hanya melindungi step-nya sendiri.
 
 ## PROSES
 
-Tidak ada batch aktif. Menunggu owner merge batch closeout.
+- **FRONTEND REDESIGN PHASE 1 — Design system + App shell** — IN PROGRESS / OWNER MERGE PENDING.
+  - `reference/frontend/admincn/` = visual reference lokal saja (di-`.gitignore`); tidak ada runtime import dari reference.
+  - Design token foundation + AppShell redesign (sidebar flush + grup nav uppercase, topbar sticky dengan breadcrumb, page body ber-`max-width`) di `frontend/app/globals.css` + `frontend/components/app-shell.tsx`.
+  - Sidebar menjadi drawer off-canvas di ≤800px.
+  - Runtime tetap frontend VIRALINMAS: `package.json` tidak berubah, Next.js tetap `^15.2.0`, React `^19.0.0`, tanpa dependency baru.
+  - Backend/API contract frozen; route URL/auth/RBAC nav tidak berubah.
+  - Validasi: eslint PASS, tsc --noEmit PASS, next build PASS (30 route).
 
 ## BELUM
 
@@ -44,12 +50,13 @@ Tidak ada batch aktif. Menunggu owner merge batch closeout.
 
 ## LAST CHECKPOINT
 
-WEB MILESTONE CLOSEOUT (development level) pada branch `audit/web-milestone-closeout`; tanpa Telegram live, tanpa production.
+WEB MILESTONE CLOSEOUT (development level) sudah stable di main; tanpa Telegram live, tanpa production.
 
 ## NEXT
 
-- OWNER merge batch closeout → catat milestone di CHANGELOG.
-- Next roadmap batch: Public Storefront / Commerce foundation.
+- OWNER review + commit/merge Frontend Redesign Phase 1 (branch `feat/frontend-redesign-phase1` masih perlu dibuat; perubahan ada di worktree).
+- Frontend Redesign Phase 2: redesign halaman detail (dashboard, payment, tabel, login) di atas design system yang sama.
+- Setelah frontend, next roadmap batch: Public Storefront / Commerce foundation.
 
 ## IMPORTANT BOUNDARIES
 

@@ -61,3 +61,6 @@ dist/
 .idea/
 .vscode/
 *.log
+
+# Local UI/design reference (donor visual only, never tracked)
+reference/frontend/admincn/

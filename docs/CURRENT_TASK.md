@@ -1,7 +1,7 @@
 # CURRENT TASK
 
 **Updated:** 2026-09-18
-**Sumber status:** Git/worktree (branch `audit/web-milestone-closeout`, base main @ `aee44c0`). Jika docs dan Git berbeda, Git yang benar.
+**Sumber status:** Git/worktree (branch `main` @ `8884908`, plus pekerjaan Frontend Redesign Phase 1 yang belum di-commit). Jika docs dan Git berbeda, Git yang benar.
 
 ## DONE
 
@@ -21,7 +21,7 @@
   - MON-008 notifikasi WARNING/CRITICAL dengan dedupe durable (`monitor_alert_deliveries`, migration `f3a7c9e1b5d2`): SENT tidak pernah dikirim ulang (restart-safe), FAILED/AMBIGUOUS backoff, recovery tanpa flood.
   - MON-009 `/ack alert <id>` + `/ack incident <nomor>`: reuse existing acknowledgement service, idempotent, audited atas AdminUser mapped (bukan Telegram username); stale-mapping deny terpusat.
   - MON-010 remote destructive controls: DEFERRED (tidak diimplementasikan).
-- **WEB CONTROL PLANE MILESTONE CLOSEOUT** — DEVELOPMENT MILESTONE COMPLETE / DEVELOPMENT STABLE ON BRANCH `audit/web-milestone-closeout` / OWNER MERGE PENDING:
+- **WEB CONTROL PLANE MILESTONE CLOSEOUT** — DEVELOPMENT MILESTONE COMPLETE / DEVELOPMENT STABLE ON MAIN (`aee44c0` + `8884908`):
   - Audit batch `audit/web-milestone-closeout` (base main `aee44c0`); **production verification & deployment TIDAK diklaim**.
   - Backend: full backend **1173 passed / 16 gated skips / 0 failed**; Alembic single head `f3a7c9e1b5d2`; `alembic check` **No new upgrade operations detected**; migration chain fresh-upgrade → head dan old-head (`a1b2c3d4e5f6`) → head keduanya PASS di PostgreSQL disposable.
   - PostgreSQL disposable proofs dijalankan ulang: Phase 2A ops **7 PASS** (55446), MON-008 monitor **4 PASS** (55446), Phase 2B backup + restore drill **3 PASS** (55447→55448), B12 roundtrip **10 PASS** (55442), B11 payment **36 PASS** + retry/idempotency **7 PASS** (55443).
@@ -42,7 +42,15 @@
 
 ## PROSES
 
-Tidak ada batch aktif. Milestone Web Control Plane selesai pada level development; menunggu keputusan owner untuk merge dan untuk memulai scope bisnis berikutnya.
+- **FRONTEND REDESIGN PHASE 1 — Design system + App shell** — IN PROGRESS / OWNER MERGE PENDING (branch `feat/frontend-redesign-phase1` belum dibuat; pekerjaan ada di worktree `main`):
+  - `reference/frontend/admincn/` dipakai **hanya sebagai visual reference lokal** (di-`.gitignore`, `reference/frontend/admincn/`); tidak ada runtime import dari folder reference.
+  - Design system foundation di `frontend/app/globals.css`: token skala radius/spacing/elevation/typography, focus & interaction state, layer z-index, layout metric, semantic `--sidebar-*`, status + chart token. Palette tetap brand VIRALINMAS.
+  - App shell redesign: sidebar flush setinggi layar dengan border kanan, grup nav uppercase + chevron, active state pill, topbar sticky dengan breadcrumb `section / halaman`, page body ber-`max-width`.
+  - Responsive: sidebar menjadi drawer off-canvas di ≤800px (backdrop, Escape, scroll-lock, tutup otomatis saat navigasi); rail collapse + peek overlay desktop dipertahankan.
+  - **Runtime source tetap frontend VIRALINMAS**; `package.json` tidak berubah, **Next.js tidak di-upgrade** (tetap `^15.2.0`, React `^19.0.0`), tidak ada dependency baru.
+  - **Backend/API contract frozen**: semua route URL, `lib/api` call, auth/session, redirect, logout, dan aturan RBAC nav dipertahankan persis.
+  - Validasi: `eslint` PASS, `tsc --noEmit` PASS, `next build` PASS (30 route, static 27/27); verifikasi visual desktop + mobile dan dark + light.
+  - **Belum (sengaja di luar Phase 1):** dashboard detail, halaman payment, tabel, login, monitoring UI.
 
 ## BELUM
 
@@ -58,8 +66,9 @@ Tidak ada batch aktif. Milestone Web Control Plane selesai pada level developmen
 
 ## NEXT
 
-- **OWNER: merge batch closeout** (`audit/web-milestone-closeout`) ke main, lalu catat milestone di CHANGELOG (repo rule: CHANGELOG hanya untuk milestone stable/merged — karena itu belum diubah di batch ini).
-- Setelah merge, next roadmap batch: **Public Storefront / Commerce foundation** (satu batch, sesuai canonical docs). Remediasi gated B09B sudah selesai, jadi tidak ada lagi prasyarat suite gated.
+- **OWNER: review + commit/merge Frontend Redesign Phase 1** (branch `feat/frontend-redesign-phase1` masih perlu dibuat dari `main`; worktree saat ini memuat perubahan tak ter-commit: `.gitignore`, `frontend/app/globals.css`, `frontend/components/app-shell.tsx`).
+- Setelah Phase 1 merge: **Frontend Redesign Phase 2** — redesign halaman detail (dashboard, payment, tabel, login) di atas design system yang sama.
+- Setelah frontend, next roadmap batch: **Public Storefront / Commerce foundation** (satu batch, sesuai canonical docs). Remediasi gated B09B sudah selesai, jadi tidak ada lagi prasyarat suite gated.
 
 ## BOUNDARY
 

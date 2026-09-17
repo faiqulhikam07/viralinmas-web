@@ -178,22 +178,11 @@ function IconSettings() {
   );
 }
 
-function IconChevron({ open }: { open: boolean }) {
+/* Rotation for the section chevron is owned by CSS (`.sectionChevronOpen`)
+   so open/close motion stays in the design system, not in the icon. */
+function IconChevron() {
   return (
-    <svg
-      width="14"
-      height="14"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      style={{
-        transition: "transform 0.2s ease",
-        transform: open ? "rotate(180deg)" : "rotate(0deg)",
-      }}
-    >
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <polyline points="6 9 12 15 18 9" />
     </svg>
   );
@@ -219,6 +208,16 @@ function IconSidebarToggle({ collapsed }: { collapsed: boolean }) {
       ) : (
         <polyline points="16 9 13 12 16 15" />
       )}
+    </svg>
+  );
+}
+
+function IconMenu() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <line x1="4" y1="7" x2="20" y2="7" />
+      <line x1="4" y1="12" x2="20" y2="12" />
+      <line x1="4" y1="17" x2="20" y2="17" />
     </svg>
   );
 }
@@ -265,6 +264,16 @@ type MenuItem = {
   disabled?: boolean;
 };
 
+type NavSection = {
+  key: string;
+  /** Undefined label = headerless group (rendered directly, e.g. Overview). */
+  label?: string;
+  items: MenuItem[];
+  /** Section is only shown to OWNER. */
+  ownerOnly?: boolean;
+  defaultOpen?: boolean;
+};
+
 type Props = {
   user: AuthUser;
   title: string;
@@ -277,6 +286,7 @@ type ThemeMode = "system" | "light" | "dark";
 
 const SIDEBAR_MODE_KEY = "viralinmas-sidebar-mode";
 const THEME_KEY = "viralinmas-theme-mode";
+const MOBILE_QUERY = "(max-width: 800px)";
 
 /* ── Component ─────────────────────────────────────────────────── */
 
@@ -286,20 +296,15 @@ export function AppShell({ user, title, subtitle, children }: Props) {
   const [sidebarMode, setSidebarMode] = useState<SidebarMode>("expanded");
   const [overlayOpen, setOverlayOpen] = useState(false);
   const [overlayMounted, setOverlayMounted] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [themeMode, setThemeMode] = useState<ThemeMode>("system");
   const [appearanceOpen, setAppearanceOpen] = useState(false);
   const [resolvedTheme, setResolvedTheme] = useState<"light" | "dark">("dark");
   const [preferencesLoaded, setPreferencesLoaded] = useState(false);
+  const [openSections, setOpenSections] = useState<Record<string, boolean>>({});
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const overlayUnmountTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const openAnimationFrame = useRef<number | null>(null);
-
-  // Section fold/unfold states
-  const [botsOpen, setBotsOpen] = useState(true);
-  const [paymentOpen, setPaymentOpen] = useState(true);
-  const [vcsOpen, setVcsOpen] = useState(true);
-  const [projectsOpen, setProjectsOpen] = useState(false);
-  const [systemOpen, setSystemOpen] = useState(true);
 
   useEffect(() => {
     const savedMode = window.localStorage.getItem(SIDEBAR_MODE_KEY);
@@ -338,6 +343,53 @@ export function AppShell({ user, title, subtitle, children }: Props) {
     media.addListener(updateResolvedTheme);
     return () => media.removeListener(updateResolvedTheme);
   }, [themeMode]);
+
+  /* Crossing the mobile breakpoint must not leave a drawer or a peek
+     overlay stranded open in the other layout mode. */
+  useEffect(() => {
+    const media = window.matchMedia(MOBILE_QUERY);
+
+    const handleBreakpointChange = () => {
+      setMobileNavOpen(false);
+      setOverlayOpen(false);
+      setOverlayMounted(false);
+    };
+
+    if (typeof media.addEventListener === "function") {
+      media.addEventListener("change", handleBreakpointChange);
+      return () => media.removeEventListener("change", handleBreakpointChange);
+    }
+
+    media.addListener(handleBreakpointChange);
+    return () => media.removeListener(handleBreakpointChange);
+  }, []);
+
+  /* Mobile drawer: Escape closes it and the page behind cannot scroll. */
+  useEffect(() => {
+    if (!mobileNavOpen) {
+      return;
+    }
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMobileNavOpen(false);
+      }
+    };
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [mobileNavOpen]);
+
+  /* Navigating always dismisses the drawer. */
+  useEffect(() => {
+    setMobileNavOpen(false);
+  }, [pathname]);
 
   useEffect(() => {
     if (!preferencesLoaded) {
@@ -509,6 +561,20 @@ export function AppShell({ user, title, subtitle, children }: Props) {
     { href: "/audit-logs", label: "Audit Log Aktivitas", icon: <IconLog /> },
   ];
 
+  /* Single source of truth for both rendering and the header breadcrumb. */
+  const navSections: NavSection[] = [
+    { key: "overview", items: overviewMenu },
+    { key: "bots", label: "Kelola Bot Saya", items: botsMenu, defaultOpen: true },
+    { key: "payment", label: "Payment Bot & VIP", items: paymentBotMenu, defaultOpen: true },
+    { key: "vcs", label: "Talent / VCS", items: vcsMenu, ownerOnly: true, defaultOpen: true },
+    { key: "projects", label: "Proyek Lain (Ekspansi)", items: otherProjectsMenu, defaultOpen: false },
+    { key: "system", label: "Sistem", items: systemMenu, defaultOpen: true },
+  ];
+
+  const visibleSections = navSections.filter(
+    (section) => !section.ownerOnly || user.role === "OWNER",
+  );
+
   /* ── Active Route Matching ── */
   function isActive(href: string) {
     if (href === "#") return false;
@@ -549,6 +615,21 @@ export function AppShell({ user, title, subtitle, children }: Props) {
     return pathname.startsWith(href);
   }
 
+  const activeNavEntry = (() => {
+    for (const section of visibleSections) {
+      const item = section.items.find((candidate) => isActive(candidate.href));
+      if (item) {
+        return { sectionLabel: section.label, item };
+      }
+    }
+
+    return null;
+  })();
+
+  function toggleSection(key: string, currentlyOpen: boolean) {
+    setOpenSections((current) => ({ ...current, [key]: !currentlyOpen }));
+  }
+
   function renderMenuItem(item: MenuItem) {
     const active = isActive(item.href);
 
@@ -572,6 +653,7 @@ export function AppShell({ user, title, subtitle, children }: Props) {
         target={item.external ? "_blank" : undefined}
         rel={item.external ? "noopener noreferrer" : undefined}
         className={active ? "navItem active" : "navItem"}
+        aria-current={active ? "page" : undefined}
         title={sidebarCollapsed ? item.label : undefined}
       >
         <span className="navIcon">{item.icon}</span>
@@ -581,6 +663,93 @@ export function AppShell({ user, title, subtitle, children }: Props) {
         )}
         {sidebarCollapsed && <span className="navTooltip" aria-hidden="true">{item.label}</span>}
       </Link>
+    );
+  }
+
+  function renderSections(ariaLabel: string) {
+    return visibleSections.map((section) => {
+      if (!section.label) {
+        return (
+          <nav key={section.key} className="sidebarNav" aria-label={ariaLabel}>
+            {section.items.map(renderMenuItem)}
+          </nav>
+        );
+      }
+
+      const open = openSections[section.key] ?? section.defaultOpen ?? true;
+
+      return (
+        <div className="sidebarSection" key={section.key}>
+          <button
+            aria-expanded={open}
+            className="sectionHeader"
+            onClick={() => toggleSection(section.key, open)}
+            type="button"
+          >
+            <span>{section.label}</span>
+            <span
+              aria-hidden="true"
+              className={open ? "sectionChevron sectionChevronOpen" : "sectionChevron"}
+            >
+              <IconChevron />
+            </span>
+          </button>
+          {open && (
+            <nav className="sidebarNav" aria-label={section.label}>
+              {section.items.map(renderMenuItem)}
+            </nav>
+          )}
+        </div>
+      );
+    });
+  }
+
+  function renderBrand() {
+    return (
+      <div className="sidebarBrand">
+        <div className="brandLogo">
+          <span className="brandIcon">V</span>
+          <div>
+            <strong>VIRALINMAS</strong>
+            <span className="brandSub">Owner Control Panel</span>
+          </div>
+          <button
+            aria-label="Tutup navigasi"
+            className="sidebarMobileClose"
+            onClick={() => setMobileNavOpen(false)}
+            title="Tutup navigasi"
+            type="button"
+          >
+            <IconClose />
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  function renderFooter() {
+    return (
+      <div className="sidebarFooter">
+        <div className="footerUser">
+          <div className="userAvatar">{user.username.charAt(0).toUpperCase()}</div>
+          <div className="userInfo">
+            <strong>{user.username}</strong>
+            <span>{user.role}</span>
+          </div>
+        </div>
+        <button
+          aria-label="Sembunyikan sidebar"
+          className="logoutBtn sidebarHideAction"
+          onClick={() => setSidebar("hidden")}
+          title="Sembunyikan sidebar"
+          type="button"
+        >
+          <IconClose />
+        </button>
+        <button aria-label="Logout" onClick={signOut} className="logoutBtn" title="Logout" type="button">
+          <IconLogout />
+        </button>
+      </div>
     );
   }
 
@@ -652,220 +821,31 @@ export function AppShell({ user, title, subtitle, children }: Props) {
               </div>
             </div>
 
-            <div className="sidebarScroll">
-              <nav className="sidebarNav" aria-label="Navigation overlay">
-                {overviewMenu.map(renderMenuItem)}
-              </nav>
-              <div className="sidebarSection">
-                <button className="sectionHeader" onClick={() => setBotsOpen(!botsOpen)} type="button">
-                  <span>Kelola Bot Saya</span>
-                  <IconChevron open={botsOpen} />
-                </button>
-                {botsOpen && (
-                  <nav className="sidebarNav">
-                    {botsMenu.map(renderMenuItem)}
-                  </nav>
-                )}
-              </div>
-              <div className="sidebarSection">
-                <button className="sectionHeader" onClick={() => setPaymentOpen(!paymentOpen)} type="button">
-                  <span>Payment Bot & VIP</span>
-                  <IconChevron open={paymentOpen} />
-                </button>
-                {paymentOpen && (
-                  <nav className="sidebarNav">
-                    {paymentBotMenu.map(renderMenuItem)}
-                  </nav>
-                )}
-              </div>
-              {user.role === "OWNER" && (
-                <div className="sidebarSection">
-                  <button className="sectionHeader" onClick={() => setVcsOpen(!vcsOpen)} type="button">
-                    <span>Talent / VCS</span>
-                    <IconChevron open={vcsOpen} />
-                  </button>
-                  {vcsOpen && (
-                    <nav className="sidebarNav">
-                      {vcsMenu.map(renderMenuItem)}
-                    </nav>
-                  )}
-                </div>
-              )}
-              <div className="sidebarSection">
-                <button className="sectionHeader" onClick={() => setProjectsOpen(!projectsOpen)} type="button">
-                  <span>Proyek Lain (Ekspansi)</span>
-                  <IconChevron open={projectsOpen} />
-                </button>
-                {projectsOpen && (
-                  <nav className="sidebarNav">
-                    {otherProjectsMenu.map(renderMenuItem)}
-                  </nav>
-                )}
-              </div>
-              <div className="sidebarSection">
-                <button className="sectionHeader" onClick={() => setSystemOpen(!systemOpen)} type="button">
-                  <span>Sistem</span>
-                  <IconChevron open={systemOpen} />
-                </button>
-                {systemOpen && (
-                  <nav className="sidebarNav">
-                    {systemMenu.map(renderMenuItem)}
-                  </nav>
-                )}
-              </div>
-            </div>
-            <div className="sidebarFooter">
-              <div className="footerUser">
-                <div className="userAvatar">
-                  {user.username.charAt(0).toUpperCase()}
-                </div>
-                <div className="userInfo">
-                  <strong>{user.username}</strong>
-                  <span>{user.role}</span>
-                </div>
-              </div>
-              <button onClick={signOut} className="logoutBtn" title="Logout" type="button">
-                <IconLogout />
-              </button>
-            </div>
+            <div className="sidebarScroll">{renderSections("Navigation overlay")}</div>
+            {renderFooter()}
           </aside>
         </>
       )}
 
-      {sidebarMode !== "hidden" && (
-        <aside className="sidebar">
-          {/* ── Brand ── */}
-          <div className="sidebarBrand">
-            <div className="brandLogo">
-              <span className="brandIcon">V</span>
-              <div>
-                <strong>VIRALINMAS</strong>
-                <span className="brandSub">Owner Control Panel</span>
-              </div>
-            </div>
-          </div>
+      {mobileNavOpen && (
+        <button
+          aria-label="Tutup navigasi"
+          className="overlayBackdrop overlayBackdropOpen"
+          onClick={() => setMobileNavOpen(false)}
+          type="button"
+        />
+      )}
 
-          {/* ── Scrollable nav area ── */}
-          <div className="sidebarScroll">
-            {/* ── 1. Overview ── */}
-            <nav className="sidebarNav">
-              {overviewMenu.map(renderMenuItem)}
-            </nav>
+      {(!sidebarHidden || mobileNavOpen) && (
+        <aside
+          aria-label="Navigasi utama"
+          className={mobileNavOpen ? "sidebar sidebarMobileOpen" : "sidebar"}
+        >
+          {renderBrand()}
+          <div className="sidebarScroll">{renderSections("Navigasi utama")}</div>
+          {renderFooter()}
 
-            {/* ── 2. Kelola Bot (Bot Engine) ── */}
-            <div className="sidebarSection">
-              <button
-                className="sectionHeader"
-                onClick={() => setBotsOpen(!botsOpen)}
-                type="button"
-              >
-                <span>Kelola Bot Saya</span>
-                <IconChevron open={botsOpen} />
-              </button>
-              {botsOpen && (
-                <nav className="sidebarNav">
-                  {botsMenu.map(renderMenuItem)}
-                </nav>
-              )}
-            </div>
-
-            {/* ── 3. Payment Pusat (Central Billing) ── */}
-            <div className="sidebarSection">
-              <button
-                className="sectionHeader"
-                onClick={() => setPaymentOpen(!paymentOpen)}
-                type="button"
-              >
-                <span>Payment Bot & VIP</span>
-                <IconChevron open={paymentOpen} />
-              </button>
-              {paymentOpen && (
-                <nav className="sidebarNav">
-                  {paymentBotMenu.map(renderMenuItem)}
-                </nav>
-              )}
-            </div>
-
-            {/* ── 4. Jual & Sewa Bot (Marketplace) ── */}
-            {user.role === "OWNER" && (
-              <div className="sidebarSection">
-                <button
-                  className="sectionHeader"
-                  onClick={() => setVcsOpen(!vcsOpen)}
-                  type="button"
-                >
-                  <span>Talent / VCS</span>
-                  <IconChevron open={vcsOpen} />
-                </button>
-                {vcsOpen && (
-                  <nav className="sidebarNav">
-                    {vcsMenu.map(renderMenuItem)}
-                  </nav>
-                )}
-              </div>
-            )}
-
-            {/* ── 5. Multi-Project (Persiapan Project Lain) ── */}
-            <div className="sidebarSection">
-              <button
-                className="sectionHeader"
-                onClick={() => setProjectsOpen(!projectsOpen)}
-                type="button"
-              >
-                <span>Proyek Lain (Ekspansi)</span>
-                <IconChevron open={projectsOpen} />
-              </button>
-              {projectsOpen && (
-                <nav className="sidebarNav">
-                  {otherProjectsMenu.map(renderMenuItem)}
-                </nav>
-              )}
-            </div>
-
-            {/* ── 6. Sistem & Owner ── */}
-            <div className="sidebarSection">
-              <button
-                className="sectionHeader"
-                onClick={() => setSystemOpen(!systemOpen)}
-                type="button"
-              >
-                <span>Sistem</span>
-                <IconChevron open={systemOpen} />
-              </button>
-              {systemOpen && (
-                <nav className="sidebarNav">
-                  {systemMenu.map(renderMenuItem)}
-                </nav>
-              )}
-            </div>
-          </div>
-
-          {/* ── Footer / User Profile ── */}
-          <div className="sidebarFooter">
-          <div className="footerUser">
-              <div className="userAvatar">
-                {user.username.charAt(0).toUpperCase()}
-              </div>
-              <div className="userInfo">
-                <strong>{user.username}</strong>
-                <span>{user.role}</span>
-              </div>
-            </div>
-            <button
-              aria-label="Sembunyikan sidebar"
-              className="logoutBtn"
-              onClick={() => setSidebar("hidden")}
-              title="Sembunyikan sidebar"
-              type="button"
-            >
-              <IconClose />
-            </button>
-            <button onClick={signOut} className="logoutBtn" title="Logout" type="button">
-              <IconLogout />
-            </button>
-          </div>
-
-          {/* ── Edge collapse toggle ── */}
+          {/* ── Edge collapse toggle (desktop only) ── */}
           <button
             type="button"
             onClick={toggleSidebar}
@@ -898,18 +878,42 @@ export function AppShell({ user, title, subtitle, children }: Props) {
       <main className="appContent">
         <header className="pageHeader">
           <button
-            aria-label={sidebarHidden ? "Open navigation" : "Close navigation"}
+            aria-expanded={mobileNavOpen}
+            aria-label="Buka navigasi"
             className="mobileMenuButton"
-            onClick={() => setSidebar(sidebarHidden ? "expanded" : "hidden")}
-            title={sidebarHidden ? "Open navigation" : "Close navigation"}
+            onClick={() => setMobileNavOpen((current) => !current)}
+            title="Buka navigasi"
             type="button"
           >
-            <IconSidebarToggle collapsed={sidebarHidden} />
+            <IconMenu />
           </button>
+
+          <button
+            aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+            className="sidebarToggleButton"
+            onClick={toggleSidebar}
+            title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+            type="button"
+          >
+            <IconSidebarToggle collapsed={sidebarCollapsed} />
+          </button>
+
+          <span className="headerDivider" aria-hidden="true" />
+
           <div className="pageHeaderTitle">
-            <h1>{title}</h1>
-            {subtitle && <p className="subtitle">{subtitle}</p>}
+            <nav className="breadcrumb" aria-label="Breadcrumb">
+              {activeNavEntry?.sectionLabel && (
+                <>
+                  <span className="breadcrumbSection">{activeNavEntry.sectionLabel}</span>
+                  <span className="breadcrumbSeparator" aria-hidden="true">
+                    /
+                  </span>
+                </>
+              )}
+              <h1 className="breadcrumbCurrent">{title}</h1>
+            </nav>
           </div>
+
           <div className="pageHeaderActions">
             <div className="appearanceControl">
               <button
@@ -948,7 +952,15 @@ export function AppShell({ user, title, subtitle, children }: Props) {
             </div>
           </div>
         </header>
-        {children}
+
+        <div className="pageBody">
+          {subtitle && (
+            <div className="pageIntro">
+              <p className="subtitle">{subtitle}</p>
+            </div>
+          )}
+          {children}
+        </div>
       </main>
     </div>
   );

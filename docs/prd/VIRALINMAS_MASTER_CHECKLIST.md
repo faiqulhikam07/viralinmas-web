@@ -306,9 +306,12 @@ Status exit criteria:
 
 # M. Tugas Saat Ini
 
-**Batch aktif:** tidak ada — WEB MILESTONE CLOSEOUT selesai pada level development; menunggu owner merge.
+**Batch aktif:** `FRONTEND REDESIGN PHASE 1 — Design system + App shell`
+(**IN PROGRESS / OWNER MERGE PENDING**: design token foundation + AppShell redesign; AdminCN dipakai hanya sebagai
+visual reference lokal di `reference/frontend/admincn/` yang di-`.gitignore`; runtime tetap frontend VIRALINMAS,
+`package.json` tidak berubah, Next.js tetap `^15.2.0`, backend/API contract frozen; eslint / `tsc --noEmit` / `next build` (30 route) PASS).
 **Terakhir diselesaikan:** `WEB CONTROL PLANE MILESTONE CLOSEOUT`
-(**DEVELOPMENT MILESTONE COMPLETE / OWNER MERGE PENDING**: branch `audit/web-milestone-closeout`, base main `aee44c0`).
+(**DEVELOPMENT MILESTONE COMPLETE / MERGED / STABLE ON MAIN**: `aee44c0` + `8884908`).
 Scope yang diaudit: Payment Web + Phase 2A + Phase 2B + Phase 2C + Monitor Bot V1.
 Evidence: full backend **1173 passed / 16 gated skips / 0 failed**;
 Alembic single head `f3a7c9e1b5d2`; `alembic check` clean; fresh-upgrade dan old-head (`a1b2c3d4e5f6`) → head keduanya PASS.
@@ -350,9 +353,10 @@ Status ringkas batch sebelumnya (detail evidence ada di Git history / audit / CH
 - Phase 2B Backup + Restore: **DONE / MERGED / STABLE ON MAIN**
   (`b6498f3` + `00d1afd`, migration `b7c4d1e9f2a3`); real cloud off-server
   connector dan production scheduler/cron rollout **BELUM**;
-- WEB MILESTONE CLOSEOUT: **DEVELOPMENT MILESTONE COMPLETE / OWNER MERGE PENDING**
-  (batch `audit/web-milestone-closeout`, base main `aee44c0`; MON-010 tetap DEFERRED);
-- Next development focus: **Public Storefront / Commerce foundation** (remediasi gated B09B sudah selesai).
+- WEB MILESTONE CLOSEOUT: **DEVELOPMENT MILESTONE COMPLETE / MERGED / STABLE ON MAIN**
+  (`aee44c0` + `8884908`; MON-010 tetap DEFERRED);
+- Active development focus: **Frontend Redesign Phase 1** (design system + App shell), lalu redesign halaman detail;
+- Next roadmap batch: **Public Storefront / Commerce foundation** (remediasi gated B09B sudah selesai).
 
 **Fresh-PC local setup: LOCAL PASS**, dikonfirmasi owner 2026-09-11:
 PostgreSQL lokal + `viralinmas_dev`, Alembic head + seed DEV owner,
