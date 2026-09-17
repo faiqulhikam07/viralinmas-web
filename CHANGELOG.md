@@ -5,6 +5,33 @@ This changelog records stable/merged milestones only. Active work belongs in
 
 ## 2026-09-18
 
+### Web — AdminCN Control-Plane Redesign + Custom Select + Analytics Blocker
+
+- Stable on main: `5b7cc37` (feat(frontend): finalize AdminCN control
+  plane redesign) + `c4052e0` (fix(analytics): handle timezone-aware
+  retention data), fast-forward merged; main @ `267d9d5`.
+- AdminCN control-plane visual redesign: design-system rewrite di atas
+  vocabulary kelas 29 route (token `--radius: 0.625rem`, kontrol 36px,
+  sidebar 16rem, topbar sticky 57px, kartu, tabel flush, badge); dark dan
+  light terverifikasi di halaman nyata; `package.json` tidak berubah
+  (Next.js `^15.2.0`, React `^19.0.0`, tanpa dependency baru).
+- Responsive dark/light shell: drawer off-canvas mobile, no horizontal
+  overflow di 1440x900 / 768x1024 / 390x844.
+- Reusable custom Select (`frontend/components/select.tsx`) menggantikan
+  native selects: 19 controls / 11 routes, native select scan = 0;
+  keyboard/Escape/click-outside/ARIA; Chromium QA PASS.
+- Analytics timezone retention fix: aware-UTC snapshot + normalisasi
+  `_as_aware_utc`; `/analytics/overview` 200 pada DB berisi transaksi
+  `user_id`; regresi baru 5 PASS.
+- Auth/data failure separation di `/analytics`, `/bots`, `/audit-logs`:
+  hanya kegagalan auth yang redirect `/login`; kegagalan data menampilkan
+  error state + retry.
+- Evidence: backend 1178 passed / 16 gated skips / 0 failed; Alembic
+  single head + check clean; frontend eslint / `tsc --noEmit` /
+  `next build` PASS (29 route).
+- Production deployment/verification not performed; no Telegram live
+  execution; production untouched.
+
 ### Web — Monitor Bot V1 (MON-001..MON-009)
 
 - Stable on main: `5753b9e` (feat(ops): add monitor bot v1). MON-010

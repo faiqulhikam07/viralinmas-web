@@ -306,11 +306,14 @@ Status exit criteria:
 
 # M. Tugas Saat Ini
 
-**Batch aktif:** `FRONTEND REDESIGN PHASE 1 — Design system + App shell`
-(**IN PROGRESS / OWNER MERGE PENDING**: design token foundation + AppShell redesign; AdminCN dipakai hanya sebagai
+**Batch aktif:** tidak ada (baseline bersih di `main` @ `267d9d5`; batch berikutnya: Public Storefront / Commerce foundation).
+**Terakhir diselesaikan:** `ADMINCN FIDELITY REDESIGN + CUSTOM SELECT + ANALYTICS BLOCKER`
+(**DONE / MERGED / STABLE ON MAIN**: `5b7cc37` + `c4052e0`, fast-forward merged; AdminCN dipakai hanya sebagai
 visual reference lokal di `reference/frontend/admincn/` yang di-`.gitignore`; runtime tetap frontend VIRALINMAS,
-`package.json` tidak berubah, Next.js tetap `^15.2.0`, backend/API contract frozen; eslint / `tsc --noEmit` / `next build` (30 route) PASS).
-**Terakhir diselesaikan:** `WEB CONTROL PLANE MILESTONE CLOSEOUT`
+`package.json` tidak berubah, Next.js tetap `^15.2.0`; custom Select 19 controls / 11 routes, native select scan = 0;
+analytics timezone FIXED + auth/data coupling FIXED; backend 1178 passed / 16 skipped; eslint / `tsc --noEmit` / `next build` (29 route) PASS;
+production verification/deployment TIDAK diklaim).
+**Sebelumnya:** `WEB CONTROL PLANE MILESTONE CLOSEOUT`
 (**DEVELOPMENT MILESTONE COMPLETE / MERGED / STABLE ON MAIN**: `aee44c0` + `8884908`).
 Scope yang diaudit: Payment Web + Phase 2A + Phase 2B + Phase 2C + Monitor Bot V1.
 Evidence: full backend **1173 passed / 16 gated skips / 0 failed**;
@@ -355,7 +358,7 @@ Status ringkas batch sebelumnya (detail evidence ada di Git history / audit / CH
   connector dan production scheduler/cron rollout **BELUM**;
 - WEB MILESTONE CLOSEOUT: **DEVELOPMENT MILESTONE COMPLETE / MERGED / STABLE ON MAIN**
   (`aee44c0` + `8884908`; MON-010 tetap DEFERRED);
-- Active development focus: **Frontend Redesign Phase 1** (design system + App shell), lalu redesign halaman detail;
+- Active development focus: **Public Storefront / Commerce foundation** (batch berikutnya; belum dimulai);
 - Next roadmap batch: **Public Storefront / Commerce foundation** (remediasi gated B09B sudah selesai).
 
 **Fresh-PC local setup: LOCAL PASS**, dikonfirmasi owner 2026-09-11:
@@ -367,8 +370,7 @@ batch; commit/push tetap checkpoint owner. Final
 [audit B03F](../audits/BATCH_03F_TELEGRAM_STAGING_READINESS_AUDIT.md) mencatat
 staging happy-path E2E PASS. Production verification tetap **BELUM**.
 
-**Next checkpoint:** OWNER merge batch `audit/web-milestone-closeout`, lalu satu
-batch berikutnya (Public Storefront / Commerce foundation).
+**Next checkpoint:** satu batch berikutnya (Public Storefront / Commerce foundation).
 Production verification dan deployment tetap checkpoint terpisah.
 
 ---
