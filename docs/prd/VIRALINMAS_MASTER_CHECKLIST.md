@@ -149,9 +149,9 @@ Status exit criteria:
 
 | ID | Item | Status | Catatan |
 |---|---|---|---|
-| OPS-001 | Unified health/heartbeat model | PLANNED | API + bot runtime + worker |
-| OPS-002 | Alert severity model | PLANNED | INFO/WARNING/CRITICAL |
-| OPS-003 | Incident model | PLANNED | ack/resolution/history |
+| OPS-001 | Unified health/heartbeat model | LOCAL COMPLETE / AUTOMATED TESTED | HealthComponent upsert + bot heartbeat integration + summary API; service 34 PASS; PG proven |
+| OPS-002 | Alert severity model | LOCAL COMPLETE / AUTOMATED TESTED / POSTGRESQL VERIFIED | INFO/WARNING/CRITICAL; fingerprint dedupe partial unique index; two-session race -> exactly one active alert on real PG |
+| OPS-003 | Incident model | LOCAL COMPLETE / AUTOMATED TESTED | open/ack/resolved incl. explicit OPEN->RESOLVED, idempotent, no silent reopen, OWNER-only + audit |
 | OPS-004 | Automated PostgreSQL backup | PLANNED | retention |
 | OPS-005 | Off-server backup | PLANNED | encrypted/Drive policy |
 | OPS-006 | Restore drill | PLANNED | isolated DB |
@@ -306,8 +306,12 @@ Status exit criteria:
 
 # M. Tugas Saat Ini
 
-**Batch aktif:** WEB MILESTONE CLOSEOUT / NEXT PLATFORM PHASE (B11 + B12 DONE / MERGED / STABLE ON MAIN).
-**Terakhir diselesaikan:** `B12 — PostgreSQL rehearsal/shared roundtrip` (**DONE / MERGED / PRODUCTION-SNAPSHOT REHEARSAL VERIFIED / STABLE ON MAIN**).
+**Batch aktif:** PHASE 2A — OPS FOUNDATION (MERGE PENDING). Next: OPS-004/005/006 Backup + Restore Foundation.
+**Terakhir diselesaikan:** `Phase 2A OPS foundation` (**LOCAL COMPLETE / AUTOMATED TESTED**, branch `feat/ops01-health-alert-incident`, belum merged):
+OPS-001/002/003 implemented (health model + alert dedupe + incident lifecycle, migration `a3f6c9b2d5e8`);
+operations suites 53 service/API PASS + 7 real PostgreSQL PASS (fresh disposable `viralinmas_ops_test`);
+full backend 979 PASS / 14 expected gated skips / 0 failed; alembic check CLEAN; production untouched;
+no Telegram live; no deployment.
 
 Status aktual:
 

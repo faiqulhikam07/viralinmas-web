@@ -119,6 +119,17 @@ from app.models.product_catalog import (
     ProductPlan,
 )
 
+from app.models.operations import (
+    AlertSeverity,
+    AlertStatus,
+    HealthComponent,
+    HealthStatus,
+    IncidentSeverity,
+    IncidentStatus,
+    OperationalAlert,
+    OperationalIncident,
+)
+
 
 __all__ = [
     "Base",
@@ -163,4 +174,12 @@ __all__ = [
     "Capability",
     "CapabilityAvailability",
     "PlanCapability",
+    "HealthComponent",
+    "HealthStatus",
+    "OperationalAlert",
+    "AlertSeverity",
+    "AlertStatus",
+    "OperationalIncident",
+    "IncidentSeverity",
+    "IncidentStatus",
 ]
