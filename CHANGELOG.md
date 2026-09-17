@@ -3,6 +3,41 @@
 This changelog records stable/merged milestones only. Active work belongs in
 `docs/CURRENT_TASK.md`; portfolio status belongs in the Master Checklist.
 
+## 2026-09-17
+
+### Web — B11 Payment Regression + Controlled Telegram E2E (stable main)
+
+- Commits:
+  - `9ef15be` — test(payment): harden retry and postgres idempotency
+  - `94709e9` — feat(payment): harden B11 staging execution gate
+  - `1b20b60` — docs(payment): close B11 staging exit gate (stable main checkpoint)
+- Fast-forward merged to main; GitHub main verified at `1b20b606601c607ed76a5092ea6a428241738815`.
+- Retry and idempotency hardened and verified with real local PostgreSQL.
+- Dedicated B11 controlled staging execution pack:
+  - Preflight verification
+  - Connected DB identity validation
+  - Exact fixture seeder
+  - Verifier
+  - Dedicated staging DB isolation
+  - Explicit staging config
+- Automated evidence:
+  - 62 pack PASS
+  - 43 B11 PG PASS
+  - Staging/transaction subset 181 PASS / 2 foreign skips
+  - Full backend 970 PASS / 10 foreign gated skips / 0 fail
+- Controlled live staging reject:
+  - Dedicated staging bot and test recipient verified
+  - Exactly one eligible live reject action
+  - First worker run Processed: 1
+  - Telegram reject message received by recipient
+  - Transaction status rejected
+  - Action completed (`attempt_count = 1`, `completed_at` present, `last_error` absent)
+  - Finalize audit exactly once (`payment.transaction.reject.finalize` count = 1)
+  - Entitlement count 0
+  - Verifier PASS
+  - Zero-work rerun and second verification owner-confirmed safe
+- Production was not touched. Deployment was not claimed.
+
 ## 2026-09-16
 
 ### Web — B13 Payment Owner Operations Completion (stable main)
