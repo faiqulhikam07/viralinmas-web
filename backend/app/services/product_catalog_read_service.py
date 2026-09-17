@@ -13,7 +13,26 @@ from app.schemas.product_catalog import (
     PublicProductCatalogData,
     PublicProductOfferData,
     PublicProductPlanData,
+    PublicProductSummary,
 )
+
+
+def list_public_products(db: Session) -> list[PublicProductSummary]:
+    """List active public products in deterministic order (no auth required)."""
+    products = db.scalars(
+        select(Product)
+        .where(Product.is_active.is_(True))
+        .order_by(Product.id)
+    ).all()
+
+    return [
+        PublicProductSummary(
+            slug=product.slug,
+            name=product.name,
+            description=product.description,
+        )
+        for product in products
+    ]
 
 
 def get_public_product_catalog(

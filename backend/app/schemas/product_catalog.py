@@ -31,3 +31,13 @@ class PublicProductCatalogData(BaseModel):
     name: str
     description: str | None
     plans: list[PublicProductPlanData]
+
+
+class PublicProductSummary(BaseModel):
+    slug: str
+    name: str
+    description: str | None
+
+
+class PublicProductListData(BaseModel):
+    products: list[PublicProductSummary]

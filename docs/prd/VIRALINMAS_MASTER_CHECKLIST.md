@@ -176,10 +176,10 @@ Status exit criteria:
 
 | ID | Item | Status | Catatan |
 |---|---|---|---|
-| PUB-001 | Public information architecture | PLANNED | `/`, products, pricing, demo |
-| PUB-002 | Brand/home page | PLANNED | SaaS style |
-| PUB-003 | Product catalog | PLANNED | Data-driven |
-| PUB-004 | Payment Bot product page | PLANNED | Flagship |
+| PUB-001 | Public information architecture | DONE (P01, belum merge) | PUBLIC `/`, `/products`, `/products/[slug]` vs AUTH `/login` vs ADMIN `/admin/*` + redirect legacy eksplisit |
+| PUB-002 | Brand/home page | DONE (P01, belum merge) | SaaS style, tanpa klaim unsupported; browser QA desktop+mobile PASS |
+| PUB-003 | Product catalog | DONE (P01, belum merge) | Data-driven: `GET /api/v1/catalog/products` + index/detail; 7 tes baru PASS |
+| PUB-004 | Payment Bot product page | DONE (P01, belum merge) | `/products/payment-bot` data-driven (plans/capabilities/offers); order via Telegram, tanpa checkout palsu |
 | PUB-005 | Plan/capability comparison | BLOCKED | Final plan/capability decision |
 | PUB-006 | Rental offer presentation | PLANNED | Offer, bukan plan |
 | PUB-007 | Source purchase presentation | PLANNED | Offer, bukan plan |
@@ -306,7 +306,7 @@ Status exit criteria:
 
 # M. Tugas Saat Ini
 
-**Batch aktif:** tidak ada (baseline bersih di `main` @ `267d9d5`; batch berikutnya: Public Storefront / Commerce foundation).
+**Batch aktif:** `P01 — PUBLIC STOREFRONT / COMMERCE FOUNDATION` (branch `feat/public-commerce-foundation`, base `ed7bb32`; IN PROGRESS / OWNER REVIEW PENDING — Control Plane dipindah ke `/admin/*`, public shell + katalog data-driven, tanpa checkout/payment/customer).
 **Terakhir diselesaikan:** `ADMINCN FIDELITY REDESIGN + CUSTOM SELECT + ANALYTICS BLOCKER`
 (**DONE / MERGED / STABLE ON MAIN**: `5b7cc37` + `c4052e0`, fast-forward merged; AdminCN dipakai hanya sebagai
 visual reference lokal di `reference/frontend/admincn/` yang di-`.gitignore`; runtime tetap frontend VIRALINMAS,

@@ -37,24 +37,49 @@ export type PublicProductCatalog = {
   plans: PublicProductPlan[];
 };
 
+export type PublicProductSummary = {
+  slug: string;
+  name: string;
+  description: string | null;
+};
+
 type ApiResponse<T> = {
   success: boolean;
   data: T;
   meta: Record<string, unknown>;
 };
 
+export class CatalogError extends Error {
+  status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = "CatalogError";
+    this.status = status;
+  }
+}
+
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL ??
   "http://localhost:8000/api/v1";
 
 export async function getPaymentBotCatalog(): Promise<PublicProductCatalog> {
+  return getProductCatalog("payment-bot");
+}
+
+export async function getProductCatalog(
+  slug: string,
+): Promise<PublicProductCatalog> {
   const response = await fetch(
-    `${API_BASE_URL}/catalog/products/payment-bot`,
+    `${API_BASE_URL}/catalog/products/${encodeURIComponent(slug)}`,
   );
 
   if (!response.ok) {
-    throw new Error(
-      "Gagal mengambil katalog Payment Bot.",
+    throw new CatalogError(
+      response.status === 404
+        ? "Produk tidak ditemukan."
+        : "Gagal mengambil katalog produk.",
+      response.status,
     );
   }
 
@@ -62,4 +87,22 @@ export async function getPaymentBotCatalog(): Promise<PublicProductCatalog> {
     await response.json();
 
   return body.data;
+}
+
+export async function getProductList(): Promise<PublicProductSummary[]> {
+  const response = await fetch(
+    `${API_BASE_URL}/catalog/products`,
+  );
+
+  if (!response.ok) {
+    throw new CatalogError(
+      "Gagal mengambil daftar produk.",
+      response.status,
+    );
+  }
+
+  const body: ApiResponse<{ products: PublicProductSummary[] }> =
+    await response.json();
+
+  return body.data.products;
 }

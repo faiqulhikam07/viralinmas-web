@@ -14,7 +14,7 @@ export default function LoginPage(){
   useEffect(() => {
     getMe()
       .then(() => {
-        router.replace("/");
+        router.replace("/admin");
       })
       .catch(() => {
         // stay on login page
@@ -30,7 +30,7 @@ export default function LoginPage(){
       // clear credentials
       setUsername("");
       setPassword("");
-      router.replace("/");
+      router.replace("/admin");
     }
     catch(e){setError(e instanceof Error?e.message:"Login gagal.");}
     finally{setLoading(false);}

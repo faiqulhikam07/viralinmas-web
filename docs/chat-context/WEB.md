@@ -10,7 +10,7 @@ Internal Web/control-plane VIRALINMAS: dashboard owner/admin, API, shared Postgr
 
 `C:\dev-vir\viralinmas-web`
 
-Branch: `main` @ `267d9d5` (= `origin/main`; `feat/frontend-redesign-phase1` fast-forward merged ke commit yang sama; worktree bersih).
+Branch: `feat/public-commerce-foundation` (base `ed7bb32`; pekerjaan P01 belum di-commit).
 
 ## SOURCE OF TRUTH
 
@@ -38,7 +38,7 @@ File ini hanya continuity; bila beda dengan source di atas, source terbaru yang 
 
 ## PROSES
 
-Tidak ada batch aktif. Worktree bersih di `main`.
+- **P01 — PUBLIC STOREFRONT / COMMERCE FOUNDATION** — IMPLEMENTED / OWNER REVIEW PENDING: PUBLIC (`/`, `/products`, `/products/[slug]`) vs ADMIN (`/admin/*`) dipisahkan; Control Plane pindah namespace dengan redirect legacy eksplisit; `GET /api/v1/catalog/products` baru (tanpa migration); login → `/admin`; browser QA 38/39 PASS (sisa = console-401 anonim yang expected). Tanpa checkout/payment/customer; tanpa klaim unsupported.
 
 ## BELUM
 
@@ -46,15 +46,15 @@ Tidak ada batch aktif. Worktree bersih di `main`.
 - Real cloud off-server connector (OPS-005 live) dan production backup scheduler/cron.
 - Frontend monitoring page (deferred; `/operations/*` sudah read-only).
 - Sisa suite PostgreSQL gated yang belum dijalankan di mesin ini (B03E/B03F/B04H/B05/B06/B07/B11 staging/B14); B09B sudah ditutup.
-- Storefront publik, commerce/customer portal, rental, source sale, Media Bot, Menfess.
+- Perluasan storefront (PUB-005 pricing, PUB-008 demo), commerce/customer portal, rental, source sale, Media Bot, Menfess.
 
 ## LAST CHECKPOINT
 
-AdminCN frontend redesign + analytics blocker remediation merged ke main (`267d9d5`); technically verified, production NOT DEPLOYED / NOT VERIFIED; tanpa Telegram live, tanpa production.
+P01 storefront/commerce foundation implemented di branch (belum merge); Control Plane stabil tidak regression; production NOT DEPLOYED / NOT VERIFIED; tanpa Telegram live, tanpa production.
 
 ## NEXT
 
-- **Next implementation milestone: Public Storefront / Commerce foundation** (satu batch, sesuai canonical docs; PUBLIC = website/storefront publik, CUSTOMER = domain terpisah kemudian, ADMIN = control plane internal tetap terpisah). Batch ini belum dimulai — batch ini hanya menutup milestone lama dan menegakkan baseline source-of-truth yang bersih.
+- **OWNER: review + merge P01** (`feat/public-commerce-foundation`). Lanjut roadmap: PUB-005 pricing (menunggu keputusan owner), PUB-008 demo, COM/RENT/SRC milestones.
 
 ## IMPORTANT BOUNDARIES
 

@@ -513,40 +513,40 @@ export function AppShell({ user, title, subtitle, children }: Props) {
 
   /* ── 1. Overview Menu ── */
   const overviewMenu: MenuItem[] = [
-    { href: "/", label: "Dashboard Keseluruhan", icon: <IconDashboard /> },
-    { href: "/analytics", label: "Revenue Analytics", icon: <IconChart /> },
+    { href: "/admin", label: "Dashboard Keseluruhan", icon: <IconDashboard /> },
+    { href: "/admin/analytics", label: "Revenue Analytics", icon: <IconChart /> },
   ];
 
   /* ── 2. Kelola Bot (Bot Engine) ── */
   const botsMenu: MenuItem[] = [
-    { href: "/bots", label: "Semua Bot Terdaftar", icon: <IconBot /> },
-    { href: "/bots?type=media", label: "Bot Media", icon: <IconMedia />, badge: "Media", badgeColor: "blue" },
-    { href: "/bots?type=menfess", label: "Bot Menfess", icon: <IconMenfess />, badge: "Token", badgeColor: "purple" },
-    { href: "/bots?type=payment", label: "Bot Payment (VIP)", icon: <IconVipPayment />, badge: "VIP Group", badgeColor: "amber" },
-    { href: "/telegram-actions", label: "Telegram Actions", icon: <IconTelegram /> },
-    { href: "/bot-blocklist", label: "Bot Blocklist", icon: <IconBlock /> },
+    { href: "/admin/bots", label: "Semua Bot Terdaftar", icon: <IconBot /> },
+    { href: "/admin/bots?type=media", label: "Bot Media", icon: <IconMedia />, badge: "Media", badgeColor: "blue" },
+    { href: "/admin/bots?type=menfess", label: "Bot Menfess", icon: <IconMenfess />, badge: "Token", badgeColor: "purple" },
+    { href: "/admin/bots?type=payment", label: "Bot Payment (VIP)", icon: <IconVipPayment />, badge: "VIP Group", badgeColor: "amber" },
+    { href: "/admin/telegram-actions", label: "Telegram Actions", icon: <IconTelegram /> },
+    { href: "/admin/bot-blocklist", label: "Bot Blocklist", icon: <IconBlock /> },
   ];
 
   /* ── 3. Payment Pusat (Central Billing Hub) ── */
   const paymentBotMenu: MenuItem[] = [
-    { href: "/payment", label: "Billing & Mutasi", icon: <IconCentralPayment />, badge: "VIP", badgeColor: "blue" },
-    { href: "/payment/package-management", label: "Paket VIP", icon: <IconPackage /> },
-    { href: "/payment/promos", label: "Promo Management", icon: <IconPackage /> },
-    { href: "/payment/membership-management", label: "Membership VIP", icon: <IconMembership /> },
-    { href: "/payment/rejoin", label: "Rejoin Management", icon: <IconMembership /> },
-    { href: "/payment/manual-sales", label: "Manual Sale", icon: <IconPackage /> },
-    { href: "/payment/manual-claims", label: "Manual Claims", icon: <IconPackage /> },
-    { href: "/payment/support", label: "Support & Klaim Manual", icon: <IconSupport /> },
-    { href: "/payment/channels", label: "Saluran Pembayaran (QRIS/E-Wallet)", icon: <IconChannel /> },
-    { href: "/payment/settings", label: "Pengaturan Gateway", icon: <IconSettings /> },
-    { href: "/payment/broadcast", label: "Broadcast Pembayaran", icon: <IconBroadcast /> },
-    { href: "/payment/broadcast-jobs", label: "Antrean Broadcast", icon: <IconBroadcast /> },
+    { href: "/admin/payment", label: "Billing & Mutasi", icon: <IconCentralPayment />, badge: "VIP", badgeColor: "blue" },
+    { href: "/admin/payment/package-management", label: "Paket VIP", icon: <IconPackage /> },
+    { href: "/admin/payment/promos", label: "Promo Management", icon: <IconPackage /> },
+    { href: "/admin/payment/membership-management", label: "Membership VIP", icon: <IconMembership /> },
+    { href: "/admin/payment/rejoin", label: "Rejoin Management", icon: <IconMembership /> },
+    { href: "/admin/payment/manual-sales", label: "Manual Sale", icon: <IconPackage /> },
+    { href: "/admin/payment/manual-claims", label: "Manual Claims", icon: <IconPackage /> },
+    { href: "/admin/payment/support", label: "Support & Klaim Manual", icon: <IconSupport /> },
+    { href: "/admin/payment/channels", label: "Saluran Pembayaran (QRIS/E-Wallet)", icon: <IconChannel /> },
+    { href: "/admin/payment/settings", label: "Pengaturan Gateway", icon: <IconSettings /> },
+    { href: "/admin/payment/broadcast", label: "Broadcast Pembayaran", icon: <IconBroadcast /> },
+    { href: "/admin/payment/broadcast-jobs", label: "Antrean Broadcast", icon: <IconBroadcast /> },
   ];
 
   /* ── 4. Jual & Sewa Bot (Marketplace) ── */
   const vcsMenu: MenuItem[] = [
-    { href: "/payment/talents", label: "Talent Payment Bot", icon: <IconMedia /> },
-    { href: "/payment/vs-config", label: "Katalog Talent VCS", icon: <IconMedia /> },
+    { href: "/admin/payment/talents", label: "Talent Payment Bot", icon: <IconMedia /> },
+    { href: "/admin/payment/vs-config", label: "Katalog Talent VCS", icon: <IconMedia /> },
   ];
 
   /* ── 5. Multi-Project / Persiapan Project Lain ── */
@@ -558,7 +558,7 @@ export function AppShell({ user, title, subtitle, children }: Props) {
 
   /* ── 6. Sistem & Owner ── */
   const systemMenu: MenuItem[] = [
-    { href: "/audit-logs", label: "Audit Log Aktivitas", icon: <IconLog /> },
+    { href: "/admin/audit-logs", label: "Audit Log Aktivitas", icon: <IconLog /> },
   ];
 
   /* Single source of truth for both rendering and the header breadcrumb. */
@@ -575,40 +575,40 @@ export function AppShell({ user, title, subtitle, children }: Props) {
     (section) => !section.ownerOnly || user.role === "OWNER",
   );
 
-  /* ── Active Route Matching ── */
+  /* ── Active Route Matching (admin namespace) ── */
   function isActive(href: string) {
     if (href === "#") return false;
-    if (href === "/") return pathname === "/";
+    if (href === "/admin") return pathname === "/admin";
 
-    if (href.startsWith("/bots?")) {
+    if (href.startsWith("/admin/bots?")) {
       return false; // specific subfilters
     }
 
-    if (href === "/bots") {
-      return pathname === "/bots";
+    if (href === "/admin/bots") {
+      return pathname === "/admin/bots";
     }
 
-    if (href === "/payment") {
+    if (href === "/admin/payment") {
       return (
-        pathname === "/payment" ||
-        (pathname.startsWith("/payment") &&
-          !pathname.startsWith("/payment/support") &&
-          !pathname.startsWith("/payment/promos") &&
-          !pathname.startsWith("/payment/package-management") &&
-          !pathname.startsWith("/payment/membership-management") &&
-          !pathname.startsWith("/payment/vs-config") &&
-          !pathname.startsWith("/payment/settings") &&
-          !pathname.startsWith("/payment/channels") &&
-          !pathname.startsWith("/payment/broadcast") &&
-          !pathname.startsWith("/payment/broadcast-jobs"))
+        pathname === "/admin/payment" ||
+        (pathname.startsWith("/admin/payment") &&
+          !pathname.startsWith("/admin/payment/support") &&
+          !pathname.startsWith("/admin/payment/promos") &&
+          !pathname.startsWith("/admin/payment/package-management") &&
+          !pathname.startsWith("/admin/payment/membership-management") &&
+          !pathname.startsWith("/admin/payment/vs-config") &&
+          !pathname.startsWith("/admin/payment/settings") &&
+          !pathname.startsWith("/admin/payment/channels") &&
+          !pathname.startsWith("/admin/payment/broadcast") &&
+          !pathname.startsWith("/admin/payment/broadcast-jobs"))
       );
     }
 
-    if (href === "/payment/broadcast") {
+    if (href === "/admin/payment/broadcast") {
       return (
-        pathname === "/payment/broadcast" ||
-        (pathname.startsWith("/payment/broadcast") &&
-          !pathname.startsWith("/payment/broadcast-jobs"))
+        pathname === "/admin/payment/broadcast" ||
+        (pathname.startsWith("/admin/payment/broadcast") &&
+          !pathname.startsWith("/admin/payment/broadcast-jobs"))
       );
     }
 

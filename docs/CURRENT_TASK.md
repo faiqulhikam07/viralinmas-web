@@ -1,7 +1,7 @@
 # CURRENT TASK
 
 **Updated:** 2026-09-18
-**Sumber status:** Git (`main` @ `267d9d5` = `origin/main`; `feat/frontend-redesign-phase1` fast-forward merged ke commit yang sama; worktree bersih). Jika docs dan Git berbeda, Git yang benar.
+**Sumber status:** Git (branch `feat/public-commerce-foundation`, base `ed7bb32`; pekerjaan P01 belum di-commit). Jika docs dan Git berbeda, Git yang benar.
 
 ## DONE
 
@@ -85,12 +85,23 @@
 - **Frontend monitoring page** — deferred; `/operations/*` sudah read-only dan siap dikonsumsi Monitor Bot.
 - **Sisa suite PostgreSQL gated** yang belum dijalankan di mesin ini (DB disposable belum diprovision): B03E, B03F, B04H, B05, B06, B07, B11 staging, B14.
   B09B sudah ditutup. Jangan provisioning stack asing hanya untuk menghapus skip.
-- **Storefront publik (PUB-\*), commerce/customer portal (COM-\*), rental/fleet (RENT-\*), source sale (SRC-\*), Media Bot (MEDIA-\*), Menfess (MEN-\*)** — future scope sesuai PRD.
+- **Perluasan storefront (PUB-005 pricing, PUB-008 demo), commerce/customer portal (COM-\*), rental/fleet (RENT-\*), source sale (SRC-\*), Media Bot (MEDIA-\*), Menfess (MEN-\*)** — future scope sesuai PRD.
+
+## PROSES
+
+- **P01 — PUBLIC STOREFRONT / COMMERCE FOUNDATION** — IMPLEMENTED / OWNER REVIEW PENDING (branch `feat/public-commerce-foundation`, base `ed7bb32`; Control Plane stabil tidak tersentuh secara perilaku):
+  - **Route architecture:** PUBLIC `/`, `/products`, `/products/[slug]`; AUTH `/login`; ADMIN `/admin` + 25 sub-route (dashboard, analytics, bots, payment/*, telegram-actions, dst.); redirect legacy eksplisit di `next.config.ts` (`/payment/*`, `/analytics`, `/bots`, `/admins`, `/audit-logs`, `/bot-blocklist`, `/telegram-actions/*` → `/admin/...` dengan query preserved; `/store/payment-bot` → `/products/payment-bot`).
+  - **Public shell baru** (`components/public-shell.tsx`): brand header, nav Beranda/Produk + link Portal Admin terpisah, mobile hamburger, footer — tanpa sidebar/topbar admin. Home: hero, produk data-driven, explainer Rental vs Source, alur pemesanan, tanpa klaim unsupported (tanpa statistik/testimoni/uptime palsu).
+  - **Backend:** `GET /api/v1/catalog/products` (ringkasan aktif, order deterministik by id, tanpa auth, tanpa field privat) + reuse penuh model Product/ProductPlan/Capability/PlanCapability/ProductOffer; tanpa migration; tanpa domain duplikat; tanpa checkout/payment/customer.
+  - **Login/auth:** post-login → `/admin`; `/login` terautentikasi → `/admin`; `/admin` anonim → `/login`; `/` publik tidak pernah redirect paksa.
+  - **Validasi:** backend 1185 passed / 16 skipped (7 tes katalog baru); frontend eslint/tsc/build PASS (30 route: publik 3 + admin 26 + login + stub); stale-route scan 0; browser QA 38/39 assertions PASS (1 sisa = console-401 anonim yang expected pada halaman auth-guarded).
+  - **Dilaporkan ke owner (tidak dihapus diam-diam):** `frontend/app/store/payment-bot/page.module.css` yatim setelah halaman menjadi redirect stub — aman dihapus bila owner setuju.
 
 ## NEXT
 
-- **Next implementation milestone: Public Storefront / Commerce foundation** (satu batch, sesuai canonical docs). Boleh hapus `reference/frontend/admincn` beserta `node_modules`-nya bila tidak diperlukan lagi (folder tetap gitignored dan tidak pernah masuk Git).
-- Remediasi gated B09B sudah selesai, jadi tidak ada lagi prasyarat suite gated.
+- **OWNER: review + merge P01** (branch `feat/public-commerce-foundation`).
+- Setelah merge, batch berikut sesuai roadmap: perluasan storefront (PUB-005 pricing menunggu keputusan owner; PUB-008 demo; COM/RENT/SRC milestones).
+- Boleh hapus `reference/frontend/admincn` beserta `node_modules`-nya bila tidak diperlukan lagi (folder tetap gitignored dan tidak pernah masuk Git).
 
 ## BOUNDARY
 
