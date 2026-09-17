@@ -1,126 +1,89 @@
 # VIRALINMAS Agent Rules
 
-These hard rules apply to humans and AI working in this repository.
+Hard rules untuk setiap agent/AI yang bekerja di repository ini. Tutorial
+setup ada di [docs/tools-owner/START_HERE.md](docs/tools-owner/START_HERE.md);
+workflow AI canonical ada di
+[docs/tools-owner/AI_OPERATING_RULES.md](docs/tools-owner/AI_OPERATING_RULES.md).
 
 ## Source of truth
 
-When information conflicts, use this order:
+Saat informasi konflik, urutan kebenaran:
 
-1. Latest explicit owner decision.
-2. `docs/prd/VIRALINMAS_MASTER_PRD.md` for product contract.
-3. `docs/prd/VIRALINMAS_MASTER_CHECKLIST.md` for portfolio status.
-4. `docs/CURRENT_TASK.md` for the active Web task.
-5. `docs/project/DECISIONS.md` and `MIGRATION_PARITY.md`.
-6. Source, migrations, automated tests, and Git history for implementation facts.
+1. Keputusan owner terbaru yang eksplisit.
+2. `docs/prd/VIRALINMAS_MASTER_PRD.md` — product contract.
+3. `docs/prd/VIRALINMAS_MASTER_CHECKLIST.md` — portfolio status.
+4. `docs/CURRENT_TASK.md` — task aktif repo ini.
+5. `docs/project/DECISIONS.md` dan `docs/project/MIGRATION_PARITY.md`.
+6. Source, migrations, automated tests, Git history — fakta implementasi.
 7. Architecture/runbook docs.
-8. Archived docs only as historical reference.
+8. `docs/archive/` — historis saja.
 
-Use `UNVERIFIED` or `TODO: NEED TO VERIFY` when evidence is absent.
-
-## Start of task
-
-Read-only checks:
-
-```powershell
-git status --short
-git branch --show-current
-git log -1 --oneline
-git remote -v
-```
-
-Read AGENTS, CURRENT_TASK, the relevant architecture/decision docs, and the
-source/tests in scope. Do not pull/rebase automatically over local changes.
+Tanpa evidence: tulis `UNVERIFIED` / `TODO: NEED TO VERIFY`. Jangan menebak.
 
 ## Hard safety rules
 
-- Do not expose or commit actual env files, tokens, database credentials,
-  cookies, SSH/private keys, Telegram sessions, private identifiers, database
-  dumps, recovery data, or user data.
-- Do not use production DB, live Telegram, payment, VPS, migration, deploy, or
-  destructive actions without exact owner authorization.
-- Do not perform Git mutation unless the owner authorizes the exact action.
-- Never use `git add .`; owner stages reviewed paths explicitly.
-- Do not reset, clean, overwrite, or discard local WIP.
-- One writer per file/domain.
-- Do not claim test, staging, push, merge, deploy, or production success without
-  evidence from the matching environment.
+- Jangan expose/commit env asli, token, password, key, cookie, Telegram
+  session, dump database, recovery data, atau data user.
+- Jangan sentuh production DB, live Telegram/payment, VPS, migration, deploy,
+  atau destructive action tanpa exact owner authorization.
+- Jangan melakukan Git mutation tanpa instruksi owner untuk exact action.
+  Jangan `git add .`; stage path-spesifik.
+- Jangan reset/clean/overwrite/discard WIP lokal.
+- Satu writer per file/domain.
+- Jangan claim success tanpa evidence dari environment yang sesuai.
+- Stop dan eskalasi bila contract/authority/data-safety ambigu.
 
-Canonical AI roles and workflow:
+## Scope
 
-- `docs/tools-owner/AI_OPERATING_RULES.md`
-- `docs/tools-owner/DAILY_WORKFLOW.md`
-
-## Scope and implementation
-
-- Use the smallest coherent feature slice.
-- Preserve existing behavior and public/shared contracts.
-- Do not change framework, dependency, schema, or architecture broadly without
-  owner approval.
-- Shared PostgreSQL changes require Alembic migration in this repository and a
-  Payment Bot compatibility check.
-- Do not modify generated output manually.
-- Keep Telegram live execution off in development.
+- Smallest coherent feature slice; jangan broaden scope.
+- Preserve existing behavior dan public/shared contracts.
+- Framework/dependency/schema/architecture besar butuh owner approval.
+- Shared PostgreSQL changes lewat Alembic di repo ini + compatibility check
+  Payment Bot.
+- Automated testing semaksimal mungkin (unit/integration, mock/fake, disposable
+  PG, lint/build). Manual test owner hanya jika benar-benar tidak bisa
+  diotomasi — nyatakan `BUTUH TEST OWNER: YA` + alasan.
+- Telegram live bukan gate rutin; gunakan mock/fake/staging (policy lengkap di
+  AI_OPERATING_RULES).
 
 ## Critical shared contracts
 
-- Web and Payment production use one PostgreSQL contract.
-- Effective entitlement is active only when status is active and expiry is null
-  or in the future.
-- Package duration null means lifetime; finite duration is 1 to 3650 days.
-- Reminder uniqueness includes entitlement, reminder day, and expiry snapshot.
-- Broadcast remains planned until explicit OWNER dispatch.
-- HTTP 429 may be scheduled for retry; timeout/network ambiguity must not cause
-  an automatic blind resend.
+- Web dan Payment production memakai satu PostgreSQL contract.
+- Entitlement aktif hanya jika status active dan expiry null/future.
+- Package duration null = lifetime; finite duration 1–3650 hari.
+- Broadcast tetap `planned` sampai OWNER dispatch eksplisit.
+- HTTP 429 boleh dijadwalkan retry; timeout/network ambiguity tidak boleh
+  memicu automatic blind resend.
 
-## Validation
+## Start of task
 
-Backend:
+Read-only:
 
 ```powershell
-Set-Location backend
-.\.venv\Scripts\python.exe -m pytest -q
-.\.venv\Scripts\python.exe -m alembic check
+git status --short; git branch --show-current; git log -1 --oneline; git remote -v
 ```
 
-Frontend:
+Lalu baca AGENTS, CURRENT_TASK, docs yang relevan, dan source/test dalam scope.
 
-```powershell
-Set-Location frontend
-npm.cmd run lint
-npm.cmd run build
-```
+## Validation baseline
 
-Deployment files require shell/config validation when changed. Run targeted
-checks first, then regression proportional to risk. Do not weaken tests to make
-incorrect behavior pass.
+Command lengkap ada di [START_HERE bagian 8](docs/tools-owner/START_HERE.md):
+backend `pytest -q` + `alembic check`; frontend `npm run lint` + `npm run build`.
+Jalankan targeted test dulu, regression sesuai risiko. Jangan melemahkan test
+agar perilaku salah lolos.
 
 ## Documentation ownership
 
-- Product direction: Master PRD.
-- Portfolio progress: Master Checklist.
-- Active Web task only: `docs/CURRENT_TASK.md`.
-- Stable/merged milestone only: root CHANGELOG.
-- Important decisions: DECISIONS.
-- Technical behavior: architecture/domain docs.
-- Production commands: runbook next to deployment scripts.
+- Active task: `docs/CURRENT_TASK.md` (satu-satunya).
+- Portfolio: Master Checklist; product: Master PRD.
+- Stable/merged milestone: root CHANGELOG.
+- Decisions: `docs/project/DECISIONS.md`.
+- Owner command/tutorial: `docs/tools-owner/START_HERE.md`.
+- README = peta singkat, bukan status log.
+- `docs/archive/` dan `docs/audits/` = historis, bukan policy aktif.
 
-README is a short map, not a status log. Archived docs are not current policy.
+## Production dan Git
 
-## Production and Git
-
-Production deployment is performed by an authorized human after exact path/env
-verification, backup, preflight, migration review, and readiness checks. Do not
-weaken execution gates, permission checks, recipient isolation, or rollback
-requirements.
-
-Before an owner Git checkpoint:
-
-```powershell
-git diff --check
-git status --short
-git diff --stat
-git diff
-```
-
-Handoff reports changed files, tests, schema/API/Telegram impact, known risks,
-Git status, and what remains unverified.
+Production deployment dilakukan manusia berizin setelah verifikasi path/env,
+backup, preflight, dan migration review. Jangan melemahkan execution gates,
+permission checks, recipient isolation, atau rollback requirements.

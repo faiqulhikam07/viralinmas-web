@@ -56,7 +56,7 @@ berikutnya dipakai.
 | Data path | `/root/.9router` | OWNER-PROVIDED |
 | Bind | `127.0.0.1:20128` | OWNER-PROVIDED |
 | Last verified version | `0.5.75` | OWNER-PROVIDED; current live version UNVERIFIED |
-| Combos | `vir-daily`, `vir-heavy`, `vir-heavy-max` | OWNER-PROVIDED |
+| Combos | nama combo bersifat OWNER-PROVIDED dan berubah-ubah; tidak dipakai sebagai policy dokumentasi aktif | OWNER-PROVIDED |
 
 9Router adalah model gateway, bukan agent dan bukan source of truth.
 

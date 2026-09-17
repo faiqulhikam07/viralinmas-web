@@ -1,3 +1,51 @@
+# DECISIONS
+
+Keputusan yang sudah dikunci. File ini bukan changelog — hanya keputusan.
+
+---
+
+## 2026-09-17 — Workflow AI: GPT Chat menentukan batch, Owner memilih Agent/model
+
+Keputusan:
+
+- Workflow aktif: OWNER → GPT Chat (Technical Lead) menentukan batch + prompt
+  → OWNER memilih sendiri Agent/model → Agent implement + test → Agent report →
+  GPT Chat review → PASS → GPT Chat memberi command Git satu blok → OWNER
+  menjalankan Git → batch berikutnya.
+- Konsep tier Daily/Heavy/Heavy Max (dan combo `vir-*` lama)
+  dihapus dari documentation aktif. Agent tidak lagi dirouting via nama tier;
+  owner menentukan Agent/model per batch.
+- Agent tidak menentukan agent/model berikutnya.
+
+Referensi: `docs/tools-owner/AI_OPERATING_RULES.md`.
+
+---
+
+## 2026-09-17 — Automated testing sebanyak mungkin, manual test owner terakhir
+
+Keputusan:
+
+- Owner bukan tester manual utama. Agent wajib membuktikan dengan automated
+  test, mock/fake/dummy, disposable PostgreSQL, lint/build, browser automation
+  bila tersedia.
+- Manual test owner hanya jika benar-benar tidak bisa diotomasi; report wajib
+  menulis `BUTUH TEST OWNER: YA` + alasan, selain itu `TIDAK`.
+- Telegram live testing bukan gate rutin setiap batch sampai Web mendekati
+  siap; gunakan mock/fake/offline/staging. Production tetap tidak boleh
+  disentuh tanpa izin owner.
+
+---
+
+## 2026-09-17 — Owner memegang authority Git dan production
+
+Keputusan:
+
+- Git mutation (add/commit/push/merge/tag) dan production deployment tetap
+  owner-only. GPT Chat boleh menyiapkan command Git dalam satu blok setelah
+  review PASS, owner yang menjalankan.
+- Kerja dilakukan per batch coherent (coding → audit → test → docs → owner Git
+  checkpoint), bukan task kecil nanggung tanpa alasan teknis.
+
 ---
 
 ## 2026-09-10 — Master PRD Menjadi Acuan Utama Platform

@@ -306,97 +306,43 @@ Status exit criteria:
 
 # M. Tugas Saat Ini
 
-**Batch aktif:** PHASE 2C — OPERATIONAL MONITORING — LOCAL COMPLETE / MERGE PENDING.
-**Terakhir diselesaikan:** `Phase 2B backup/restore stable main` (**DONE / MERGED / STABLE ON MAIN**: `b6498f3` + `00d1afd`, migration `b7c4d1e9f2a3`, 78+53 targeted PASS, 3 real PG PASS, full backend 1058 PASS) — detail lihat CHANGELOG.
-**Sedang dikerjakan:** `Phase 2C operational monitoring` (**LOCAL COMPLETE / AUTOMATED TESTED / MERGE PENDING**):
+**Batch aktif:** PHASE 2C — OPERATIONAL MONITORING — LOCAL COMPLETE / AUTOMATED TESTED / MERGE PENDING.
+**Terakhir diselesaikan:** `Phase 2B backup/restore stable main` (**DONE / MERGED / STABLE ON MAIN**: `b6498f3` + `00d1afd`, migration `b7c4d1e9f2a3`) — detail lihat CHANGELOG.
+**Sedang dikerjakan:** `Phase 2C operational monitoring` (**LOCAL COMPLETE / AUTOMATED TESTED / MERGE PENDING**, commit `672cc50`):
 OPS-007..010 implemented (queue health summary read-only + dead-letter classification, stdlib resource monitoring,
 TLS expiry checker with configured-domains-only contract, release drift detection) + 4 read-only APIs
 (`/operations/queues|system|tls|release`) + one-shot collector `scripts/run_operations_checks.py` (+dry-run)
 + runbooks QUEUE_FAILURE_RECOVERY & OPERATIONS_MONITORING; monitoring tests 46 PASS (40 service + 6 API);
-combined targeted 162 PASS (ops+backup+monitoring); collector smoke on real PG 55446 PASS (queues healthy,
-release db_revision == head `b7c4d1e9f2a3`); full backend 1104 PASS / 15 gated skips / 0 failed;
-no new migration (reuses Phase 2A schema); production untouched; no Telegram live; no deployment.
+combined targeted 162 PASS; collector smoke on real PG 55446 PASS (release db_revision == head `b7c4d1e9f2a3`);
+full backend 1104 PASS / 15 gated skips / 0 failed; no new migration (reuses Phase 2A schema);
+production untouched; no Telegram live; no deployment.
 
-Status aktual:
+Status ringkas batch sebelumnya (detail evidence ada di Git history / audit / CHANGELOG):
 
-- B09B Broadcast Audience Parity **DONE / MERGED** (`5f26bac`);
-- B09C Broadcast Delivery Parity **DONE / VERIFIED**: HTML-safe splitting, fail-closed
-  validation, oversized media button fix; 42 focused + 102 subset + 804 full
-  backend PASS (9 skipped); FE tsc/lint/build PASS; Sol targeted final
-  re-review PASS;
-- B09D Broadcast Lifecycle / Ops: **DONE / MERGED / STABEL DI MAIN**;
-  implementation `c7c2d32` — feat(broadcast): harden lifecycle operations;
-  stable main checkpoint `58a1717` (fast-forward, push `origin/main` VERIFIED);
-  code audit PASS dan senior final review PASS; safe cancel lifecycle / row
-  locking; 35 targeted + 180 broadcast regression PASS (8 skipped), serta 2
-  real PostgreSQL lifecycle tests PASS (25 deselected, exit code 0); Telegram
-  live / production / deployment BELUM;
-- B10 Payment User Control Center: **DONE / MERGED / STABEL DI MAIN**;
-  implementation `51532c6` — frontend consolidation only; package-name mapping,
-  entitlement empty state, Telegram Action/Audit preview count indicators,
-  user-scoped navigation via `?user_id=` query params; OWNER/ADMIN behavior
-  preserved; backend/API/DB/migrations untouched; TypeScript/lint/build/final
-  review PASS; production / deployment BELUM;
-- B11 Payment regression + Telegram E2E: **DONE / MERGED / E2E-STAGING VERIFIED / STABLE ON MAIN**;
-  implementation/tests `9ef15be`, staging hardening `94709e9`, stable main checkpoint `1b20b60`
-  (fast-forward merged to main); retry/idempotency real PG verified (43 PG PASS); staging execution
-  pack (62 PASS, staging subset 181 PASS, full backend 970 PASS / 10 foreign skips); local staging
-  rehearsal on dedicated PG `viralinmas_b11_staging` preflight PASS; controlled staging reject PASS
-  (dedicated staging bot & recipient, `Processed: 1`, Telegram recipient received, transaction
-  rejected, action completed); exactly-once audit proof (`reject.finalize` audit count = 1);
-  entitlement zero (count = 0); verifier PASS, rerun safe; production untouched/not deployed;
-- B12 PostgreSQL rehearsal/shared roundtrip: **DONE / MERGED / PRODUCTION-SNAPSHOT REHEARSAL VERIFIED / STABLE ON MAIN**
-  (commits `265a051`, `fbd52ee`, stable main checkpoint `e4fd44b`); automated synthetic roundtrip PASS;
-  rehearsal production snapshot aktual 2026-09-14 (`VIRALINMAS-DOMAINESIA-BACKUP-2026-09-14.tar.gz`,
-  SHA256 verified) restored ke disposable local PostgreSQL (`viralinmas_b12_test`), upgrade Alembic
-  dari `44e43b77a691` ke head `a1b2c3d4e5f6` sukses, alembic check clean, core table counts preserved,
-  invariants/constraints dan Web ORM read smoke PASS; production tidak disentuh / tidak dideploy;
-- B13 Payment Owner Operations Completion: **DONE / MERGED / STABLE ON MAIN**
-  (implementation `87391da`, stable main checkpoint `ea16461`, fast-forward merged
-  to main, `origin/main` push VERIFIED); frontend only, menutup major frontend gaps
-  untuk B05 (Manual Sale/Claim), B06 (Support Actions), dan B07 (Rejoin/restore);
-  senior review PASS; micro-hardening PASS (stable request_id, literal APPROVE
-  confirmation); 100 backend regression PASS (9 skipped); frontend lint/build/type
-  validation PASS; production out of scope;
-- B03/B03F DONE untuk scope non-production dengan controlled Telegram staging
-  happy-path E2E PASS;
-- production verification tetap BELUM, production deployment tetap BELUM, dan
-  universal exactly-once tidak diklaim;
-- B04 Promo Management **LOCAL COMPLETE**; production tetap NOT VERIFIED /
-  NOT DEPLOYED;
-- B05 Manual Sale / Manual Claim **LOCAL COMPLETE / WEB OWNER PARITY VERIFIED**
-  (backend + frontend verified lokal; production belum diverifikasi);
-- B06 Support Actions **LOCAL COMPLETE / WEB OWNER PARITY VERIFIED**
-  (backend + frontend verified lokal; Telegram live / production belum diverifikasi);
-- B07 Rejoin / Restore **LOCAL COMPLETE / WEB OWNER PARITY VERIFIED**
-  (backend + frontend verified lokal; production belum diverifikasi);
+- Payment Web closeout (B03–B14, termasuk B11 E2E-staging verified dan B12
+  production-snapshot rehearsal): **DONE / MERGED / STABLE ON MAIN**;
+  production verification dan deployment tetap **BELUM** (checkpoint terpisah);
+- B09 broadcast parity/lifecycle (B09B/B09C/B09D) dan B10 user control center:
+  **DONE / MERGED / STABLE ON MAIN**;
+- Phase 2A Ops Foundation: **DONE / MERGED / STABLE ON MAIN** (`36eea63`,
+  migration `a3f6c9b2d5e8`);
+- Phase 2B Backup + Restore: **DONE / MERGED / STABLE ON MAIN**
+  (`b6498f3` + `00d1afd`, migration `b7c4d1e9f2a3`); real cloud off-server
+  connector dan production scheduler/cron rollout **BELUM**;
 - WEB MILESTONE CLOSEOUT: **PLANNED**;
-- Next development focus: **WEB MILESTONE CLOSEOUT / NEXT PLATFORM PHASE** (fase Payment
-  owner-control-plane beserta operational gates B11 dan B12 telah selesai dan stabil di main;
-  production verification dan deployment tetap checkpoint terpisah dan tidak diklaim).
+- Next development focus: **MON-001..MON-009 Monitor Bot** setelah Phase 2C merge.
 
 **Fresh-PC local setup: LOCAL PASS**, dikonfirmasi owner 2026-09-11:
+PostgreSQL lokal + `viralinmas_dev`, Alembic head + seed DEV owner,
+backend/frontend run, DEV login berhasil. Panduan: `docs/tools-owner/START_HERE.md`.
 
-- PostgreSQL lokal berjalan dan `viralinmas_dev` tersedia;
-- Alembic upgrade head dan seed DEV owner berhasil;
-- backend/frontend dapat dijalankan dan DEV login berhasil;
-- repository lokal dapat diakses.
+Workflow: GPT Chat menjadi Technical Lead; owner menentukan Agent/model per
+batch; commit/push tetap checkpoint owner. Final
+[audit B03F](../audits/BATCH_03F_TELEGRAM_STAGING_READINESS_AUDIT.md) mencatat
+staging happy-path E2E PASS. Production verification tetap **BELUM**.
 
-Panduan owner:
-
-- `docs/tools-owner/START_HERE.md`;
-- `docs/tools-owner/AI_OPERATING_RULES.md`;
-- `docs/tools-owner/DAILY_WORKFLOW.md`.
-
-GPT Chat menjadi Technical Lead/Reviewer; GPT Work dapat dipakai sebagai Local
-Executor jika tersedia. Commit/push tetap berada pada checkpoint owner melalui
-VS Code/Git lokal.
-
-Final [audit B03F](../audits/BATCH_03F_TELEGRAM_STAGING_READINESS_AUDIT.md)
-mencatat staging happy-path E2E PASS. Production verification tetap **BELUM**.
-
-**Next checkpoint:** Web milestone closeout / next platform phase. Production verification
-dan deployment tetap checkpoint terpisah dan tidak diklaim.
+**Next checkpoint:** merge Phase 2C, lalu MON-001..MON-009 Monitor Bot.
+Production verification dan deployment tetap checkpoint terpisah.
 
 ---
 
