@@ -3,6 +3,29 @@
 This changelog records stable/merged milestones only. Active work belongs in
 `docs/CURRENT_TASK.md`; portfolio status belongs in the Master Checklist.
 
+## 2026-09-18
+
+### Web — Monitor Bot V1 (MON-001..MON-009)
+
+- Stable on main: `5753b9e` (feat(ops): add monitor bot v1). MON-010
+  remote destructive controls DEFERRED (bukan V1).
+- MON-001: config fail-closed `MONITOR_BOT_*` (token namespace sendiri,
+  terpisah dari payment token), transport injectable, runner
+  `scripts/run_monitor_bot.py` (`--once`, `--dry-run`, loop bersih, fail fast).
+- MON-002..007: read commands `/status /bots /alerts /queues /backups /incidents`
+  di atas existing domain services (tanpa duplicate logic); `/queues` read-only
+  tanpa retry; output credential-free dan bounded.
+- MON-008: notifikasi WARNING/CRITICAL dengan dedupe durable
+  (`monitor_alert_deliveries`, migration `f3a7c9e1b5d2`): SENT restart-safe
+  tidak dikirim ulang, FAILED/AMBIGUOUS backoff, recovery tanpa flood.
+- MON-009: `/ack alert <id>` + `/ack incident <nomor>` reuse existing
+  acknowledgement service (idempotent, audited atas AdminUser mapped,
+  stale-mapping deny terpusat).
+- Evidence: targeted 69 PASS; PG proof 4 PASS; combined ops/backup/monitor
+  231 PASS; full backend 1166 PASS / 16 skipped / 0 failed; `alembic check` clean.
+- Production untouched; production deployment not performed; no Telegram live
+  execution.
+
 ## 2026-09-17
 
 ### Web — Phase 2C Operational Monitoring

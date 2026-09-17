@@ -10,7 +10,7 @@ Internal Web/control-plane VIRALINMAS: dashboard owner/admin, API, shared Postgr
 
 `C:\dev-vir\viralinmas-web`
 
-Branch aktif saat penulisan: `feat/monitor-bot-v1` (dibuat dari main `522054e`; Phase 2C sudah di main).
+Branch aktif saat penulisan: `main` @ `5753b9e`.
 
 ## SOURCE OF TRUTH
 
@@ -26,24 +26,24 @@ File ini hanya continuity; bila beda dengan source di atas, source terbaru yang 
 - Phase 2A ops foundation selesai / merged.
 - Phase 2C operations/monitoring (OPS-007..010) selesai / merged / stabil di main.
 - Phase 2B backup + restore foundation selesai / merged.
+- Monitor Bot V1 (MON-001..MON-009) selesai / merged / stabil di main. MON-010 DEFERRED.
 
 ## PROSES
 
-- Monitor Bot V1 (MON-001..MON-009) adalah phase aktif: local complete / automated tested / merge pending di branch aktif. MON-010 DEFERRED.
+Tidak ada batch aktif. Next: WEB MILESTONE CLOSEOUT.
 
 ## BELUM
 
-- Merge Monitor Bot V1 ke main.
 - Cloud off-server connector, production backup scheduler, frontend monitoring page.
 - Production verification/deployment: NOT VERIFIED / NOT DEPLOYED.
 
 ## LAST CHECKPOINT
 
-Monitor Bot V1 local complete, automated tested (targeted 69 + PG proof 4 + full backend 1166 PASS), merge pending; tanpa Telegram live.
+Monitor Bot V1 merged/stable on main @ `5753b9e`; tanpa Telegram live.
 
 ## NEXT
 
-- Owner Git checkpoint merge Monitor Bot V1.
+- WEB MILESTONE CLOSEOUT.
 
 ## IMPORTANT BOUNDARIES
 

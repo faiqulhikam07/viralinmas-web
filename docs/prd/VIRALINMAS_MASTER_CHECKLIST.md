@@ -159,15 +159,15 @@ Status exit criteria:
 | OPS-008 | Disk/memory/process monitoring | DONE / MERGED / STABLE ON MAIN | `672cc50`; stdlib-only (shutil.disk_usage + /proc/meminfo/GlobalMemoryStatusEx, no psutil/shell); pid excluded from payloads; thresholds validated 0<warning<critical<=100; alert lifecycle bad->dedupe, healthy->resolve same fingerprint only |
 | OPS-009 | TLS/domain expiry monitoring | DONE / MERGED / STABLE ON MAIN | `672cc50`; stdlib ssl probe with verification ENABLED; configured domains only via OPS_TLS_DOMAINS (no arbitrary-host API, SSRF-safe); warning/critical days validated 0<critical<warning; network failure -> unhealthy + deduped alert; automated suite never touches public internet |
 | OPS-010 | Release/version monitoring | DONE / MERGED / STABLE ON MAIN | `672cc50`; APP_RELEASE_SHA/VERSION vs APP_RUNNING_*; DB revision dari alembic_version vs head dari migration metadata (no Git executable); healthy/degraded/unhealthy mapping; fingerprint release:web:drift |
-| MON-001 | Monitor Bot skeleton | LOCAL COMPLETE / AUTOMATED TESTED / MERGE PENDING | Branch `feat/monitor-bot-v1`: config fail-closed `MONITOR_BOT_*` (token namespace sendiri), transport injectable (`TelegramMonitorTransport`), runner `scripts/run_monitor_bot.py` (`--once`, `--dry-run`, loop bersih, fail fast); targeted 69 PASS, PG proof 4 PASS, full backend 1166 PASS / 16 skipped |
-| MON-002 | `/status` | LOCAL COMPLETE / AUTOMATED TESTED / MERGE PENDING | Ringkasan overall/components/alert/incident/queue/backup/release dari existing services; credential-free; covered di `test_monitor_bot.py` |
-| MON-003 | `/bots` | LOCAL COMPLETE / AUTOMATED TESTED / MERGE PENDING | Reuse bot registry `list_bots`/`effective_bot_status`/`monitoring_summary`; covered di `test_monitor_bot.py` |
-| MON-004 | `/alerts` | LOCAL COMPLETE / AUTOMATED TESTED / MERGE PENDING | CRITICAL-first ordering + pagination `page_size`; covered di `test_monitor_bot.py` |
-| MON-005 | `/queues` | LOCAL COMPLETE / AUTOMATED TESTED / MERGE PENDING | Reuse Phase 2C `collect_queue_metrics`; read-only, tanpa retry; covered di `test_monitor_bot.py` |
-| MON-006 | `/backups` | LOCAL COMPLETE / AUTOMATED TESTED / MERGE PENDING | Reuse `list_backups`/`backup_to_data` fields (credential/path-free); covered di `test_monitor_bot.py` |
-| MON-007 | `/incidents` | LOCAL COMPLETE / AUTOMATED TESTED / MERGE PENDING | Open/ack list via `list_incidents`; covered di `test_monitor_bot.py` |
-| MON-008 | Critical Telegram notification | LOCAL COMPLETE / AUTOMATED TESTED / MERGE PENDING | Dedupe durable `monitor_alert_deliveries` (migration `f3a7c9e1b5d2`): SENT restart-safe tidak dikirim ulang, FAILED/AMBIGUOUS backoff, recovery tanpa flood; fake transport only, no live call; PG proof 4 PASS |
-| MON-009 | Alert acknowledgement | LOCAL COMPLETE / AUTOMATED TESTED / MERGE PENDING | `/ack alert <id>` + `/ack incident <nomor>` reuse existing acknowledgement service (idempotent, audited atas AdminUser mapped); covered di `test_monitor_bot.py` |
+| MON-001 | Monitor Bot skeleton | DONE / MERGED / STABLE ON MAIN | `5753b9e`; config fail-closed `MONITOR_BOT_*` (token namespace sendiri), transport injectable (`TelegramMonitorTransport`), runner `scripts/run_monitor_bot.py` (`--once`, `--dry-run`, loop bersih, fail fast); targeted 69 PASS, PG proof 4 PASS, full backend 1166 PASS / 16 skipped |
+| MON-002 | `/status` | DONE / MERGED / STABLE ON MAIN | `5753b9e`; ringkasan overall/components/alert/incident/queue/backup/release dari existing services; credential-free; covered di `test_monitor_bot.py` |
+| MON-003 | `/bots` | DONE / MERGED / STABLE ON MAIN | `5753b9e`; reuse bot registry `list_bots`/`effective_bot_status`/`monitoring_summary`; covered di `test_monitor_bot.py` |
+| MON-004 | `/alerts` | DONE / MERGED / STABLE ON MAIN | `5753b9e`; CRITICAL-first ordering + pagination `page_size`; covered di `test_monitor_bot.py` |
+| MON-005 | `/queues` | DONE / MERGED / STABLE ON MAIN | `5753b9e`; reuse Phase 2C `collect_queue_metrics`; read-only, tanpa retry; covered di `test_monitor_bot.py` |
+| MON-006 | `/backups` | DONE / MERGED / STABLE ON MAIN | `5753b9e`; reuse `list_backups`/`backup_to_data` fields (credential/path-free); covered di `test_monitor_bot.py` |
+| MON-007 | `/incidents` | DONE / MERGED / STABLE ON MAIN | `5753b9e`; open/ack list via `list_incidents`; covered di `test_monitor_bot.py` |
+| MON-008 | Critical Telegram notification | DONE / MERGED / STABLE ON MAIN | `5753b9e`; dedupe durable `monitor_alert_deliveries` (migration `f3a7c9e1b5d2`): SENT restart-safe tidak dikirim ulang, FAILED/AMBIGUOUS backoff, recovery tanpa flood; fake transport only, no live call; PG proof 4 PASS |
+| MON-009 | Alert acknowledgement | DONE / MERGED / STABLE ON MAIN | `5753b9e`; `/ack alert <id>` + `/ack incident <nomor>` reuse existing acknowledgement service (idempotent, audited atas AdminUser mapped, stale-mapping deny); covered di `test_monitor_bot.py` |
 | MON-010 | Remote destructive controls | DEFERRED | Tidak ada di V1 |
 
 ---
@@ -306,23 +306,17 @@ Status exit criteria:
 
 # M. Tugas Saat Ini
 
-**Batch aktif:** MONITOR BOT V1 (MON-001..MON-009) — LOCAL COMPLETE / AUTOMATED TESTED / MERGE PENDING.
-**Terakhir diselesaikan:** `Phase 2C operational monitoring` (**DONE / MERGED / STABLE ON MAIN**: `672cc50` + `d46ca8f`):
-OPS-007..010 implemented (queue health summary read-only + dead-letter classification, stdlib resource monitoring,
-TLS expiry checker with configured-domains-only contract, release drift detection) + 4 read-only APIs
-(`/operations/queues|system|tls|release`) + one-shot collector `scripts/run_operations_checks.py` (+dry-run)
-+ runbooks QUEUE_FAILURE_RECOVERY & OPERATIONS_MONITORING; monitoring tests 46 PASS (40 service + 6 API);
-combined targeted 162 PASS; collector smoke on real PG 55446 PASS (release db_revision == head `b7c4d1e9f2a3`
-pada saat itu); full backend 1104 PASS / 15 gated skips / 0 failed; no new migration (reuses Phase 2A schema);
-production untouched; no Telegram live; no deployment.
-**Sedang dikerjakan:** `Monitor Bot V1` (**LOCAL COMPLETE / AUTOMATED TESTED / MERGE PENDING**, branch `feat/monitor-bot-v1`):
+**Batch aktif:** tidak ada — Monitor Bot V1 selesai, menunggu owner memulai WEB MILESTONE CLOSEOUT.
+**Terakhir diselesaikan:** `Monitor Bot V1 (MON-001..MON-009)` (**DONE / MERGED / STABLE ON MAIN**: `5753b9e`):
 MON-001 skeleton (config fail-closed, transport injectable, runner + `--once`/`--dry-run`) + MON-002..007
 read commands di atas existing services + MON-008 durable notification dedupe
-(migration `f3a7c9e1b5d2`) + MON-009 audited `/ack`; MON-010 DEFERRED.
+(migration `f3a7c9e1b5d2`) + MON-009 audited `/ack` + stale-mapping deny (final review); MON-010 DEFERRED.
 Evidence: targeted 69 PASS; PG proof 4 PASS (disposable `viralinmas_ops_test:55446`);
 combined ops/backup/monitor 231 PASS; PG ops+monitor 11 PASS; backup PG 3 PASS;
-full backend 1166 PASS / 16 skipped / 0 failed (run sebelum final review; perubahan review ter-cover targeted + combined); `alembic check` clean;
+full backend 1166 PASS / 16 skipped / 0 failed; `alembic check` clean;
 no Telegram live; production untouched.
+Phase 2C (`672cc50` + `d46ca8f`) tetap DONE / MERGED / STABLE ON MAIN — detail evidence ada di CHANGELOG
+(monitoring 46 PASS; combined 162 PASS; full backend 1104 PASS / 15 skips; no new migration; no Telegram live).
 
 Status ringkas batch sebelumnya (detail evidence ada di Git history / audit / CHANGELOG):
 
@@ -336,8 +330,8 @@ Status ringkas batch sebelumnya (detail evidence ada di Git history / audit / CH
 - Phase 2B Backup + Restore: **DONE / MERGED / STABLE ON MAIN**
   (`b6498f3` + `00d1afd`, migration `b7c4d1e9f2a3`); real cloud off-server
   connector dan production scheduler/cron rollout **BELUM**;
-- WEB MILESTONE CLOSEOUT: **PLANNED**;
-- Next development focus: **owner merge Monitor Bot V1**, lalu fokus berikutnya sesuai checklist.
+- WEB MILESTONE CLOSEOUT: **NEXT** (batch readiness/closeout Web control-plane; MON-010 tetap DEFERRED);
+- Next development focus: **WEB MILESTONE CLOSEOUT**.
 
 **Fresh-PC local setup: LOCAL PASS**, dikonfirmasi owner 2026-09-11:
 PostgreSQL lokal + `viralinmas_dev`, Alembic head + seed DEV owner,
@@ -348,7 +342,7 @@ batch; commit/push tetap checkpoint owner. Final
 [audit B03F](../audits/BATCH_03F_TELEGRAM_STAGING_READINESS_AUDIT.md) mencatat
 staging happy-path E2E PASS. Production verification tetap **BELUM**.
 
-**Next checkpoint:** owner merge Monitor Bot V1, lalu fokus berikutnya sesuai checklist (MON-010 tetap DEFERRED).
+**Next checkpoint:** WEB MILESTONE CLOSEOUT (MON-010 tetap DEFERRED).
 Production verification dan deployment tetap checkpoint terpisah.
 
 ---

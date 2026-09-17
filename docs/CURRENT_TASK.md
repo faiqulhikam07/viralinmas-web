@@ -1,7 +1,7 @@
 # CURRENT TASK
 
-**Updated:** 2026-09-17
-**Sumber status:** Git/worktree (`feat/monitor-bot-v1` pada checkpoint main `522054e`). Jika docs dan Git berbeda, Git yang benar.
+**Updated:** 2026-09-18
+**Sumber status:** Git/worktree (main @ `5753b9e`). Jika docs dan Git berbeda, Git yang benar.
 
 ## DONE
 
@@ -16,30 +16,29 @@
   - API `/operations/queues|system|tls|release` (read-only, ADMIN/OWNER) + collector `scripts/run_operations_checks.py`.
   - Evidence: monitoring tests 46 PASS; combined targeted 162 PASS; full backend 1104 PASS / 15 gated skips / 0 failed; collector smoke on real PG PASS; no new migration; production untouched; no Telegram live.
   - Runbooks: `docs/runbooks/QUEUE_FAILURE_RECOVERY.md`, `docs/runbooks/OPERATIONS_MONITORING.md`.
-
-## PROSES
-
-- **Monitor Bot V1 (MON-001..MON-009)** — LOCAL COMPLETE / AUTOMATED TESTED / MERGE PENDING (branch `feat/monitor-bot-v1`, belum merge):
+- **Monitor Bot V1 (MON-001..MON-009)** — DONE / MERGED / STABLE ON MAIN (`5753b9e`):
   - MON-001 skeleton: config fail-closed (`MONITOR_BOT_*`), transport injectable + token namespace sendiri, runner `scripts/run_monitor_bot.py` (`--once`, `--dry-run`, loop bersih).
   - MON-002..007 read commands `/status /bots /alerts /queues /backups /incidents` di atas existing domain services (tanpa duplicate logic); `/queues` read-only tanpa retry.
   - MON-008 notifikasi WARNING/CRITICAL dengan dedupe durable (`monitor_alert_deliveries`, migration `f3a7c9e1b5d2`): SENT tidak pernah dikirim ulang (restart-safe), FAILED/AMBIGUOUS backoff, recovery tanpa flood.
-  - MON-009 `/ack alert <id>` + `/ack incident <nomor>`: reuse existing acknowledgement service, idempotent, audited atas AdminUser mapped (bukan Telegram username).
+  - MON-009 `/ack alert <id>` + `/ack incident <nomor>`: reuse existing acknowledgement service, idempotent, audited atas AdminUser mapped (bukan Telegram username); stale-mapping deny terpusat (final review).
   - MON-010 remote destructive controls: DEFERRED (tidak diimplementasikan).
-  - Evidence: Monitor Bot targeted 69 PASS (SQLite + fake transport, termasuk 2 stale-mapping deny + 5 guard fail-closed dari final review); PG proof 4 PASS (unique index, enum member names, multi-chat) di disposable `viralinmas_ops_test:55446`; combined ops/backup/monitor 231 PASS; full backend 1166 PASS / 16 skipped / 0 failed (run sebelum final review; perubahan review ter-cover targeted + combined); `alembic check` clean; backup PG proof 3 PASS tetap hijau setelah head baru; no Telegram live; production untouched.
+  - Evidence: Monitor Bot targeted 69 PASS (SQLite + fake transport); PG proof 4 PASS di disposable `viralinmas_ops_test:55446`; combined ops/backup/monitor 231 PASS; full backend 1166 PASS / 16 skipped / 0 failed; `alembic check` clean; backup PG proof 3 PASS; no Telegram live; production untouched.
+
+## PROSES
+
+Tidak ada batch aktif. Menunggu owner memulai next batch.
 
 ## BELUM
 
-- Merge Monitor Bot V1 ke main (owner Git checkpoint).
 - MON-010 remote destructive controls (DEFERRED, bukan V1).
 - Real cloud off-server connector (OPS-005 live integration).
 - Production backup scheduler/cron rollout (deployment terpisah).
-- Frontend monitoring page (deferred; Monitor Bot konsumsi API dulu).
+- Frontend monitoring page (deferred).
 - Production verification/deployment — tetap NOT VERIFIED / NOT DEPLOYED.
 
 ## NEXT
 
-- Owner merge Monitor Bot V1 ke main.
-- Setelah merge: MON-010 tetap DEFERRED; fokus berikutnya sesuai checklist.
+- **WEB MILESTONE CLOSEOUT** — batch readiness/closeout Web control-plane sebelum scope bisnis diperluas (sesuai checklist: masih PLANNED): verifikasi status seluruh milestone Payment Web + Phase 2A/2B/2C + Monitor Bot V1 terhadap evidence aktual, tutup gap operasional tersisa (cloud connector/scheduler bila diputuskan, atau catat tetap pending), tanpa production deploy dan tanpa Telegram live di luar kebutuhan kontrak.
 
 ## BOUNDARY
 
