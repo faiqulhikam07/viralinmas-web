@@ -4,7 +4,7 @@ SQLite in-memory for records + tmp_path for artifacts; real pg_dump/pg_restore
 behavior is proven separately in test_backup_postgres.py.
 """
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import MagicMock
 
@@ -477,6 +477,11 @@ class TestBackupCreation:
 
 
 class TestRetention:
+    @staticmethod
+    def _key_days_ago(days: int) -> str:
+        timestamp = datetime.now(timezone.utc) - timedelta(days=days)
+        return f"backup-{timestamp.strftime('%Y%m%d-%H%M%S')}"
+
     def _make_artifacts(self, directory: Path, keys: list[str], extra_unmanaged: bool = False):
         import hashlib
         import json
@@ -519,6 +524,82 @@ class TestRetention:
         assert f"{keys[2]}.dump" in remaining and f"{keys[3]}.dump" in remaining
         assert f"{keys[0]}.dump" not in remaining
 
+    def test_combined_policy_deletes_only_when_all_active_rules_match(self, tmp_path):
+        newest, second, young_outside, old_outside, oldest_outside = (
+            self._key_days_ago(days) for days in (1, 2, 10, 40, 50)
+        )
+        self._make_artifacts(
+            tmp_path,
+            [newest, second, young_outside, old_outside, oldest_outside],
+        )
+
+        deleted = bs.apply_retention(
+            output_dir=str(tmp_path), keep_last=2, keep_days=30
+        )
+
+        assert f"{young_outside}.dump" not in deleted
+        assert (tmp_path / f"{young_outside}.dump").is_file()
+        assert f"{old_outside}.dump" in deleted
+        assert f"{oldest_outside}.dump" in deleted
+        assert (tmp_path / f"{newest}.dump").is_file()
+        assert (tmp_path / f"{second}.dump").is_file()
+
+    def test_combined_policy_keeps_old_backups_that_are_in_keep_last(self, tmp_path):
+        keys = [self._key_days_ago(days) for days in (40, 50, 60, 70)]
+        self._make_artifacts(tmp_path, keys)
+
+        deleted = bs.apply_retention(
+            output_dir=str(tmp_path), keep_last=2, keep_days=30
+        )
+
+        assert (tmp_path / f"{keys[0]}.dump").is_file()
+        assert (tmp_path / f"{keys[1]}.dump").is_file()
+        assert f"{keys[2]}.dump" in deleted
+        assert f"{keys[3]}.dump" in deleted
+
+    def test_retention_uses_key_timestamp_not_filesystem_mtime(self, tmp_path):
+        import os
+
+        keys = [self._key_days_ago(days) for days in (1, 2, 3, 4)]
+        self._make_artifacts(tmp_path, keys)
+        ancient_mtime = (datetime.now(timezone.utc) - timedelta(days=365)).timestamp()
+        fresh_mtime = datetime.now(timezone.utc).timestamp()
+        os.utime(tmp_path / f"{keys[0]}.dump", (ancient_mtime, ancient_mtime))
+        os.utime(tmp_path / f"{keys[-1]}.dump", (fresh_mtime, fresh_mtime))
+
+        deleted = bs.apply_retention(
+            output_dir=str(tmp_path), keep_last=2, keep_days=0
+        )
+
+        assert (tmp_path / f"{keys[0]}.dump").is_file()
+        assert (tmp_path / f"{keys[1]}.dump").is_file()
+        assert f"{keys[2]}.dump" in deleted
+        assert f"{keys[3]}.dump" in deleted
+
+    def test_keep_days_only_deletes_by_key_timestamp(self, tmp_path):
+        recent = self._key_days_ago(10)
+        old = self._key_days_ago(40)
+        self._make_artifacts(tmp_path, [recent, old])
+
+        deleted = bs.apply_retention(
+            output_dir=str(tmp_path), keep_last=0, keep_days=30
+        )
+
+        assert (tmp_path / f"{recent}.dump").is_file()
+        assert f"{old}.dump" in deleted
+
+    def test_malformed_managed_looking_timestamp_is_never_deleted(self, tmp_path):
+        malformed = "backup-20261340-250000"
+        valid = self._key_days_ago(1)
+        self._make_artifacts(tmp_path, [malformed, valid])
+
+        deleted = bs.apply_retention(
+            output_dir=str(tmp_path), keep_last=1, keep_days=0
+        )
+
+        assert deleted == []
+        assert (tmp_path / f"{malformed}.dump").is_file()
+
     def test_unmanaged_files_never_deleted(self, tmp_path, monkeypatch):
         from app.core.config import settings
 
@@ -543,15 +624,11 @@ class TestRetention:
     def test_never_deletes_last_backup(self, tmp_path, monkeypatch):
         from app.core.config import settings
 
-        key = "backup-20260917-120000"
+        key = self._key_days_ago(10)
         self._make_artifacts(tmp_path, [key])
-        # keep_last=0 + keep_days huge -> would delete everything; guard keeps 1
+        # keep_last=0 + keep_days=1 would delete it; guard preserves the final backup.
         monkeypatch.setattr(settings, "backup_retention_keep_last", 0)
         monkeypatch.setattr(settings, "backup_retention_keep_days", 1)
-        # age the artifact artificially beyond 1 day
-        import os
-        old = datetime.now(timezone.utc).timestamp() - 5 * 86400
-        os.utime(tmp_path / f"{key}.dump", (old, old))
         deleted = bs.apply_retention(output_dir=str(tmp_path))
         assert (tmp_path / f"{key}.dump").is_file()
         assert deleted == []
@@ -731,6 +808,16 @@ class TestRestoreDrillTargetUrl:
     def test_same_server_endpoint_is_refused_even_for_different_database(self):
         source = bs.parse_database_identity(
             "postgresql://source:pw@127.0.0.1:55447/source_test"
+        )
+        target = bs.parse_database_identity(
+            "postgresql://restore:pw@127.0.0.1:55447/restore_test"
+        )
+        with pytest.raises(ValueError, match="separate server endpoint"):
+            bs.validate_restore_separation(source, target)
+
+    def test_loopback_aliases_cannot_bypass_endpoint_separation(self):
+        source = bs.parse_database_identity(
+            "postgresql://source:pw@localhost:55447/source_test"
         )
         target = bs.parse_database_identity(
             "postgresql://restore:pw@127.0.0.1:55447/restore_test"

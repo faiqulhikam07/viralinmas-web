@@ -712,6 +712,22 @@ def verify_postgres_backup(
 # ==========================================
 
 
+def backup_timestamp_from_key(key: str) -> datetime | None:
+    """Parse UTC timestamp from a managed backup key.
+
+    Expected format: backup-YYYYMMDD-HHMMSS
+    Returns timezone-aware UTC datetime or None if key is invalid.
+    """
+    if not MANAGED_KEY_RE.fullmatch(key):
+        return None
+    try:
+        return datetime.strptime(
+            key[len("backup-"):], "%Y%m%d-%H%M%S"
+        ).replace(tzinfo=timezone.utc)
+    except ValueError:
+        return None
+
+
 def _managed_backup_dumps(directory: Path) -> list[Path]:
     """Return only complete artifact triplets with a self-identifying manifest."""
     managed: list[Path] = []
@@ -719,6 +735,10 @@ def _managed_backup_dumps(directory: Path) -> list[Path]:
         if not dump.is_file() or dump.suffix != ".dump" or not MANAGED_DUMP_RE.fullmatch(dump.name):
             continue
         key = dump.stem
+        if backup_timestamp_from_key(key) is None:
+            # A regex-shaped but impossible date/time is not a managed
+            # retention candidate. Leave every artifact untouched.
+            continue
         sha_path = directory / f"{key}.sha256"
         manifest_path = directory / f"{key}.json"
         if not sha_path.is_file() or not manifest_path.is_file():
@@ -753,6 +773,14 @@ def apply_retention(
     configured directory are ever considered; unmanaged files are ignored
     (never deleted); refuse to delete everything when keep limits are
     unset/zero.
+
+    Retention contract (fail-closed intersection):
+    - If both keep_last and keep_days are active, a backup is deleted ONLY
+      if it is outside the N newest backups AND its age exceeds D days.
+    - If only keep_last is active, delete backups outside the N newest.
+    - If only keep_days is active, delete backups older than D days.
+    - Never delete the last valid backup.
+    - Invalid/malformed keys are never deleted (fail-closed).
     """
     from app.core.config import settings as s
 
@@ -767,26 +795,54 @@ def apply_retention(
     directory = backup_dir(output_dir)
     if not directory.exists():
         return []
-    dumps = sorted(
-        _managed_backup_dumps(directory),
-        key=lambda p: p.stat().st_mtime,
-    )
+    dumps = _managed_backup_dumps(directory)
     if not dumps:
         return []
 
-    deletable: set[Path] = set()
-    if keep_last > 0 and len(dumps) > keep_last:
-        deletable.update(dumps[:-keep_last])
+    # Sort by canonical backup key timestamp (newest first)
+    def _sort_key(dump: Path) -> datetime:
+        ts = backup_timestamp_from_key(dump.stem)
+        # _managed_backup_dumps already excluded invalid timestamps. Keep a
+        # fail-closed fallback if this helper is ever called independently.
+        return ts if ts is not None else datetime.max.replace(tzinfo=timezone.utc)
+
+    dumps_sorted = sorted(dumps, key=_sort_key, reverse=True)
+    now = datetime.now(timezone.utc)
+
+    # Determine candidates for each active policy
+    candidates_last: set[Path] = set()
+    candidates_days: set[Path] = set()
+
+    if keep_last > 0 and len(dumps_sorted) > keep_last:
+        candidates_last.update(dumps_sorted[keep_last:])
+
     if keep_days > 0:
-        cutoff = datetime.now(timezone.utc).timestamp() - keep_days * 86400
-        for dump in dumps:
-            if dump.stat().st_mtime < cutoff:
-                deletable.add(dump)
-    # Never delete ALL dumps: keep at least one.
-    deletable.discard(dumps[-1])
+        cutoff = now.timestamp() - keep_days * 86400
+        for dump in dumps_sorted:
+            ts = backup_timestamp_from_key(dump.stem)
+            if ts is not None and ts.timestamp() < cutoff:
+                candidates_days.add(dump)
+
+    # INTERSECTION: delete only if backup matches ALL active policies
+    if keep_last > 0 and keep_days > 0:
+        deletable = candidates_last & candidates_days
+    elif keep_last > 0:
+        deletable = candidates_last
+    else:
+        deletable = candidates_days
+
+    # Never delete ALL dumps: keep at least one (the newest valid)
+    # Find the newest valid backup (with valid timestamp)
+    newest_valid = None
+    for dump in dumps_sorted:
+        if backup_timestamp_from_key(dump.stem) is not None:
+            newest_valid = dump
+            break
+    if newest_valid is not None:
+        deletable.discard(newest_valid)
 
     deleted: list[str] = []
-    for dump in sorted(deletable):
+    for dump in sorted(deletable, key=_sort_key):
         key = dump.stem
         for suffix in (".dump", ".sha256", ".json"):
             artifact = directory / f"{key}{suffix}"
@@ -950,7 +1006,13 @@ def validate_restore_separation(
     source: DatabaseIdentity,
     target: DatabaseIdentity,
 ) -> None:
-    if (source.host, source.port) == (target.host, target.port):
+    def canonical_endpoint(identity: DatabaseIdentity) -> tuple[str, int]:
+        host = identity.host.strip().lower()
+        if host in RESTORE_LOOPBACK_HOSTS:
+            host = "loopback"
+        return host, identity.port
+
+    if canonical_endpoint(source) == canonical_endpoint(target):
         raise ValueError(
             "Restore target must use a separate server endpoint from "
             "DATABASE_URL record/source DB."
