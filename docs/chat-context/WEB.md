@@ -58,7 +58,7 @@ File ini hanya continuity; bila beda dengan source di atas, source terbaru yang 
 - Production verification/deployment: NOT VERIFIED / NOT DEPLOYED.
 - Real cloud off-server connector (OPS-005 live) dan production backup scheduler/cron.
 - Frontend monitoring page (deferred; `/operations/*` sudah read-only).
-- **Defect backend analytics (P1)** — `/analytics/overview` 500 pada DB berisi transaksi (timezone naive vs aware); frontend sudah degrade dengan benar, fix butuh batch backend terpisah + test regresi.
+- **Defect backend analytics (P1)** — FIXED / VERIFIED: retention memakai aware-UTC snapshot + `_as_aware_utc`; `/analytics/overview` 200 pada disposable PG berisi transaksi `user_id` (1178 passed / 16 skipped; 5 regresi baru PASS). **Frontend redirect coupling** juga FIXED: `/analytics` (+ `/bots`, `/audit-logs` yang identik) kini hanya redirect `/login` untuk kegagalan auth; kegagalan data menampilkan error state + retry (CASE A healthy PASS, CASE B forced-500 tetap di `/analytics` PASS).
 - Sisa suite PostgreSQL gated yang belum dijalankan di mesin ini (B03E/B03F/B04H/B05/B06/B07/B11 staging/B14); B09B sudah ditutup.
 - Storefront publik, commerce/customer portal, rental, source sale, Media Bot, Menfess.
 
@@ -68,7 +68,7 @@ WEB MILESTONE CLOSEOUT (development level) sudah stable di main; tanpa Telegram 
 
 ## NEXT
 
-- **Batch backend kecil:** perbaiki timezone `analytics_service._get_retention_data` + test regresi `/analytics/overview`.
+- **FRONTEND REDESIGN → COMPLETE / READY FOR OWNER MERGE** (analytics timezone + redirect coupling FIXED / VERIFIED). **NEXT → merge `feat/frontend-redesign-phase1` ke main.**
 - OWNER review + commit/merge AdminCN fidelity redesign (branch `feat/frontend-redesign-phase1`, HEAD `3b46fcf`; perubahan tak ter-commit: `frontend/app/globals.css`, `frontend/app/page.tsx`, `frontend/app/payment/page.tsx`, `frontend/components/app-shell.tsx`, `docs/*`).
 - Bandingkan berdampingan `localhost:3100` (AdminCN reference) vs `localhost:3000` (VIRALINMAS); environment QA disposable masih hidup sehingga halaman ter-autentikasi bisa dibuka dari Preview.
 - Setelah frontend, next roadmap batch: Public Storefront / Commerce foundation.

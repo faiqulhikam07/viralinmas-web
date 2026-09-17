@@ -36,18 +36,28 @@ export default function AnalyticsPage() {
   const [analytics, setAnalytics] = useState<AnalyticsOverviewResponse | null>(null);
   const [period, setPeriod] = useState<"daily" | "weekly" | "monthly">("monthly");
   const [loading, setLoading] = useState(true);
+  const [dataError, setDataError] = useState("");
 
   const loadAnalytics = async () => {
+    setDataError("");
+    let me;
     try {
-      const [me, analyticsData] = await Promise.all([
-        getMe(),
-        getAnalyticsOverview(period),
-      ]);
-      setUser(me.data);
+      me = await getMe();
+    } catch (error) {
+      console.error("Analytics auth check failed:", error);
+      router.replace("/login");
+      return;
+    }
+    setUser(me.data);
+
+    try {
+      const analyticsData = await getAnalyticsOverview(period);
       setAnalytics(analyticsData.data);
     } catch (error) {
       console.error("Failed to load analytics:", error);
-      router.replace("/login");
+      setDataError(
+        error instanceof Error ? error.message : "Data analytics gagal dimuat."
+      );
     } finally {
       setLoading(false);
     }
@@ -66,7 +76,7 @@ export default function AnalyticsPage() {
     }).format(value);
   };
 
-  if (loading || !user || !analytics) {
+  if (loading || !user) {
     return (
       <main className="loadingPage">
         Memuat analytics...
@@ -80,6 +90,14 @@ export default function AnalyticsPage() {
       title="Revenue Analytics"
       subtitle="Dashboard analitik pendapatan dan performa bisnis"
     >
+      {dataError || !analytics ? (
+        <div className="errorBox" role="alert">
+          {dataError || "Data analytics belum tersedia."}{" "}
+          <button type="button" onClick={loadAnalytics}>
+            Coba lagi
+          </button>
+        </div>
+      ) : null}
       {/* Period Selector */}
       <div className="segmented" role="group" aria-label="Periode analitik">
         {(["daily", "weekly", "monthly"] as const).map((option) => (
@@ -100,6 +118,8 @@ export default function AnalyticsPage() {
       </div>
 
       {/* Summary Cards */}
+      {analytics ? (
+        <>
       <section className="statsGrid">
         <div className="statCard">
           <span>Total Revenue</span>
@@ -300,6 +320,8 @@ export default function AnalyticsPage() {
           </ResponsiveContainer>
         </div>
       </section>
+        </>
+      ) : null}
     </AppShell>
   );
 }

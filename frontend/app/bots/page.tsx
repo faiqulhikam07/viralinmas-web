@@ -50,12 +50,25 @@ export default function BotsPage() {
   }
 
   useEffect(() => {
-    Promise.all([getMe(), getBots()])
-      .then(([me, botList]) => {
-        setUser(me.data);
+    async function loadInitial() {
+      let me;
+      try {
+        me = await getMe();
+      } catch {
+        router.replace("/login");
+        return;
+      }
+      setUser(me.data);
+      try {
+        const botList = await getBots();
         setBots(botList.data);
-      })
-      .catch(() => router.replace("/login"));
+      } catch (error) {
+        setError(
+          error instanceof Error ? error.message : "Data bot gagal dimuat."
+        );
+      }
+    }
+    loadInitial();
   }, [router]);
 
   async function saveBot(e: FormEvent) {

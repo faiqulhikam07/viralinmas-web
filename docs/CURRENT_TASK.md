@@ -79,7 +79,8 @@
 - **Production auth redesign (AUTH-003..010)** — production phase.
 - **MON-010 remote destructive controls** — DEFERRED by design.
 - **Frontend monitoring page** — deferred; `/operations/*` sudah read-only dan siap dikonsumsi Monitor Bot.
-- **Defect backend analytics (P1, ditemukan saat QA redesign)** — `analytics_service._get_retention_data` membandingkan batas bulan naive dengan `transactions.created_at` yang timezone-aware → `/analytics/overview` **500** ketika ada transaksi dengan `user_id`. Frontend sudah men-degrade dengan benar (banner partial-data), tetapi fitur analytics efektif mati pada DB berisi data. Perbaikan butuh batch backend terpisah + test regresi; **belum** dikerjakan.
+- **Defect backend analytics (P1, ditemukan saat QA redesign)** — FIXED / VERIFIED: `analytics_service._get_retention_data` sekarang memakai snapshot `datetime.now(timezone.utc)` tunggal + normalisasi `_as_aware_utc` (aware → UTC, naive SQLite → UTC) sehingga boundary bulan konsisten dengan `transactions.created_at` timestamptz. `GET /api/v1/analytics/overview` **200** pada disposable PostgreSQL berisi transaksi `user_id`. Bukti: backend `1178 passed / 16 skipped`, `test_analytics_retention_timezone.py` 5 PASS (gagal 2 pada kode lama), alembic single head + check clean.
+- **Frontend analytics redirect coupling** — FIXED / VERIFIED: `/analytics` tidak lagi menggabung `getMe()` + `getAnalyticsOverview()` dalam satu `Promise.all` yang redirect ke `/login` untuk semua error. Sekarang hanya kegagalan auth yang redirect; kegagalan data menampilkan `errorBox` + tombol retry dan tetap di `/analytics`. Defect identik di `/bots` dan `/audit-logs` diperbaiki dengan pola yang sama. Bukti: CASE A (healthy, dashboard + analytics + period selector PASS) dan CASE B (forced 500, URL tetap `/analytics`, session valid, navigasi usable PASS).
 - **Sisa suite PostgreSQL gated** yang belum dijalankan di mesin ini (DB disposable belum diprovision): B03E, B03F, B04H, B05, B06, B07, B11 staging, B14.
   B09B sudah ditutup. Jangan provisioning stack asing hanya untuk menghapus skip.
 - **Storefront publik (PUB-\*), commerce/customer portal (COM-\*), rental/fleet (RENT-\*), source sale (SRC-\*), Media Bot (MEDIA-\*), Menfess (MEN-\*)** — future scope sesuai PRD.
@@ -88,7 +89,7 @@
 
 - **OWNER: review + commit/merge AdminCN fidelity redesign** (branch `feat/frontend-redesign-phase1`, HEAD `3b46fcf`; perubahan tak ter-commit: `frontend/app/globals.css`, `frontend/app/page.tsx`, `frontend/app/payment/page.tsx`, `frontend/components/app-shell.tsx`, `docs/*`).
 - Perbandingan berdampingan tersedia: AdminCN reference di `localhost:3100` vs VIRALINMAS di `localhost:3000` (environment QA disposable masih hidup, jadi halaman ter-autentikasi bisa dibuka langsung dari Preview).
-- **Batch backend kecil (blocking analytics):** perbaiki `analytics_service._get_retention_data` (timezone-aware vs naive) + test regresi endpoint `/analytics/overview` pada DB berisi data. Ini satu-satunya defect fungsional yang tersisa dari QA redesign.
+- **FRONTEND REDESIGN → COMPLETE / READY FOR OWNER MERGE:** analytics timezone + redirect coupling FIXED / VERIFIED (backend 1178 passed / 16 skipped, PG overview 200, CASE A/B PASS, frontend lint/tsc/build PASS). **NEXT → merge `feat/frontend-redesign-phase1` ke main.**
 - Setelah merge: hapus `reference/frontend/admincn` beserta `node_modules`-nya bila tidak diperlukan lagi (folder tetap gitignored dan tidak pernah masuk Git), dan matikan proses reference di `localhost:3100`.
 - Setelah frontend, next roadmap batch: **Public Storefront / Commerce foundation** (satu batch, sesuai canonical docs). Remediasi gated B09B sudah selesai, jadi tidak ada lagi prasyarat suite gated.
 

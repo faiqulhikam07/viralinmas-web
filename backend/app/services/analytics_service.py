@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from sqlalchemy import func, select
@@ -22,6 +22,15 @@ from app.schemas.analytics import (
     TransactionStatusResponse,
     TransactionStatusSummary,
 )
+
+
+def _as_aware_utc(value: datetime | None) -> datetime | None:
+    """Normalize DB datetimes to aware UTC (SQLite returns naive)."""
+    if value is None:
+        return None
+    if value.tzinfo is None:
+        return value.replace(tzinfo=timezone.utc)
+    return value.astimezone(timezone.utc)
 
 
 class AnalyticsService:
@@ -193,7 +202,10 @@ class AnalyticsService:
     def _get_retention_data(self) -> RetentionResponse:
         """Get customer retention data"""
         # Get new users vs returning users by month
-        start_date = datetime.now() - timedelta(days=180)  # Last 6 months
+        # Use a single aware-UTC snapshot so Python-side month boundaries
+        # compare consistently with timestamptz values from PostgreSQL.
+        now = datetime.now(timezone.utc)
+        start_date = now - timedelta(days=180)  # Last 6 months
 
         # Get all users and their first transaction date
         first_transactions = self.db.execute(
@@ -205,16 +217,21 @@ class AnalyticsService:
             .group_by(PaymentTransaction.user_id)
         )
 
-        user_first_dates = {row.user_id: row.first_date for row in first_transactions}
+        user_first_dates = {
+            row.user_id: _as_aware_utc(row.first_date) for row in first_transactions
+        }
 
         # Group by month
         retention_data = []
         current_date = start_date
-        while current_date <= datetime.now():
-            month_start = current_date.replace(day=1)
-            month_end = (month_start + timedelta(days=32)).replace(day=1) - timedelta(
-                days=1
+        while current_date <= now:
+            month_start = current_date.replace(
+                day=1, hour=0, minute=0, second=0, microsecond=0
             )
+            next_month_start = (month_start + timedelta(days=32)).replace(
+                day=1, hour=0, minute=0, second=0, microsecond=0
+            )
+            month_end = next_month_start - timedelta(microseconds=1)
 
             # New users this month
             new_users = sum(

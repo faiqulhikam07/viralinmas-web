@@ -19,6 +19,7 @@ export default function AuditLogsPage() {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [logs, setLogs] = useState<AuditLog[]>([]);
   const [filteredUserId, setFilteredUserId] = useState<number | null>(null);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     const searchParams = new URLSearchParams(window.location.search);
@@ -30,12 +31,27 @@ export default function AuditLogsPage() {
       setFilteredUserId(parsedUserId);
     }
 
-    Promise.all([getMe(), getAuditLogs(parsedUserId ?? undefined)])
-      .then(([me, auditLogs]) => {
-        setUser(me.data);
+    async function loadInitial() {
+      let me;
+      try {
+        me = await getMe();
+      } catch {
+        router.replace("/login");
+        return;
+      }
+      setUser(me.data);
+      try {
+        const auditLogs = await getAuditLogs(parsedUserId ?? undefined);
         setLogs(auditLogs.data);
-      })
-      .catch(() => router.replace("/login"));
+      } catch (loadError) {
+        setError(
+          loadError instanceof Error
+            ? loadError.message
+            : "Data audit log gagal dimuat."
+        );
+      }
+    }
+    loadInitial();
   }, [router]);
 
   if (!user) {
@@ -74,6 +90,12 @@ export default function AuditLogsPage() {
           >
             Semua Audit Log
           </Link>
+        </div>
+      )}
+
+      {error && (
+        <div className="errorBox" role="alert">
+          {error}
         </div>
       )}
 
