@@ -171,14 +171,50 @@ Sebelum checkpoint: `git diff --check`, `git status --short`, `git diff --stat`.
 Stage path-spesifik (`git add path\file`), jangan `git add .`. Commit/push/
 merge hanya oleh owner.
 
-## 10. 9Router — UNVERIFIED
+## 10. 9Router — model gateway (VERIFIED)
 
-9Router adalah model gateway (bukan agent, bukan source of truth). Menurut
-context owner berjalan di SumoPod via PM2, bind internal `127.0.0.1:20128`,
-diakses dari PC via SSH tunnel/approved private path. Status live, versi, dan
-restricted tunnel user: **UNVERIFIED** — jangan menebak; verifikasi pada task
-infrastructure terpisah. Jangan simpan provider credential di PC warnet.
-`C:\dev-vir\RUN-9ROUTER.cmd` hanya local fallback/historical helper.
+9Router adalah model gateway, **bukan agent dan bukan source of truth**.
+Detail koneksi/file pribadi (IP VPS, fingerprint, password, API key, private
+key) **tidak** ada di dokumen ini — tersimpan di catatan infrastruktur privat
+owner (Drive).
+
+- Runtime di VPS di bawah PM2, versi terverifikasi: **0.5.81**.
+- Mendengarkan **hanya** di VPS localhost `127.0.0.1:20128`; port ini **jangan
+  pernah diekspos publik** (jangan buka UFW `20128`, jangan aktifkan public/
+  Cloudflare tunnel bawaan — saat ini sengaja **OFF**).
+- Setelah SSH tunnel yang disetujui aktif, buka dari PC lokal:
+  - dashboard: `http://127.0.0.1:20128/dashboard`
+  - API: `http://127.0.0.1:20128/v1`
+- Keamanan dashboard sudah: password default diganti, login wajib, API key
+  wajib. Jangan pernah menulis password/API key asli ke repo/chat.
+
+### PC Windows tepercaya (pribadi)
+
+- Akun khusus terbatas: `9router-tunnel`.
+- Akses hanya SSH public-key + local TCP forwarding ke `127.0.0.1:20128`;
+  tanpa shell interaktif/sudo/proyek/database.
+- Auto-tunnel latar berjalan otomatis saat login, jadi owner biasanya **tidak
+  perlu** terminal PowerShell yang terlihat.
+- Jangan pernah mendokumentasikan path/nilai private key atau host/IP VPS.
+
+### PC warnet/publik
+
+- Akun khusus: `9router-warnet`. PasswordAuthentication **mati**,
+  PubkeyAuthentication **nyala**; tanpa shell/sudo, hanya boleh local-forward
+  ke `127.0.0.1:20128`.
+- **Jangan** pakai credential SSH root, dan **jangan** copy private key
+  laptop tepercaya ke PC publik.
+- Alur per sesi:
+  1. Buat key ED25519 sementara yang **baru** di PC publik itu.
+  2. Otorisasi **hanya PUBLIC key-nya** sementara (server-side).
+  3. Pakai key itu untuk SSH local tunnel.
+  4. Buka dashboard lokal.
+  5. Setelah sesi: revoke public key server-side.
+  6. Verifikasi key sementara itu **sudah tidak bisa** login lagi.
+  7. Hapus direktori key sementara dari PC publik + sign out/bersihkan
+     credential browser (lihat bagian 12).
+- Verifikasi fingerprint/IP VPS terhadap catatan infrastruktur privat owner
+  (tidak ditulis di sini).
 
 ## 11. Pindah PC — apa yang tidak disimpan GitHub
 
@@ -204,9 +240,12 @@ Lalu:
 1. Sign out GitHub, VS Code, ChatGPT, browser profile.
 2. Hapus `.env` lokal, folder project (setelah source aman di remote),
    tunnel config, dan temporary export yang dibuat di PC itu.
-3. Hapus stored credentials dari credential manager/browser.
-4. Jangan tinggalkan SSH key, root credential, token, dump, atau recovery code.
-5. Revoke/rotate credential yang benar-benar terekspos.
+3. Jika sempat memakai 9Router di PC ini: revoke public key sementara
+   `9router-warnet` server-side, verifikasi key itu sudah tidak bisa login,
+   lalu hapus direktori key sementaranya dari PC ini.
+4. Hapus stored credentials dari credential manager/browser.
+5. Jangan tinggalkan SSH key, root credential, token, dump, atau recovery code.
+6. Revoke/rotate credential yang benar-benar terekspos.
 
 ## 13. Checklist cepat
 
@@ -220,4 +259,6 @@ Lalu:
 [ ] Targeted test sesuai task dijalankan
 [ ] Diff/status direview; owner Git checkpoint setelah PASS
 [ ] Logout + cleanup publik selesai sebelum pulang
+[ ] (Opsional, bila pakai 9Router di PC publik) key sementara
+    9router-warnet sudah direvoke + file key dihapus
 ```
