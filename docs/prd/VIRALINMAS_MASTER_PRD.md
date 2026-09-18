@@ -462,7 +462,7 @@ Integrasi boleh berbagi payment provider/abstraction di masa depan, tetapi state
 - Reference `PAY-*` dan `request_id` unik; amount/currency disalin server-side dari order; maksimal satu payment aktif (`INITIATED`/`PENDING`) per order.
 - Provider boundary netral melalui Protocol + request/result DTO + registry. P05 tidak mengintegrasikan gateway nyata, webhook, credential, atau public checkout.
 - API P05 read-only untuk OWNER/ADMIN. Tidak ada create/retry/cancel/patch-status/Mark Paid melalui HTTP/admin; `PAID` tidak dapat dicapai dari flow P05.
-- Implementasi P05 berstatus DONE / LOCAL VERIFIED: PostgreSQL disposable migration/constraint/concurrency proof dan browser QA nyata PASS di disposable environment. COM-008 tetap BLOCKED; COM-009 tetap PLANNED.
+- Implementasi P05 berstatus DONE / MERGED / STABLE ON MAIN @ `d9cfd49`: PostgreSQL disposable migration/constraint/concurrency proof dan browser QA nyata PASS di disposable environment. COM-008 tetap BLOCKED; COM-009 tetap PLANNED.
 
 ---
 
