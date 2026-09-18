@@ -10,7 +10,7 @@ Internal Web/control-plane VIRALINMAS: dashboard owner/admin, API, shared Postgr
 
 `C:\dev-vir\viralinmas-web`
 
-Branch: `feat/commerce-payment-abstraction-v1` (base `516532a`; P04 / COM-006 DONE / MERGED / STABLE ON MAIN @ `516532a`; P05 belum di-commit).
+Branch: `docs/p05-post-merge-reconcile` (base `d9cfd49`; P04 / COM-006 DONE / MERGED / STABLE ON MAIN @ `516532a`; P05 / COM-007 DONE / MERGED / STABLE ON MAIN @ `d9cfd49`).
 
 ## SOURCE OF TRUTH
 
@@ -39,7 +39,7 @@ File ini hanya continuity; bila beda dengan source di atas, source terbaru yang 
 ## PROSES
 
 - **P04 / COM-006 — COMMERCE ORDER FOUNDATION V1** — DONE / MERGED / STABLE ON MAIN @ `516532a`.
-- **P05 / COM-007 — COMMERCE PAYMENT ABSTRACTION V1** — DONE / LOCAL VERIFIED: provider-neutral model/service/registry, migration `a41f8c2d7e90`, read-only API/UI, payment history; tanpa gateway nyata, webhook, public checkout, atau Mark Paid. Targeted PG proof + migration/constraint/catalog proof PASS (disposable PG 18.4 trust-auth, existing 5432 untouched); browser QA 73/73 + empty-state/console clean; full backend 1242/17; frontend lint/tsc/build PASS (34 route). COM-008 BLOCKED; COM-009 PLANNED.
+- **P05 / COM-007 — COMMERCE PAYMENT ABSTRACTION V1** — DONE / MERGED / STABLE ON MAIN @ `d9cfd49`: provider-neutral model/service/registry, migration `a41f8c2d7e90`, read-only API/UI, payment history; tanpa gateway nyata, webhook, public checkout, atau Mark Paid. Targeted PG proof + migration/constraint/catalog proof PASS (disposable PG 18.4 trust-auth, existing 5432 untouched); browser QA 73/73 + empty-state/console clean; full backend 1242/17; frontend lint/tsc/build PASS (34 route). COM-008 BLOCKED; COM-009 PLANNED.
 
 ## BELUM
 
@@ -51,11 +51,11 @@ File ini hanya continuity; bila beda dengan source di atas, source terbaru yang 
 
 ## LAST CHECKPOINT
 
-P04 / COM-006 sudah MERGED / STABLE @ `516532a`. P05 / COM-007 DONE / LOCAL VERIFIED (closeout proof lengkap di disposable PG + browser QA); production NOT DEPLOYED / NOT VERIFIED.
+P04 / COM-006 sudah MERGED / STABLE @ `516532a`. P05 / COM-007 sudah MERGED / STABLE @ `d9cfd49` (closeout proof: disposable PG + browser QA); production NOT DEPLOYED / NOT VERIFIED.
 
 ## NEXT
 
-- P05 closeout selesai; lanjut roadmap: PUB-005 pricing (menunggu keputusan owner), PUB-008 demo, RENT/SRC milestones.
+- P05 merged; lanjut roadmap: PUB-005 pricing (menunggu keputusan owner), PUB-008 demo, RENT/SRC milestones.
 
 ## IMPORTANT BOUNDARIES
 

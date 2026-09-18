@@ -201,7 +201,7 @@ Status exit criteria:
 | COM-004 | Capability | DONE / LOCAL VERIFIED (P02, belum merge) | Stable feature ID (immutable key) + registry + plan assignment idempotent via manage API/UI |
 | COM-005 | ProductOffer | DONE / LOCAL VERIFIED (P02, belum merge) | RENTAL / SOURCE + admin CRUD/lifecycle via manage API/UI; tanpa pricing (model tidak punya harga) |
 | COM-006 | Order/OrderItem | DONE / MERGED / STABLE ON MAIN @ `516532a` | `commerce_orders` + `commerce_order_items` terpisah dari Payment Bot; quote snapshot immutable; integer IDR server-side; state machine DRAFT→AWAITING_PAYMENT/CANCELLED (tanpa PAID manual); idempotency request_id race-safe; migration `267bc76815de`; admin API/UI; 13 tes baru + PG proof 14/14 |
-| COM-007 | Payment abstraction | DONE / LOCAL VERIFIED (P05) | Provider-neutral `CommercePayment` + Protocol/DTO/registry/service; read-only admin API/UI; tanpa PAID manual/gateway/webhook. Disposable PG proof (migration cycle, constraints, concurrency race, FK boundary) + browser QA 73/73 PASS |
+| COM-007 | Payment abstraction | DONE / MERGED / STABLE ON MAIN @ `d9cfd49` | Provider-neutral `CommercePayment` + Protocol/DTO/registry/service; read-only admin API/UI; tanpa PAID manual/gateway/webhook. Disposable PG proof (migration cycle, constraints, concurrency race, FK boundary) + browser QA 73/73 PASS |
 | COM-008 | Payment gateway adapter | BLOCKED | Kandidat produksi: GoPay / GoPay Merchant (hanya jika akses API programmatik tersedia — final path/akses wajib diverifikasi); kandidat sandbox/dev: KlikQRIS; integrasi DILARANG sampai finalisasi provider; adapter wajib provider-neutral |
 | COM-009 | Webhook signature/idempotency | PLANNED | Mandatory |
 | COM-010 | Purchase | PLANNED | Source sale |
