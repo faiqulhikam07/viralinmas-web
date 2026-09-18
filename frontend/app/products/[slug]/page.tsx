@@ -163,6 +163,31 @@ Mohon informasi ketersediaan & cara aktivasi. Terima kasih!`;
             <span>Tersedia sistem sewa atau beli kepemilikan source code.</span>
           </div>
 
+          {/* ── Offer Explainer: plan tetap plan, rental/source adalah opsi ── */}
+          <section className={styles.offerExplainer} aria-label="Jenis opsi pembelian">
+            <div className={styles.offerExplainerCard}>
+              <h4>🔑 Rental — Sewa Pakai</h4>
+              <p>
+                Opsi sewa: Anda tinggal pakai selama masa sewa yang tertera
+                pada opsi (contoh: Rental 30 Hari). Server dan pemeliharaan
+                dikelola penuh selama masa sewa. Harga & ketersediaan pasti
+                dikonfirmasi admin via chat order.
+              </p>
+            </div>
+            <div className={styles.offerExplainerCard}>
+              <h4>📦 Beli Source Code — Kepemilikan</h4>
+              <p>
+                Opsi beli putus: Anda menerima full source code untuk
+                di-hosting dan dikembangkan sendiri. Detail lisensi & serah
+                terima dikonfirmasi admin via chat order.
+              </p>
+            </div>
+            <p className={styles.offerExplainerNote}>
+              Rental dan Beli Source adalah <strong>opsi pembelian/akses</strong>,
+              bukan plan baru. Pilih plan dulu, lalu pilih opsinya.
+            </p>
+          </section>
+
           <div className={styles.planGrid}>
             {catalog.plans.map((plan) => {
               const isPlanSelected = selected?.plan.code === plan.code;
@@ -180,8 +205,11 @@ Mohon informasi ketersediaan & cara aktivasi. Terima kasih!`;
                     )}
                   </div>
 
-                  {/* ── Offer Selector ── */}
+                  {/* ── Offer Selector (opsi pembelian/akses, bukan plan) ── */}
                   <div className={styles.offerList}>
+                    <span className={styles.offerListLabel}>
+                      Opsi pembelian/akses untuk plan {plan.name}:
+                    </span>
                     {plan.offers.map((offer) => {
                       const isSelected = selectedOfferSlug === offer.slug;
                       return (

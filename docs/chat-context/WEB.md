@@ -41,6 +41,7 @@ File ini hanya continuity; bila beda dengan source di atas, source terbaru yang 
 - **P04 / COM-006 — COMMERCE ORDER FOUNDATION V1** — DONE / MERGED / STABLE ON MAIN @ `516532a`.
 - **P05 / COM-007 — COMMERCE PAYMENT ABSTRACTION V1** — DONE / MERGED / STABLE ON MAIN @ `d9cfd49`: provider-neutral model/service/registry, migration `a41f8c2d7e90`, read-only API/UI, payment history; tanpa gateway nyata, webhook, public checkout, atau Mark Paid. Targeted PG proof + migration/constraint/catalog proof PASS (disposable PG 18.4 trust-auth, existing 5432 untouched); browser QA 73/73 + empty-state/console clean; full backend 1242/17; frontend lint/tsc/build PASS (34 route). COM-008 BLOCKED; COM-009 PLANNED.
 - **P06 / PUB-008 — PUBLIC DEMO MODE V1** — DONE / LOCAL VERIFIED: `/demo` frontend-only synthetic (stat cards + transaksi + paket dummy, filter local-UI-only); nav/footer Demo + CTA payment-bot; tanpa admin API/mutation/login/DB/Telegram/gateway/secret. Regression 4 PASS; full backend 1246/17; frontend lint/tsc/build PASS (35 route); browser QA 25/25. PUB-005 tetap BLOCKED.
+- **P07 / PUB-006 + PUB-007 — PUBLIC OFFER PRESENTATION V1** — DONE / LOCAL VERIFIED: hierarchy PRODUCT → PLAN → OFFER diperjelas (explainer Rental vs Source + label selector opsi); reuse `offer_type`/`duration_days`; tanpa harga/licensing karangan, tanpa checkout/PUB-005. Regression 5 PASS; full backend 1251/17; frontend lint/tsc/build PASS; browser QA 23/23.
 
 ## BELUM
 

@@ -789,6 +789,13 @@ Demo publik harus:
 - jelas diberi label Demo Mode
 - memperlihatkan value produk tanpa membuka internal secret
 
+Status: PUB-008 DONE / LOCAL VERIFIED (P06, `/demo` frontend-only synthetic).
+PUB-006 + PUB-007 DONE / LOCAL VERIFIED (P07): hierarchy PRODUCT → PLAN →
+OFFER diperjelas di product detail (explainer Rental vs Beli Source, selector
+berlabel opsi pembelian/akses); reuse kontrak `offer_type` rental/source dan
+`duration_days` kondisional; tanpa harga/licensing karangan, tanpa checkout,
+tanpa PUB-005 pricing comparison (tetap BLOCKED).
+
 ## 10.3 Product catalog
 
 Catalog harus data-driven dari Product/Plan/Capability/Offer, bukan hardcoded per halaman.

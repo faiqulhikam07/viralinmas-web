@@ -181,8 +181,8 @@ Status exit criteria:
 | PUB-003 | Product catalog | DONE (P01, belum merge) | Data-driven: `GET /api/v1/catalog/products` + index/detail; 7 tes baru PASS |
 | PUB-004 | Payment Bot product page | DONE (P01, belum merge) | `/products/payment-bot` data-driven (plans/capabilities/offers); order via Telegram, tanpa checkout palsu |
 | PUB-005 | Plan/capability comparison | BLOCKED | Final plan/capability decision |
-| PUB-006 | Rental offer presentation | PLANNED | Offer, bukan plan |
-| PUB-007 | Source purchase presentation | PLANNED | Offer, bukan plan |
+| PUB-006 | Rental offer presentation | DONE / LOCAL VERIFIED (P07) | Hierarchy PRODUCT → PLAN → OFFER diperjelas; explainer Rental + `duration_days` kondisional; tanpa harga karangan/checkout |
+| PUB-007 | Source purchase presentation | DONE / LOCAL VERIFIED (P07) | Explainer Beli Source sebagai opsi kepemilikan; tanpa licensing terms baru; regression 5 PASS + browser QA 23/23 |
 | PUB-008 | Demo mode | DONE / LOCAL VERIFIED (P06) | `/demo` frontend-only synthetic: stat cards + transaksi + paket dummy, filter local-UI-only; nav/footer Demo + CTA payment-bot; tanpa admin API/mutation/login/DB/Telegram/gateway/secret; regression 4 PASS + browser QA 25/25 |
 | PUB-009 | Public docs | PLANNED | Public |
 | PUB-010 | FAQ | PLANNED | Public |

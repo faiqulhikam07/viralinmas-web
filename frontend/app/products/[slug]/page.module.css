@@ -126,6 +126,54 @@
   font-size: 13.5px;
 }
 
+/* ── Offer Explainer (rental/source = opsi, bukan plan) ── */
+
+.offerExplainer {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.offerExplainerCard {
+  padding: 18px;
+  border: 1px solid #334155;
+  border-radius: 12px;
+  background: rgba(30, 41, 59, 0.6);
+}
+
+.offerExplainerCard h4 {
+  margin: 0 0 8px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.offerExplainerCard p {
+  margin: 0;
+  color: #94a3b8;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.offerExplainerNote {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #94a3b8;
+  font-size: 13px;
+  text-align: center;
+}
+
+.offerExplainerNote strong {
+  color: #e2e8f0;
+}
+
+.offerListLabel {
+  color: #94a3b8;
+  font-size: 12px;
+  font-weight: 600;
+}
+
 /* ── Plan Grid ── */
 
 .planGrid {
