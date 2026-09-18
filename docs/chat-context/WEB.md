@@ -10,7 +10,7 @@ Internal Web/control-plane VIRALINMAS: dashboard owner/admin, API, shared Postgr
 
 `C:\dev-vir\viralinmas-web`
 
-Branch: `feat/catalog-management-v1` (base `ef0c0c9`; pekerjaan P02 belum di-commit; P01 sudah MERGED @ `ef0c0c9`).
+Branch: `feat/customer-core-v1` (base `3f96254`; pekerjaan P03 belum di-commit; P02 sudah MERGED @ `3f96254`).
 
 ## SOURCE OF TRUTH
 
@@ -38,7 +38,7 @@ File ini hanya continuity; bila beda dengan source di atas, source terbaru yang 
 
 ## PROSES
 
-- **P02 — COMMERCE CATALOG MANAGEMENT V1** — IMPLEMENTED / OWNER REVIEW PENDING: admin API `/api/v1/catalog/manage` (CRUD+lifecycle, RBAC OWNER/ADMIN, audit, tanpa migration/duplikasi/pricing); UI `/admin/products`, `/admin/products/[slug]`, `/admin/plans` + nav; publik tetap read-only dan mengikuti lifecycle; provider direction tercatat (GoPay kandidat produksi, KlikQRIS sandbox; integrasi dilarang). Validasi: backend 1199/16, PG 26/26, eslint/tsc/build PASS, browser QA 22/22.
+- **P03 — CUSTOMER CORE V1** — IMPLEMENTED / OWNER REVIEW PENDING: tabel/model `customers` terpisah dari Payment Bot `users` (`telegram_user_id` BigInteger unik sebagai identitas stabil; tanpa password/secret); migration `1ba8446c8519` single head + check clean; read service + admin API GET (OWNER/ADMIN read, anonim 401); UI `/admin/customers` + `/admin/customers/[id]` read-only + nav; tanpa login/checkout/order/payment. Validasi: backend 1213/16 (14 tes baru), PG proof 16/16, eslint/tsc/build PASS (35 route), browser QA 15/15.
 
 ## BELUM
 
@@ -50,11 +50,11 @@ File ini hanya continuity; bila beda dengan source di atas, source terbaru yang 
 
 ## LAST CHECKPOINT
 
-P02 catalog management implemented di branch (belum merge; P01 sudah MERGED @ `ef0c0c9`); backend 1199/16 + PG proof; frontend 33 route build PASS; browser QA 22/22; production NOT DEPLOYED / NOT VERIFIED; tanpa Telegram live, tanpa production.
+P03 customer core implemented di branch (belum merge; P02 sudah MERGED @ `3f96254`); backend 1213/16 + PG proof 16/16; frontend 35 route build PASS; browser QA 15/15; production NOT DEPLOYED / NOT VERIFIED; tanpa Telegram live, tanpa production.
 
 ## NEXT
 
-- **OWNER: review + merge P02** (`feat/catalog-management-v1`). Lanjut roadmap: PUB-005 pricing (menunggu keputusan owner), PUB-008 demo, COM-006+ order/subscription, RENT/SRC milestones.
+- **OWNER: review + merge P03** (`feat/customer-core-v1`). Lanjut roadmap: **COM-006 Order/OrderItem** (NEXT), PUB-005 pricing (menunggu keputusan owner), PUB-008 demo, RENT/SRC milestones.
 
 ## IMPORTANT BOUNDARIES
 

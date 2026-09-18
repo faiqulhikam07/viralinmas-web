@@ -27,6 +27,14 @@ nilainya.
 - `bot_registry`
 - `bot_blocklist`
 
+### Customer commerce (terpisah dari Payment Bot `users`)
+
+- `customers` — identitas commerce Telegram-native: `telegram_user_id`
+  BigInteger unik sebagai identitas stabil, `telegram_username` snapshot
+  nullable, `email` opsional non-otoritatif, tanpa password/material auth.
+  Tidak ada relasi ke `users`; lookup customer tidak pernah fallback ke
+  Payment Bot users.
+
 ### Catalog dan payment
 
 - `products`

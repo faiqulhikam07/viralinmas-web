@@ -195,7 +195,7 @@ Status exit criteria:
 
 | ID | Item | Status | Catatan |
 |---|---|---|---|
-| COM-001 | Customer domain terpisah | PLANNED | Bukan Payment Bot VIP user domain |
+| COM-001 | Customer domain terpisah | DONE / LOCAL VERIFIED (P03, belum merge) | Tabel/model `customers` terpisah dari Payment Bot `users`; `telegram_user_id` BigInteger unik sebagai identitas stabil; migration `1ba8446c8519`; read service + admin API + UI read-only; tanpa login/checkout/order |
 | COM-002 | Product | DONE / LOCAL VERIFIED (P02, belum merge) | Definisi produk + admin CRUD/lifecycle OWNER via `/api/v1/catalog/manage` + `/admin/products` |
 | COM-003 | ProductPlan | DONE / LOCAL VERIFIED (P02, belum merge) | Capability-based + admin CRUD/sort/lifecycle via manage API + `/admin/products/[slug]`, `/admin/plans` |
 | COM-004 | Capability | DONE / LOCAL VERIFIED (P02, belum merge) | Stable feature ID (immutable key) + registry + plan assignment idempotent via manage API/UI |
@@ -306,7 +306,7 @@ Status exit criteria:
 
 # M. Tugas Saat Ini
 
-**Batch aktif:** `P02 — COMMERCE CATALOG MANAGEMENT V1` (branch `feat/catalog-management-v1`, base `ef0c0c9`; IN PROGRESS / OWNER REVIEW PENDING — admin API/UI katalog dengan RBAC+audit, tanpa pricing/checkout/gateway; P01 sudah MERGED @ `ef0c0c9`).
+**Batch aktif:** `P03 — CUSTOMER CORE V1` (branch `feat/customer-core-v1`, base `3f96254`; IN PROGRESS / OWNER REVIEW PENDING — domain customer Telegram-native terpisah, migration + read API/UI, tanpa login/checkout/order/payment; P02 sudah MERGED @ `3f96254`).
 **Terakhir diselesaikan:** `ADMINCN FIDELITY REDESIGN + CUSTOM SELECT + ANALYTICS BLOCKER`
 (**DONE / MERGED / STABLE ON MAIN**: `5b7cc37` + `c4052e0`, fast-forward merged; AdminCN dipakai hanya sebagai
 visual reference lokal di `reference/frontend/admincn/` yang di-`.gitignore`; runtime tetap frontend VIRALINMAS,
