@@ -10,7 +10,7 @@ Internal Web/control-plane VIRALINMAS: dashboard owner/admin, API, shared Postgr
 
 `C:\dev-vir\viralinmas-web`
 
-Branch: `feat/public-commerce-foundation` (base `ed7bb32`; pekerjaan P01 belum di-commit).
+Branch: `feat/catalog-management-v1` (base `ef0c0c9`; pekerjaan P02 belum di-commit; P01 sudah MERGED @ `ef0c0c9`).
 
 ## SOURCE OF TRUTH
 
@@ -38,7 +38,7 @@ File ini hanya continuity; bila beda dengan source di atas, source terbaru yang 
 
 ## PROSES
 
-- **P01 — PUBLIC STOREFRONT / COMMERCE FOUNDATION** — IMPLEMENTED / OWNER REVIEW PENDING: PUBLIC (`/`, `/products`, `/products/[slug]`) vs ADMIN (`/admin/*`) dipisahkan; Control Plane pindah namespace dengan redirect legacy eksplisit; `GET /api/v1/catalog/products` baru (tanpa migration); login → `/admin`; browser QA 38/39 PASS (sisa = console-401 anonim yang expected). Tanpa checkout/payment/customer; tanpa klaim unsupported.
+- **P02 — COMMERCE CATALOG MANAGEMENT V1** — IMPLEMENTED / OWNER REVIEW PENDING: admin API `/api/v1/catalog/manage` (CRUD+lifecycle, RBAC OWNER/ADMIN, audit, tanpa migration/duplikasi/pricing); UI `/admin/products`, `/admin/products/[slug]`, `/admin/plans` + nav; publik tetap read-only dan mengikuti lifecycle; provider direction tercatat (GoPay kandidat produksi, KlikQRIS sandbox; integrasi dilarang). Validasi: backend 1199/16, PG 26/26, eslint/tsc/build PASS, browser QA 22/22.
 
 ## BELUM
 
@@ -50,11 +50,11 @@ File ini hanya continuity; bila beda dengan source di atas, source terbaru yang 
 
 ## LAST CHECKPOINT
 
-P01 storefront/commerce foundation implemented di branch (belum merge); Control Plane stabil tidak regression; production NOT DEPLOYED / NOT VERIFIED; tanpa Telegram live, tanpa production.
+P02 catalog management implemented di branch (belum merge; P01 sudah MERGED @ `ef0c0c9`); backend 1199/16 + PG proof; frontend 33 route build PASS; browser QA 22/22; production NOT DEPLOYED / NOT VERIFIED; tanpa Telegram live, tanpa production.
 
 ## NEXT
 
-- **OWNER: review + merge P01** (`feat/public-commerce-foundation`). Lanjut roadmap: PUB-005 pricing (menunggu keputusan owner), PUB-008 demo, COM/RENT/SRC milestones.
+- **OWNER: review + merge P02** (`feat/catalog-management-v1`). Lanjut roadmap: PUB-005 pricing (menunggu keputusan owner), PUB-008 demo, COM-006+ order/subscription, RENT/SRC milestones.
 
 ## IMPORTANT BOUNDARIES
 

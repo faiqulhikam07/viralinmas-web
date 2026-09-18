@@ -1,7 +1,7 @@
 # CURRENT TASK
 
 **Updated:** 2026-09-18
-**Sumber status:** Git (branch `feat/public-commerce-foundation`, base `ed7bb32`; pekerjaan P01 belum di-commit). Jika docs dan Git berbeda, Git yang benar.
+**Sumber status:** Git (branch `feat/catalog-management-v1`, base `ef0c0c9`; pekerjaan P02 belum di-commit). Jika docs dan Git berbeda, Git yang benar.
 
 ## DONE
 
@@ -87,20 +87,32 @@
   B09B sudah ditutup. Jangan provisioning stack asing hanya untuk menghapus skip.
 - **Perluasan storefront (PUB-005 pricing, PUB-008 demo), commerce/customer portal (COM-\*), rental/fleet (RENT-\*), source sale (SRC-\*), Media Bot (MEDIA-\*), Menfess (MEN-\*)** — future scope sesuai PRD.
 
+## DONE (LANJUTAN 2)
+
+- **P01 — PUBLIC STOREFRONT / COMMERCE FOUNDATION** — DONE / MERGED / STABLE ON MAIN @ `ef0c0c9` (PUBLIC `/`, `/products`, `/products/[slug]` vs AUTH `/login` vs ADMIN `/admin/*` + redirect legacy; `GET /api/v1/catalog/products`; Control Plane stabil).
+
 ## PROSES
 
-- **P01 — PUBLIC STOREFRONT / COMMERCE FOUNDATION** — IMPLEMENTED / OWNER REVIEW PENDING (branch `feat/public-commerce-foundation`, base `ed7bb32`; Control Plane stabil tidak tersentuh secara perilaku):
+- **P02 — COMMERCE CATALOG MANAGEMENT V1** — IMPLEMENTED / OWNER REVIEW PENDING (branch `feat/catalog-management-v1`, base `ef0c0c9`; tanpa duplikasi domain, tanpa pricing, tanpa checkout/gateway):
   - **Route architecture:** PUBLIC `/`, `/products`, `/products/[slug]`; AUTH `/login`; ADMIN `/admin` + 25 sub-route (dashboard, analytics, bots, payment/*, telegram-actions, dst.); redirect legacy eksplisit di `next.config.ts` (`/payment/*`, `/analytics`, `/bots`, `/admins`, `/audit-logs`, `/bot-blocklist`, `/telegram-actions/*` → `/admin/...` dengan query preserved; `/store/payment-bot` → `/products/payment-bot`).
   - **Public shell baru** (`components/public-shell.tsx`): brand header, nav Beranda/Produk + link Portal Admin terpisah, mobile hamburger, footer — tanpa sidebar/topbar admin. Home: hero, produk data-driven, explainer Rental vs Source, alur pemesanan, tanpa klaim unsupported (tanpa statistik/testimoni/uptime palsu).
   - **Backend:** `GET /api/v1/catalog/products` (ringkasan aktif, order deterministik by id, tanpa auth, tanpa field privat) + reuse penuh model Product/ProductPlan/Capability/PlanCapability/ProductOffer; tanpa migration; tanpa domain duplikat; tanpa checkout/payment/customer.
   - **Login/auth:** post-login → `/admin`; `/login` terautentikasi → `/admin`; `/admin` anonim → `/login`; `/` publik tidak pernah redirect paksa.
   - **Validasi:** backend 1185 passed / 16 skipped (7 tes katalog baru); frontend eslint/tsc/build PASS (30 route: publik 3 + admin 26 + login + stub); stale-route scan 0; browser QA 38/39 assertions PASS (1 sisa = console-401 anonim yang expected pada halaman auth-guarded).
   - **Dilaporkan ke owner (tidak dihapus diam-diam):** `frontend/app/store/payment-bot/page.module.css` yatim setelah halaman menjadi redirect stub — aman dihapus bila owner setuju.
+  - **Admin catalog API** (`/api/v1/catalog/manage`, tanpa migration): product/plan/capability/offer CRUD + lifecycle activate/deactivate (tanpa hard delete); identifier stabil immutable (slug/code/key); konflik unik → 409 deterministik; parent invalid → 404; enum/duration tervalidasi; assignment idempotent.
+  - **RBAC:** OWNER full mutasi; ADMIN read (GET) + mutasi 403; anonim 401.
+  - **Audit:** semua mutasi mencatat actor + target + action (`catalog.product/plan/capability/plan_capability/offer.*`).
+  - **Public safety:** deactivate menyembunyikan dari list/detail publik; reactivate mengembalikan; kontrak publik read-only tak berubah.
+  - **Frontend:** `/admin/products` (list + create + lifecycle, ADMIN read-only), `/admin/products/[slug]` (info/plans/offers/assignments + safe edit), `/admin/plans` (registry capability global + assign tool + overview plans); seksi nav "Katalog & Commerce"; tanpa tombol palsu.
+  - **Payment provider (dokumen saja):** GoPay/GoPay Merchant kandidat produksi (bila API programmatik tersedia), KlikQRIS kandidat sandbox; adapter wajib provider-neutral; integrasi DILARANG (COM-007 PLANNED, COM-008 BLOCKED).
+  - **Validasi:** backend 1199 passed / 16 skipped (14 tes manage baru); PG proof 26/26 (constraints, enum, FK, lifecycle, audit); frontend eslint/tsc/build PASS (33 route); browser QA OWNER+ADMIN 22/22 (CRUD UI, lifecycle→publik, 403, mobile, tanpa overflow/error).
+  - **Dilaporkan ke owner:** tidak ada file yang dihapus di P02.
 
 ## NEXT
 
-- **OWNER: review + merge P01** (branch `feat/public-commerce-foundation`).
-- Setelah merge, batch berikut sesuai roadmap: perluasan storefront (PUB-005 pricing menunggu keputusan owner; PUB-008 demo; COM/RENT/SRC milestones).
+- **OWNER: review + merge P02** (branch `feat/catalog-management-v1`).
+- Setelah merge, batch berikut sesuai roadmap: PUB-005 pricing (menunggu keputusan owner), PUB-008 demo, COM-006+ order/subscription, RENT/SRC milestones.
 - Boleh hapus `reference/frontend/admincn` beserta `node_modules`-nya bila tidak diperlukan lagi (folder tetap gitignored dan tidak pernah masuk Git).
 
 ## BOUNDARY

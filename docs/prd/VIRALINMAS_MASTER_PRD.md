@@ -1110,7 +1110,7 @@ Sebelum Payment control plane dan operations hardening stabil, jangan mempriorit
 
 ## Commerce
 
-- Payment gateway/provider.
+- Payment gateway/provider (kandidat produksi: GoPay / GoPay Merchant bila akses API programmatik tersedia; kandidat sandbox/dev: KlikQRIS; final path/akses wajib diverifikasi; adapter wajib provider-neutral; integrasi dilarang sampai finalisasi).
 - Refund/cancellation policy.
 - Invoice/receipt requirement.
 - Tax/legal requirement bila berlaku.

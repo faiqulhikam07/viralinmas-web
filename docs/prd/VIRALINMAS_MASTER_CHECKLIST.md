@@ -196,13 +196,13 @@ Status exit criteria:
 | ID | Item | Status | Catatan |
 |---|---|---|---|
 | COM-001 | Customer domain terpisah | PLANNED | Bukan Payment Bot VIP user domain |
-| COM-002 | Product | PLANNED | Definisi produk |
-| COM-003 | ProductPlan | PLANNED | Capability-based |
-| COM-004 | Capability | PLANNED | Stable feature ID |
-| COM-005 | ProductOffer | PLANNED | RENTAL / SOURCE_PURCHASE |
+| COM-002 | Product | DONE / LOCAL VERIFIED (P02, belum merge) | Definisi produk + admin CRUD/lifecycle OWNER via `/api/v1/catalog/manage` + `/admin/products` |
+| COM-003 | ProductPlan | DONE / LOCAL VERIFIED (P02, belum merge) | Capability-based + admin CRUD/sort/lifecycle via manage API + `/admin/products/[slug]`, `/admin/plans` |
+| COM-004 | Capability | DONE / LOCAL VERIFIED (P02, belum merge) | Stable feature ID (immutable key) + registry + plan assignment idempotent via manage API/UI |
+| COM-005 | ProductOffer | DONE / LOCAL VERIFIED (P02, belum merge) | RENTAL / SOURCE + admin CRUD/lifecycle via manage API/UI; tanpa pricing (model tidak punya harga) |
 | COM-006 | Order/OrderItem | PLANNED | Commerce order |
 | COM-007 | Payment abstraction | PLANNED | Provider-neutral |
-| COM-008 | Payment gateway adapter | BLOCKED | Provider belum dipilih |
+| COM-008 | Payment gateway adapter | BLOCKED | Kandidat produksi: GoPay / GoPay Merchant (hanya jika akses API programmatik tersedia — final path/akses wajib diverifikasi); kandidat sandbox/dev: KlikQRIS; integrasi DILARANG sampai finalisasi provider; adapter wajib provider-neutral |
 | COM-009 | Webhook signature/idempotency | PLANNED | Mandatory |
 | COM-010 | Purchase | PLANNED | Source sale |
 | COM-011 | License/delivery entitlement | PLANNED | Version/support policy |
@@ -294,7 +294,7 @@ Status exit criteria:
 - [ ] Durasi rental.
 - [ ] Source license terms.
 - [ ] Source update/support duration.
-- [ ] Payment gateway/provider.
+- [ ] Payment gateway/provider (kandidat produksi: GoPay / GoPay Merchant bila akses API programmatik tersedia; kandidat sandbox/dev: KlikQRIS; final path/akses wajib diverifikasi; adapter wajib provider-neutral; integrasi dilarang sampai finalisasi).
 - [ ] Refund/cancellation policy.
 - [ ] Bot token onboarding UX.
 - [ ] Model isolation rental setelah prototype pertama.
@@ -306,7 +306,7 @@ Status exit criteria:
 
 # M. Tugas Saat Ini
 
-**Batch aktif:** `P01 — PUBLIC STOREFRONT / COMMERCE FOUNDATION` (branch `feat/public-commerce-foundation`, base `ed7bb32`; IN PROGRESS / OWNER REVIEW PENDING — Control Plane dipindah ke `/admin/*`, public shell + katalog data-driven, tanpa checkout/payment/customer).
+**Batch aktif:** `P02 — COMMERCE CATALOG MANAGEMENT V1` (branch `feat/catalog-management-v1`, base `ef0c0c9`; IN PROGRESS / OWNER REVIEW PENDING — admin API/UI katalog dengan RBAC+audit, tanpa pricing/checkout/gateway; P01 sudah MERGED @ `ef0c0c9`).
 **Terakhir diselesaikan:** `ADMINCN FIDELITY REDESIGN + CUSTOM SELECT + ANALYTICS BLOCKER`
 (**DONE / MERGED / STABLE ON MAIN**: `5b7cc37` + `c4052e0`, fast-forward merged; AdminCN dipakai hanya sebagai
 visual reference lokal di `reference/frontend/admincn/` yang di-`.gitignore`; runtime tetap frontend VIRALINMAS,

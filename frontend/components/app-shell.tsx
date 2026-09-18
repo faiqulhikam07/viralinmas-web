@@ -543,20 +543,26 @@ export function AppShell({ user, title, subtitle, children }: Props) {
     { href: "/admin/payment/broadcast-jobs", label: "Antrean Broadcast", icon: <IconBroadcast /> },
   ];
 
-  /* ── 4. Jual & Sewa Bot (Marketplace) ── */
+  /* ── 4. Katalog & Commerce ── */
+  const catalogMenu: MenuItem[] = [
+    { href: "/admin/products", label: "Products", icon: <IconStore /> },
+    { href: "/admin/plans", label: "Plans & Capabilities", icon: <IconPackage /> },
+  ];
+
+  /* ── 5. Jual & Sewa Bot (Marketplace) ── */
   const vcsMenu: MenuItem[] = [
     { href: "/admin/payment/talents", label: "Talent Payment Bot", icon: <IconMedia /> },
     { href: "/admin/payment/vs-config", label: "Katalog Talent VCS", icon: <IconMedia /> },
   ];
 
-  /* ── 5. Multi-Project / Persiapan Project Lain ── */
+  /* ── 6. Multi-Project / Persiapan Project Lain ── */
   const otherProjectsMenu: MenuItem[] = [
     { href: "#", label: "+ Siapkan Project Baru", icon: <IconProjectFolder />, badge: "Baru", badgeColor: "blue", disabled: true },
     { href: "#", label: "Project Slot Alpha", icon: <IconStore />, badge: "Standby", badgeColor: "amber", disabled: true },
     { href: "#", label: "Project Slot Beta", icon: <IconStore />, badge: "Standby", badgeColor: "amber", disabled: true },
   ];
 
-  /* ── 6. Sistem & Owner ── */
+  /* ── 7. Sistem & Owner ── */
   const systemMenu: MenuItem[] = [
     { href: "/admin/audit-logs", label: "Audit Log Aktivitas", icon: <IconLog /> },
   ];
@@ -566,6 +572,7 @@ export function AppShell({ user, title, subtitle, children }: Props) {
     { key: "overview", items: overviewMenu },
     { key: "bots", label: "Kelola Bot Saya", items: botsMenu, defaultOpen: true },
     { key: "payment", label: "Payment Bot & VIP", items: paymentBotMenu, defaultOpen: true },
+    { key: "catalog", label: "Katalog & Commerce", items: catalogMenu, defaultOpen: true },
     { key: "vcs", label: "Talent / VCS", items: vcsMenu, ownerOnly: true, defaultOpen: true },
     { key: "projects", label: "Proyek Lain (Ekspansi)", items: otherProjectsMenu, defaultOpen: false },
     { key: "system", label: "Sistem", items: systemMenu, defaultOpen: true },
