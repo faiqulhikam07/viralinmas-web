@@ -35,6 +35,17 @@ nilainya.
   Tidak ada relasi ke `users`; lookup customer tidak pernah fallback ke
   Payment Bot users.
 
+### Commerce orders (terpisah dari Payment Bot `transactions`)
+
+- `commerce_orders` — reference stabil `ORD-*` server-side, `customer_id`
+  → `customers`, status enum (`DRAFT`/`AWAITING_PAYMENT`/`PAID`/`CANCELLED`/
+  `EXPIRED`), integer IDR (`subtotal_amount`/`total_amount` server-side),
+  `request_id` unik untuk idempotency. Tanpa FK ke `users`/`transactions`.
+- `commerce_order_items` — snapshot komersial immutable (id + slug + nama
+  product/plan/offer, tipe offer, quantity, `unit_amount`, `line_total`);
+  FK RESTRICT ke katalog, CASCADE ke order. Validasi hierarki
+  offer→plan→product ditegakkan di service, bukan dipercaya dari client.
+
 ### Catalog dan payment
 
 - `products`

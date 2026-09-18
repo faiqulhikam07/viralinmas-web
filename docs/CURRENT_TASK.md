@@ -1,7 +1,7 @@
 # CURRENT TASK
 
 **Updated:** 2026-09-18
-**Sumber status:** Git (branch `feat/customer-core-v1`, base `3f96254`; pekerjaan P03 belum di-commit; P02 sudah MERGED @ `3f96254`). Jika docs dan Git berbeda, Git yang benar.
+**Sumber status:** Git (branch `feat/commerce-order-v1`, base `0eaddbf`; pekerjaan P04 belum di-commit; P03 sudah MERGED @ `0eaddbf`). Jika docs dan Git berbeda, Git yang benar.
 
 ## DONE
 
@@ -94,10 +94,11 @@
 ## DONE (LANJUTAN 3)
 
 - **P02 — COMMERCE CATALOG MANAGEMENT V1** — DONE / MERGED / STABLE ON MAIN @ `3f96254` (admin API/UI katalog dengan RBAC+audit; COM-002..COM-005 DONE / LOCAL VERIFIED).
+- **P03 — CUSTOMER CORE V1** — DONE / MERGED / STABLE ON MAIN @ `0eaddbf` (domain `customers` Telegram-native terpisah; migration `1ba8446c8519`; read service + admin API/UI; COM-001 DONE / LOCAL VERIFIED).
 
 ## PROSES
 
-- **P03 — CUSTOMER CORE V1** — IMPLEMENTED / OWNER REVIEW PENDING (branch `feat/customer-core-v1`, base `3f96254`; identity foundation saja — tanpa login/checkout/order/payment/subscription):
+- **P04 — COMMERCE ORDER / ORDERITEM FOUNDATION V1** — IMPLEMENTED / OWNER REVIEW PENDING (branch `feat/commerce-order-v1`, base `0eaddbf`; quote-based, tanpa gateway/checkout/login/subscription):
   - **Route architecture:** PUBLIC `/`, `/products`, `/products/[slug]`; AUTH `/login`; ADMIN `/admin` + 25 sub-route (dashboard, analytics, bots, payment/*, telegram-actions, dst.); redirect legacy eksplisit di `next.config.ts` (`/payment/*`, `/analytics`, `/bots`, `/admins`, `/audit-logs`, `/bot-blocklist`, `/telegram-actions/*` → `/admin/...` dengan query preserved; `/store/payment-bot` → `/products/payment-bot`).
   - **Public shell baru** (`components/public-shell.tsx`): brand header, nav Beranda/Produk + link Portal Admin terpisah, mobile hamburger, footer — tanpa sidebar/topbar admin. Home: hero, produk data-driven, explainer Rental vs Source, alur pemesanan, tanpa klaim unsupported (tanpa statistik/testimoni/uptime palsu).
   - **Backend:** `GET /api/v1/catalog/products` (ringkasan aktif, order deterministik by id, tanpa auth, tanpa field privat) + reuse penuh model Product/ProductPlan/Capability/PlanCapability/ProductOffer; tanpa migration; tanpa domain duplikat; tanpa checkout/payment/customer.
@@ -118,11 +119,20 @@
   - **Frontend:** `/admin/customers` (list + status + detail link) dan `/admin/customers/[id]` (identitas, status, metadata; tanpa fake Order/Payment/Subscription); nav "Katalog & Commerce" + Customers; tanpa tombol mutasi.
   - **Validasi:** backend 1213 passed / 16 skipped (14 tes customer baru); PG proof 16/16 (bigint, unique, tz, RBAC, audit-free reads); frontend eslint/tsc/build PASS (35 route); browser QA OWNER+ADMIN+anonim 15/15 (desktop + mobile, tanpa overflow/error).
   - **Dilaporkan ke owner:** tidak ada file yang dihapus di P03.
+  - **Order domain** (`commerce_orders` + `commerce_order_items`, bukan `users`/`transactions` Payment Bot): reference stabil `ORD-*` server-side; FK ke Customer + Product/Plan/Offer; snapshot nama/slug/tipe immutable; tanpa field harga publik.
+  - **Money:** integer IDR saja (BigInteger, CHECK positif + batas wajar); semua total dihitung server-side; subtotal == total (tanpa diskon/pajak/fee); tanpa float.
+  - **State machine:** DRAFT → AWAITING_PAYMENT → (CANCELLED) ; DRAFT → CANCELLED; tanpa endpoint PAID manual; tanpa PATCH status arbitrer; transisi invalid → 409; submit/cancel berulang idempotent tanpa audit duplikat.
+  - **Idempotency:** request_id unik; replay sama → order sama (flag replayed); replay beda → 409; pola IntegrityError-fallback ala manual-claim; race konkuren 2-thread → tepat 1 order.
+  - **Migration** `267bc76815de` (single head; check clean; downgrade terisolasi aman; mengikuti konvensi unique-index).
+  - **Admin API** (`/commerce/orders`): list (+filter customer/status), detail, create, submit, cancel; OWNER mutasi / ADMIN read+403 / anonim 401.
+  - **Frontend:** `/admin/orders` (filter + create quote dengan label "nominal quote" eksplisit) dan `/admin/orders/[id]` (snapshot, Submit/Cancel sesuai state, tanpa Mark Paid); nav Orders; customer detail link ke filter order.
+  - **Validasi:** backend 1226 passed / 16 skipped (13 tes order baru); PG proof 14/14 (atomicity, idempotency+race, snapshot, constraints); frontend eslint/tsc/build PASS (37 route); browser QA OWNER+ADMIN 28/28.
+  - **Dilaporkan ke owner:** tidak ada file yang dihapus di P04.
 
 ## NEXT
 
-- **OWNER: review + merge P03** (branch `feat/customer-core-v1`).
-- Setelah merge, batch berikut: **COM-006 Order/OrderItem** (NEXT sesuai task), lalu PUB-005 pricing (menunggu keputusan owner), PUB-008 demo, RENT/SRC milestones.
+- **OWNER: review + merge P04** (branch `feat/commerce-order-v1`).
+- Setelah merge, batch berikut: Commerce Payment finalization (PAID), PUB-005 pricing (menunggu keputusan owner), PUB-008 demo, RENT/SRC milestones.
 - Boleh hapus `reference/frontend/admincn` beserta `node_modules`-nya bila tidak diperlukan lagi (folder tetap gitignored dan tidak pernah masuk Git).
 
 ## BOUNDARY

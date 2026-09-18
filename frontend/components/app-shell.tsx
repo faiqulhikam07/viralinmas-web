@@ -548,6 +548,7 @@ export function AppShell({ user, title, subtitle, children }: Props) {
     { href: "/admin/products", label: "Products", icon: <IconStore /> },
     { href: "/admin/plans", label: "Plans & Capabilities", icon: <IconPackage /> },
     { href: "/admin/customers", label: "Customers", icon: <IconMembership /> },
+    { href: "/admin/orders", label: "Orders", icon: <IconCentralPayment /> },
   ];
 
   /* ── 5. Jual & Sewa Bot (Marketplace) ── */

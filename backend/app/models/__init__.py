@@ -27,6 +27,12 @@ from app.models.customer import (
     Customer,
 )
 
+from app.models.commerce_order import (
+    CommerceOrder,
+    CommerceOrderItem,
+    CommerceOrderStatus,
+)
+
 from app.models.vip_package import (
     VipPackage,
 )
@@ -152,6 +158,9 @@ __all__ = [
     "BotType",
     "PaymentUser",
     "Customer",
+    "CommerceOrder",
+    "CommerceOrderItem",
+    "CommerceOrderStatus",
     "VipPackage",
     "PaymentTransaction",
     "TransactionItem",

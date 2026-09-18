@@ -200,7 +200,7 @@ Status exit criteria:
 | COM-003 | ProductPlan | DONE / LOCAL VERIFIED (P02, belum merge) | Capability-based + admin CRUD/sort/lifecycle via manage API + `/admin/products/[slug]`, `/admin/plans` |
 | COM-004 | Capability | DONE / LOCAL VERIFIED (P02, belum merge) | Stable feature ID (immutable key) + registry + plan assignment idempotent via manage API/UI |
 | COM-005 | ProductOffer | DONE / LOCAL VERIFIED (P02, belum merge) | RENTAL / SOURCE + admin CRUD/lifecycle via manage API/UI; tanpa pricing (model tidak punya harga) |
-| COM-006 | Order/OrderItem | PLANNED | Commerce order |
+| COM-006 | Order/OrderItem | DONE / LOCAL VERIFIED (P04, belum merge) | `commerce_orders` + `commerce_order_items` terpisah dari Payment Bot; quote snapshot immutable; integer IDR server-side; state machine DRAFT→AWAITING_PAYMENT/CANCELLED (tanpa PAID manual); idempotency request_id race-safe; migration `267bc76815de`; admin API/UI; 13 tes baru + PG proof 14/14 |
 | COM-007 | Payment abstraction | PLANNED | Provider-neutral |
 | COM-008 | Payment gateway adapter | BLOCKED | Kandidat produksi: GoPay / GoPay Merchant (hanya jika akses API programmatik tersedia — final path/akses wajib diverifikasi); kandidat sandbox/dev: KlikQRIS; integrasi DILARANG sampai finalisasi provider; adapter wajib provider-neutral |
 | COM-009 | Webhook signature/idempotency | PLANNED | Mandatory |
@@ -306,7 +306,7 @@ Status exit criteria:
 
 # M. Tugas Saat Ini
 
-**Batch aktif:** `P03 — CUSTOMER CORE V1` (branch `feat/customer-core-v1`, base `3f96254`; IN PROGRESS / OWNER REVIEW PENDING — domain customer Telegram-native terpisah, migration + read API/UI, tanpa login/checkout/order/payment; P02 sudah MERGED @ `3f96254`).
+**Batch aktif:** `P04 — COMMERCE ORDER FOUNDATION V1` (branch `feat/commerce-order-v1`, base `0eaddbf`; IN PROGRESS / OWNER REVIEW PENDING — order quote immutable + state machine + idempotency, tanpa gateway/checkout/login; P03 sudah MERGED @ `0eaddbf`).
 **Terakhir diselesaikan:** `ADMINCN FIDELITY REDESIGN + CUSTOM SELECT + ANALYTICS BLOCKER`
 (**DONE / MERGED / STABLE ON MAIN**: `5b7cc37` + `c4052e0`, fast-forward merged; AdminCN dipakai hanya sebagai
 visual reference lokal di `reference/frontend/admincn/` yang di-`.gitignore`; runtime tetap frontend VIRALINMAS,

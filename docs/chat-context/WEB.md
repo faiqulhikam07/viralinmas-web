@@ -10,7 +10,7 @@ Internal Web/control-plane VIRALINMAS: dashboard owner/admin, API, shared Postgr
 
 `C:\dev-vir\viralinmas-web`
 
-Branch: `feat/customer-core-v1` (base `3f96254`; pekerjaan P03 belum di-commit; P02 sudah MERGED @ `3f96254`).
+Branch: `feat/commerce-order-v1` (base `0eaddbf`; pekerjaan P04 belum di-commit; P03 sudah MERGED @ `0eaddbf`).
 
 ## SOURCE OF TRUTH
 
@@ -38,7 +38,7 @@ File ini hanya continuity; bila beda dengan source di atas, source terbaru yang 
 
 ## PROSES
 
-- **P03 — CUSTOMER CORE V1** — IMPLEMENTED / OWNER REVIEW PENDING: tabel/model `customers` terpisah dari Payment Bot `users` (`telegram_user_id` BigInteger unik sebagai identitas stabil; tanpa password/secret); migration `1ba8446c8519` single head + check clean; read service + admin API GET (OWNER/ADMIN read, anonim 401); UI `/admin/customers` + `/admin/customers/[id]` read-only + nav; tanpa login/checkout/order/payment. Validasi: backend 1213/16 (14 tes baru), PG proof 16/16, eslint/tsc/build PASS (35 route), browser QA 15/15.
+- **P04 — COMMERCE ORDER FOUNDATION V1** — IMPLEMENTED / OWNER REVIEW PENDING: `commerce_orders` + `commerce_order_items` terpisah dari Payment Bot (reference `ORD-*`, snapshot immutable, integer IDR server-side, state machine DRAFT→AWAITING_PAYMENT/CANCELLED tanpa PAID manual, idempotency request_id + race-safe); migration `267bc76815de` single head + check clean; admin API `/commerce/orders` + UI `/admin/orders` (+nav, +link customer); tanpa gateway/checkout/login. Validasi: backend 1226/16 (13 tes baru), PG proof 14/14, eslint/tsc/build PASS (37 route), browser QA 28/28.
 
 ## BELUM
 
@@ -50,11 +50,11 @@ File ini hanya continuity; bila beda dengan source di atas, source terbaru yang 
 
 ## LAST CHECKPOINT
 
-P03 customer core implemented di branch (belum merge; P02 sudah MERGED @ `3f96254`); backend 1213/16 + PG proof 16/16; frontend 35 route build PASS; browser QA 15/15; production NOT DEPLOYED / NOT VERIFIED; tanpa Telegram live, tanpa production.
+P04 commerce order implemented di branch (belum merge; P03 sudah MERGED @ `0eaddbf`); backend 1226/16 + PG proof 14/14; frontend 37 route build PASS; browser QA 28/28; production NOT DEPLOYED / NOT VERIFIED; tanpa Telegram live, tanpa production.
 
 ## NEXT
 
-- **OWNER: review + merge P03** (`feat/customer-core-v1`). Lanjut roadmap: **COM-006 Order/OrderItem** (NEXT), PUB-005 pricing (menunggu keputusan owner), PUB-008 demo, RENT/SRC milestones.
+- **OWNER: review + merge P04** (`feat/commerce-order-v1`). Lanjut roadmap: Commerce Payment finalization (PAID), PUB-005 pricing (menunggu keputusan owner), PUB-008 demo, RENT/SRC milestones.
 
 ## IMPORTANT BOUNDARIES
 

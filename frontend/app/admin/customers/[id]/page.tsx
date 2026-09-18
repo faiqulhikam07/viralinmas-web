@@ -120,10 +120,18 @@ export default function AdminCustomerDetailPage({
 
           <section className="card dashboardSection">
             <p className="eyebrow">COMMERCE HISTORY</p>
-            <h2>Riwayat Commerce</h2>
-            <div className="emptyState">
-              Order, subscription, dan purchase belum tersedia di milestone ini.
+            <h2>Riwayat Order</h2>
+            <div className="botActions">
+              <Link
+                href={`/admin/orders?customer_id=${customer.id}`}
+                className="secondaryButton smallButton"
+              >
+                Lihat Orders Customer Ini
+              </Link>
             </div>
+            <p className="fieldHint" style={{ marginTop: "10px" }}>
+              Subscription dan purchase belum tersedia di milestone ini.
+            </p>
           </section>
 
           <Link href="/admin/customers" className="secondaryButton">

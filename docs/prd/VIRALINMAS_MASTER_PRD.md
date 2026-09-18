@@ -446,6 +446,15 @@ Keduanya memiliki domain berbeda:
 
 Integrasi boleh berbagi payment provider/abstraction di masa depan, tetapi state machine dan data domain tetap terpisah.
 
+## 4.5 Order V1 state machine (kontrak domain, implemented P04)
+
+- Status: `DRAFT` → `AWAITING_PAYMENT` → (`CANCELLED`); `DRAFT` → `CANCELLED`.
+- `PAID` dicadangkan untuk finalisasi Commerce Payment terverifikasi; `EXPIRED` untuk alur expiry terkontrol. Keduanya tidak dapat di-set manual.
+- Setelah submit, item dan total quote immutable; ubah quote = cancel order lama + buat order baru.
+- Uang integer IDR, dihitung server-side (`subtotal == total`; tanpa diskon/pajak/fee di V1).
+- Idempotency: `request_id` unik; replay sama → order sama; replay beda → konflik deterministik.
+- Nominal order adalah quote yang disepakati owner, bukan harga publik produk (PUB-005 tetap BLOCKED).
+
 ---
 
 # 5. Arsitektur Target
