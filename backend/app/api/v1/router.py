@@ -90,6 +90,9 @@ from app.api.v1.customers import (
 from app.api.v1.commerce_orders import (
     router as commerce_orders_router,
 )
+from app.api.v1.commerce_payments import (
+    router as commerce_payments_router,
+)
 from app.api.v1.operations import (
     router as operations_router,
 )
@@ -218,6 +221,10 @@ api_router.include_router(
 
 api_router.include_router(
     commerce_orders_router
+)
+
+api_router.include_router(
+    commerce_payments_router
 )
 
 api_router.include_router(

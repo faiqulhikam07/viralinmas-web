@@ -13,6 +13,10 @@ import {
   rupiah,
   submitOrder,
 } from "@/lib/commerce-orders";
+import {
+  CommercePayment,
+  listPayments,
+} from "@/lib/commerce-payments";
 
 function dateTime(value: string | null) {
   if (!value) return "-";
@@ -28,6 +32,7 @@ export default function AdminOrderDetailPage({
   const router = useRouter();
   const [user, setUser] = useState<AuthUser | null>(null);
   const [order, setOrder] = useState<CommerceOrder | null>(null);
+  const [payments, setPayments] = useState<CommercePayment[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -36,8 +41,13 @@ export default function AdminOrderDetailPage({
   const isOwner = user?.role === "OWNER";
 
   const loadOrder = useCallback(async () => {
-    const response = await getOrder(Number(id));
-    setOrder(response.data);
+    const orderId = Number(id);
+    const [orderResponse, paymentResponse] = await Promise.all([
+      getOrder(orderId),
+      listPayments({ order_id: orderId }),
+    ]);
+    setOrder(orderResponse.data);
+    setPayments(paymentResponse.data);
   }, [id]);
 
   useEffect(() => {
@@ -201,6 +211,35 @@ export default function AdminOrderDetailPage({
                     </span>
                   </div>
                   <strong>{rupiah(item.line_total)}</strong>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <section className="card dashboardSection">
+            <p className="eyebrow">PAYMENT HISTORY (READ-ONLY)</p>
+            <h2>Payments ({payments.length})</h2>
+            <div className="moduleList">
+              {payments.length === 0 && (
+                <div className="moduleRow">
+                  <span className="muted">Belum ada payment untuk order ini.</span>
+                </div>
+              )}
+              {payments.map((payment) => (
+                <div className="moduleRow" key={payment.id}>
+                  <div>
+                    <strong>{payment.payment_reference}</strong>
+                    <span>
+                      {payment.status} · {payment.provider_code} ·{" "}
+                      {rupiah(payment.amount)} · {dateTime(payment.created_at)}
+                    </span>
+                  </div>
+                  <Link
+                    href={`/admin/payments/${encodeURIComponent(payment.payment_reference)}`}
+                    className="secondaryButton smallButton"
+                  >
+                    Detail
+                  </Link>
                 </div>
               ))}
             </div>

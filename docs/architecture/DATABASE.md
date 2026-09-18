@@ -45,6 +45,12 @@ nilainya.
   product/plan/offer, tipe offer, quantity, `unit_amount`, `line_total`);
   FK RESTRICT ke katalog, CASCADE ke order. Validasi hierarki
   offer→plan→product ditegakkan di service, bukan dipercaya dari client.
+- `commerce_payments` (P05, migration `a41f8c2d7e90`; DONE / LOCAL VERIFIED) —
+  attempt payment provider-neutral, FK tunggal RESTRICT ke `commerce_orders`;
+  reference `PAY-*` + `request_id` unik; nominal integer IDR disalin dari order;
+  status `INITIATED/PENDING/PAID/FAILED/CANCELLED/EXPIRED`; satu payment aktif
+  (`INITIATED/PENDING`) per order. Tanpa FK ke Payment Bot `users`,
+  `transactions`, atau `transaction_items`; tanpa gateway nyata.
 
 ### Catalog dan payment
 

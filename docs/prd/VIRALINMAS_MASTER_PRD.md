@@ -455,6 +455,15 @@ Integrasi boleh berbagi payment provider/abstraction di masa depan, tetapi state
 - Idempotency: `request_id` unik; replay sama → order sama; replay beda → konflik deterministik.
 - Nominal order adalah quote yang disepakati owner, bukan harga publik produk (PUB-005 tetap BLOCKED).
 
+## 4.6 Commerce Payment abstraction V1 (kontrak P05)
+
+- `CommercePayment` hanya berelasi ke `CommerceOrder`; tidak ada FK ke `users`, Payment Bot transaction, atau transaction item.
+- Status canonical: `INITIATED`, `PENDING`, `PAID`, `FAILED`, `CANCELLED`, `EXPIRED`; P05 hanya menyiapkan `INITIATED` dan optional provider attach menjadi `PENDING`.
+- Reference `PAY-*` dan `request_id` unik; amount/currency disalin server-side dari order; maksimal satu payment aktif (`INITIATED`/`PENDING`) per order.
+- Provider boundary netral melalui Protocol + request/result DTO + registry. P05 tidak mengintegrasikan gateway nyata, webhook, credential, atau public checkout.
+- API P05 read-only untuk OWNER/ADMIN. Tidak ada create/retry/cancel/patch-status/Mark Paid melalui HTTP/admin; `PAID` tidak dapat dicapai dari flow P05.
+- Implementasi P05 berstatus DONE / LOCAL VERIFIED: PostgreSQL disposable migration/constraint/concurrency proof dan browser QA nyata PASS di disposable environment. COM-008 tetap BLOCKED; COM-009 tetap PLANNED.
+
 ---
 
 # 5. Arsitektur Target

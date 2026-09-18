@@ -33,6 +33,13 @@ from app.models.commerce_order import (
     CommerceOrderStatus,
 )
 
+from app.models.commerce_payment import (
+    ACTIVE_PAYMENT_STATUSES,
+    UNASSIGNED_PROVIDER_CODE,
+    CommercePayment,
+    CommercePaymentStatus,
+)
+
 from app.models.vip_package import (
     VipPackage,
 )
@@ -161,6 +168,10 @@ __all__ = [
     "CommerceOrder",
     "CommerceOrderItem",
     "CommerceOrderStatus",
+    "ACTIVE_PAYMENT_STATUSES",
+    "UNASSIGNED_PROVIDER_CODE",
+    "CommercePayment",
+    "CommercePaymentStatus",
     "VipPackage",
     "PaymentTransaction",
     "TransactionItem",

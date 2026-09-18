@@ -10,7 +10,7 @@ Internal Web/control-plane VIRALINMAS: dashboard owner/admin, API, shared Postgr
 
 `C:\dev-vir\viralinmas-web`
 
-Branch: `feat/commerce-order-v1` (base `0eaddbf`; pekerjaan P04 belum di-commit; P03 sudah MERGED @ `0eaddbf`).
+Branch: `feat/commerce-payment-abstraction-v1` (base `516532a`; P04 / COM-006 DONE / MERGED / STABLE ON MAIN @ `516532a`; P05 belum di-commit).
 
 ## SOURCE OF TRUTH
 
@@ -38,7 +38,8 @@ File ini hanya continuity; bila beda dengan source di atas, source terbaru yang 
 
 ## PROSES
 
-- **P04 — COMMERCE ORDER FOUNDATION V1** — IMPLEMENTED / OWNER REVIEW PENDING: `commerce_orders` + `commerce_order_items` terpisah dari Payment Bot (reference `ORD-*`, snapshot immutable, integer IDR server-side, state machine DRAFT→AWAITING_PAYMENT/CANCELLED tanpa PAID manual, idempotency request_id + race-safe); migration `267bc76815de` single head + check clean; admin API `/commerce/orders` + UI `/admin/orders` (+nav, +link customer); tanpa gateway/checkout/login. Validasi: backend 1226/16 (13 tes baru), PG proof 14/14, eslint/tsc/build PASS (37 route), browser QA 28/28.
+- **P04 / COM-006 — COMMERCE ORDER FOUNDATION V1** — DONE / MERGED / STABLE ON MAIN @ `516532a`.
+- **P05 / COM-007 — COMMERCE PAYMENT ABSTRACTION V1** — DONE / LOCAL VERIFIED: provider-neutral model/service/registry, migration `a41f8c2d7e90`, read-only API/UI, payment history; tanpa gateway nyata, webhook, public checkout, atau Mark Paid. Targeted PG proof + migration/constraint/catalog proof PASS (disposable PG 18.4 trust-auth, existing 5432 untouched); browser QA 73/73 + empty-state/console clean; full backend 1242/17; frontend lint/tsc/build PASS (34 route). COM-008 BLOCKED; COM-009 PLANNED.
 
 ## BELUM
 
@@ -50,11 +51,11 @@ File ini hanya continuity; bila beda dengan source di atas, source terbaru yang 
 
 ## LAST CHECKPOINT
 
-P04 commerce order implemented di branch (belum merge; P03 sudah MERGED @ `0eaddbf`); backend 1226/16 + PG proof 14/14; frontend 37 route build PASS; browser QA 28/28; production NOT DEPLOYED / NOT VERIFIED; tanpa Telegram live, tanpa production.
+P04 / COM-006 sudah MERGED / STABLE @ `516532a`. P05 / COM-007 DONE / LOCAL VERIFIED (closeout proof lengkap di disposable PG + browser QA); production NOT DEPLOYED / NOT VERIFIED.
 
 ## NEXT
 
-- **OWNER: review + merge P04** (`feat/commerce-order-v1`). Lanjut roadmap: Commerce Payment finalization (PAID), PUB-005 pricing (menunggu keputusan owner), PUB-008 demo, RENT/SRC milestones.
+- P05 closeout selesai; lanjut roadmap: PUB-005 pricing (menunggu keputusan owner), PUB-008 demo, RENT/SRC milestones.
 
 ## IMPORTANT BOUNDARIES
 

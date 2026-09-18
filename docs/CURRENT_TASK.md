@@ -1,7 +1,7 @@
 # CURRENT TASK
 
 **Updated:** 2026-09-18
-**Sumber status:** Git (branch `feat/commerce-order-v1`, base `0eaddbf`; pekerjaan P04 belum di-commit; P03 sudah MERGED @ `0eaddbf`). Jika docs dan Git berbeda, Git yang benar.
+**Sumber status:** Git (branch `feat/commerce-payment-abstraction-v1`, base `516532a`; P04 / COM-006 DONE / MERGED / STABLE ON MAIN @ `516532a`; P05 belum di-commit). Jika docs dan Git berbeda, Git yang benar.
 
 ## DONE
 
@@ -129,10 +129,15 @@
   - **Validasi:** backend 1226 passed / 16 skipped (13 tes order baru); PG proof 14/14 (atomicity, idempotency+race, snapshot, constraints); frontend eslint/tsc/build PASS (37 route); browser QA OWNER+ADMIN 28/28.
   - **Dilaporkan ke owner:** tidak ada file yang dihapus di P04.
 
+- **P04 / COM-006 — COMMERCE ORDER FOUNDATION V1** — DONE / MERGED / STABLE ON MAIN @ `516532a`.
+- **P05 / COM-007 — COMMERCE PAYMENT ABSTRACTION V1** — DONE / LOCAL VERIFIED (branch `feat/commerce-payment-abstraction-v1`, base `516532a`): provider-neutral model/service/registry, `PAY-*`, amount/currency copied server-side, max satu ACTIVE payment/order, read-only admin API/UI, payment history, tanpa PAID/manual mutation/webhook/gateway nyata. Unit/API proof 16 PASS; targeted PostgreSQL proof 1 PASS (concurrency) + migration/constraint/catalog proof PASS di disposable PG 18.4 trust-auth `127.0.0.1:55451` (existing cluster 5432 untouched, tanpa credential); browser QA 73/73 + empty-state/console clean (OWNER/ADMIN/anonim, 1440x900 + 390x844); full backend 1242 passed / 17 skipped; frontend lint/tsc/build PASS (34 route). COM-008 BLOCKED; COM-009 PLANNED.
+- **COM-008 — Payment gateway adapter** — BLOCKED; tidak ada provider/gateway nyata terintegrasi.
+- **COM-009 — Webhook signature/idempotency** — PLANNED; tidak ada webhook di P05.
+
 ## NEXT
 
-- **OWNER: review + merge P04** (branch `feat/commerce-order-v1`).
-- Setelah merge, batch berikut: Commerce Payment finalization (PAID), PUB-005 pricing (menunggu keputusan owner), PUB-008 demo, RENT/SRC milestones.
+- P05 closeout PASS di disposable PostgreSQL lokal (cluster sementara trust-auth, dihapus setelah selesai): fresh DB → head `a41f8c2d7e90`, base `267bc76815de` → head, downgrade terisolasi → `267bc76815de`, re-upgrade → head; `alembic heads` single head; `alembic check` clean; same-request race → tepat 1 payment; different-request race → tepat 1 ACTIVE payment; FK payment hanya ke `commerce_orders`.
+- Setelah closeout P05: PUB-005 pricing (menunggu keputusan owner), PUB-008 demo, RENT/SRC milestones.
 - Boleh hapus `reference/frontend/admincn` beserta `node_modules`-nya bila tidak diperlukan lagi (folder tetap gitignored dan tidak pernah masuk Git).
 
 ## BOUNDARY
