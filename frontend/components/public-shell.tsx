@@ -9,6 +9,8 @@ const NAV_ITEMS = [
   { href: "/", label: "Beranda" },
   { href: "/products", label: "Produk" },
   { href: "/demo", label: "Demo" },
+  { href: "/docs", label: "Docs" },
+  { href: "/faq", label: "FAQ" },
 ];
 
 export function PublicShell({
@@ -78,6 +80,8 @@ export function PublicShell({
           <nav className={styles.footerNav} aria-label="Tautan footer">
             <Link href="/products">Produk</Link>
             <Link href="/demo">Demo</Link>
+            <Link href="/docs">Docs</Link>
+            <Link href="/faq">FAQ</Link>
             <Link href="/login">Portal Admin / Owner</Link>
           </nav>
           <p className={styles.footerMeta}>

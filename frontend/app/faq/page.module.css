@@ -1,0 +1,74 @@
+.filterRow {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+
+.filterBtn,
+.filterBtnActive {
+  padding: 8px 18px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.filterBtn {
+  border: 1px solid #334155;
+  background: rgba(30, 41, 59, 0.6);
+  color: #e2e8f0;
+}
+
+.filterBtnActive {
+  border: 1px solid rgba(59, 130, 246, 0.6);
+  background: rgba(59, 130, 246, 0.18);
+  color: #bfdbfe;
+}
+
+.faqList {
+  display: grid;
+  gap: 12px;
+  max-width: 840px;
+  margin: 0 auto;
+}
+
+.faqCard {
+  padding: 18px 20px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  background: rgba(30, 41, 59, 0.5);
+}
+
+.faqCard h3 {
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.faqCard p {
+  margin: 0;
+  color: #94a3b8;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.moreLinks {
+  max-width: 840px;
+  margin: 24px auto 0;
+  color: #94a3b8;
+  font-size: 14px;
+  text-align: center;
+}
+
+.moreLinks a {
+  color: #60a5fa;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.moreLinks a:hover {
+  text-decoration: underline;
+}

@@ -286,6 +286,9 @@ Mohon informasi ketersediaan & cara aktivasi. Terima kasih!`;
                 </p>
               </div>
             </div>
+            <div className={styles.faqMore}>
+              <Link href="/faq">Lihat FAQ lengkap →</Link>
+            </div>
           </section>
         </main>
 

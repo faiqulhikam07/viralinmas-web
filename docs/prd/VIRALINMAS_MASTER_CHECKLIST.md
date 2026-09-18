@@ -184,8 +184,8 @@ Status exit criteria:
 | PUB-006 | Rental offer presentation | DONE / LOCAL VERIFIED (P07) | Hierarchy PRODUCT → PLAN → OFFER diperjelas; explainer Rental + `duration_days` kondisional; tanpa harga karangan/checkout |
 | PUB-007 | Source purchase presentation | DONE / LOCAL VERIFIED (P07) | Explainer Beli Source sebagai opsi kepemilikan; tanpa licensing terms baru; regression 5 PASS + browser QA 23/23 |
 | PUB-008 | Demo mode | DONE / LOCAL VERIFIED (P06) | `/demo` frontend-only synthetic: stat cards + transaksi + paket dummy, filter local-UI-only; nav/footer Demo + CTA payment-bot; tanpa admin API/mutation/login/DB/Telegram/gateway/secret; regression 4 PASS + browser QA 25/25 |
-| PUB-009 | Public docs | PLANNED | Public |
-| PUB-010 | FAQ | PLANNED | Public |
+| PUB-009 | Public docs | DONE / LOCAL VERIFIED (P08) | `/docs` statis: mulai, katalog Product → Plan → Capability → Offer, Rental vs Source sebagai opsi, demo simulasi, order via Telegram; tanpa harga/licensing/internal/secret; regression + browser QA PASS |
+| PUB-010 | FAQ | DONE / LOCAL VERIFIED (P08) | `/faq` 6 kategori (Umum, Produk & Plan, Rental, Beli Source, Demo, Pemesanan); hal belum final → "dikonfirmasi admin"; tanpa refund/SLA/legal karangan; regression 8 PASS + browser QA 35/35 |
 | PUB-011 | Privacy/terms/legal | PLANNED | Sebelum public commerce |
 | PUB-012 | Responsive/mobile QA | PLANNED | Public pages |
 

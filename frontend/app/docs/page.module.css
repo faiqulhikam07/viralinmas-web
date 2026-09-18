@@ -1,0 +1,88 @@
+.toc {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-bottom: 28px;
+}
+
+.toc a {
+  padding: 8px 16px;
+  border: 1px solid #334155;
+  border-radius: 999px;
+  background: rgba(30, 41, 59, 0.6);
+  color: #e2e8f0;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.toc a:hover {
+  border-color: #475569;
+  background: #1e293b;
+}
+
+.docGrid {
+  display: grid;
+  gap: 16px;
+  max-width: 840px;
+  margin: 0 auto;
+}
+
+.docCard {
+  padding: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  background: rgba(30, 41, 59, 0.5);
+  scroll-margin-top: 24px;
+}
+
+.docCard h2 {
+  margin: 0 0 12px;
+  font-size: 20px;
+  font-weight: 800;
+  color: #f8fafc;
+}
+
+.docCard p {
+  margin: 0 0 12px;
+  color: #94a3b8;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.docCard p:last-child {
+  margin-bottom: 0;
+}
+
+.docCard ol,
+.docCard ul {
+  margin: 0 0 12px;
+  padding-left: 20px;
+  color: #94a3b8;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.docCard ol:last-child,
+.docCard ul:last-child {
+  margin-bottom: 0;
+}
+
+.docCard li {
+  margin-bottom: 6px;
+}
+
+.docCard strong {
+  color: #e2e8f0;
+}
+
+.docCard a {
+  color: #60a5fa;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.docCard a:hover {
+  text-decoration: underline;
+}

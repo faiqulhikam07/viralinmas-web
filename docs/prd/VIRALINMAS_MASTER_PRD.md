@@ -795,6 +795,11 @@ OFFER diperjelas di product detail (explainer Rental vs Beli Source, selector
 berlabel opsi pembelian/akses); reuse kontrak `offer_type` rental/source dan
 `duration_days` kondisional; tanpa harga/licensing karangan, tanpa checkout,
 tanpa PUB-005 pricing comparison (tetap BLOCKED).
+PUB-009 + PUB-010 DONE / LOCAL VERIFIED (P08): route publik `/docs` (mulai,
+katalog, Rental vs Source sebagai opsi, demo simulasi, order via Telegram)
+dan `/faq` (6 kategori; hal belum final → "dikonfirmasi admin"); nav/footer
+Docs + FAQ; tanpa harga/licensing/SLA/refund/legal karangan, tanpa admin
+API/internal endpoint/secret. PUB-011 tetap PLANNED.
 
 ## 10.3 Product catalog
 
