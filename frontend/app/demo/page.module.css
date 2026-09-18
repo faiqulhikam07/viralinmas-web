@@ -1,0 +1,92 @@
+.filterRow {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+
+.filterBtn,
+.filterBtnActive {
+  padding: 8px 18px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.filterBtn {
+  border: 1px solid #334155;
+  background: rgba(30, 41, 59, 0.6);
+  color: #e2e8f0;
+}
+
+.filterBtnActive {
+  border: 1px solid rgba(59, 130, 246, 0.6);
+  background: rgba(59, 130, 246, 0.18);
+  color: #bfdbfe;
+}
+
+.tableWrap {
+  overflow-x: auto;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  background: rgba(30, 41, 59, 0.5);
+}
+
+.demoTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.demoTable th,
+.demoTable td {
+  padding: 12px 16px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.demoTable thead th {
+  color: #94a3b8;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.demoTable tbody tr + tr td {
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.demoTable td {
+  color: #e2e8f0;
+}
+
+.statusPaid,
+.statusPending,
+.statusExpired {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.statusPaid {
+  background: rgba(16, 185, 129, 0.15);
+  color: #34d399;
+}
+
+.statusPending {
+  background: rgba(245, 158, 11, 0.15);
+  color: #fbbf24;
+}
+
+.statusExpired {
+  background: rgba(100, 116, 139, 0.2);
+  color: #94a3b8;
+}

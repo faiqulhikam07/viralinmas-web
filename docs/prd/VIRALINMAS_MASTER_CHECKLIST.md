@@ -183,7 +183,7 @@ Status exit criteria:
 | PUB-005 | Plan/capability comparison | BLOCKED | Final plan/capability decision |
 | PUB-006 | Rental offer presentation | PLANNED | Offer, bukan plan |
 | PUB-007 | Source purchase presentation | PLANNED | Offer, bukan plan |
-| PUB-008 | Demo mode | PLANNED | Dummy/sandbox only |
+| PUB-008 | Demo mode | DONE / LOCAL VERIFIED (P06) | `/demo` frontend-only synthetic: stat cards + transaksi + paket dummy, filter local-UI-only; nav/footer Demo + CTA payment-bot; tanpa admin API/mutation/login/DB/Telegram/gateway/secret; regression 4 PASS + browser QA 25/25 |
 | PUB-009 | Public docs | PLANNED | Public |
 | PUB-010 | FAQ | PLANNED | Public |
 | PUB-011 | Privacy/terms/legal | PLANNED | Sebelum public commerce |

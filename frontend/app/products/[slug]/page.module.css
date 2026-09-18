@@ -367,6 +367,26 @@
   transform: translateY(-1px);
 }
 
+.demoBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border: 1px solid #334155;
+  border-radius: 9px;
+  background: rgba(30, 41, 59, 0.6);
+  color: #e2e8f0;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: all 0.15s ease;
+}
+
+.demoBtn:hover {
+  border-color: #475569;
+  background: #1e293b;
+}
+
 /* ── FAQ Section ───────────────────────────────────────────────── */
 
 .faqSection {

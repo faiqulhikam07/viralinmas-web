@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { use, useEffect, useMemo, useState } from "react";
 import { notFound } from "next/navigation";
 import { PublicShell } from "@/components/public-shell";
@@ -280,6 +281,12 @@ Mohon informasi ketersediaan & cara aktivasi. Terima kasih!`;
                 <span>Hubungi Admin / Pesan Sekarang</span>
                 <span aria-hidden="true">💬</span>
               </a>
+              {slug === "payment-bot" && (
+                <Link href="/demo" className={styles.demoBtn}>
+                  <span>Lihat Demo (Data Simulasi)</span>
+                  <span aria-hidden="true">🧪</span>
+                </Link>
+              )}
             </div>
           </aside>
         )}

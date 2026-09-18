@@ -8,6 +8,7 @@ import styles from "./public-shell.module.css";
 const NAV_ITEMS = [
   { href: "/", label: "Beranda" },
   { href: "/products", label: "Produk" },
+  { href: "/demo", label: "Demo" },
 ];
 
 export function PublicShell({
@@ -76,6 +77,7 @@ export function PublicShell({
           </div>
           <nav className={styles.footerNav} aria-label="Tautan footer">
             <Link href="/products">Produk</Link>
+            <Link href="/demo">Demo</Link>
             <Link href="/login">Portal Admin / Owner</Link>
           </nav>
           <p className={styles.footerMeta}>
