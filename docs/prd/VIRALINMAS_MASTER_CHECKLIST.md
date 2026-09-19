@@ -222,7 +222,7 @@ Status exit criteria:
 
 | ID | Item | Status | Catatan |
 |---|---|---|---|
-| RENT-001 | BotDefinition / release model | PLANNED | Runtime metadata |
+| RENT-001 | BotDefinition / release model | DONE / LOCAL VERIFIED | Runtime metadata |
 | RENT-002 | BotInstance | PLANNED | Customer/internal runtime |
 | RENT-003 | Version/release tracking | PLANNED | Upgrade safety |
 | RENT-004 | Isolated instance provisioning | PLANNED | Preferred V1 |

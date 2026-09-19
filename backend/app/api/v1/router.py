@@ -99,6 +99,9 @@ from app.api.v1.operations import (
 from app.api.v1.backups import (
     router as backups_router,
 )
+from app.api.v1.bot_definition import (
+    router as bot_definition_router,
+)
 
 api_router = APIRouter()
 
@@ -233,4 +236,8 @@ api_router.include_router(
 
 api_router.include_router(
     backups_router
+)
+
+api_router.include_router(
+    bot_definition_router
 )

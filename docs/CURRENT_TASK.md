@@ -5,6 +5,17 @@
 
 ## DONE
 
+- **P10 / RENT-001 — BOT DEFINITION / RELEASE METADATA V1** — DONE / LOCAL VERIFIED (branch `feat/rental-bot-definition-v1`):
+  - `BotDefinition` (immutable key, FK ke `Product`, no duplicate product) + `BotDefinitionRelease` (version unique per definition, runtime_metadata JSONB non-secret, single-current-per-definition enforced by partial unique index).
+  - Owner-only management API: CRUD definition, CRUD releases, activate/deactivate lifecycle, current release toggle.
+  - RBAC: OWNER mutasi, ADMIN read-only, anonim 401.
+  - Audit: all mutations logged (`rental.bot_definition.*`, `rental.bot_release.*`).
+  - Migration `07b2b6590059` (revises `a41f8c2d7e90`): tables `bot_definitions`, `bot_definition_releases` with constraints, indexes, FKs.
+  - Targeted tests 14/14 PASS (creation, duplicate key/version rejection, FK validation, lifecycle, runtime_metadata validation, single-current enforcement, RBAC, audit, no BotInstance side effects, no secret fields).
+  - Full backend regression: **1205 passed / 17 skipped** (no new failures).
+  - Frontend gates: `eslint` PASS, `tsc --noEmit` PASS, `next build` PASS (37 routes).
+  - No token/secret fields, no BotInstance/provisioning, no Telegram/runtime mutation.
+
 - **Payment Web phase** — DONE / MERGED / STABLE ON MAIN (B05–B07 local parity, B11 E2E-staging verified, B12 production-snapshot rehearsal, B13/B14 closeout).
 - **Phase 2A — Ops foundation** — DONE / MERGED / STABLE ON MAIN (`36eea63`): HealthComponent, OperationalAlert (dedupe + PostgreSQL proof), OperationalIncident, migration `a3f6c9b2d5e8`.
 - **Phase 2B — Backup + restore foundation** — DONE / MERGED / STABLE ON MAIN (`b6498f3` + `00d1afd`, migration `b7c4d1e9f2a3`): pg_dump custom + SHA256 + manifest bebas-credential, retention konservatif, FilesystemBackupProvider (cloud belum), restore drill isolated dengan guard identitas. Kegagalan backup ber-couple ke alert CRITICAL.

@@ -10,7 +10,7 @@ Internal Web/control-plane VIRALINMAS: dashboard owner/admin, API, shared Postgr
 
 `C:\dev-vir\viralinmas-web`
 
-Branch: `docs/p05-post-merge-reconcile` (base `d9cfd49`; P04 / COM-006 DONE / MERGED / STABLE ON MAIN @ `516532a`; P05 / COM-007 DONE / MERGED / STABLE ON MAIN @ `d9cfd49`).
+Branch: `feat/rental-bot-definition-v1` (base `0c51a8e`; P04 / COM-006 DONE / MERGED / STABLE ON MAIN @ `516532a`; P05 / COM-007 DONE / MERGED / STABLE ON MAIN @ `d9cfd49`; P10 / RENT-001 DONE / LOCAL VERIFIED).
 
 ## SOURCE OF TRUTH
 
@@ -21,6 +21,17 @@ Branch: `docs/p05-post-merge-reconcile` (base `d9cfd49`; P04 / COM-006 DONE / ME
 File ini hanya continuity; bila beda dengan source di atas, source terbaru yang benar.
 
 ## DONE
+
+- **P10 / RENT-001 — BOT DEFINITION / RELEASE METADATA V1** — DONE / LOCAL VERIFIED (branch `feat/rental-bot-definition-v1`):
+  - `BotDefinition` (immutable key, FK ke `Product`, no duplicate product) + `BotDefinitionRelease` (version unique per definition, runtime_metadata JSONB non-secret, single-current-per-definition enforced by partial unique index).
+  - Owner-only management API: CRUD definition, CRUD releases, activate/deactivate lifecycle, current release toggle.
+  - RBAC: OWNER mutasi, ADMIN read-only, anonim 401.
+  - Audit: all mutations logged (`rental.bot_definition.*`, `rental.bot_release.*`).
+  - Migration `07b2b6590059` (revises `a41f8c2d7e90`): tables `bot_definitions`, `bot_definition_releases` with constraints, indexes, FKs.
+  - Targeted tests 14/14 PASS (creation, duplicate key/version rejection, FK validation, lifecycle, runtime_metadata validation, single-current enforcement, RBAC, audit, no BotInstance side effects, no secret fields).
+  - Full backend regression: **1205 passed / 17 skipped** (no new failures).
+  - Frontend gates: `eslint` PASS, `tsc --noEmit` PASS, `next build` PASS (37 routes).
+  - No token/secret fields, no BotInstance/provisioning, no Telegram/runtime mutation.
 
 - Payment Web control-plane milestone besar sudah selesai / merged / stabil di main.
 - Phase 2A ops foundation selesai / merged (`36eea63`).
@@ -55,11 +66,11 @@ File ini hanya continuity; bila beda dengan source di atas, source terbaru yang 
 
 ## LAST CHECKPOINT
 
-P04 / COM-006 sudah MERGED / STABLE @ `516532a`. P05 / COM-007 sudah MERGED / STABLE @ `d9cfd49` (closeout proof: disposable PG + browser QA); production NOT DEPLOYED / NOT VERIFIED.
+P04 / COM-006 sudah MERGED / STABLE @ `516532a`. P05 / COM-007 sudah MERGED / STABLE @ `d9cfd49`. P10 / RENT-001 DONE / LOCAL VERIFIED (branch `feat/rental-bot-definition-v1`); production NOT DEPLOYED / NOT VERIFIED.
 
 ## NEXT
 
-- P05 merged, P06 demo selesai; lanjut roadmap: PUB-005 pricing (menunggu keputusan owner), RENT/SRC milestones.
+- RENT-001 selesai; lanjut roadmap: PUB-005 pricing (menunggu keputusan owner), RENT-002 BotInstance, SRC milestones.
 
 ## IMPORTANT BOUNDARIES
 

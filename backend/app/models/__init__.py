@@ -19,6 +19,11 @@ from app.models.bot_registry import (
     BotType,
 )
 
+from app.models.bot_definition import (
+    BotDefinition,
+    BotDefinitionRelease,
+)
+
 from app.models.payment_user import (
     PaymentUser,
 )
@@ -163,6 +168,8 @@ __all__ = [
     "BotRegistry",
     "BotStatus",
     "BotType",
+    "BotDefinition",
+    "BotDefinitionRelease",
     "PaymentUser",
     "Customer",
     "CommerceOrder",
