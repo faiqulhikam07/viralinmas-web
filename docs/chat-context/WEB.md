@@ -1,6 +1,6 @@
 # WEB Chat Context
 
-Updated: 2026-09-18
+Updated: 2026-09-19
 
 ## PURPOSE
 
@@ -10,7 +10,7 @@ Internal Web/control-plane VIRALINMAS: dashboard owner/admin, API, shared Postgr
 
 `C:\dev-vir\viralinmas-web`
 
-Branch: `docs/payment-broadcast-selective-parity-backlog` (base `04268b2`; P10 / RENT-001 DONE / MERGED / STABLE ON MAIN @ `04268b2`).
+Branch: `feat/rental-bot-instance-v1` (base `f451887`; P10 / RENT-001 DONE / MERGED / STABLE ON MAIN @ `04268b2`).
 
 ## SOURCE OF TRUTH
 
@@ -21,6 +21,13 @@ Branch: `docs/payment-broadcast-selective-parity-backlog` (base `04268b2`; P10 /
 File ini hanya continuity; bila beda dengan source di atas, source terbaru yang benar.
 
 ## DONE
+
+- **P11 / RENT-002 — BOTINSTANCE CONTROL PLANE V1** — DONE / LOCAL VERIFIED:
+  - Customer/internal control-plane identity dengan immutable key, Definition + optional matching Release, active/inactive lifecycle, FK `RESTRICT`, tanpa hard delete/runtime/provisioning/token/secret/Subscription.
+  - OWNER create/lifecycle + audit; ADMIN read-only; anonim deny. UI `/admin/bot-instances` + detail dan nav minimal; lifecycle endpoint/frontend contract sudah selaras.
+  - Targeted 21 PASS; full backend 1294 passed / 17 skipped; frontend eslint/tsc/build PASS.
+  - Disposable PostgreSQL 18 `127.0.0.1:55452` proof PASS: fresh migration, single head `1e2f3a4b5c6d`, check clean, downgrade/re-upgrade, constraints/FK/delete/lifecycle/audit/boundary; cluster dibersihkan.
+  - Browser QA OWNER/ADMIN PASS pada desktop/tablet/mobile tanpa horizontal overflow; production NOT TOUCHED.
 
 - **P10 / RENT-001 — BOT DEFINITION / RELEASE METADATA V1** — DONE / MERGED / STABLE ON MAIN @ `04268b2`:
   - `BotDefinition` (immutable key, FK ke `Product`, no duplicate product) + `BotDefinitionRelease` (version unique per definition, runtime_metadata JSONB non-secret, single-current-per-definition enforced by partial unique index).
@@ -66,11 +73,12 @@ File ini hanya continuity; bila beda dengan source di atas, source terbaru yang 
 
 ## LAST CHECKPOINT
 
-P10 / RENT-001 sudah MERGED / STABLE ON MAIN @ `04268b2`; production NOT DEPLOYED / NOT VERIFIED.
+P11 / RENT-002 sudah DONE / LOCAL VERIFIED pada branch `feat/rental-bot-instance-v1`; P10 / RENT-001 tetap MERGED / STABLE ON MAIN @ `04268b2`; production NOT DEPLOYED / NOT VERIFIED.
 
 ## NEXT
 
-- RENT-001 selesai; lanjut roadmap: PUB-005 pricing (menunggu keputusan owner), RENT-002 BotInstance, SRC milestones.
+- RENT-003 version/release tracking PLANNED; RENT-004 provisioning, RENT-005 secure token intake, dan RENT-006 customer-safe config tetap batch terpisah.
+- PUB-005 pricing masih menunggu keputusan owner; SRC milestones tetap backlog.
 
 ## DEFERRED BACKLOG (NOT NEXT)
 

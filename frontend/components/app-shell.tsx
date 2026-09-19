@@ -547,6 +547,7 @@ export function AppShell({ user, title, subtitle, children }: Props) {
   const catalogMenu: MenuItem[] = [
     { href: "/admin/products", label: "Products", icon: <IconStore /> },
     { href: "/admin/plans", label: "Plans & Capabilities", icon: <IconPackage /> },
+    { href: "/admin/bot-instances", label: "Bot Instances", icon: <IconBot /> },
     { href: "/admin/customers", label: "Customers", icon: <IconMembership /> },
     { href: "/admin/orders", label: "Orders", icon: <IconCentralPayment /> },
     { href: "/admin/payments", label: "Payments", icon: <IconCentralPayment /> },

@@ -1,9 +1,18 @@
 # CURRENT TASK
 
 **Updated:** 2026-09-19
-**Sumber status:** Git (branch `docs/payment-broadcast-selective-parity-backlog`, base `04268b2`; P10 / RENT-001 DONE / MERGED / STABLE ON MAIN @ `04268b2`). Jika docs dan Git berbeda, Git yang benar.
+**Sumber status:** Git (branch `feat/rental-bot-instance-v1`, base `f451887`; P10 / RENT-001 DONE / MERGED / STABLE ON MAIN @ `04268b2`). Jika docs dan Git berbeda, Git yang benar.
 
 ## DONE
+
+- **P11 / RENT-002 — BOTINSTANCE CONTROL PLANE V1** — DONE / LOCAL VERIFIED:
+  - `BotInstance` adalah metadata control-plane terpisah dari `BotDefinition`, `BotRegistry`, runtime process, provisioning, dan Subscription; ownership eksplisit `customer` atau `internal`; immutable `instance_key`; optional release pointer tervalidasi terhadap definition; lifecycle minimum active/inactive; tanpa hard delete.
+  - Migration PostgreSQL `1e2f3a4b5c6d` (revises `07b2b6590059`): FK Customer/Definition/Release `RESTRICT`, ownership CHECK, unique key, dan index list/filter. Metadata model P10/P11 juga diselaraskan dengan unique-constraint + non-unique index migration sehingga `alembic check` clean.
+  - API/service: OWNER create + lifecycle mutation idempotent dan audited; ADMIN read-only; anonim ditolak. Frontend `/admin/bot-instances` + `/admin/bot-instances/[id]`, nav minimal, customer/internal display, create/detail/lifecycle OWNER, dan pesan control-plane-only.
+  - Targeted **21 passed**; full backend **1294 passed / 17 skipped** (baseline 1273/17 + 21 test, tanpa collection error). Frontend eslint, `tsc --noEmit`, dan production build PASS.
+  - Disposable PostgreSQL 18 proof PASS pada `127.0.0.1:55452` / `viralinmas_p11_test`: fresh upgrade → `1e2f3a4b5c6d`, single head, `alembic check` clean, downgrade ke `07b2b6590059` + re-upgrade, customer/internal create, invalid FK, duplicate key, release mismatch, ownership/lifecycle, delete restriction, audit safety, dan no BotRegistry side effect. Cluster/database sudah dihentikan dan dihapus.
+  - Browser QA synthetic PASS untuk OWNER dan ADMIN pada 1440×900, 768×1024, dan 390×844: list/detail/create/validation/lifecycle/read-only controls, tanpa horizontal page overflow; bot-instance routes tidak mencatat console error.
+  - Tidak ada token/secret/credential, Telegram API call, runtime process, provisioning, Subscription, production access, deployment, atau Git mutation.
 
 - **P10 / RENT-001 — BOT DEFINITION / RELEASE METADATA V1** — DONE / MERGED / STABLE ON MAIN @ `04268b2`:
   - `BotDefinition` (immutable key, FK ke `Product`, no duplicate product) + `BotDefinitionRelease` (version unique per definition, runtime_metadata JSONB non-secret, single-current-per-definition enforced by partial unique index).
@@ -151,8 +160,9 @@
 
 ## NEXT
 
-- P05 closeout evidence (disposable PostgreSQL lokal, cluster sementara trust-auth, dihapus setelah selesai): fresh DB → head `a41f8c2d7e90`, base `267bc76815de` → head, downgrade terisolasi → `267bc76815de`, re-upgrade → head; `alembic heads` single head; `alembic check` clean; same-request race → tepat 1 payment; different-request race → tepat 1 ACTIVE payment; FK payment hanya ke `commerce_orders`.
-- Setelah P06: PUB-005 pricing (menunggu keputusan owner), RENT/SRC milestones.
+- RENT-003 version/release tracking tetap PLANNED; jangan mencampur upgrade history ke RENT-002.
+- RENT-004 isolated provisioning, RENT-005 secure token intake, dan RENT-006 customer-safe configuration UI tetap batch terpisah.
+- PUB-005 pricing tetap menunggu keputusan owner; PAY-022 tetap deferred pre-production.
 - Boleh hapus `reference/frontend/admincn` beserta `node_modules`-nya bila tidak diperlukan lagi (folder tetap gitignored dan tidak pernah masuk Git).
 
 ## DEFERRED BACKLOG (NOT NEXT)

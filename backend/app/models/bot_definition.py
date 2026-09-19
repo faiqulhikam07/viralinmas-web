@@ -28,16 +28,18 @@ class BotDefinition(Base):
     """
 
     __tablename__ = "bot_definitions"
+    __table_args__ = (
+        UniqueConstraint("key"),
+        UniqueConstraint("product_id", name="uq_bot_definitions_product"),
+        Index("ix_bot_definitions_key", "key"),
+        Index("ix_bot_definitions_product_id", "product_id"),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    key: Mapped[str] = mapped_column(
-        String(100), unique=True, nullable=False, index=True
-    )
+    key: Mapped[str] = mapped_column(String(100), nullable=False)
     product_id: Mapped[int] = mapped_column(
         ForeignKey("products.id", ondelete="RESTRICT"),
-        unique=True,
         nullable=False,
-        index=True,
     )
     is_active: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default="true"

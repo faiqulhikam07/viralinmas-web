@@ -84,6 +84,9 @@ from app.api.v1.product_catalog import (
 from app.api.v1.analytics import (
     router as analytics_router,
 )
+from app.api.v1.bot_instances import (
+    router as bot_instances_router,
+)
 from app.api.v1.customers import (
     router as customers_router,
 )
@@ -240,4 +243,8 @@ api_router.include_router(
 
 api_router.include_router(
     bot_definition_router
+)
+
+api_router.include_router(
+    bot_instances_router
 )

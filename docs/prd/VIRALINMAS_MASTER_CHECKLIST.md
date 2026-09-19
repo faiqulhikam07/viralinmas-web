@@ -249,7 +249,7 @@ Status exit criteria:
 | ID | Item | Status | Catatan |
 |---|---|---|---|
 | RENT-001 | BotDefinition / release model | DONE / MERGED / STABLE ON MAIN @ `04268b2` | Runtime metadata; corrected baseline: 1273 passed / 17 skipped with explicit test environment; prior difference was missing `DATABASE_URL`, not a P10 regression |
-| RENT-002 | BotInstance | PLANNED | Customer/internal runtime |
+| RENT-002 | BotInstance | DONE / LOCAL VERIFIED (P11) | Customer/internal control-plane metadata; immutable key; Definition + optional matching Release; active/inactive; OWNER mutation / ADMIN read; migration `1e2f3a4b5c6d`; PG proof + 1294/17 regression + browser QA PASS; tanpa runtime/provisioning/token/secret |
 | RENT-003 | Version/release tracking | PLANNED | Upgrade safety |
 | RENT-004 | Isolated instance provisioning | PLANNED | Preferred V1 |
 | RENT-005 | Secure bot-token intake | PLANNED | Tidak plaintext setelah save |
@@ -332,13 +332,10 @@ Status exit criteria:
 
 # M. Tugas Saat Ini
 
-**Batch aktif:** `P04 — COMMERCE ORDER FOUNDATION V1` (branch `feat/commerce-order-v1`, base `0eaddbf`; IN PROGRESS / OWNER REVIEW PENDING — order quote immutable + state machine + idempotency, tanpa gateway/checkout/login; P03 sudah MERGED @ `0eaddbf`).
-**Terakhir diselesaikan:** `ADMINCN FIDELITY REDESIGN + CUSTOM SELECT + ANALYTICS BLOCKER`
-(**DONE / MERGED / STABLE ON MAIN**: `5b7cc37` + `c4052e0`, fast-forward merged; AdminCN dipakai hanya sebagai
-visual reference lokal di `reference/frontend/admincn/` yang di-`.gitignore`; runtime tetap frontend VIRALINMAS,
-`package.json` tidak berubah, Next.js tetap `^15.2.0`; custom Select 19 controls / 11 routes, native select scan = 0;
-analytics timezone FIXED + auth/data coupling FIXED; backend 1178 passed / 16 skipped; eslint / `tsc --noEmit` / `next build` (29 route) PASS;
-production verification/deployment TIDAK diklaim).
+**Batch aktif:** `P11 — RENT-002 BOTINSTANCE CONTROL PLANE V1` (branch `feat/rental-bot-instance-v1`, base `f451887`; **DONE / LOCAL VERIFIED** — customer/internal metadata, lifecycle active/inactive, OWNER mutation / ADMIN read, tanpa runtime/provisioning/token/secret/Subscription).
+Evidence: targeted **21 PASS**; full backend **1294 passed / 17 skipped**; frontend eslint / `tsc --noEmit` / build PASS; disposable PostgreSQL 18 fresh-upgrade/check/downgrade-re-upgrade/constraint proof PASS pada `127.0.0.1:55452` dan sudah dibersihkan; browser QA OWNER+ADMIN desktop/tablet/mobile PASS tanpa horizontal overflow.
+**Terakhir stable di main:** `P10 — RENT-001 BOT DEFINITION / RELEASE METADATA V1` (**DONE / MERGED / STABLE ON MAIN @ `04268b2`**).
+**Roadmap berikut:** RENT-003/004/005/006 tetap PLANNED; PAY-022 tetap PLANNED / DEFERRED — PRE-PRODUCTION; production NOT DEPLOYED / NOT VERIFIED.
 **Sebelumnya:** `WEB CONTROL PLANE MILESTONE CLOSEOUT`
 (**DEVELOPMENT MILESTONE COMPLETE / MERGED / STABLE ON MAIN**: `aee44c0` + `8884908`).
 Scope yang diaudit: Payment Web + Phase 2A + Phase 2B + Phase 2C + Monitor Bot V1.

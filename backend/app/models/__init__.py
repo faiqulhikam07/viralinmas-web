@@ -13,6 +13,11 @@ from app.models.audit_log import (
     AuditLog,
 )
 
+from app.models.bot_instance import (
+    BotInstance,
+    BotInstanceOwnership,
+)
+
 from app.models.bot_registry import (
     BotRegistry,
     BotStatus,
@@ -165,6 +170,8 @@ __all__ = [
     "AdminUser",
     "AdminSession",
     "AuditLog",
+    "BotInstance",
+    "BotInstanceOwnership",
     "BotRegistry",
     "BotStatus",
     "BotType",
