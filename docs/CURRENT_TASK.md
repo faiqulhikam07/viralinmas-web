@@ -1,18 +1,18 @@
 # CURRENT TASK
 
-**Updated:** 2026-09-18
-**Sumber status:** Git (branch `docs/p05-post-merge-reconcile`, base `d9cfd49`; P04 / COM-006 DONE / MERGED / STABLE ON MAIN @ `516532a`; P05 / COM-007 DONE / MERGED / STABLE ON MAIN @ `d9cfd49`). Jika docs dan Git berbeda, Git yang benar.
+**Updated:** 2026-09-19
+**Sumber status:** Git (branch `docs/payment-broadcast-selective-parity-backlog`, base `04268b2`; P10 / RENT-001 DONE / MERGED / STABLE ON MAIN @ `04268b2`). Jika docs dan Git berbeda, Git yang benar.
 
 ## DONE
 
-- **P10 / RENT-001 — BOT DEFINITION / RELEASE METADATA V1** — DONE / LOCAL VERIFIED (branch `feat/rental-bot-definition-v1`):
+- **P10 / RENT-001 — BOT DEFINITION / RELEASE METADATA V1** — DONE / MERGED / STABLE ON MAIN @ `04268b2`:
   - `BotDefinition` (immutable key, FK ke `Product`, no duplicate product) + `BotDefinitionRelease` (version unique per definition, runtime_metadata JSONB non-secret, single-current-per-definition enforced by partial unique index).
   - Owner-only management API: CRUD definition, CRUD releases, activate/deactivate lifecycle, current release toggle.
   - RBAC: OWNER mutasi, ADMIN read-only, anonim 401.
   - Audit: all mutations logged (`rental.bot_definition.*`, `rental.bot_release.*`).
   - Migration `07b2b6590059` (revises `a41f8c2d7e90`): tables `bot_definitions`, `bot_definition_releases` with constraints, indexes, FKs.
   - Targeted tests 14/14 PASS (creation, duplicate key/version rejection, FK validation, lifecycle, runtime_metadata validation, single-current enforcement, RBAC, audit, no BotInstance side effects, no secret fields).
-  - Full backend regression: **1205 passed / 17 skipped** (no new failures).
+  - Full backend regression: **1273 passed / 17 skipped** dengan explicit test environment; perbedaan hasil sebelumnya berasal dari missing `DATABASE_URL`, bukan regression P10.
   - Frontend gates: `eslint` PASS, `tsc --noEmit` PASS, `next build` PASS (37 routes).
   - No token/secret fields, no BotInstance/provisioning, no Telegram/runtime mutation.
 
@@ -154,6 +154,35 @@
 - P05 closeout evidence (disposable PostgreSQL lokal, cluster sementara trust-auth, dihapus setelah selesai): fresh DB → head `a41f8c2d7e90`, base `267bc76815de` → head, downgrade terisolasi → `267bc76815de`, re-upgrade → head; `alembic heads` single head; `alembic check` clean; same-request race → tepat 1 payment; different-request race → tepat 1 ACTIVE payment; FK payment hanya ke `commerce_orders`.
 - Setelah P06: PUB-005 pricing (menunggu keputusan owner), RENT/SRC milestones.
 - Boleh hapus `reference/frontend/admincn` beserta `node_modules`-nya bila tidak diperlukan lagi (folder tetap gitignored dan tidak pernah masuk Git).
+
+## DEFERRED BACKLOG (NOT NEXT)
+
+### PAY-022 — Broadcast Selective Parity Cleanup
+
+- **Status:** PLANNED / DEFERRED — PRE-PRODUCTION.
+- **Timing:** dikerjakan sebelum WEB benar-benar dipakai production untuk Broadcast,
+  atau bila owner membutuhkan Broadcast WEB aktif. PAY-022 bukan NEXT implementation
+  sekarang; roadmap aktif tidak berubah.
+- **Prinsip:** **Selective parity, bukan full UI parity.** WEB tidak harus 100%
+  menyalin Telegram Admin Bot. WEB hanya membawa fitur yang lebih tepat/nyaman
+  sebagai control plane; fitur Telegram-native boleh tetap hanya tersedia di Telegram
+  Bot.
+- **Audience NEW Broadcast WEB setelah PAY-022:** Semua User Bot dan Semua User /
+  Member VIP. Audience legacy `pending` dan `package` tidak lagi ditawarkan untuk
+  NEW broadcast.
+- **Kompatibilitas historical:** historical broadcast jobs `pending`/`package` tetap
+  readable; tidak boleh delete/rewrite historical data, destructive migration untuk
+  membersihkan audience lama, atau merusak existing historical/planned jobs.
+- **Future write-contract:** new plan menolak `pending` dan `package`; historical
+  read tetap menerima nilai lama. Label UI: `All Users` → `Semua User Bot`, dan
+  `Active Members` → `Semua User / Member VIP`.
+- **Explicitly deferred from WEB:** Channel / Grup Broadcast tetap melalui Payment
+  Telegram Bot (jangan buat chat-target model/migration/worker WEB sekarang);
+  Test ke Saya tetap Telegram Bot-only (jangan membuat mapping Telegram OWNER ↔
+  AdminUser hanya untuk fitur ini); Premium / Custom Emoji tetap Telegram-native
+  (WEB tidak perlu memaksa tg-emoji HTML/ID manual, dan full premium emoji parity
+  tidak diperlukan sekarang).
+- Keputusan ini dapat dibuka kembali bila kebutuhan operasional berubah.
 
 ## BOUNDARY
 

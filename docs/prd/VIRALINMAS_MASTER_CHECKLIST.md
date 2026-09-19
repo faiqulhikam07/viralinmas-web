@@ -106,6 +106,32 @@ Tag verifikasi yang digunakan: `CODED`, `UNIT`, `INTEGRATION`, `LOCAL-SMOKE`, `E
 | PAY-019 | Telegram action monitoring | DONE | Existing baseline |
 | PAY-020 | Audit trail | DONE | Existing baseline |
 | PAY-021 | Dangerous recovery tetap guarded | DONE / LOCAL VERIFIED | execution-disabled state does NOT create unsafe fallback; recovery fails closed; exact transaction items/package identity required; no fuzzy matching; retry cap/checkpoint rules enforced |
+| PAY-022 | Broadcast Selective Parity Cleanup | PLANNED / DEFERRED — PRE-PRODUCTION | Selective parity, bukan full UI parity; implement before WEB Broadcast production use or when owner needs active WEB Broadcast, not NEXT |
+
+#### PAY-022 — Broadcast Selective Parity Cleanup
+
+- **NEW Broadcast WEB audiences:** hanya `Semua User Bot` dan `Semua User / Member
+  VIP`. Label future UI: `All Users` → `Semua User Bot`; `Active Members` →
+  `Semua User / Member VIP`.
+- **Legacy compatibility:** `pending` dan `package` tidak boleh lagi tersedia untuk
+  NEW broadcast setelah PAY-022; historical broadcast jobs dengan audience tersebut
+  tetap readable. Jangan delete/rewrite historical data, destructive migration untuk
+  membersihkan audience lama, atau merusak existing historical/planned jobs.
+- **Future write-contract:** new plan reject `pending` dan `package`; historical
+  read tetap menerima nilai lama.
+- **Channel / Grup Broadcast:** tetap melalui Payment Telegram Bot; existing flow
+  lebih cocok untuk kebutuhan saat ini. Jangan membuat chat-target model, migration,
+  atau worker WEB sekarang.
+- **Test ke Saya:** tetap Telegram Bot-only. Jangan membuat Telegram OWNER ↔
+  AdminUser mapping hanya demi fitur ini.
+- **Premium / Custom Emoji:** tetap Telegram-native. Telegram Bot dapat menangkap
+  entity / `custom_emoji_id` langsung; WEB tidak perlu memaksa owner menulis
+  tg-emoji HTML/ID manual; full premium emoji parity tidak diperlukan sekarang.
+- **Timing:** PLANNED / DEFERRED — PRE-PRODUCTION; bukan NEXT implementation.
+  Keputusan dapat dibuka kembali bila kebutuhan operasional berubah.
+- **Parity principle:** **Selective parity, bukan full UI parity.** WEB tidak harus
+  100% menyalin Telegram Admin Bot; fitur Telegram-native boleh tetap hanya tersedia
+  di Telegram Bot.
 
 ### Exit criteria Payment phase
 
@@ -222,7 +248,7 @@ Status exit criteria:
 
 | ID | Item | Status | Catatan |
 |---|---|---|---|
-| RENT-001 | BotDefinition / release model | DONE / LOCAL VERIFIED | Runtime metadata |
+| RENT-001 | BotDefinition / release model | DONE / MERGED / STABLE ON MAIN @ `04268b2` | Runtime metadata; corrected baseline: 1273 passed / 17 skipped with explicit test environment; prior difference was missing `DATABASE_URL`, not a P10 regression |
 | RENT-002 | BotInstance | PLANNED | Customer/internal runtime |
 | RENT-003 | Version/release tracking | PLANNED | Upgrade safety |
 | RENT-004 | Isolated instance provisioning | PLANNED | Preferred V1 |

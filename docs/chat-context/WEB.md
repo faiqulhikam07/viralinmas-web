@@ -10,7 +10,7 @@ Internal Web/control-plane VIRALINMAS: dashboard owner/admin, API, shared Postgr
 
 `C:\dev-vir\viralinmas-web`
 
-Branch: `feat/rental-bot-definition-v1` (base `0c51a8e`; P04 / COM-006 DONE / MERGED / STABLE ON MAIN @ `516532a`; P05 / COM-007 DONE / MERGED / STABLE ON MAIN @ `d9cfd49`; P10 / RENT-001 DONE / LOCAL VERIFIED).
+Branch: `docs/payment-broadcast-selective-parity-backlog` (base `04268b2`; P10 / RENT-001 DONE / MERGED / STABLE ON MAIN @ `04268b2`).
 
 ## SOURCE OF TRUTH
 
@@ -22,14 +22,14 @@ File ini hanya continuity; bila beda dengan source di atas, source terbaru yang 
 
 ## DONE
 
-- **P10 / RENT-001 — BOT DEFINITION / RELEASE METADATA V1** — DONE / LOCAL VERIFIED (branch `feat/rental-bot-definition-v1`):
+- **P10 / RENT-001 — BOT DEFINITION / RELEASE METADATA V1** — DONE / MERGED / STABLE ON MAIN @ `04268b2`:
   - `BotDefinition` (immutable key, FK ke `Product`, no duplicate product) + `BotDefinitionRelease` (version unique per definition, runtime_metadata JSONB non-secret, single-current-per-definition enforced by partial unique index).
   - Owner-only management API: CRUD definition, CRUD releases, activate/deactivate lifecycle, current release toggle.
   - RBAC: OWNER mutasi, ADMIN read-only, anonim 401.
   - Audit: all mutations logged (`rental.bot_definition.*`, `rental.bot_release.*`).
   - Migration `07b2b6590059` (revises `a41f8c2d7e90`): tables `bot_definitions`, `bot_definition_releases` with constraints, indexes, FKs.
   - Targeted tests 14/14 PASS (creation, duplicate key/version rejection, FK validation, lifecycle, runtime_metadata validation, single-current enforcement, RBAC, audit, no BotInstance side effects, no secret fields).
-  - Full backend regression: **1205 passed / 17 skipped** (no new failures).
+  - Full backend regression: **1273 passed / 17 skipped** dengan explicit test environment; perbedaan hasil sebelumnya berasal dari missing `DATABASE_URL`, bukan regression P10.
   - Frontend gates: `eslint` PASS, `tsc --noEmit` PASS, `next build` PASS (37 routes).
   - No token/secret fields, no BotInstance/provisioning, no Telegram/runtime mutation.
 
@@ -66,11 +66,35 @@ File ini hanya continuity; bila beda dengan source di atas, source terbaru yang 
 
 ## LAST CHECKPOINT
 
-P04 / COM-006 sudah MERGED / STABLE @ `516532a`. P05 / COM-007 sudah MERGED / STABLE @ `d9cfd49`. P10 / RENT-001 DONE / LOCAL VERIFIED (branch `feat/rental-bot-definition-v1`); production NOT DEPLOYED / NOT VERIFIED.
+P10 / RENT-001 sudah MERGED / STABLE ON MAIN @ `04268b2`; production NOT DEPLOYED / NOT VERIFIED.
 
 ## NEXT
 
 - RENT-001 selesai; lanjut roadmap: PUB-005 pricing (menunggu keputusan owner), RENT-002 BotInstance, SRC milestones.
+
+## DEFERRED BACKLOG (NOT NEXT)
+
+### PAY-022 — Broadcast Selective Parity Cleanup
+
+- **Status:** PLANNED / DEFERRED — PRE-PRODUCTION.
+- **Timing:** sebelum WEB benar-benar dipakai production untuk Broadcast, atau bila
+  owner membutuhkan Broadcast WEB aktif. Ini bukan NEXT implementation sekarang.
+- **Prinsip:** **Selective parity, bukan full UI parity.** WEB tidak harus 100%
+  menyalin Telegram Admin Bot; WEB hanya membawa fitur yang lebih tepat/nyaman
+  sebagai control plane. Fitur Telegram-native boleh tetap hanya di Telegram Bot.
+- **NEW Broadcast WEB:** hanya `Semua User Bot` dan `Semua User / Member VIP`.
+  Audience legacy `pending` dan `package` tidak tersedia lagi untuk NEW broadcast
+  setelah PAY-022 diimplementasikan.
+- **Historical compatibility:** historical broadcast jobs `pending`/`package` tetap
+  readable; jangan delete/rewrite historical data, destructive migration, atau
+  merusak existing historical/planned jobs. Future write-contract menolak nilai lama
+  untuk new plan, sedangkan historical read tetap menerimanya.
+- **Tetap Telegram Bot-only:** Channel / Grup Broadcast dan Test ke Saya. Jangan
+  membuat chat-target model/migration/worker WEB atau mapping Telegram OWNER ↔
+  AdminUser hanya untuk parity ini.
+- **Premium / Custom Emoji:** tetap Telegram-native; WEB tidak memerlukan input
+  tg-emoji HTML/ID manual dan full premium emoji parity tidak diperlukan sekarang.
+- Keputusan dapat dibuka kembali bila kebutuhan operasional berubah.
 
 ## IMPORTANT BOUNDARIES
 
