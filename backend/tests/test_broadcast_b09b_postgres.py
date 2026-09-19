@@ -1163,9 +1163,13 @@ class TestPostgresBlockingUniqueRace:
         finally:
             verify.close()
 
-    def test_b_blocked_loser_conflict_on_package_id(
+    def test_b_blocked_loser_conflict_on_legacy_package_job(
         self, pg, schema_engine
     ):
+        """PAY-022: job legacy ber-audience `package` yang sudah memegang
+        idempotency key tetap menghasilkan conflict deterministik untuk
+        plan ber-kontrak baru, bukan replay/reuse yang keliru.
+        """
         pg.add(
             VipEntitlement(
                 user_id=7001,
@@ -1179,10 +1183,7 @@ class TestPostgresBlockingUniqueRace:
             schema_engine,
             _payload(
                 idempotency_key=self.KEY,
-                audience="package",
-                audience_package_id=(
-                    PACKAGE_B
-                ),
+                audience="all_users",
             ),
             audience="package",
             package_id=PACKAGE_A,

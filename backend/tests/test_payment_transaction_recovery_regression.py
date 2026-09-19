@@ -168,6 +168,47 @@ class TestTransactionRecoveryRegression(unittest.TestCase):
         self.assertTrue(self.action.payload["decision_finalized"])
         self.assertTrue(self.action.payload["promo_released"])
 
+    def test_rejection_releases_promo_at_most_once_per_decision(self):
+        """Shared rule dengan payment-bot 682dfb0 (pelepasan quota mentah
+        tidak idempotent).
+
+        WEB memakai checkpoint durable yang lebih kuat daripada
+        `transaction_code`: status transaksi berpindah `pending` ->
+        `rejected` di bawah row lock, dan action menyimpan
+        `decision_finalized`. Karena itu legacy transaction tanpa
+        `transaction_code` tetap aman: release dipanggil tepat satu kali
+        per keputusan dan replay tidak pernah melepas lagi.
+        """
+        self.action.action_type = "payment_transaction_reject"
+        self.action.payload.update(decision="reject")
+        self.action.payload.pop("decision_finalized", None)
+        self.action.payload.pop("promo_released", None)
+        self.tx.status = "pending"
+        self.tx.transaction_code = None
+        self.tx.promo_used = "HEMAT"
+
+        with patch.object(service, "load_transaction_bundle", return_value=self.bundle), \
+             patch.object(service, "release_transaction_promo", return_value=True) as release:
+            service._finalize_rejection_decision(self.db, action=self.action)
+            service._finalize_rejection_decision(self.db, action=self.action)
+
+        release.assert_called_once()
+        self.assertEqual(self.tx.status, "rejected")
+        self.assertTrue(self.action.payload["decision_finalized"])
+
+    def test_rejection_without_checkpoint_releases_promo(self):
+        self.action.action_type = "payment_transaction_reject"
+        self.action.payload.update(decision="reject")
+        self.action.payload.pop("decision_finalized", None)
+        self.tx.status = "pending"
+
+        with patch.object(service, "load_transaction_bundle", return_value=self.bundle), \
+             patch.object(service, "release_transaction_promo", return_value=True) as release:
+            service._finalize_rejection_decision(self.db, action=self.action)
+
+        release.assert_called_once()
+        self.assertTrue(self.action.payload["promo_released"])
+
     def test_rejection_delivered_finishes_without_client_or_promo_repeat(self):
         self.reject_fixture()
         self.recover()

@@ -97,6 +97,10 @@ def plan_broadcast_job(
         require_owner
     ),
 ):
+    # PAY-022 write contract: audience dibatasi di schema
+    # (`BroadcastPlanAudienceValue`), jadi `pending`/`package` ditolak
+    # sebagai 422 sebelum sampai ke service. GET/list tetap memakai
+    # `BroadcastAudienceValue` supaya historical job tetap terbaca.
     try:
         row, created = (
             create_broadcast_job(

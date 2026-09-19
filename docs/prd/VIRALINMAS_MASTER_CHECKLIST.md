@@ -2,7 +2,7 @@
 
 **Versi acuan PRD:** 3.0
 **Status:** AKTIF — LIVING CHECKLIST
-**Terakhir diperbarui:** 18 September 2026
+**Terakhir diperbarui:** 19 September 2026
 
 > Checklist ini adalah sumber utama untuk **status implementasi aktual**. Master PRD menentukan arah; checklist ini menentukan apa yang sudah selesai, sedang diverifikasi, direncanakan, atau ditunda.
 
@@ -106,17 +106,17 @@ Tag verifikasi yang digunakan: `CODED`, `UNIT`, `INTEGRATION`, `LOCAL-SMOKE`, `E
 | PAY-019 | Telegram action monitoring | DONE | Existing baseline |
 | PAY-020 | Audit trail | DONE | Existing baseline |
 | PAY-021 | Dangerous recovery tetap guarded | DONE / LOCAL VERIFIED | execution-disabled state does NOT create unsafe fallback; recovery fails closed; exact transaction items/package identity required; no fuzzy matching; retry cap/checkpoint rules enforced |
-| PAY-022 | Broadcast Selective Parity Cleanup | PLANNED / DEFERRED — PRE-PRODUCTION | Selective parity, bukan full UI parity; implement before WEB Broadcast production use or when owner needs active WEB Broadcast, not NEXT |
+| PAY-022 | Broadcast Selective Parity Cleanup | DONE / LOCAL VERIFIED (P12) | Selective parity: NEW broadcast hanya `all_users`/`active_members` (422 untuk legacy NEW plan); historical `pending`/`package` tetap readable/dispatchable + snapshot usable tanpa rewrite; tanpa migration (head `1e2f3a4b5c6d`); disposable PG 18.4 proof (fresh upgrade, single head, alembic check, 12 checks) + B09B PG 27 PASS; PAY-022 31 + parity 32 + hardening 31 + recovery 19 PASS; full backend 1328/17; frontend lint/tsc/build PASS; browser QA 6/6; production-only gates: production payment-provider/live callback verification (provider canonical belum dibuktikan), deployment, production migration verification |
 
 #### PAY-022 — Broadcast Selective Parity Cleanup
 
-- **NEW Broadcast WEB audiences:** hanya `Semua User Bot` dan `Semua User / Member
-  VIP`. Label future UI: `All Users` → `Semua User Bot`; `Active Members` →
-  `Semua User / Member VIP`.
-- **Legacy compatibility:** `pending` dan `package` tidak boleh lagi tersedia untuk
-  NEW broadcast setelah PAY-022; historical broadcast jobs dengan audience tersebut
-  tetap readable. Jangan delete/rewrite historical data, destructive migration untuk
-  membersihkan audience lama, atau merusak existing historical/planned jobs.
+- **Status:** DONE / LOCAL VERIFIED (P12) — selective parity tetap menjadi kontrak aktif.
+- **NEW Broadcast WEB audiences:** hanya `Semua User Bot` (`all_users`) dan `Semua
+  User / Member VIP` (`active_members`). Audience legacy `pending` dan `package`
+  ditolak (422) untuk NEW broadcast sejak P12.
+- **Legacy compatibility (terbukti di disposable PostgreSQL):** historical broadcast
+  jobs `pending`/`package` tetap readable/dispatchable, recipient snapshot lama tetap
+  usable; tidak ada delete/rewrite historical data dan tidak ada migration.
 - **Future write-contract:** new plan reject `pending` dan `package`; historical
   read tetap menerima nilai lama.
 - **Channel / Grup Broadcast:** tetap melalui Payment Telegram Bot; existing flow
@@ -127,8 +127,8 @@ Tag verifikasi yang digunakan: `CODED`, `UNIT`, `INTEGRATION`, `LOCAL-SMOKE`, `E
 - **Premium / Custom Emoji:** tetap Telegram-native. Telegram Bot dapat menangkap
   entity / `custom_emoji_id` langsung; WEB tidak perlu memaksa owner menulis
   tg-emoji HTML/ID manual; full premium emoji parity tidak diperlukan sekarang.
-- **Timing:** PLANNED / DEFERRED — PRE-PRODUCTION; bukan NEXT implementation.
-  Keputusan dapat dibuka kembali bila kebutuhan operasional berubah.
+- **Timing:** selesai pada level development (P12 / DONE / LOCAL VERIFIED). Production
+  masih NOT DEPLOYED / NOT VERIFIED.
 - **Parity principle:** **Selective parity, bukan full UI parity.** WEB tidak harus
   100% menyalin Telegram Admin Bot; fitur Telegram-native boleh tetap hanya tersedia
   di Telegram Bot.
@@ -249,11 +249,11 @@ Status exit criteria:
 | ID | Item | Status | Catatan |
 |---|---|---|---|
 | RENT-001 | BotDefinition / release model | DONE / MERGED / STABLE ON MAIN @ `04268b2` | Runtime metadata; corrected baseline: 1273 passed / 17 skipped with explicit test environment; prior difference was missing `DATABASE_URL`, not a P10 regression |
-| RENT-002 | BotInstance | DONE / LOCAL VERIFIED (P11) | Customer/internal control-plane metadata; immutable key; Definition + optional matching Release; active/inactive; OWNER mutation / ADMIN read; migration `1e2f3a4b5c6d`; PG proof + 1294/17 regression + browser QA PASS; tanpa runtime/provisioning/token/secret |
-| RENT-003 | Version/release tracking | PLANNED | Upgrade safety |
-| RENT-004 | Isolated instance provisioning | PLANNED | Preferred V1 |
-| RENT-005 | Secure bot-token intake | PLANNED | Tidak plaintext setelah save |
-| RENT-006 | Customer-safe configuration UI | PLANNED | Capability-driven |
+| RENT-002 | BotInstance | DONE / MERGED / STABLE ON MAIN @ `656ec75` | Customer/internal control-plane metadata; immutable key; Definition + optional matching Release; active/inactive; OWNER mutation / ADMIN read; migration `1e2f3a4b5c6d`; PG proof + regression + browser QA PASS; tanpa runtime/provisioning/token/secret |
+| RENT-003 | Version/release tracking | PLANNED / PAUSED BY OWNER PRIORITY | Upgrade safety |
+| RENT-004 | Isolated instance provisioning | PLANNED / PAUSED BY OWNER PRIORITY | Preferred V1 |
+| RENT-005 | Secure bot-token intake | PLANNED / PAUSED BY OWNER PRIORITY | Tidak plaintext setelah save |
+| RENT-006 | Customer-safe configuration UI | PLANNED / PAUSED BY OWNER PRIORITY | Capability-driven |
 | RENT-007 | Runtime start/stop/status | PLANNED | Guarded |
 | RENT-008 | Subscription expiry/suspension | PLANNED | Automated state |
 | RENT-009 | Fleet health integration | PLANNED | Monitor Bot |
@@ -332,10 +332,12 @@ Status exit criteria:
 
 # M. Tugas Saat Ini
 
-**Batch aktif:** `P11 — RENT-002 BOTINSTANCE CONTROL PLANE V1` (branch `feat/rental-bot-instance-v1`, base `f451887`; **DONE / LOCAL VERIFIED** — customer/internal metadata, lifecycle active/inactive, OWNER mutation / ADMIN read, tanpa runtime/provisioning/token/secret/Subscription).
-Evidence: targeted **21 PASS**; full backend **1294 passed / 17 skipped**; frontend eslint / `tsc --noEmit` / build PASS; disposable PostgreSQL 18 fresh-upgrade/check/downgrade-re-upgrade/constraint proof PASS pada `127.0.0.1:55452` dan sudah dibersihkan; browser QA OWNER+ADMIN desktop/tablet/mobile PASS tanpa horizontal overflow.
-**Terakhir stable di main:** `P10 — RENT-001 BOT DEFINITION / RELEASE METADATA V1` (**DONE / MERGED / STABLE ON MAIN @ `04268b2`**).
-**Roadmap berikut:** RENT-003/004/005/006 tetap PLANNED; PAY-022 tetap PLANNED / DEFERRED — PRE-PRODUCTION; production NOT DEPLOYED / NOT VERIFIED.
+**Batch aktif:** `P12 — PAYMENT WEB FINALIZATION / LATEST PAYMENT PARITY V2` (branch `feat/payment-web-finalization-v2`, base `656ec75`; **DONE / LOCAL VERIFIED** — PAY-022 write/read contract split: NEW broadcast hanya `all_users`/`active_members`, legacy `pending`/`package` ditolak 422 untuk NEW plan, historical job tetap readable/dispatchable + snapshot usable tanpa rewrite, tanpa migration; Payment reference: `payment-bot` main @ `93281f3`, bukan commit WEB).
+Evidence: disposable PostgreSQL 18.4 `127.0.0.1:55480` / `viralinmas_pay022_test` (trust-auth, cluster owner 5432 tidak disentuh, cluster dihapus setelah proof): fresh `alembic upgrade head` → single head `1e2f3a4b5c6d`, `alembic check` clean, PAY-022 end-to-end 12 checks PASS, B09B PG **27 PASS**; tests PAY-022 **31** + broadcast parity **32** + hardening **31** + recovery **19** PASS; full backend **1328 passed / 17 skipped**; frontend lint / `tsc --noEmit` / build PASS (38 route); browser QA OWNER+ADMIN × 1440x900 / 768x1024 / 390x844 **6/6 PASS** (isolated production build + backend APP_ENV=test :8001; hanya audience baru selectable, label legacy readable, plan submit + legacy dispatch sukses, RBAC respected, tanpa overflow/error tak terduga).
+Recovery audit Payment `93281f3` ("fix(payment): repair recovery VIP group mapping"): fix `cursor` bug pada `services/recovery_service.py::_current_vip_group_ids()` milik payment-bot; WEB tidak terdampak dan tidak memerlukan source change; tidak ada Telegram recovery scan yang disalin ke WEB.
+Telegram-only by design: Channel/Grup broadcast, Test ke Saya, premium/custom emoji capture — WEB tetap memiliki channel management sendiri (`/admin/payment/channels`).
+**Terakhir stable di main:** `P11 / RENT-002 — BOTINSTANCE CONTROL PLANE V1` (**DONE / MERGED / STABLE ON MAIN @ `656ec75`**).
+**Roadmap berikut:** RENT-003..006 **PLANNED / PAUSED BY OWNER PRIORITY**; Media/Menfess (MEDIA-\*, MEN-\*) **PAUSED / menunggu update owner**; production NOT DEPLOYED / NOT VERIFIED; production-only gates Payment WEB: production payment-provider/live callback verification (provider canonical belum dibuktikan; tanpa klaim gateway spesifik), deployment, production migration verification.
 **Sebelumnya:** `WEB CONTROL PLANE MILESTONE CLOSEOUT`
 (**DEVELOPMENT MILESTONE COMPLETE / MERGED / STABLE ON MAIN**: `aee44c0` + `8884908`).
 Scope yang diaudit: Payment Web + Phase 2A + Phase 2B + Phase 2C + Monitor Bot V1.

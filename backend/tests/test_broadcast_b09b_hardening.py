@@ -703,10 +703,6 @@ def test_same_key_same_payload_replays_existing_row():
         {"audience": "active_members"},
         {"template_id": 2},
         {"reason": "another reason here"},
-        {
-            "audience": "package",
-            "audience_package_id": 1,
-        },
     ],
 )
 def test_same_key_different_payload_raises_conflict(
@@ -752,33 +748,23 @@ def test_same_key_different_payload_raises_conflict(
     db.close()
 
 
-def test_package_conflict_detects_different_package_id():
-    db, _ = make_db()
-    _seed_plan_fixtures(db)
-    owner = db.get(AdminUser, 1)
+def test_legacy_package_audience_cannot_be_planned():
+    """PAY-022: replay/conflict lama pada audience `package` tidak lagi
+    dapat dicapai lewat write contract; payload legacy ditolak sebelum
+    menyentuh service.
+    """
+    from pydantic import ValidationError
 
-    create_broadcast_job(
-        db=db,
-        owner=owner,
-        payload=make_plan_payload(
+    with pytest.raises(ValidationError):
+        make_plan_payload(
             audience="package",
             audience_package_id=1,
-        ),
-    )
-
-    with pytest.raises(
-        BroadcastIdempotencyConflictError
-    ):
-        create_broadcast_job(
-            db=db,
-            owner=owner,
-            payload=make_plan_payload(
-                audience="package",
-                audience_package_id=2,
-            ),
         )
 
-    db.close()
+    with pytest.raises(ValidationError):
+        make_plan_payload(
+            audience="pending",
+        )
 
 
 def test_plan_writes_single_audit_without_telegram_call():

@@ -71,6 +71,23 @@ Status ini mengikuti `payment-bot` sebagai baseline final business logic.
   dan user detail links (`/payment/users/[user_id]`). Senior review PASS,
   micro-hardening PASS; 100 backend regression PASS (9 skipped), frontend lint/build PASS.
   Production out of scope.
+- **P12 / PAY-022 Broadcast Selective Parity Cleanup (latest payment parity V2):**
+  **DONE / LOCAL VERIFIED** (branch `feat/payment-web-finalization-v2`, base `656ec75`;
+  Payment reference: `payment-bot` main @ `93281f3`, bukan commit WEB). Write/read
+  contract split: NEW broadcast hanya `all_users` / `active_members`; legacy
+  `pending`/`package` ditolak (422) untuk NEW plan; historical job tetap
+  readable/dispatchable dan recipient snapshot lama tetap usable tanpa rewrite dan
+  tanpa migration (Alembic single head `1e2f3a4b5c6d`, `alembic check` clean).
+  Disposable PostgreSQL 18.4 (`127.0.0.1:55480`, trust-auth, dihapus setelah proof):
+  fresh upgrade → single head, PAY-022 end-to-end 12 checks PASS, B09B PG 27 PASS.
+  Full backend **1328 passed / 17 skipped**; frontend lint/tsc/build PASS; browser QA
+  OWNER/ADMIN × desktop/tablet/mobile **6/6 PASS**. Recovery audit Payment `93281f3`:
+  fix `cursor` bug pada `services/recovery_service.py` milik payment-bot — WEB tidak
+  terdampak dan tidak memerlukan source change. Telegram-only by design: Channel/Grup
+  broadcast, Test ke Saya, premium/custom emoji capture (WEB tetap memiliki channel
+  management sendiri). Production NOT DEPLOYED / NOT VERIFIED; production-only gates:
+  production payment-provider/live callback verification (provider canonical belum
+  dibuktikan), deployment, dan production migration verification.
 
 ## Sedang dipersiapkan
 
@@ -107,10 +124,13 @@ Status ini mengikuti `payment-bot` sebagai baseline final business logic.
   - production not verified
 
 Payment LOCAL SOURCE/FUNCTIONAL parity:
-DONE / STABLE ON MAIN
+DONE / STABLE ON MAIN — diperluas oleh P12 / PAY-022 (DONE / LOCAL VERIFIED; lihat
+entri di atas). LATEST PAYMENT PARITY V2 finalizable pada level development.
 
 Remaining operational gates:
 - B12 pre-merge checkpoint / merge to main (SUPERSEDED — sudah merged, stable main `e4fd44b`)
+- P12 merge to main (DONE / LOCAL VERIFIED pada `feat/payment-web-finalization-v2`; merge = checkpoint owner)
+- production payment-provider/live callback verification (provider canonical belum dibuktikan; jangan mengklaim gateway tertentu)
 - production verification/deployment
 
 ## Transaction approval rule

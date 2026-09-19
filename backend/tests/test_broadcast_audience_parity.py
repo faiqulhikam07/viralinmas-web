@@ -19,6 +19,7 @@ from datetime import (
 )
 
 import pytest
+from pydantic import ValidationError
 from sqlalchemy import (
     BigInteger,
     Enum as SAEnum,
@@ -439,14 +440,35 @@ def test_g_nonexistent_package_empty():
     db.close()
 
 
-def test_g_nonexistent_package_plan_404():
+def test_g_legacy_package_audience_rejected_for_new_plan():
+    """PAY-022 write contract: audience `package` tidak lagi diterima
+    untuk NEW broadcast job, sehingga jalur 404 package tidak dapat
+    dicapai lewat API.
+    """
+    with pytest.raises(ValidationError):
+        BroadcastJobPlanRequest(
+            template_id=1,
+            audience="package",
+            audience_package_id=999,
+            reason="test nonexistent pkg",
+            idempotency_key="pkg-404-test-1234",
+            confirmation="PLAN",
+        )
+
+
+def test_g_legacy_package_guard_kept_for_internal_callers():
+    """Guard package-existence tetap dipertahankan di service untuk
+    pemanggil internal/legacy, walau API tidak lagi dapat mencapainya.
+    Payload dibangun tanpa validasi schema supaya kontrak legacy ini
+    tetap teruji dan tidak diam-diam hilang.
+    """
     db, engine = make_db()
     db.add(make_owner())
     db.add(make_template())
     _seed_users(db, [100])
     db.commit()
 
-    payload = BroadcastJobPlanRequest(
+    payload = BroadcastJobPlanRequest.model_construct(
         template_id=1,
         audience="package",
         audience_package_id=999,
@@ -700,9 +722,8 @@ def test_o_plan_audit_intact():
 
     payload = BroadcastJobPlanRequest(
         template_id=1,
-        audience="package",
-        audience_package_id=5,
-        reason="audit test with pkg",
+        audience="active_members",
+        reason="audit test with members",
         idempotency_key="audit-pkg-key-1234",
         confirmation="PLAN",
     )
@@ -726,13 +747,13 @@ def test_o_plan_audit_intact():
     assert len(audits) == 1
     assert (
         audits[0].details["audience"]
-        == "package"
+        == "active_members"
     )
+    # PAY-022: write contract baru tidak pernah menyimpan
+    # audience_package_id, jadi audit tidak boleh memuatnya.
     assert (
-        audits[0].details[
-            "audience_package_id"
-        ]
-        == 5
+        "audience_package_id"
+        not in audits[0].details
     )
     assert (
         audits[0].details[
@@ -874,15 +895,18 @@ def test_sql_active_members_excludes_staff():
 
 
 def test_schema_package_requires_id():
-    with pytest.raises(Exception):
-        BroadcastJobPlanRequest(
-            template_id=1,
-            audience="package",
-            audience_package_id=None,
-            reason="test",
-            idempotency_key="schema-test-1234",
-            confirmation="PLAN",
-        )
+    # Sebelum PAY-022 audience `package` tanpa package id ditolak. Setelah
+    # write contract baru, `package` ditolak baik dengan maupun tanpa id.
+    for package_id in (None, 5):
+        with pytest.raises(ValidationError):
+            BroadcastJobPlanRequest(
+                template_id=1,
+                audience="package",
+                audience_package_id=package_id,
+                reason="test",
+                idempotency_key="schema-test-1234",
+                confirmation="PLAN",
+            )
 
 
 def test_schema_non_package_clears_package_id():
@@ -897,28 +921,40 @@ def test_schema_non_package_clears_package_id():
     assert req.audience_package_id is None
 
 
-def test_schema_package_valid():
-    req = BroadcastJobPlanRequest(
-        template_id=1,
-        audience="package",
-        audience_package_id=5,
-        reason="test valid pkg",
-        idempotency_key="valid-pkg-12345",
-        confirmation="PLAN",
-    )
-    assert req.audience == "package"
-    assert req.audience_package_id == 5
+def test_schema_package_audience_rejected():
+    with pytest.raises(ValidationError):
+        BroadcastJobPlanRequest(
+            template_id=1,
+            audience="package",
+            audience_package_id=5,
+            reason="test legacy pkg",
+            idempotency_key="valid-pkg-12345",
+            confirmation="PLAN",
+        )
 
 
-def test_schema_pending_valid():
+def test_schema_pending_audience_rejected():
+    with pytest.raises(ValidationError):
+        BroadcastJobPlanRequest(
+            template_id=1,
+            audience="pending",
+            reason="test legacy pending",
+            idempotency_key="pend-test-12345",
+            confirmation="PLAN",
+        )
+
+
+def test_schema_active_members_accepted():
     req = BroadcastJobPlanRequest(
         template_id=1,
-        audience="pending",
-        reason="test pending",
-        idempotency_key="pend-test-12345",
+        audience="active_members",
+        reason="test active members",
+        idempotency_key="active-members-12345",
         confirmation="PLAN",
     )
-    assert req.audience == "pending"
+
+    assert req.audience == "active_members"
+    assert req.audience_package_id is None
 
 
 def test_schema_invalid_audience_rejected():

@@ -20,9 +20,7 @@ import {
 
 import {
   AuthUser,
-  VipPackage,
   getMe,
-  getPaymentPackages,
 } from "@/lib/api";
 
 import {
@@ -31,8 +29,9 @@ import {
 } from "@/lib/broadcast-templates";
 
 import {
-  BroadcastAudience,
   BroadcastJob,
+  BroadcastPlanAudience,
+  broadcastAudienceLabel,
   cancelBroadcastJob,
   dispatchBroadcastJob,
   getBroadcastJobs,
@@ -40,46 +39,51 @@ import {
 } from "@/lib/broadcast-jobs";
 
 
-const AUDIENCE_OPTIONS: {
-  value: BroadcastAudience;
+// PAY-022: NEW broadcast hanya menawarkan dua audience ini.
+// `pending` dan `package` tidak lagi tersedia untuk job baru,
+// tetapi tetap dapat ditampilkan pada job historis.
+const PLAN_AUDIENCE_OPTIONS: {
+  value: BroadcastPlanAudience;
   label: string;
 }[] = [
   {
     value: "all_users",
-    label: "All Users",
+    label: "Semua User Bot",
   },
   {
     value: "active_members",
-    label: "Active Members",
-  },
-  {
-    value: "pending",
-    label: "Pending",
-  },
-  {
-    value: "package",
-    label: "Package",
+    label: "Semua User / Member VIP",
   },
 ];
 
 
-function isBroadcastAudience(
+function isPlanAudience(
   value: string
-): value is BroadcastAudience {
-  return AUDIENCE_OPTIONS.some(
+): value is BroadcastPlanAudience {
+  return PLAN_AUDIENCE_OPTIONS.some(
     (option) =>
       option.value === value
   );
 }
 
 
-function packageLabel(
-  item: VipPackage
+function jobAudienceLabel(
+  job: BroadcastJob
 ) {
-  return (
-    `#${item.id} - `
-    + `${item.nama ?? "Tanpa nama"}`
+  const base = broadcastAudienceLabel(
+    job.audience
   );
+
+  if (
+    job.audience === "package"
+    && job.audience_package_id !== null
+  ) {
+    return (
+      `${base} #${job.audience_package_id}`
+    );
+  }
+
+  return base;
 }
 
 
@@ -121,23 +125,9 @@ export default function BroadcastJobsPage() {
     audience,
     setAudience,
   ] =
-    useState<BroadcastAudience>(
+    useState<BroadcastPlanAudience>(
       "all_users"
     );
-
-  const [
-    packages,
-    setPackages,
-  ] =
-    useState<VipPackage[]>(
-      []
-    );
-
-  const [
-    audiencePackageId,
-    setAudiencePackageId,
-  ] =
-    useState("");
 
   const [
     reason,
@@ -206,11 +196,9 @@ export default function BroadcastJobsPage() {
         const [
           jobsResponse,
           templatesResponse,
-          packagesResponse,
         ] = await Promise.all([
           getBroadcastJobs(),
           getBroadcastTemplates(),
-          getPaymentPackages(),
         ]);
 
         if (cancelled) {
@@ -223,10 +211,6 @@ export default function BroadcastJobsPage() {
 
         setTemplates(
           templatesResponse.data
-        );
-
-        setPackages(
-          packagesResponse.data
         );
 
         if (
@@ -269,16 +253,11 @@ export default function BroadcastJobsPage() {
   function changeAudience(
     value: string
   ) {
-    const next =
-      isBroadcastAudience(value)
+    setAudience(
+      isPlanAudience(value)
         ? value
-        : "all_users";
-
-    setAudience(next);
-
-    if (next !== "package") {
-      setAudiencePackageId("");
-    }
+        : "all_users"
+    );
   }
 
 
@@ -306,28 +285,6 @@ export default function BroadcastJobsPage() {
       return;
     }
 
-    const parsedPackageId =
-      Number(audiencePackageId);
-
-    const packageIdValid =
-      audiencePackageId !== ""
-      && Number.isInteger(
-        parsedPackageId
-      )
-      && parsedPackageId > 0;
-
-    if (
-      audience === "package"
-      && !packageIdValid
-    ) {
-      setError(
-        "Pilih package untuk "
-        + "audience Package."
-      );
-
-      return;
-    }
-
     if (
       reason.trim().length < 3
     ) {
@@ -346,10 +303,6 @@ export default function BroadcastJobsPage() {
           template_id:
             parsedTemplateId,
           audience,
-          audience_package_id:
-            audience === "package"
-              ? parsedPackageId
-              : null,
           reason:
             reason.trim(),
           idempotency_key:
@@ -597,51 +550,25 @@ export default function BroadcastJobsPage() {
             <Select
               value={audience}
               onChange={(v) => changeAudience(v)}
-              options={AUDIENCE_OPTIONS}
+              options={PLAN_AUDIENCE_OPTIONS}
             />
 
-            {audience === "package" && (
-              <>
-                <label>
-                  Package
-                </label>
+            <p className="muted">
+              Untuk NEW broadcast WEB,
+              audience dibatasi ke
+              Semua User Bot dan
+              Semua User / Member VIP.
+              Audience Pending dan
+              Package tidak lagi
+              ditawarkan.
+            </p>
 
-                <Select
-                  value={audiencePackageId}
-                  onChange={setAudiencePackageId}
-                  options={[
-                    { value: "", label: "-- Pilih package --" },
-                    ...packages.map((item) => ({
-                      value: String(item.id),
-                      label: packageLabel(item),
-                    })),
-                  ]}
-                />
-
-                <p className="muted">
-                  Hanya user dengan
-                  entitlement aktif pada
-                  package ini yang
-                  dimasukkan.
-                </p>
-
-                {packages.length === 0 && (
-                  <p className="muted">
-                    Belum ada package
-                    tersedia.
-                  </p>
-                )}
-              </>
-            )}
-
-            {audience === "pending" && (
-              <p className="muted">
-                Audience Pending diambil
-                dari user dengan transaksi
-                status pending.
-              </p>
-            )}
-
+            <p className="muted">
+              Broadcast job historis
+              dengan audience Pending
+              atau Package tetap dapat
+              dibaca dan di-dispatch.
+            </p>
             <p className="muted">
               User yang sedang berada
               di Bot Blocklist otomatis
@@ -680,10 +607,6 @@ export default function BroadcastJobsPage() {
               disabled={
                 saving
                 || templates.length === 0
-                || (
-                  audience === "package"
-                  && audiencePackageId === ""
-                )
               }
             >
               {saving
@@ -725,16 +648,7 @@ export default function BroadcastJobsPage() {
                     </strong>
 
                     <span>
-                      {job.audience}
-                      {job.audience ===
-                        "package"
-                        && job.audience_package_id
-                          !== null && (
-                        <>
-                          {" #"}
-                          {job.audience_package_id}
-                        </>
-                      )}
+                      {jobAudienceLabel(job)}
                       {" / "}
                       {job.status.toUpperCase()}
                       {job.execution_requested_at && (

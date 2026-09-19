@@ -1,11 +1,23 @@
 # CURRENT TASK
 
 **Updated:** 2026-09-19
-**Sumber status:** Git (branch `feat/rental-bot-instance-v1`, base `f451887`; P10 / RENT-001 DONE / MERGED / STABLE ON MAIN @ `04268b2`). Jika docs dan Git berbeda, Git yang benar.
+**Sumber status:** Git (branch `feat/payment-web-finalization-v2`, base `656ec75`; P11 / RENT-002 DONE / MERGED / STABLE ON MAIN @ `656ec75`). Jika docs dan Git berbeda, Git yang benar.
 
 ## DONE
 
-- **P11 / RENT-002 — BOTINSTANCE CONTROL PLANE V1** — DONE / LOCAL VERIFIED:
+- **P12 / PAY-022 — PAYMENT WEB FINALIZATION / LATEST PAYMENT PARITY V2** — DONE / LOCAL VERIFIED (branch `feat/payment-web-finalization-v2`, base `656ec75`; Payment reference: `payment-bot` main @ `93281f3`):
+  - PAY-022 Broadcast Selective Parity Cleanup diimplementasikan sebagai write/read contract split: NEW broadcast job hanya menerima `all_users` ("Semua User Bot") dan `active_members` ("Semua User / Member VIP"); audience legacy `pending`/`package` ditolak (422) di schema dan boundary API; historical job `pending`/`package` tetap readable, dispatchable, dan recipient snapshot lama tetap usable tanpa rewrite dan tanpa migration baru.
+  - Tanpa migration P12: Alembic single head tetap `1e2f3a4b5c6d`; `alembic check` clean.
+  - Disposable PostgreSQL 18.4 proof PASS (`127.0.0.1:55480` / `viralinmas_pay022_test`, trust-auth; cluster owner 5432 dan cluster lain 55471 tidak disentuh): fresh `alembic upgrade head` → single head, `alembic check` clean, PAY-022 end-to-end 12 checks PASS (schema/HTTP reject legacy, all_users + active_members accepted, active_members population semantics expired/revoked/staff/blocklist/dedupe, DB constraint legacy accepted & invalid rejected, legacy read list/detail, legacy recipient snapshot claimable oleh worker, legacy dispatch, no destructive historical rewrite, legacy derivation intact, RBAC admin 403); B09B PostgreSQL suite **27 passed** pada cluster yang sama. Cluster di-stop dan dihapus setelah proof.
+  - Tests: PAY-022 contract **31 PASS**; broadcast audience parity **32 PASS**; B09B hardening **31 PASS**; payment transaction recovery regression **19 PASS** (termasuk 2 regresi promo-release at-most-once per decision); full backend **1328 passed / 17 skipped** (sesuai expected, tanpa collection error).
+  - Frontend: `npm run lint` PASS; `tsc --noEmit` PASS; production build PASS (38 route).
+  - Browser QA (Playwright + Edge headless, frontend `next start` produksi isolated, backend `APP_ENV=test` di :8001, DB disposable yang sama): OWNER dan ADMIN pada 1440x900, 768x1024, 390x844 — **6/6 PASS**; hanya audience baru yang selectable di plan form; label legacy `Pending (legacy)` / `Package (legacy) #5` readable di job list; end-to-end plan submit + dispatch legacy job (konfirmasi SEND) sukses di desktop OWNER; ADMIN di-redirect dari route OWNER-only dan tidak melihat form plan; mutation controls tetap RBAC; tanpa horizontal overflow; tanpa console/runtime error tidak terduga (401 session-probe anonim dan 403 RBAC adalah perilaku by-design).
+  - Recovery audit Payment `93281f3` ("fix(payment): repair recovery VIP group mapping"): perbaikan `cursor` bug pada `services/recovery_service.py::_current_vip_group_ids()` milik payment-bot (kini memakai `get_all_packages()`); behavioral delta hanya di payment-bot, tidak menyentuh arsitektur/contract WEB, **WEB tidak terdampak dan tidak memerlukan source change**; tidak ada Telegram recovery scan yang disalin ke WEB.
+  - Intentional Telegram-only (by design, bukan gap): Channel/Grup broadcast, Test ke Saya, dan premium/custom emoji capture tetap Telegram-native. WEB tetap memiliki channel management sendiri (`/admin/payment/channels`, retire/reactivate V1) — yang Telegram-only hanya tiga fitur di atas, bukan seluruh channel management.
+  - Payment WEB exit: development finalizable. Production-only gates tersisa: production payment-provider/live callback verification (provider canonical belum dibuktikan), deployment, dan production migration verification. Tidak ada gateway/provider spesifik yang diklaim.
+  - Tidak ada token/secret/credential yang dibaca, Telegram API call live, production access, deployment, atau Git mutation.
+
+- **P11 / RENT-002 — BOTINSTANCE CONTROL PLANE V1** — DONE / MERGED / STABLE ON MAIN @ `656ec75`:
   - `BotInstance` adalah metadata control-plane terpisah dari `BotDefinition`, `BotRegistry`, runtime process, provisioning, dan Subscription; ownership eksplisit `customer` atau `internal`; immutable `instance_key`; optional release pointer tervalidasi terhadap definition; lifecycle minimum active/inactive; tanpa hard delete.
   - Migration PostgreSQL `1e2f3a4b5c6d` (revises `07b2b6590059`): FK Customer/Definition/Release `RESTRICT`, ownership CHECK, unique key, dan index list/filter. Metadata model P10/P11 juga diselaraskan dengan unique-constraint + non-unique index migration sehingga `alembic check` clean.
   - API/service: OWNER create + lifecycle mutation idempotent dan audited; ADMIN read-only; anonim ditolak. Frontend `/admin/bot-instances` + `/admin/bot-instances/[id]`, nav minimal, customer/internal display, create/detail/lifecycle OWNER, dan pesan control-plane-only.
@@ -105,7 +117,8 @@
 - **Frontend monitoring page** — deferred; `/operations/*` sudah read-only dan siap dikonsumsi Monitor Bot.
 - **Sisa suite PostgreSQL gated** yang belum dijalankan di mesin ini (DB disposable belum diprovision): B03E, B03F, B04H, B05, B06, B07, B11 staging, B14.
   B09B sudah ditutup. Jangan provisioning stack asing hanya untuk menghapus skip.
-- **Perluasan storefront (PUB-005 pricing, PUB-008 demo), commerce/customer portal (COM-\*), rental/fleet (RENT-\*), source sale (SRC-\*), Media Bot (MEDIA-\*), Menfess (MEN-\*)** — future scope sesuai PRD.
+- **Perluasan storefront (PUB-005 pricing, PUB-008 demo), commerce/customer portal (COM-\*), rental/fleet (RENT-\*), source sale (SRC-\*), Media Bot (MEDIA-\*)** — future scope sesuai PRD.
+- **Media/Menfess (MEDIA-\*, MEN-\*)** — **PAUSED / menunggu update owner**; tidak ada pekerjaan aktif di domain ini.
 
 ## DONE (LANJUTAN 2)
 
@@ -160,39 +173,28 @@
 
 ## NEXT
 
-- RENT-003 version/release tracking tetap PLANNED; jangan mencampur upgrade history ke RENT-002.
-- RENT-004 isolated provisioning, RENT-005 secure token intake, dan RENT-006 customer-safe configuration UI tetap batch terpisah.
-- PUB-005 pricing tetap menunggu keputusan owner; PAY-022 tetap deferred pre-production.
+- RENT-003 version/release tracking, RENT-004 isolated provisioning, RENT-005 secure token intake, dan RENT-006 customer-safe configuration UI tetap **PLANNED / PAUSED BY OWNER PRIORITY**; jangan mencampur upgrade history ke RENT-002.
+- PUB-005 pricing tetap menunggu keputusan owner.
 - Boleh hapus `reference/frontend/admincn` beserta `node_modules`-nya bila tidak diperlukan lagi (folder tetap gitignored dan tidak pernah masuk Git).
 
 ## DEFERRED BACKLOG (NOT NEXT)
 
 ### PAY-022 — Broadcast Selective Parity Cleanup
 
-- **Status:** PLANNED / DEFERRED — PRE-PRODUCTION.
-- **Timing:** dikerjakan sebelum WEB benar-benar dipakai production untuk Broadcast,
-  atau bila owner membutuhkan Broadcast WEB aktif. PAY-022 bukan NEXT implementation
-  sekarang; roadmap aktif tidak berubah.
-- **Prinsip:** **Selective parity, bukan full UI parity.** WEB tidak harus 100%
-  menyalin Telegram Admin Bot. WEB hanya membawa fitur yang lebih tepat/nyaman
-  sebagai control plane; fitur Telegram-native boleh tetap hanya tersedia di Telegram
-  Bot.
-- **Audience NEW Broadcast WEB setelah PAY-022:** Semua User Bot dan Semua User /
-  Member VIP. Audience legacy `pending` dan `package` tidak lagi ditawarkan untuk
-  NEW broadcast.
-- **Kompatibilitas historical:** historical broadcast jobs `pending`/`package` tetap
-  readable; tidak boleh delete/rewrite historical data, destructive migration untuk
-  membersihkan audience lama, atau merusak existing historical/planned jobs.
-- **Future write-contract:** new plan menolak `pending` dan `package`; historical
-  read tetap menerima nilai lama. Label UI: `All Users` → `Semua User Bot`, dan
-  `Active Members` → `Semua User / Member VIP`.
-- **Explicitly deferred from WEB:** Channel / Grup Broadcast tetap melalui Payment
-  Telegram Bot (jangan buat chat-target model/migration/worker WEB sekarang);
-  Test ke Saya tetap Telegram Bot-only (jangan membuat mapping Telegram OWNER ↔
-  AdminUser hanya untuk fitur ini); Premium / Custom Emoji tetap Telegram-native
-  (WEB tidak perlu memaksa tg-emoji HTML/ID manual, dan full premium emoji parity
-  tidak diperlukan sekarang).
-- Keputusan ini dapat dibuka kembali bila kebutuhan operasional berubah.
+- **Status:** DONE / LOCAL VERIFIED (P12). Prinsip selective parity di bawah tetap
+  menjadi kontrak yang aktif.
+- **Audience NEW Broadcast WEB:** hanya Semua User Bot (`all_users`) dan Semua User /
+  Member VIP (`active_members`); audience legacy `pending` dan `package` ditolak untuk
+  NEW broadcast (422) sejak P12.
+- **Kompatibilitas historical (terbukti di disposable PostgreSQL):** historical
+  broadcast jobs `pending`/`package` tetap readable/dispatchable, recipient snapshot
+  lama tetap usable, tidak ada delete/rewrite historical data, dan tidak ada migration.
+- **Explicitly Telegram-only (by design):** Channel / Grup Broadcast, Test ke Saya,
+  dan premium/custom emoji capture tetap melalui Payment Telegram Bot. WEB tetap
+  memiliki channel management sendiri; yang Telegram-only hanya tiga fitur tersebut.
+- **Production-only gates tersisa:** production payment-provider/live callback
+  verification (provider canonical belum dibuktikan), deployment, dan production
+  migration verification.
 
 ## BOUNDARY
 

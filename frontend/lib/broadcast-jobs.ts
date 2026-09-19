@@ -4,11 +4,43 @@ import {
 } from "@/lib/api";
 
 
+// READ contract: nilai legacy `pending` dan `package` tetap ada supaya
+// historical broadcast job, detail, dan recipient snapshot lama tetap
+// dapat ditampilkan tanpa error (PAY-022).
 export type BroadcastAudience =
   | "all_users"
   | "active_members"
   | "pending"
   | "package";
+
+
+// WRITE contract: hanya dua audience ini yang boleh dipakai untuk NEW
+// broadcast job. `pending` dan `package` ditolak backend (422).
+export type BroadcastPlanAudience =
+  | "all_users"
+  | "active_members";
+
+
+export const BROADCAST_AUDIENCE_LABELS: Record<
+  BroadcastAudience,
+  string
+> = {
+  all_users: "Semua User Bot",
+  active_members: "Semua User / Member VIP",
+  // Label legacy: nilai ini hanya muncul pada job historis.
+  pending: "Pending (legacy)",
+  package: "Package (legacy)",
+};
+
+
+export function broadcastAudienceLabel(
+  audience: BroadcastAudience
+): string {
+  return (
+    BROADCAST_AUDIENCE_LABELS[audience]
+    ?? audience
+  );
+}
 
 
 export type BroadcastJobStatus =
@@ -87,8 +119,7 @@ export function getBroadcastJobs() {
 
 export function planBroadcastJob(input: {
   template_id: number;
-  audience: BroadcastAudience;
-  audience_package_id?: number | null;
+  audience: BroadcastPlanAudience;
   reason: string;
   idempotency_key: string;
 }) {
@@ -104,12 +135,6 @@ export function planBroadcastJob(input: {
 
       body: JSON.stringify({
         ...input,
-
-        audience_package_id:
-          input.audience === "package"
-            ? input.audience_package_id
-              ?? null
-            : null,
 
         confirmation: "PLAN",
       }),

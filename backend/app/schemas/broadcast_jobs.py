@@ -9,11 +9,30 @@ from pydantic import (
 )
 
 
+# READ contract (PAY-022).
+#
+# Nilai legacy `pending` dan `package` tetap diterima di sini supaya
+# historical broadcast job dan recipient snapshot lama tetap dapat
+# dibaca, diserialisasi, dan di-dispatch tanpa error. Nilai ini TIDAK
+# boleh dihapus tanpa migrasi destruktif, dan migrations/constraint
+# database sengaja tetap menerimanya.
 BroadcastAudienceValue = Literal[
     "all_users",
     "active_members",
     "pending",
     "package",
+]
+
+
+# WRITE contract (PAY-022).
+#
+# Hanya dua audience ini yang ditawarkan untuk NEW broadcast job.
+# `pending` dan `package` ditolak di boundary API (422) dan tidak lagi
+# muncul di form WEB. Kontrak Telegram Bot @ 93281f3 hanya mengizinkan
+# target `all` dan `vip` untuk audience berbasis user.
+BroadcastPlanAudienceValue = Literal[
+    "all_users",
+    "active_members",
 ]
 
 BroadcastJobStatusValue = Literal[
@@ -57,8 +76,11 @@ class BroadcastJobPlanRequest(BaseModel):
         gt=0,
     )
 
-    audience: BroadcastAudienceValue
+    audience: BroadcastPlanAudienceValue
 
+    # Field legacy: audience `package` tidak lagi bagian dari write
+    # contract, jadi nilai ini selalu dinormalisasi ke None. Field tetap
+    # ada supaya klien lama tidak menerima error bentuk request.
     audience_package_id: int | None = None
 
     reason: str = Field(
@@ -74,22 +96,8 @@ class BroadcastJobPlanRequest(BaseModel):
     confirmation: str
 
     @model_validator(mode="after")
-    def validate_package_audience(self):
-        if (
-            self.audience == "package"
-            and self.audience_package_id is None
-        ):
-            raise ValueError(
-                "audience_package_id wajib "
-                "saat audience package."
-            )
-
-        if (
-            self.audience != "package"
-            and self.audience_package_id
-            is not None
-        ):
-            self.audience_package_id = None
+    def normalize_legacy_package_id(self):
+        self.audience_package_id = None
 
         return self
 

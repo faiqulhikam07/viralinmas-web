@@ -269,6 +269,14 @@ def build_recipient_query(
     *,
     package_id: int | None = None,
 ):
+    """Query recipient untuk sebuah audience.
+
+    PAY-022: `pending` dan `package` BUKAN bagian dari write contract
+    baru (lihat `BroadcastPlanAudienceValue`); keduanya dipertahankan di
+    sini semata-mata untuk kompatibilitas legacy/read dan historical
+    derivation, sehingga data lama tidak perlu di-rewrite dan planned job
+    lama tetap dapat diaudit. Jangan dipakai untuk NEW broadcast job.
+    """
     blocked = _blocked_user_subquery()
     staff = _staff_user_subquery()
 
@@ -416,6 +424,11 @@ def create_broadcast_job(
         and payload.audience_package_id
         is not None
     ):
+        # Legacy path: write contract baru menolak `package`, jadi cabang
+        # ini hanya dapat tercapai lewat pemanggil service langsung
+        # (mis. rehearsal historical). Tetap dipertahankan supaya package
+        # yang tidak ada tidak pernah menghasilkan job dengan recipient
+        # kosong secara diam-diam.
         pkg_exists = db.scalar(
             select(
                 VipPackage.id
