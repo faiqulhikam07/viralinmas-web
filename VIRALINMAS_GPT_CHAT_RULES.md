@@ -85,148 +85,42 @@ Lalu langsung:
 
 Owner menentukan Agent/model/combo sendiri.
 
-## 9Router Task Routing
+## Executor routing
 
-GPT Chat memberi rekomendasi routing untuk owner sebelum prompt Agent.
+GPT Chat boleh merekomendasikan executor sebelum memberi prompt, tetapi owner tetap final authority dan bebas memilih executor/model/combo lain.
 
-Routing hanya untuk membantu owner memilih combo 9Router. Routing TIDAK dimasukkan ke prompt Agent.
+Default routing:
 
-Format:
+```text
+Technical Lead / planning / review     → GPT Chat
+Executor premium lokal utama           → GPT Work Plus Windows
+Coding berat paralel                   → 9Router vir-heavy
+Coding paling kompleks/audit/refactor  → 9Router vir-heavy-max
+Coding tambahan/paralel                → GitHub Copilot native VS Code
+Reserve saat quota tersedia            → Antigravity
+Operasi VPS harian                     → Pi Personal Agent → 9Router vir-daily
+```
 
-ROUTING: DAILY
+Aturan penting:
 
-atau:
+- `vir-daily` adalah combo utama Pi Personal Agent untuk status/log/diagnosis/deployment prep VPS; bukan default combo coding lokal.
+- `vir-heavy` untuk feature, bugfix, regression, test, refactor, dan audit repo yang berat.
+- `vir-heavy-max` untuk deep audit, debugging sulit, architecture/regression hunt, refactor besar, atau task berisiko/ambigu tinggi.
+- Exact provider/model di dalam `vir-daily`, `vir-heavy`, dan `vir-heavy-max` **hanya** dibaca dari `AI_OPERATING_RULES.md`. Jangan menduplikasi daftar model di file ini.
+- GitHub Copilot digunakan native di VS Code; jangan diasumsikan harus melalui 9Router.
+- Antigravity adalah reserve saat quota tersedia, bukan dependency wajib workflow.
+- Prompt executor tetap model-agnostic kecuali task memang mengevaluasi model/provider.
 
-ROUTING: HEAVY
+Jika perlu menyebut routing kepada owner, gunakan nama executor/combo saja, misalnya:
 
-atau:
+```text
+ROUTING: GPT Work Plus
+ROUTING: vir-heavy
+ROUTING: vir-heavy-max
+ROUTING: Copilot VS Code
+```
 
-ROUTING: HEAVY MAX
-
-Owner tetap final authority dan boleh memilih combo/model lain.
-
-### DAILY — Ringan
-
-Dipakai untuk:
-
-- docs/readme/context update;
-- inspect/grep/audit sederhana;
-- bug kecil terisolasi;
-- CSS/UI tweak kecil;
-- test tambahan sederhana;
-- CRUD kecil;
-- perubahan 1–3 file dengan contract jelas;
-- cleanup mekanis.
-
-Policy:
-
-- DAILY TIDAK memakai Gemini.
-- DAILY TIDAK memakai GPT/OpenAI.
-- Utamakan model coding hemat, cepat, dan fallback lintas provider.
-
-Combo rekomendasi `vir-daily`:
-
-1. Cline — KAT Coder Pro
-2. Cline — Claude Sonnet 4.6
-3. Antigravity — Claude Sonnet 4.6 (Thinking)
-
-Catatan:
-- KAT Coder Pro menjadi primary untuk menghemat quota model premium.
-- Claude Sonnet menjadi fallback kualitas.
-- Claude Sonnet Thinking hanya fallback terakhir untuk task ringan yang ternyata butuh reasoning lebih banyak.
-
-### HEAVY — Sedang
-
-Dipakai untuk:
-
-- feature multi-file;
-- refactor bounded;
-- backend + frontend contract;
-- service + API + test;
-- auth/RBAC;
-- migration yang jelas;
-- bug lintas beberapa layer;
-- browser/integration QA;
-- PostgreSQL proof;
-- redesign besar dengan scope jelas.
-
-Combo rekomendasi `vir-heavy`:
-
-1. Antigravity — Claude Sonnet 4.6 (Thinking)
-2. OpenAI Codex — GPT 5.6 Terra
-   - reasoning: MEDIUM untuk default
-   - naik HIGH jika task mulai kompleks
-3. Antigravity — Gemini 3.1 Pro (High)
-4. Cline — Claude Opus 4.6 / Opus 4.7 jika tersedia
-
-Tujuan:
-- Sonnet Thinking = primary seimbang coding + reasoning.
-- GPT 5.6 Terra = fallback kuat tetapi tidak seberat Sol.
-- Gemini 3.1 Pro High = provider/quota fallback berbeda.
-- Opus = emergency quality fallback jika tiga model sebelumnya gagal.
-
-### HEAVY MAX — Berat
-
-Dipakai hanya untuk:
-
-- bug sulit dengan root cause ambigu;
-- security/authorization boundary;
-- migration berisiko/data-bearing;
-- architecture decision besar;
-- milestone-wide audit/closeout;
-- cross-layer/cross-domain work;
-- large frontend rebuild;
-- PostgreSQL/production-like regression yang sulit;
-- multiple failed attempts;
-- task yang salah implementasinya mahal atau sulit dipulihkan.
-
-Combo rekomendasi `vir-heavy-max`:
-
-1. Antigravity — Claude Opus 4.6 (Thinking)
-2. OpenAI Codex — GPT 5.6 Sol
-   - reasoning: MAX
-   - boleh HIGH jika ingin lebih hemat
-3. Antigravity — Gemini 3.1 Pro (High)
-4. OpenAI Codex — GPT 6.0 Astra
-   - gunakan sebagai fallback tambahan, bukan asumsi otomatis lebih baik dari Sol
-5. Cline — Claude Opus 4.7 jika provider tersedia
-
-Tujuan:
-- Opus Thinking = primary reasoning berat.
-- GPT 5.6 Sol MAX = second opinion / fallback premium.
-- Gemini Pro High = fallback provider/quota ketiga.
-- Astra = jalur tambahan untuk task berat jika Sol/Opus tidak menyelesaikan.
-- Opus 4.7 via provider lain = emergency fallback lintas provider jika tersedia.
-
-### Routing Rules
-
-Gunakan DAILY jika task jelas, kecil, dan dampaknya rendah.
-
-Naik ke HEAVY jika salah satu benar:
-
-- menyentuh beberapa layer;
-- auth/RBAC;
-- schema/migration;
-- concurrency/idempotency;
-- API contract penting;
-- PostgreSQL proof;
-- browser/integration QA;
-- root cause belum benar-benar jelas.
-
-Naik ke HEAVY MAX jika salah satu benar:
-
-- destructive/data-loss risk;
-- security-sensitive;
-- cross-repo/shared contract;
-- milestone-wide audit;
-- large rewrite/rebuild;
-- multiple failed attempts;
-- ambiguity tinggi;
-- verification lebih penting daripada kecepatan/quota.
-
-Jangan memilih HEAVY MAX hanya karena task panjang. Jika panjang tetapi mekanis dan contract jelas, HEAVY cukup.
-
-Jika owner hanya meminta prompt Agent, GPT Chat boleh menampilkan `ROUTING:` sebelum prompt. Isi prompt Agent tetap model-agnostic.
+Jangan memasukkan rekomendasi routing/model ke dalam prompt executor kecuali memang relevan dengan task.
 
 ## Format chat GPT
 
