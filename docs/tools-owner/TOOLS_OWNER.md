@@ -6,5 +6,6 @@
 - Workflow AI canonical: [AI_OPERATING_RULES.md](AI_OPERATING_RULES.md)
 - Security & recovery: [OWNER_SECURITY_RECOVERY.md](OWNER_SECURITY_RECOVERY.md)
 
-Isi historis (termasuk daftar model/combos lama) ada di Git history
-(sebelum 2026-09-17). Status 9Router saat ini: UNVERIFIED — lihat START_HERE.
+Isi historis (termasuk daftar model/combos lama) ada di Git history. Exact
+combo aktif hanya boleh dibaca dari [AI_OPERATING_RULES.md](AI_OPERATING_RULES.md);
+runtime 9Router tetap verify-first melalui START_HERE.

@@ -1,46 +1,31 @@
 # VPS Chat Context
 
-Updated: 2026-09-17
+**Updated:** 2026-09-20
+**Status:** PAUSED / AWAIT OWNER INSTRUCTION
 
-## PURPOSE
+## Purpose
 
-Infrastructure/operations continuity. Bukan tempat menyimpan credential.
+Infrastructure/operations continuity without credentials, addresses, private
+identifiers, or live-status claims. This file is not a live source of truth.
 
-## WORK LOCATION
+## Current checkpoint
 
-VPS/infrastructure target (bukan repository aplikasi tunggal).
+- No VPS inspection, SSH, restart, deployment, or production action was
+  performed by the documentation-normalization batch.
+- Service health, deployed versions, endpoints, and production revisions are
+  dynamic and **UNVERIFIED** until checked in an owner-authorized operations
+  task.
+- 9Router exact model/provider routing is not duplicated here; use
+  `docs/tools-owner/AI_OPERATING_RULES.md`. Runtime health remains
+  verify-first.
 
-## SOURCE OF TRUTH
+## Authority and boundaries
 
-1. Keputusan owner terbaru + verifikasi langsung sebelum operasi.
-2. Runbook/deployment docs repo yang relevan.
-3. Status service/version dinamis selalu diverifikasi ulang; file ini bukan source live.
+Use explicit owner instruction plus direct, approved verification before any
+operation. Repo runbooks are procedure references, not proof that a service is
+live. Never store credentials, private endpoints/IDs, recovery material, or
+production data in chat-context.
 
-## DONE
+## Next
 
-- UNVERIFIED sampai diverifikasi pada chat VPS.
-
-## PROSES
-
-- UNVERIFIED sampai diverifikasi pada chat VPS.
-
-## BELUM
-
-- UNVERIFIED sampai diverifikasi pada chat VPS.
-
-## LAST CHECKPOINT
-
-- UNVERIFIED sampai diverifikasi pada chat VPS.
-
-## NEXT
-
-- Saat chat VPS digunakan: verifikasi service/status/version target sebelum tindakan apa pun.
-
-## IMPORTANT BOUNDARIES
-
-- VPS dapat menjalankan service penting; jangan stop/restart/edit service tanpa alasan dan izin owner.
-- Jangan menyimpan IP/private credential/token/password di file context.
-- Kategori service yang boleh disebut: application runtime, PostgreSQL, reverse proxy/web, 9Router, personal AI tooling.
-- Current service/version/status dianggap dinamis dan diverifikasi sebelum operasi.
-- Production action perlu explicit owner approval.
-- Backup/recovery/owner-private data tidak boleh dibaca otomatis.
+Await owner instruction.

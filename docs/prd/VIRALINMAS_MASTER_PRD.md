@@ -15,29 +15,37 @@
 
 Jika ada konflik informasi, gunakan urutan berikut:
 
-1. **Keputusan terbaru owner yang dinyatakan secara eksplisit.**
-2. **Master PRD v3.x ini** untuk arah produk, arsitektur, scope, peran, keamanan, dan model bisnis.
-3. **Master Checklist aktif** untuk status implementasi portfolio.
-4. **`docs/CURRENT_TASK.md` masing-masing repo** untuk satu-satunya status task
-   aktif repo.
-5. **Source code + test + Git history** untuk fakta implementasi aktual.
-6. **Workspace docs** untuk daftar repo, current infrastructure, dan data map.
-7. **README masing-masing project** sebagai peta singkat dan cara mulai.
-8. Dokumen di `archive/`, handoff lama, dan percakapan AI hanya sebagai
-   **referensi historis**.
+1. **Instruksi terbaru owner yang dinyatakan secara eksplisit.**
+2. **Repo, branch, dan Git state aktual** pada repository terkait.
+3. **Source code dan automated tests** untuk fakta implementasi.
+4. **`docs/CURRENT_TASK.md` masing-masing repo** untuk current checkpoint.
+5. **Master PRD, Master Checklist, Architecture, dan Decisions** untuk contract
+   canonical sesuai fungsi dokumennya.
+6. **Chat-context** untuk continuity ringkas.
+7. Dokumen di `audits/`, `archive/`, handoff, dan report lama hanya sebagai
+   **historical evidence**.
 
 Satu batch coding yang selesai **tidak otomatis mengubah arah produk**. Perubahan terhadap arsitektur, scope, actor/role, model komersial, atau kebijakan keamanan wajib memperbarui PRD ini.
 
 ### 0.2 Workflow development saat ini
 
-Selama masa development:
+Current portfolio state adalah **PAUSED / AWAIT OWNER INSTRUCTION**. Saat owner
+memulai batch kembali:
 
-- Development tetap bersifat **local-first** melalui VS Code.
-- Setiap project memiliki Git history masing-masing dan repository aktif menggunakan GitHub sebagai development remote/continuity layer.
-- Repository platform aktif adalah `faiqulhikam07/viralinmas-web`.
-- Pola wajib: **1 batch → coding → audit → test → update dokumentasi terkait →
-  owner Git checkpoint → push development remote → batch berikutnya**.
-- Push, merge, deployment production, perubahan production database, dan live Telegram side effect tetap memerlukan checkpoint/approval owner sesuai tingkat risikonya.
+- OWNER berdiskusi dengan GPT Chat sebagai Technical Lead.
+- GPT Chat menentukan batch/task dan acceptance criteria, lalu memberi prompt
+  executor siap copy-paste.
+- OWNER memilih executor/model sendiri.
+- Executor inspect, implement, dan automated test, lalu memberi report tanpa
+  Git mutation.
+- GPT Chat review PASS/FIX/NEXT. Setelah PASS, GPT Chat memberi Git commands
+  exact-path dalam satu blok; OWNER yang menjalankan Git.
+- Lanjut hanya setelah keputusan owner. Jangan membuat task baru hanya untuk
+  mengisi NEXT.
+- Development tetap **local-first** dan tiap project memiliki Git history
+  masing-masing.
+- Push, merge, production, destructive action, live Telegram/payment, dan
+  production database tetap owner-only.
 - Google Drive dapat digunakan untuk menyimpan versi dokumen/artifact dan backup arsip yang aman.
 - VPS/production **bukan** tempat development.
 - Secret, `.env` production, bot token, Telegram session, private key, database production, dan recovery credential tidak boleh masuk PRD, Git, atau ZIP yang dibagikan.

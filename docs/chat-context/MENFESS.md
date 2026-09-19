@@ -1,43 +1,30 @@
 # MENFESS Chat Context
 
-Updated: 2026-09-17
+**Updated:** 2026-09-20
+**Status:** PAUSED / AWAIT OWNER INSTRUCTION
 
-## PURPOSE
+## Purpose
 
-Canonical Menfess runtime/project Telegram.
+Continuity ringkas untuk Telegram Menfess Bot. File ini bukan technical source
+of truth.
 
-## WORK LOCATION
+## Latest verified local checkpoint
 
-`C:\dev-vir\menfess`
+- Repository: `C:\dev-vir\menfess`.
+- Branch: `main`.
+- HEAD: `d6658c9`, matching the local `origin/main` ref.
+- Latest completed major batch: M07 repository-side deployment readiness.
+- Latest documented regression baseline: 1281 passed / 2 skipped; compileall
+  PASS.
+- Actual deployment, live Telegram, and production runtime remain UNVERIFIED /
+  NOT DEPLOYED.
 
-## SOURCE OF TRUTH
+## Authority
 
-1. Repo Menfess aktual (`C:\dev-vir\menfess`) + Git/branch/task di repo itu.
-2. Ekosistem/control-plane contract bila relevan.
-3. File ini hanya fakta stabil; status dinamis wajib refresh dari repo Menfess.
+Use owner instruction → actual Git state → source/tests → repo
+`docs/CURRENT_TASK.md` → canonical architecture/roadmap/runbook. Historical
+reports are evidence only. This file only helps continuity.
 
-## DONE
+## Next
 
-- Repo Menfess terpisah sudah ada.
-
-## PROSES
-
-- UNVERIFIED — REFRESH FROM MENFESS REPO.
-
-## BELUM
-
-- Integrasi ke ekosistem/control-plane sesuai PRD.
-- UNVERIFIED — REFRESH FROM MENFESS REPO.
-
-## LAST CHECKPOINT
-
-- UNVERIFIED — REFRESH FROM MENFESS REPO.
-
-## NEXT
-
-- Saat chat Menfess digunakan: refresh branch/task/tests/current status dari repo Menfess, lalu tentukan NEXT.
-
-## IMPORTANT BOUNDARIES
-
-- Jangan menebak current implementation status tanpa evidence dari repo Menfess.
-- Production/menfess live action hanya dengan explicit owner approval.
+Await owner instruction.

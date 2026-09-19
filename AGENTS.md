@@ -10,13 +10,12 @@ workflow AI canonical ada di
 Saat informasi konflik, urutan kebenaran:
 
 1. Keputusan owner terbaru yang eksplisit.
-2. `docs/prd/VIRALINMAS_MASTER_PRD.md` — product contract.
-3. `docs/prd/VIRALINMAS_MASTER_CHECKLIST.md` — portfolio status.
-4. `docs/CURRENT_TASK.md` — task aktif repo ini.
-5. `docs/project/DECISIONS.md` dan `docs/project/MIGRATION_PARITY.md`.
-6. Source, migrations, automated tests, Git history — fakta implementasi.
-7. Architecture/runbook docs.
-8. `docs/archive/` — historis saja.
+2. Repo, branch, dan Git state aktual.
+3. Source dan automated tests untuk fakta implementasi.
+4. `docs/CURRENT_TASK.md` — current checkpoint repo ini.
+5. Canonical PRD, Checklist, Architecture, dan Decisions.
+6. Chat-context.
+7. Audit, report, dan `docs/archive/` — historis/evidence saja.
 
 Tanpa evidence: tulis `UNVERIFIED` / `TODO: NEED TO VERIFY`. Jangan menebak.
 

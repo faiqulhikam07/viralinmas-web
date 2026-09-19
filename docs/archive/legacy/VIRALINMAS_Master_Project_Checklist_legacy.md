@@ -79,9 +79,9 @@ Jangan dianggap selesai sampai checkout/payment gateway real flow tersedia dan d
 Domain production | https://viralinmas.biz.id
 Domain production
 https://viralinmas.biz.id
-VPS | 103.169.206.126 — Ubuntu 24.04.4 LTS
+VPS | [REDACTED INFRASTRUCTURE ADDRESS] — Ubuntu 24.04.4 LTS
 VPS
-103.169.206.126 — Ubuntu 24.04.4 LTS
+[REDACTED INFRASTRUCTURE ADDRESS] — Ubuntu 24.04.4 LTS
 Resource VPS | 1 vCPU, ~961 MiB RAM, 1 GiB swap
 Resource VPS
 1 vCPU, ~961 MiB RAM, 1 GiB swap
@@ -211,11 +211,11 @@ INF-05
 TLS/HTTPS
 DONE
 Let’s Encrypt/Certbot aktif untuk viralinmas.biz.id.
-INF-06 | DNS root A record | DONE | @ → 103.169.206.126.
+INF-06 | DNS root A record | DONE | @ → [REDACTED INFRASTRUCTURE ADDRESS].
 INF-06
 DNS root A record
 DONE
-@ → 103.169.206.126.
+@ → [REDACTED INFRASTRUCTURE ADDRESS].
 INF-07 | DNS www CNAME | DONE | www → viralinmas.biz.id.
 INF-07
 DNS www CNAME

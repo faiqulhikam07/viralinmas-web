@@ -127,8 +127,10 @@ Payment LOCAL SOURCE/FUNCTIONAL parity:
 DONE / STABLE ON MAIN — diperluas oleh P12 / PAY-022 (DONE / LOCAL VERIFIED; lihat
 entri di atas). LATEST PAYMENT PARITY V2 finalizable pada level development.
 
-- **P13 Payment Web Final Development Closeout:** **DONE / LOCAL VERIFIED** (branch
-  `chore/payment-web-development-closeout`, base `b20f628`). Stale-head audit:
+- **P13 Payment Web Final Development Closeout:** **DONE / LOCAL VERIFIED /
+  STABLE ON MAIN** (implementation checkpoint `7f53ae1`; current docs HEAD
+  `310a94f`). Historical work originated from
+  `chore/payment-web-development-closeout` at base `b20f628`. Stale-head audit:
   current-head assertions di test PostgreSQL gated kini derive head dari metadata
   migrasi Alembic (`test_operations_postgres.py`, `test_monitor_bot_postgres.py`,
   `test_backup_postgres.py`); referensi historis dipertahankan;
@@ -143,10 +145,10 @@ entri di atas). LATEST PAYMENT PARITY V2 finalizable pada level development.
   39/39 PASS (OWNER/ADMIN × desktop/mobile, label legacy readable, RBAC respected).
   PAYMENT WEB DEVELOPMENT: COMPLETE / LOCAL VERIFIED.
 
-Remaining operational gates:
+Remaining operational gates (not active while portfolio is paused):
 - B12 pre-merge checkpoint / merge to main (SUPERSEDED — sudah merged, stable main `e4fd44b`)
 - P12 merge to main (SUPERSEDED — sudah merged, stable main `b20f628`)
-- NEXT PAYMENT PHASE: PRODUCTION PREPARATION / OWNER AUTHORIZATION REQUIRED
+- Any production-preparation phase requires a new explicit owner instruction.
 - production payment-provider/live callback verification (provider canonical belum dibuktikan; jangan mengklaim gateway tertentu)
 - production verification/deployment
 - production migration verification

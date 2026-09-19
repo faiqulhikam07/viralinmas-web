@@ -19,7 +19,7 @@ invite link, dan recovery material tidak boleh ditulis di sini.
 | Item | Current context | Evidence |
 |---|---|---|
 | Provider | SumoPod | OWNER-PROVIDED |
-| Public IP | `103.42.244.178` | OWNER-PROVIDED |
+| Public address | Owner-private; not stored in repository docs | Redacted |
 | Process manager | PM2 | OWNER-PROVIDED |
 | Reverse proxy | Nginx | OWNER-PROVIDED |
 | Database service | PostgreSQL 16 | OWNER-PROVIDED |
@@ -56,7 +56,7 @@ berikutnya dipakai.
 | Data path | `/root/.9router` | OWNER-PROVIDED |
 | Bind | `127.0.0.1:20128` | OWNER-PROVIDED |
 | Last verified version | `0.5.75` | OWNER-PROVIDED; current live version UNVERIFIED |
-| Combos | nama combo bersifat OWNER-PROVIDED dan berubah-ubah; tidak dipakai sebagai policy dokumentasi aktif | OWNER-PROVIDED |
+| Combo authority | Exact provider/model routing hanya di `docs/tools-owner/AI_OPERATING_RULES.md`; tidak diduplikasi di sini | REPOSITORY |
 
 9Router adalah model gateway, bukan agent dan bukan source of truth.
 

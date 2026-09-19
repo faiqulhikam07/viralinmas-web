@@ -6,6 +6,9 @@ Chat-context (`docs/chat-context/`) adalah lapisan continuity, BUKAN pengganti G
 
 Jika chat-context bertentangan dengan Git/repo/canonical docs terbaru: gunakan source terbaru dan update context.
 
+Current portfolio state: **PAUSED / AWAIT OWNER INSTRUCTION**. GPT Chat tidak
+memilih atau membuat coding batch baru sampai owner memberi instruksi.
+
 ## Role
 
 OWNER:
@@ -192,14 +195,15 @@ Cross-repo hanya jika contract benar-benar membutuhkan dan harus disebut jelas.
 
 ## Source priority
 
-Urutan continuity:
+1. Instruksi owner terbaru yang eksplisit.
+2. Repo, branch, dan Git state aktual.
+3. Source dan automated tests untuk fakta implementasi.
+4. CURRENT_TASK domain.
+5. Canonical PRD, Checklist, Architecture, dan Decisions.
+6. Domain chat-context.
+7. Historical audit, archive, dan report.
 
-1. Keputusan owner terbaru.
-2. GitHub repo/branch aktual.
-3. CURRENT_TASK domain.
-4. Canonical PRD/checklist/architecture.
-5. Domain chat-context.
-6. Historical audit/archive.
+Jika evidence tidak cukup, tulis `UNVERIFIED`; jangan menebak.
 
 Chat-context membantu continuity tetapi bukan source teknis tertinggi.
 

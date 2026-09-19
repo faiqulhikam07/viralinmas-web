@@ -2,7 +2,7 @@
 
 Do not use this file for current status.
 
-Canonical active task:
+Canonical current checkpoint:
 [`../CURRENT_TASK.md`](../CURRENT_TASK.md)
 
 This redirect is retained so historical links do not silently point to stale

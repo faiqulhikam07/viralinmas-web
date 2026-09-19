@@ -1,44 +1,30 @@
 # PAYMENT Chat Context
 
-Updated: 2026-09-17
+**Updated:** 2026-09-20
+**Status:** PAUSED / AWAIT OWNER INSTRUCTION
 
-## PURPOSE
+## Purpose
 
-Canonical Payment/VIP Telegram Bot runtime: business logic pembayaran/membership Telegram.
+Continuity ringkas untuk Telegram Payment/VIP runtime. File ini bukan technical
+source of truth.
 
-## WORK LOCATION
+## Latest verified local checkpoint
 
-`C:\dev-vir\payment-bot`
+- Repository: `C:\dev-vir\payment-bot`.
+- Branch: `main`.
+- HEAD: `27fde24`, matching the local `origin/main` ref.
+- Latest completed major batch: broadcast cancellation and target-eligibility
+  polish.
+- Latest documented baseline: focused 83 passed; full suite 177 passed; SQLite
+  storage preflight PASS. PostgreSQL was not contacted by that checkpoint.
+- Production and live Telegram behavior remain UNVERIFIED.
 
-## SOURCE OF TRUTH
+## Authority
 
-1. Repo Payment aktual (`C:\dev-vir\payment-bot`) + Git/branch/task di repo itu.
-2. Shared PostgreSQL contract dengan Web bila ada perubahan relevan.
-3. File ini hanya fakta stabil; status dinamis wajib refresh dari repo Payment.
+Use owner instruction → actual Git state → source/tests → repo
+`docs/CURRENT_TASK.md` → canonical domain docs. Shared PostgreSQL contract is
+owned by Web/Alembic. This file only helps continuity.
 
-## DONE
+## Next
 
-- Source bot Payment sudah menjadi baseline migrasi Web.
-
-## PROSES
-
-- UNVERIFIED — REFRESH FROM PAYMENT REPO.
-
-## BELUM
-
-- UNVERIFIED — REFRESH FROM PAYMENT REPO.
-
-## LAST CHECKPOINT
-
-- UNVERIFIED — REFRESH FROM PAYMENT REPO.
-
-## NEXT
-
-- Saat chat Payment digunakan: refresh branch/task/tests/current commit dari repo Payment, lalu tentukan NEXT.
-
-## IMPORTANT BOUNDARIES
-
-- Payment Bot adalah runtime terpisah dari Web.
-- Shared contract Web/PostgreSQL perlu compatibility check bila ada perubahan relevan.
-- Jangan menebak current commit/branch/payment status teknis yang belum dibuktikan.
-- Production/payment live action hanya dengan explicit owner approval.
+Await owner instruction.

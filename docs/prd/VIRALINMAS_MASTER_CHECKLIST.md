@@ -2,9 +2,12 @@
 
 **Versi acuan PRD:** 3.0
 **Status:** AKTIF — LIVING CHECKLIST
-**Terakhir diperbarui:** 19 September 2026
+**Terakhir diperbarui:** 20 September 2026
 
 > Checklist ini adalah sumber utama untuk **status implementasi aktual**. Master PRD menentukan arah; checklist ini menentukan apa yang sudah selesai, sedang diverifikasi, direncanakan, atau ditunda.
+
+**Portfolio execution state:** PAUSED / AWAIT OWNER INSTRUCTION. Status
+`PLANNED`, `DEFERRED`, atau `BLOCKED` di tabel bukan active task.
 
 ## Legenda Status
 
@@ -41,7 +44,7 @@ Tag verifikasi yang digunakan: `CODED`, `UNIT`, `INTEGRATION`, `LOCAL-SMOKE`, `E
 
 | ID | Item | Status | Catatan |
 |---|---|---|---|
-| REP-001 | `payment-bot` = canonical Payment Bot aktif | DONE | Local canonical `C:\dev-vir\payment-bot`, HEAD `b2f2fc3` saat normalisasi |
+| REP-001 | `payment-bot` = canonical Payment Bot aktif | DONE | Local canonical `C:\dev-vir\payment-bot`; verified local HEAD `27fde24` pada 2026-09-20 |
 | REP-002 | Repository Payment legacy diarsipkan lokal | DONE | History Git dan perubahan owner dipertahankan di `_archive/2026-09-11-normalization/` |
 | REP-003 | `viralinmas-web` = project platform/control-plane aktif | DONE | Main development |
 | REP-004 | Setiap repo memiliki Git history lokal | DONE | Mode development sekarang |
@@ -330,9 +333,15 @@ Status exit criteria:
 
 ---
 
-# M. Tugas Saat Ini
+# M. Current Portfolio Checkpoint
 
-**Batch aktif:** `P13 — PAYMENT WEB FINAL DEVELOPMENT CLOSEOUT` (branch `chore/payment-web-development-closeout`, base `b20f628`; **DONE / LOCAL VERIFIED** — menutup scope Payment WEB + final development hygiene; roadmap non-Payment TIDAK ditutup). Payment reference: `payment-bot` main @ `93281f3`, bukan commit WEB.
+**Batch aktif:** NONE — **PAUSED / AWAIT OWNER INSTRUCTION**.
+
+**Latest completed Web checkpoint:** `P13 — PAYMENT WEB FINAL DEVELOPMENT
+CLOSEOUT` (**DONE / LOCAL VERIFIED**, implementation checkpoint `7f53ae1`;
+current documentation HEAD `310a94f`). Roadmap non-Payment tidak ditutup.
+Payment reference terbaru yang diverifikasi lokal: `payment-bot` main @
+`27fde24`, bukan commit Web.
 Evidence P13: stale-head audit — current-head assertions (`test_operations_postgres.py`, `test_monitor_bot_postgres.py`, `test_backup_postgres.py`) kini derive head dari metadata migrasi Alembic (future-head-rot-proof); referensi historis dipertahankan (`Revises:` di `1ba8446c8519`, fixture SQLite `test_monitor_bot.py`, changelog/audit historis, konstanta `B09B_REVISION`); `docs/architecture/DATABASE.md` direkonsiliasi (development head `1e2f3a4b5c6d` dengan tegasan graph/source head ≠ production database revision, production NOT VERIFIED; NEW WRITE CONTRACT `all_users`/`active_members` dipisah dari LEGACY READ COMPATIBILITY `pending`/`package` historis).
 Gated PostgreSQL suites di PG 18.4 disposable lokal (dedicated clusters :55446/:55432/:55443/:55442/:55444, tanpa Docker, cluster owner :5432 tidak disentuh, semua dihapus setelah proof): Operations **11**, B03E **9**, B04H **1**, B05 **2**, B06 **3**, B07 **15**, B03F **16**, B09B PG **27** + migration rehearsal **15**, B11 **42/43** (1 failed: assertion artifact Docker), B12 **10**, B14 **13**, Commerce PG **1**. **Backup/restore PG BLOCKED**: restore drill menghardcode `docker:CONTAINER` untuk pg_restore dan Docker tidak terinstal; pg_dump/pg_restore v18 lokal ada tetapi test contract tidak menerima binary lokal — tidak diklaim PASS. Guard tidak diubah agar test bisa jalan.
 Full backend **1328 passed / 17 skipped**, 0 collection error (`APP_ENV=test`, sqlite in-memory, env eksplisit); frontend lint / `tsc --noEmit` / build PASS (38 route; :3000 dicek tidak aktif, owner server :8000 dan :20128 tidak disentuh); payment final static audit **NONE** (tidak ada TODO/FIXME blocker, fake button, RBAC gap, hard-delete bypass, secret leak, migration/model drift).
@@ -340,7 +349,11 @@ Final automated browser smoke **39/39 PASS** (Edge headless, harness di luar rep
 **Terakhir stable di main:** `P12 / PAY-022 — PAYMENT WEB FINALIZATION / LATEST PAYMENT PARITY V2` (**DONE / MERGED / STABLE ON MAIN @ `b20f628`**). Evidence historis P12: disposable PostgreSQL 18.4 `127.0.0.1:55480` / `viralinmas_pay022_test` (cluster owner 5432 tidak disentuh, dihapus setelah proof): fresh `alembic upgrade head` → single head `1e2f3a4b5c6d`, `alembic check` clean, PAY-022 end-to-end 12 checks PASS, B09B PG **27 PASS**; tests PAY-022 **31** + broadcast parity **32** + hardening **31** + recovery **19** PASS; full backend **1328 passed / 17 skipped**; frontend lint / `tsc --noEmit` / build PASS (38 route); browser QA OWNER+ADMIN × 1440x900 / 768x1024 / 390x844 **6/6 PASS**.
 Recovery audit Payment `93281f3` ("fix(payment): repair recovery VIP group mapping"): fix `cursor` bug pada `services/recovery_service.py::_current_vip_group_ids()` milik payment-bot; WEB tidak terdampak dan tidak memerlukan source change; tidak ada Telegram recovery scan yang disalin ke WEB.
 Telegram-only by design: Channel/Grup broadcast, Test ke Saya, premium/custom emoji capture — WEB tetap memiliki channel management sendiri (`/admin/payment/channels`).
-**Roadmap berikut:** RENT-003..006 **PLANNED / PAUSED BY OWNER PRIORITY**; Media/Menfess (MEDIA-\*, MEN-\*) **PAUSED / menunggu update owner**; PUB-005 pricing tetap menunggu keputusan owner; COM-008 **BLOCKED** / COM-009 **PLANNED** (status canonical tidak berubah); production NOT DEPLOYED / NOT VERIFIED; NEXT PAYMENT PHASE: **PRODUCTION PREPARATION / OWNER AUTHORIZATION REQUIRED** — production-only gates Payment WEB: production payment-provider/live callback verification (provider canonical belum dibuktikan; tanpa klaim gateway spesifik), deployment, production migration verification.
+**Portfolio items (not active):** RENT-003..006 **PLANNED / PAUSED BY OWNER
+PRIORITY**; Media/Menfess (MEDIA-\*, MEN-\*) **PAUSED**; PUB-005 menunggu
+keputusan owner; COM-008 **BLOCKED** / COM-009 **PLANNED**. Production tetap
+NOT DEPLOYED / NOT VERIFIED. Tidak ada NEXT coding/production batch sampai
+owner memberi instruksi.
 **Sebelumnya:** `WEB CONTROL PLANE MILESTONE CLOSEOUT`
 (**DEVELOPMENT MILESTONE COMPLETE / MERGED / STABLE ON MAIN**: `aee44c0` + `8884908`).
 Scope yang diaudit: Payment Web + Phase 2A + Phase 2B + Phase 2C + Monitor Bot V1.
@@ -386,8 +399,8 @@ Status ringkas batch sebelumnya (detail evidence ada di Git history / audit / CH
   connector dan production scheduler/cron rollout **BELUM**;
 - WEB MILESTONE CLOSEOUT: **DEVELOPMENT MILESTONE COMPLETE / MERGED / STABLE ON MAIN**
   (`aee44c0` + `8884908`; MON-010 tetap DEFERRED);
-- Active development focus: **Public Storefront / Commerce foundation** (batch berikutnya; belum dimulai);
-- Next roadmap batch: **Public Storefront / Commerce foundation** (remediasi gated B09B sudah selesai).
+- Active development focus: **NONE — PAUSED / AWAIT OWNER INSTRUCTION**.
+- Planned portfolio work remains recorded above; it is not an active batch.
 
 **Fresh-PC local setup: LOCAL PASS**, dikonfirmasi owner 2026-09-11:
 PostgreSQL lokal + `viralinmas_dev`, Alembic head + seed DEV owner,
@@ -398,8 +411,8 @@ batch; commit/push tetap checkpoint owner. Final
 [audit B03F](../audits/BATCH_03F_TELEGRAM_STAGING_READINESS_AUDIT.md) mencatat
 staging happy-path E2E PASS. Production verification tetap **BELUM**.
 
-**Next checkpoint:** satu batch berikutnya (Public Storefront / Commerce foundation).
-Production verification dan deployment tetap checkpoint terpisah.
+**Next checkpoint:** await owner instruction. Production verification dan
+deployment tetap checkpoint terpisah dan tidak diotorisasi oleh dokumen ini.
 
 ---
 

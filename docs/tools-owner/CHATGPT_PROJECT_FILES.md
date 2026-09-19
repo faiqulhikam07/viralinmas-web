@@ -1,49 +1,45 @@
-# ChatGPT Project — Panduan Upload
+# ChatGPT Project Files
 
-Untuk project ChatGPT (GPT Chat sebagai Technical Lead), owner cukup upload /
-update file dokumentasi berikut saat berubah. Source code tidak perlu diupload
-jika GitHub sudah terhubung.
+Gunakan daftar minimum ini untuk GPT Chat sebagai Technical Lead. Jika GitHub
+connector tersedia, source dan status repo dibaca on demand; jangan upload
+duplikat seluruh repository.
 
-## Files untuk ChatGPT Project
+## Global / canonical
 
-### Global
+- `VIRALINMAS_GPT_CHAT_RULES.md`
+- `docs/prd/VIRALINMAS_MASTER_PRD.md`
+- `docs/prd/VIRALINMAS_MASTER_CHECKLIST.md`
+- `docs/architecture/ARCHITECTURE.md`
+- `docs/project/DECISIONS.md`
+- `docs/tools-owner/AI_OPERATING_RULES.md`
+- `docs/tools-owner/START_HERE.md`
 
-| File | Fungsi |
-|---|---|
-| `VIRALINMAS_GPT_CHAT_RULES.md` | Aturan/cara kerja GPT Chat semua domain |
-| `README.md` | Peta utama project |
-| `AGENTS.md` | Hard rules agent |
+`AI_OPERATING_RULES.md` adalah satu-satunya canonical home untuk exact
+provider/model/9Router combo.
 
-### Web canonical
+## Continuity
 
-| File | Fungsi |
-|---|---|
-| `docs/CURRENT_TASK.md` | Task aktif |
-| `docs/prd/VIRALINMAS_MASTER_PRD.md` | Product contract |
-| `docs/prd/VIRALINMAS_MASTER_CHECKLIST.md` | Status portfolio |
-| `docs/architecture/ARCHITECTURE.md` | Gambaran teknis |
-| `docs/project/DECISIONS.md` | Keputusan terkunci |
-| `docs/tools-owner/AI_OPERATING_RULES.md` | Workflow AI canonical |
-| `docs/tools-owner/START_HERE.md` | Tutorial owner / setup |
+- `docs/chat-context/WEB.md`
+- `docs/chat-context/PAYMENT.md`
+- `docs/chat-context/MEDIA.md`
+- `docs/chat-context/MENFESS.md`
+- `docs/chat-context/VPS.md`
 
-### Chat context (continuity)
+Chat-context hanya continuity ringkas. Ia tidak menggantikan repo/Git state,
+source/tests, CURRENT_TASK, atau canonical product/architecture documents.
 
-| File | Fungsi |
-|---|---|
-| `docs/chat-context/WEB.md` | Continuity chat WEB |
-| `docs/chat-context/PAYMENT.md` | Continuity chat PAYMENT |
-| `docs/chat-context/MEDIA.md` | Continuity chat MEDIA |
-| `docs/chat-context/MENFESS.md` | Continuity chat MENFESS |
-| `docs/chat-context/VPS.md` | Continuity chat VPS |
+## Jika GitHub connector tersedia
 
-Chat-context wajib untuk continuity antar chat, tetapi source teknis aktual
-tetap Git/repo/domain docs terbaru. Jika bertentangan, gunakan source terbaru
-dan update context.
+Tidak perlu upload manual semua README, AGENTS, CURRENT_TASK, source, tests,
+CHANGELOG, audit, atau archive. GPT dapat mengambil file repository yang
+dibutuhkan saat review. CURRENT_TASK domain tetap dibaca dari repo untuk
+checkpoint dinamis.
 
-## JANGAN upload
+## Jangan upload
 
-- `.env` dan file berisi secret;
-- token, credential, API key, SSH key;
-- database, backup, dump;
-- recovery material / private account data;
-- isi `docs/archive/` dan `docs/audits/` (historis, tidak dibutuhkan chat).
+- env atau credential;
+- API key, token, password, cookie, SSH key, atau Telegram session;
+- database, dump, backup, log, atau user data;
+- private account/identifier/recovery material;
+- audit/archive massal;
+- source snapshot yang hanya menduplikasi GitHub.

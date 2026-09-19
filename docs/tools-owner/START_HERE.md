@@ -171,14 +171,18 @@ Sebelum checkpoint: `git diff --check`, `git status --short`, `git diff --stat`.
 Stage path-spesifik (`git add path\file`), jangan `git add .`. Commit/push/
 merge hanya oleh owner.
 
-## 10. 9Router — UNVERIFIED
+## 10. 9Router — verify runtime first
 
-9Router adalah model gateway (bukan agent, bukan source of truth). Menurut
-context owner berjalan di SumoPod via PM2, bind internal `127.0.0.1:20128`,
-diakses dari PC via SSH tunnel/approved private path. Status live, versi, dan
-restricted tunnel user: **UNVERIFIED** — jangan menebak; verifikasi pada task
-infrastructure terpisah. Jangan simpan provider credential di PC warnet.
-`C:\dev-vir\RUN-9ROUTER.cmd` hanya local fallback/historical helper.
+9Router adalah model gateway, bukan agent dan bukan source of truth. Exact
+provider/model combo canonical hanya berada di
+[AI_OPERATING_RULES.md](AI_OPERATING_RULES.md); jangan menyalinnya ke tutorial
+ini.
+
+Runtime location, health, version, endpoint/tunnel, dan current deployed config
+bersifat dynamic dan **UNVERIFIED** pada docs-only checkpoint ini. Verifikasi
+melalui task infrastructure yang disetujui sebelum digunakan. Jangan simpan
+provider credential di PC publik. `C:\dev-vir\RUN-9ROUTER.cmd` hanya local
+fallback/historical helper.
 
 ## 11. Pindah PC — apa yang tidak disimpan GitHub
 

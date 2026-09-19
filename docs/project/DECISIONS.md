@@ -4,18 +4,25 @@ Keputusan yang sudah dikunci. File ini bukan changelog — hanya keputusan.
 
 ---
 
-## 2026-09-17 — Workflow AI: GPT Chat menentukan batch, Owner memilih Agent/model
+## 2026-09-20 — Workflow AI, pause state, dan model-routing authority
 
 Keputusan:
 
-- Workflow aktif: OWNER → GPT Chat (Technical Lead) menentukan batch + prompt
-  → OWNER memilih sendiri Agent/model → Agent implement + test → Agent report →
-  GPT Chat review → PASS → GPT Chat memberi command Git satu blok → OWNER
-  menjalankan Git → batch berikutnya.
-- Konsep tier Daily/Heavy/Heavy Max (dan combo `vir-*` lama)
-  dihapus dari documentation aktif. Agent tidak lagi dirouting via nama tier;
-  owner menentukan Agent/model per batch.
-- Agent tidak menentukan agent/model berikutnya.
+- Workflow aktif: OWNER → GPT Chat (Technical Lead) menentukan batch +
+  acceptance criteria + prompt → OWNER memilih executor/model → executor
+  inspect/implement/test/report → GPT Chat review PASS/FIX/NEXT → setelah PASS
+  GPT Chat memberi Git commands exact-path satu blok → OWNER menjalankan Git →
+  lanjut hanya setelah keputusan owner.
+- Owner adalah final authority dan memegang Git, production, deploy, serta
+  destructive action. Executor tidak melakukan Git mutation.
+- Portfolio saat ini **PAUSED / AWAIT OWNER INSTRUCTION**. Tidak ada task coding
+  baru yang dipilih hanya untuk mengisi NEXT.
+- Nama combo `vir-daily`, `vir-heavy`, dan `vir-heavy-max` boleh dipakai
+  sebagai routing aid, tetapi tidak menentukan task dan owner bebas memilih
+  executor/model lain.
+- Exact provider/model combo hanya boleh berada di
+  `docs/tools-owner/AI_OPERATING_RULES.md`. `vir-daily` tetap
+  `UNVERIFIED` sampai current config/state non-secret dapat dibuktikan.
 
 Referensi: `docs/tools-owner/AI_OPERATING_RULES.md`.
 

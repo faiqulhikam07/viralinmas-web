@@ -1,110 +1,133 @@
 # VIRALINMAS AI Operating Rules
 
-**Status:** Canonical — satu-satunya workflow AI aktif
-**Updated:** 2026-09-17
+**Status:** CANONICAL — workflow AI aktif dan satu-satunya canonical home untuk
+exact provider/model/9Router combo
+
+**Updated:** 2026-09-20
 **Applies to:** seluruh repository dan pekerjaan VIRALINMAS
 
-Owner tidak memakai tier/nama agent tetap (mis. tier Daily/Heavy/Max sudah tidak
-dipakai). Owner menentukan sendiri Agent/model yang dipakai per batch. Policy di
-dokumen ini tidak bergantung pada provider, model, atau nama agent tertentu.
+## 1. Authority dan source of truth
 
-## 1. Alur kerja
+Jika informasi konflik, gunakan urutan berikut:
+
+1. Instruksi owner terbaru yang eksplisit.
+2. Repo, branch, dan Git state aktual pada repository terkait.
+3. Source dan automated tests untuk fakta implementasi.
+4. `CURRENT_TASK` repository terkait.
+5. Canonical PRD, Checklist, Architecture, dan Decisions.
+6. Chat-context.
+7. Historical audit, archive, dan report.
+
+Jangan menebak. Gunakan `UNVERIFIED` bila evidence tidak cukup.
+
+## 2. Workflow aktif
 
 ```text
-OWNER (final authority)
-→ diskusi dengan GPT Chat (Technical Lead)
-→ GPT Chat menentukan batch pekerjaan + acceptance criteria
-→ GPT Chat memberikan prompt siap copas
-→ OWNER menentukan sendiri Agent/model yang dipakai
-→ Agent implement + test sebanyak mungkin
-→ Agent memberikan report
-→ GPT Chat review → PASS / FIX
-→ jika PASS: GPT Chat memberi command Git dalam satu blok
+OWNER
+→ diskusi dengan GPT Chat sebagai Technical Lead
+→ GPT Chat menentukan batch/task + acceptance criteria
+→ GPT Chat memberi prompt executor siap copy-paste
+→ OWNER memilih executor/model sendiri
+→ executor inspect / implement / automated test
+→ executor report
+→ GPT Chat review PASS / FIX / NEXT
+→ jika PASS, GPT Chat memberi Git commands exact-path dalam satu blok
 → OWNER menjalankan Git
-→ lanjut batch berikutnya
+→ lanjut hanya setelah keputusan owner
 ```
 
-- **Owner** = final authority untuk product decision, Git mutation, deploy,
-  production, secret, dan destructive action.
-- **GPT Chat** = Technical Lead: planning, scope, acceptance criteria, review
-  diff/test/report, troubleshooting, keputusan PASS/FIX, dan command Git.
-- **Agent** = executor lokal: implement + automated testing semaksimal mungkin,
-  lalu report. Agent tidak menentukan agent/model berikutnya.
-- Repository, source, tests, Git history, dan canonical docs adalah continuity
-  layer. Percakapan AI bukan source of truth permanen.
+- Owner adalah final authority.
+- Owner melakukan Git mutation, deploy, production, dan destructive action.
+- GPT Chat adalah Technical Lead untuk scope, acceptance criteria, review, dan
+  keputusan PASS/FIX/NEXT.
+- Executor tidak melakukan Git mutation.
+- Owner bebas memilih executor/model lain; combo bukan authority untuk
+  menentukan task.
+- Current portfolio state: **PAUSED / AWAIT OWNER INSTRUCTION**. Jangan membuat
+  roadmap atau coding task baru hanya untuk mengisi NEXT.
 
-## 2. Hard safety rules
+## 3. 9Router routing canonical
 
-1. AI tidak melakukan Git mutation tanpa instruksi owner untuk exact action.
+Bagian ini adalah **satu-satunya** tempat exact provider/model combo disimpan.
+Dokumen lain hanya boleh menunjuk ke file ini. Jangan menyimpan credential,
+provider key, account detail, atau private endpoint di dokumentasi.
+
+### `vir-heavy` — ROUND ROBIN
+
+1. `oc/nemotron-3.5-lightning-free`
+2. `oc/mimo-v2.5-free`
+3. `gemini/gemini-3.5-flash-lite`
+4. `openrouter/nex-agi/nex-n2.5-mini:free`
+5. `openrouter/cohere/north-mini-code:free`
+6. `openrouter/inclusionai/ling-3.0-flash-fin:free`
+
+### `vir-heavy-max` — ROUND ROBIN
+
+1. `oc/ling-3.0-flash-fin-free`
+2. `oc/mimo-v2.5-free`
+3. `gemini/gemini-3.5-flash-lite`
+4. `openrouter/nex-agi/nex-n2.5-pro:free`
+5. `openrouter/dots-studio/dots-3-note-preview:free`
+6. `openrouter/inclusionai/ling-3.0-flash-vl:free`
+
+### `vir-daily`
+
+**UNVERIFIED.** Tidak ada exact current combo yang dapat dibuktikan dari
+dokumentasi/config non-secret lokal yang diaudit pada 2026-09-20. Jangan
+mengarang atau menyalin combo lama. Verifikasi state/config 9Router yang
+berwenang sebelum memperbarui bagian ini.
+
+9Router adalah gateway model, bukan agent dan bukan source of truth untuk
+product/task decisions. Runtime availability, version, dan health bersifat
+dynamic dan harus diverifikasi sebelum dipakai.
+
+## 4. Hard safety rules
+
+1. Executor tidak melakukan Git mutation tanpa instruksi owner untuk exact
+   action.
 2. Jangan gunakan `git add .`; owner stage path-spesifik.
-3. Jangan menampilkan atau menyimpan secret, private identifier, production
-   data, recovery material, atau provider credential.
-4. Jangan menyentuh VPS, production DB, live Telegram/payment, migration, atau
-   deploy tanpa exact authorization.
-5. Satu writer per file/domain.
-6. Jangan menimpa WIP lokal atau menggunakan destructive Git/filesystem action.
-7. Jangan claim test, push, merge, staging, deploy, atau production tanpa
+3. Jangan membaca, menampilkan, atau menyimpan secret, private identifier,
+   production data, recovery material, atau provider credential.
+4. Jangan menyentuh VPS, production DB, live Telegram/payment, migration,
+   restart, atau deploy tanpa exact owner authorization.
+5. Jangan menimpa WIP lokal atau memakai destructive Git/filesystem action.
+6. Jangan claim test, push, merge, staging, deploy, atau production tanpa
    evidence dari environment yang sesuai.
-8. Stop dan eskalasi bila contract, architecture, data safety, atau authority
+7. Stop dan eskalasi bila contract, architecture, data safety, atau authority
    ambigu.
 
-## 3. Testing policy
+## 5. Testing policy
 
-Owner bukan tester manual utama. Jika test masih bisa dilakukan Agent, gunakan:
+Owner bukan tester manual utama. Gunakan automated test, mock/fake/dummy,
+fixture, isolated environment, disposable database, lint/build, dan browser
+automation sejauh aman dan relevan.
 
-- automated test (unit/integration), mock, fake client, dummy data, fixture,
-  seeder;
-- disposable PostgreSQL / isolated test environment;
-- frontend lint/build, browser automation jika tersedia.
+Telegram live bukan gate rutin. Gunakan mock/fake/offline/staging. Production
+tetap tidak boleh disentuh tanpa izin owner.
 
-Jangan meminta owner test manual jika masih bisa dibuktikan Agent. Jika
-benar-benar tidak dapat diuji otomatis, report wajib menulis:
+Jika manual test benar-benar tidak dapat diotomasi, report:
 
 ```text
 BUTUH TEST OWNER: YA
 ALASAN: ...
 ```
 
-Jika tidak: `BUTUH TEST OWNER: TIDAK`.
+Selain itu: `BUTUH TEST OWNER: TIDAK`.
 
-**Telegram testing policy:** Telegram live bukan gate rutin setiap batch.
-Payment Bot, Media Bot, dan Menfess sudah memiliki source bot masing-masing;
-prioritas sekarang adalah Web/control-plane dan migrasi. Gunakan
-mock/fake/offline/staging sebanyak mungkin. Telegram live/E2E hanya dilakukan
-mendekati Web siap atau untuk membuktikan contract kritis. Production tetap
-tidak boleh disentuh tanpa izin owner.
+## 6. Batch dan cross-repo
 
-## 4. Batch
+- Default batch adalah satu coherent feature slice.
+- Jangan broaden scope atau memilih batch baru tanpa keputusan owner.
+- Default buka satu repo; cross-repo hanya jika contract membutuhkan dan scope
+  READ/WRITE/DO NOT EDIT dinyatakan jelas.
+- Shared database/payment changes harus memeriksa contract Web dan Payment.
 
-- Default batch adalah satu coherent feature slice: coding → audit → test →
-  docs → owner Git checkpoint.
-- Jangan sengaja membiarkan batch nanggung (setengah jadi tanpa alasan teknis).
-- Jangan broaden scope, membuka secret, atau menyentuh production tanpa exact
-  authorization.
-- Critical/high-risk checkpoint menuju production memerlukan senior final
-  review (reviewer siapa pun; safety policy tidak bergantung satu model).
-
-## 5. Cross-repo work
-
-Default buka satu repo. Root `C:\dev-vir` hanya untuk task lintas repo yang
-dinyatakan eksplisit dengan batas READ, WRITE, dan DO NOT EDIT. Shared
-database/payment changes harus memeriksa contract Web dan Payment.
-
-## 6. Telegram identity policy
-
-- Bot platform owner, application owner/admin, dan channel/group owner berbeda.
-- Application role menggunakan IDs dari environment/config.
-- Repo tidak menyimpan private handle, numeric user/chat ID, token, invite
-  link, atau account recovery data.
-- Jangan membuat replacement bot atau revoke token hanya karena account
-  operator sementara tidak dapat diakses.
-
-## 7. Evidence and reporting
+## 7. Evidence dan reporting
 
 Bedakan level: CODED → AUTOMATED TESTED → LOCAL PASS → STAGING PASS →
 PRODUCTION VERIFIED. Jangan melompati level tanpa evidence.
 
-Format report default Agent:
+Format report default executor:
 
 ```text
 DONE
@@ -125,20 +148,24 @@ VALIDATION
 BUTUH TEST OWNER
 - TIDAK
 
+GIT MUTATION
+- NONE
+
 STOP — NO GIT MUTATION
 ```
 
 ## 8. Documentation ownership
 
-- Active task: `docs/CURRENT_TASK.md` (satu-satunya).
+- Active/current checkpoint per repo: `docs/CURRENT_TASK.md`.
 - Portfolio status: Master Checklist.
 - Product contract: Master PRD.
+- Durable architecture: Architecture.
+- Locked decisions: Decisions.
 - Stable/merged milestone: root CHANGELOG.
-- Decisions: `docs/project/DECISIONS.md`.
-- Owner tutorial/command: `docs/tools-owner/START_HERE.md`.
+- Owner tutorial/commands: `docs/tools-owner/START_HERE.md`.
+- GPT Chat continuity: `VIRALINMAS_GPT_CHAT_RULES.md` plus
+  `docs/chat-context/`.
+- Historical audits/reports/archive are evidence only, never current status.
 
-## 9. Change policy
-
-Hard safety rules berubah hanya melalui keputusan owner yang eksplisit.
-Provider, model, dan tool availability boleh berubah tanpa mengubah authority
-atau production safety.
+Hard safety or authority rules berubah hanya melalui keputusan owner yang
+eksplisit.
