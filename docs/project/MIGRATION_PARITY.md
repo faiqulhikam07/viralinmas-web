@@ -72,7 +72,7 @@ Status ini mengikuti `payment-bot` sebagai baseline final business logic.
   micro-hardening PASS; 100 backend regression PASS (9 skipped), frontend lint/build PASS.
   Production out of scope.
 - **P12 / PAY-022 Broadcast Selective Parity Cleanup (latest payment parity V2):**
-  **DONE / LOCAL VERIFIED** (branch `feat/payment-web-finalization-v2`, base `656ec75`;
+  **DONE / MERGED / STABLE ON MAIN @ `b20f628`** (branch `feat/payment-web-finalization-v2`, base `656ec75`;
   Payment reference: `payment-bot` main @ `93281f3`, bukan commit WEB). Write/read
   contract split: NEW broadcast hanya `all_users` / `active_members`; legacy
   `pending`/`package` ditolak (422) untuk NEW plan; historical job tetap
@@ -127,11 +127,29 @@ Payment LOCAL SOURCE/FUNCTIONAL parity:
 DONE / STABLE ON MAIN — diperluas oleh P12 / PAY-022 (DONE / LOCAL VERIFIED; lihat
 entri di atas). LATEST PAYMENT PARITY V2 finalizable pada level development.
 
+- **P13 Payment Web Final Development Closeout:** **DONE / LOCAL VERIFIED** (branch
+  `chore/payment-web-development-closeout`, base `b20f628`). Stale-head audit:
+  current-head assertions di test PostgreSQL gated kini derive head dari metadata
+  migrasi Alembic (`test_operations_postgres.py`, `test_monitor_bot_postgres.py`,
+  `test_backup_postgres.py`); referensi historis dipertahankan;
+  `docs/architecture/DATABASE.md` direkonsiliasi (development head `1e2f3a4b5c6d`,
+  graph/source head ≠ production revision, production NOT VERIFIED; NEW WRITE
+  CONTRACT vs LEGACY READ COMPATIBILITY dipisah). Gated PG suites dijalankan di
+  disposable PG 18.4 lokal: Operations 11, B03E 9, B04H 1, B05 2, B06 3, B07 15,
+  B03F 16, B09B PG 27 + rehearsal 15, B11 42/43 (1 failed artifact Docker), B12 10,
+  B14 13, Commerce PG 1; **Backup/restore PG BLOCKED** (butuh Docker container
+  pg_restore, Docker tidak terinstal — tidak diklaim PASS). Full backend 1328
+  passed / 17 skipped; frontend lint/tsc/build PASS; final automated browser smoke
+  39/39 PASS (OWNER/ADMIN × desktop/mobile, label legacy readable, RBAC respected).
+  PAYMENT WEB DEVELOPMENT: COMPLETE / LOCAL VERIFIED.
+
 Remaining operational gates:
 - B12 pre-merge checkpoint / merge to main (SUPERSEDED — sudah merged, stable main `e4fd44b`)
-- P12 merge to main (DONE / LOCAL VERIFIED pada `feat/payment-web-finalization-v2`; merge = checkpoint owner)
+- P12 merge to main (SUPERSEDED — sudah merged, stable main `b20f628`)
+- NEXT PAYMENT PHASE: PRODUCTION PREPARATION / OWNER AUTHORIZATION REQUIRED
 - production payment-provider/live callback verification (provider canonical belum dibuktikan; jangan mengklaim gateway tertentu)
 - production verification/deployment
+- production migration verification
 
 ## Transaction approval rule
 

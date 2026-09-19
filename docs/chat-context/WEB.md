@@ -1,6 +1,6 @@
 # WEB Chat Context
 
-Updated: 2026-09-19
+Updated: 2026-09-20
 
 ## PURPOSE
 
@@ -10,7 +10,7 @@ Internal Web/control-plane VIRALINMAS: dashboard owner/admin, API, shared Postgr
 
 `C:\dev-vir\viralinmas-web`
 
-Branch: `feat/payment-web-finalization-v2` (base `656ec75`; P11 / RENT-002 DONE / MERGED / STABLE ON MAIN @ `656ec75`). Payment reference: `payment-bot` main @ `93281f3`.
+Branch: `chore/payment-web-development-closeout` (base `b20f628`; P12 / PAY-022 DONE / MERGED / STABLE ON MAIN @ `b20f628`). Payment reference: `payment-bot` main @ `93281f3`.
 
 ## SOURCE OF TRUTH
 
@@ -22,7 +22,17 @@ File ini hanya continuity; bila beda dengan source di atas, source terbaru yang 
 
 ## DONE
 
-- **P12 / PAY-022 — PAYMENT WEB FINALIZATION / LATEST PAYMENT PARITY V2** — DONE / LOCAL VERIFIED (branch `feat/payment-web-finalization-v2`, base `656ec75`):
+- **P13 — PAYMENT WEB FINAL DEVELOPMENT CLOSEOUT** — DONE / LOCAL VERIFIED (branch `chore/payment-web-development-closeout`, base `b20f628`):
+  - **PAYMENT WEB DEVELOPMENT: COMPLETE / LOCAL VERIFIED.** Hanya scope Payment WEB + hygiene yang ditutup; roadmap non-Payment tetap pada status canonical (RENT-003..006 PLANNED / PAUSED BY OWNER PRIORITY; Media/Menfess PAUSED; PUB-005/COM-008/009 tetap menunggu keputusan owner).
+  - Stale-head audit: current-head assertions di `test_operations_postgres.py`, `test_monitor_bot_postgres.py`, `test_backup_postgres.py` kini derive head dari Alembic metadata (future-head-rot-proof); referensi historis (`Revises:` di `1ba8446c8519`, fixture SQLite `test_monitor_bot.py`, changelog, konstanta `B09B_REVISION`) dipertahankan. `docs/architecture/DATABASE.md` direkonsiliasi: development head `1e2f3a4b5c6d` dengan tegasan graph/source head ≠ production revision (production NOT VERIFIED); broadcast NEW WRITE CONTRACT vs LEGACY READ COMPATIBILITY dipisah eksplisit.
+  - Disposable PG 18.4 proof: fresh upgrade → single head `1e2f3a4b5c6d`, `alembic check` clean, model import smoke OK; dedicated clusters A–E (`:55446/:55432/:55443/:55442/:55444`) diprovisikan lokal (tanpa Docker, cluster owner :5432 tidak disentuh) dan dihapus setelah proof.
+  - Gated PG suites: Operations 11 PASS; B03E 9; B04H 1; B05 2; B06 3; B07 15; B03F 16; B09B PG 27 + rehearsal 15; B11 42/43 (1 failed artifact Docker); B12 10; B14 13; Commerce PG 1. **Backup/restore PG BLOCKED** (butuh Docker container pg_restore; Docker tidak terinstal) — tidak diklaim PASS; B11 staging pack excluded (staging resources).
+  - Full backend **1328 passed / 17 skipped** (identik baseline P12); frontend lint/tsc/build PASS (38 route).
+  - Payment final static audit: NONE (tidak ada TODO/FIXME blocker, fake button, RBAC gap, hard-delete bypass, secret leak, migration/model drift).
+  - Final automated browser smoke 39/39 PASS (Edge headless, stack QA isolated :8001/:3100 + DB disposable): OWNER desktop+mobile & ADMIN desktop+mobile; legacy label `Pending (legacy)` / `Package (legacy) #5` readable; OWNER-only routes di-redirect untuk ADMIN; 0 overflow; 0 console error tidak terduga.
+  - Production tetap NOT DEPLOYED / NOT VERIFIED; NEXT PAYMENT PHASE: PRODUCTION PREPARATION / OWNER AUTHORIZATION REQUIRED.
+
+- **P12 / PAY-022 — PAYMENT WEB FINALIZATION / LATEST PAYMENT PARITY V2** — DONE / MERGED / STABLE ON MAIN @ `b20f628` (branch `feat/payment-web-finalization-v2`, base `656ec75`):
   - PAY-022 write/read contract split: NEW broadcast hanya `all_users` / `active_members`; legacy `pending`/`package` ditolak (422) untuk NEW plan; historical job tetap readable/dispatchable + recipient snapshot usable tanpa rewrite; **tanpa migration** (head tetap `1e2f3a4b5c6d`).
   - Disposable PostgreSQL 18.4 `127.0.0.1:55480` / `viralinmas_pay022_test` proof PASS: fresh upgrade → single head, `alembic check` clean, PAY-022 12 checks end-to-end PASS, B09B PG **27 PASS**; cluster dihapus setelah proof.
   - Tests: PAY-022 31 PASS; parity 32; hardening 31; recovery 19; full backend **1328 passed / 17 skipped**. Frontend lint/tsc/build PASS.
@@ -83,7 +93,7 @@ File ini hanya continuity; bila beda dengan source di atas, source terbaru yang 
 
 ## LAST CHECKPOINT
 
-P12 / PAY-022 DONE / LOCAL VERIFIED pada branch `feat/payment-web-finalization-v2` (base `656ec75`); P11 / RENT-002 DONE / MERGED / STABLE ON MAIN @ `656ec75`; Payment reference `payment-bot` main @ `93281f3`; Payment WEB DEVELOPMENT FINALIZABLE / LOCAL VERIFIED; production NOT DEPLOYED / NOT VERIFIED.
+P13 / PAYMENT WEB DEVELOPMENT CLOSEOUT DONE / LOCAL VERIFIED pada branch `chore/payment-web-development-closeout` (base `b20f628`); P12 / PAY-022 DONE / MERGED / STABLE ON MAIN @ `b20f628`; Payment reference `payment-bot` main @ `93281f3`; **PAYMENT WEB DEVELOPMENT: COMPLETE / LOCAL VERIFIED**; production NOT DEPLOYED / NOT VERIFIED; NEXT PAYMENT PHASE: PRODUCTION PREPARATION / OWNER AUTHORIZATION REQUIRED.
 
 ## NEXT
 
@@ -95,7 +105,7 @@ P12 / PAY-022 DONE / LOCAL VERIFIED pada branch `feat/payment-web-finalization-v
 
 ### PAY-022 — Broadcast Selective Parity Cleanup
 
-- **Status:** DONE / LOCAL VERIFIED (P12). Prinsip selective parity tetap kontrak aktif.
+- **Status:** DONE / MERGED / STABLE ON MAIN @ `b20f628` (P12). Prinsip selective parity tetap kontrak aktif.
 - **NEW Broadcast WEB:** hanya `Semua User Bot` (`all_users`) dan `Semua User /
   Member VIP` (`active_members`). Audience legacy `pending` dan `package` ditolak
   (422) untuk NEW broadcast sejak P12.

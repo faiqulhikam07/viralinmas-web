@@ -3,6 +3,43 @@
 This changelog records stable/merged milestones only. Active work belongs in
 `docs/CURRENT_TASK.md`; portfolio status belongs in the Master Checklist.
 
+## 2026-09-19
+
+### Web — P12 / PAY-022 Payment Web Finalization (Latest Payment Parity V2)
+
+- Stable on main: `b20f628` (feat(payment): finalize web parity v2),
+  branch `feat/payment-web-finalization-v2` (base `656ec75`). Payment
+  reference: `payment-bot` main @ `93281f3` (bukan commit WEB).
+- PAY-022 Broadcast Selective Parity Cleanup sebagai write/read contract
+  split: NEW broadcast WEB hanya `all_users` ("Semua User Bot") dan
+  `active_members` ("Semua User / Member VIP"); audience legacy
+  `pending`/`package` ditolak (422) di schema dan boundary API; historical
+  job `pending`/`package` tetap readable/dispatchable dan recipient snapshot
+  lama tetap usable tanpa rewrite dan tanpa migration.
+- Tanpa migration: Alembic single head tetap `1e2f3a4b5c6d`;
+  `alembic check` clean.
+- Evidence: disposable PostgreSQL 18.4 (`127.0.0.1:55480`,
+  `viralinmas_pay022_test`, trust-auth; cluster owner 5432 tidak disentuh,
+  cluster dihapus setelah proof): fresh `alembic upgrade head` → single
+  head, `alembic check` clean, PAY-022 end-to-end 12 checks PASS, B09B PG
+  **27 PASS**. Tests: PAY-022 **31**, broadcast audience parity **32**,
+  B09B hardening **31**, recovery regression **19**; full backend
+  **1328 passed / 17 skipped**. Frontend: eslint, `tsc --noEmit`, dan
+  `next build` PASS (38 route).
+- Browser QA (Playwright + Edge headless, isolated production build,
+  backend `APP_ENV=test` :8001): OWNER dan ADMIN pada 1440x900, 768x1024,
+  dan 390x844 — **6/6 PASS**; hanya audience baru selectable di plan form,
+  label legacy `Pending (legacy)` / `Package (legacy) #5` readable, RBAC
+  respected, tanpa horizontal overflow dan tanpa console/runtime error
+  tidak terduga.
+- Recovery audit Payment `93281f3`: behavioral delta hanya di payment-bot;
+  WEB tidak terdampak dan tidak memerlukan source change.
+- Production deployment/verification not performed; no Telegram live
+  execution; production untouched. Payment WEB development finalizable;
+  production-only gates tersisa (provider verification, deployment,
+  production migration verification) adalah fase berikutnya dengan
+  owner authorization.
+
 ## 2026-09-18
 
 ### Web — AdminCN Control-Plane Redesign + Custom Select + Analytics Blocker

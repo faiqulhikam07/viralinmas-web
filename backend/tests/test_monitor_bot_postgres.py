@@ -15,6 +15,8 @@ Proves the PG-specific behavior SQLite cannot:
 import os
 
 import pytest
+from alembic.config import Config
+from alembic.script import ScriptDirectory
 from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -40,6 +42,22 @@ from app.models.operations import (  # noqa: E402
 from app.services import operations_service as svc  # noqa: E402
 
 
+def _migration_head() -> str:
+    """Resolve the expected Alembic head from migration metadata.
+
+    The disposable DB is upgraded to ``head`` by the operator session;
+    deriving the expected revision from migration metadata (instead of
+    hardcoding it) keeps this guard correct when future milestones append
+    revisions to the chain.
+    """
+    backend_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    cfg = Config(str(os.path.join(backend_root, "alembic.ini")))
+    cfg.set_main_option("script_location", str(os.path.join(backend_root, "migrations")))
+    head = ScriptDirectory.from_config(cfg).get_heads()[0]
+    assert head, "Alembic migration metadata exposes no head revision."
+    return head
+
+
 @pytest.fixture()
 def db():
     session = SessionLocal()
@@ -58,7 +76,7 @@ def test_migration_head_reached():
     """The chain (incl. the monitor deliveries migration) is at head."""
     with engine.connect() as conn:
         version = conn.execute(text("SELECT version_num FROM alembic_version")).scalar()
-    assert version == "f3a7c9e1b5d2"
+    assert version == _migration_head()
 
 
 def test_delivery_unique_per_alert_chat(db: Session):

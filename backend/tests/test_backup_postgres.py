@@ -88,6 +88,22 @@ def _alembic_config() -> Config:
     return config
 
 
+def _migration_head() -> str:
+    """Resolve the expected Alembic head from migration metadata.
+
+    The fixture upgrades the disposable source to ``head``; deriving the
+    expected revision from migration metadata (instead of hardcoding it)
+    keeps these guards correct when future milestones append revisions to
+    the chain - the same pattern used by the B09B/B12 guards.
+    """
+    from alembic.script import ScriptDirectory
+
+    script = ScriptDirectory.from_config(_alembic_config())
+    head = script.get_heads()[0]
+    assert head, "Alembic migration metadata exposes no head revision."
+    return head
+
+
 @pytest.fixture(scope="module", autouse=True)
 def fresh_backup_source_schema():
     """Reset only the guard-approved disposable source and migrate to head."""
@@ -140,7 +156,7 @@ def test_00_fresh_source_is_at_backup_migration_head():
             "WHERE table_schema='public' AND table_name='backup_records' "
             "AND column_name='size_bytes'"
         )).scalar()
-    assert revision == "f3a7c9e1b5d2"
+    assert revision == _migration_head()
     assert size_type == "bigint"
 
 
@@ -158,7 +174,7 @@ def test_full_backup_restore_drill(dbs):
     assert record.size_bytes > 1000  # a real custom-format dump of this schema
     assert result.dump_path is not None and result.dump_path.is_file()
     assert record.checksum_sha256 == bs._sha256_file(result.dump_path)
-    assert record.alembic_revision == "f3a7c9e1b5d2"
+    assert record.alembic_revision == _migration_head()
 
     # --- verify checksum roundtrip ---
     verified = bs.verify_postgres_backup(db, backup_key=record.backup_key, output_dir=str(tmp_path))
@@ -257,7 +273,7 @@ def test_full_backup_restore_drill(dbs):
         assert result_drill.invariants["restore_exit_success"] is True
         assert result_drill.invariants["alembic_revision_present"] is True
         assert result_drill.invariants["admin_users_readable"] is True
-        assert result_drill.alembic_revision == "f3a7c9e1b5d2"
+        assert result_drill.alembic_revision == _migration_head()
         assert _target_admin_count() == source_count
 
     # restore_tested_at recorded on the BackupRecord
@@ -291,7 +307,7 @@ def test_99_data_bearing_downgrade_fails_closed_then_clean_roundtrip():
         command.downgrade(_alembic_config(), "a3f6c9b2d5e8")
 
     with engine.connect() as connection:
-        assert connection.execute(text("SELECT version_num FROM alembic_version")).scalar() == "f3a7c9e1b5d2"
+        assert connection.execute(text("SELECT version_num FROM alembic_version")).scalar() == _migration_head()
         assert int(connection.execute(text("SELECT count(*) FROM backup_records")).scalar()) == before
 
     with engine.begin() as connection:
@@ -304,4 +320,4 @@ def test_99_data_bearing_downgrade_fails_closed_then_clean_roundtrip():
 
     command.upgrade(_alembic_config(), "head")
     with engine.connect() as connection:
-        assert connection.execute(text("SELECT version_num FROM alembic_version")).scalar() == "f3a7c9e1b5d2"
+        assert connection.execute(text("SELECT version_num FROM alembic_version")).scalar() == _migration_head()

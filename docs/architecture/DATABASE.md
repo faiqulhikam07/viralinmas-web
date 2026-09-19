@@ -7,11 +7,13 @@
 - SQLAlchemy models: `backend/app/models/`.
 - Schema history: `backend/migrations/versions/`.
 - Alembic head berdasarkan migration graph lokal saat normalisasi docs:
-  `a1b2c3d4e5f6_expand_broadcast_audiences`.
+  `1e2f3a4b5c6d` (BOT INSTANCE METADATA).
 
-Nilai runtime database tetap harus diverifikasi dengan `alembic current` dan
-`alembic check`; keberadaan file migration bukan bukti bahwa production sudah
-di-upgrade.
+Migration graph/source head BUKAN revision database production. Revision
+runtime database tetap harus diverifikasi dengan `alembic current` per
+environment; keberadaan file migration bukan bukti bahwa production sudah
+di-upgrade. Production migration verification sendiri belum pernah
+dilakukan — production saat ini NOT VERIFIED.
 
 Nama database, role, host, dan credential production tidak ditetapkan di
 dokumen ini. Ambil dari restricted production environment tanpa mencetak
@@ -146,7 +148,15 @@ predicate, bukan status mentah.
 ### Broadcast
 
 - `idempotency_key` unik.
-- Audience hanya `all_users` atau `active_members`.
+- NEW WRITE CONTRACT (P12 / PAY-022): audience job broadcast BARU hanya
+  `all_users` ("Semua User Bot") atau `active_members` ("Semua User /
+  Member VIP"). Audience `pending` dan `package` ditolak untuk job baru
+  di schema dan boundary API (422).
+- LEGACY READ COMPATIBILITY: historical job dengan audience `pending`
+  atau `package` tetap readable dan dispatchable, dan recipient snapshot
+  lama tetap usable. Database yang berasal dari data historis BISA saja
+  masih mengandung baris `pending`/`package`; jangan mengasumsikan
+  tidak ada — dan jangan menghapus/merevisi data historis tersebut.
 - Recipient unik per `(job_id, user_id)`.
 - Job tidak eligible diproses sebelum `execution_requested_at` terisi.
 
