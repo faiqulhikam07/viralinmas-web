@@ -1,7 +1,6 @@
 # Current Task
 
-**Status:** P14 — DONE / MERGED / STABLE ON MAIN @ 0eafcd0 /
-LOCAL PREPARATION VERIFIED / PRODUCTION NOT VERIFIED / NOT DEPLOYED
+**Status:** DONE (P14 / PAY-023 Merge Completed)
 **Updated:** 2026-09-20
 
 ## Latest stable checkpoint
