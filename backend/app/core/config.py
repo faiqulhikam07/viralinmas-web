@@ -204,6 +204,10 @@ class Settings(BaseSettings):
 
     monitor_bot_page_size: int = 10
 
+    # CSRF: comma-separated allowed origins for mutating requests.
+    # Empty string means use frontend_origin as single allowed value.
+    csrf_allowed_origins: str = ""
+
 
 @lru_cache
 def get_settings() -> Settings:

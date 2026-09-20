@@ -1,5 +1,6 @@
 import hashlib
 import secrets
+from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import select
@@ -10,6 +11,32 @@ from app.models import AdminSession, AdminUser, AuditLog
 
 
 SESSION_DURATION = timedelta(hours=12)
+
+# Rate limiting settings: 5 failed attempts per 5 minutes per IP/username
+LOGIN_MAX_FAILED_ATTEMPTS = 5
+LOGIN_LOCKOUT_WINDOW = timedelta(minutes=5)
+_failed_login_attempts: dict[str, list[datetime]] = defaultdict(list)
+
+
+def is_login_rate_limited(identifier: str) -> bool:
+    """Check if the given identifier (IP or username) is rate-limited."""
+    now = datetime.now(timezone.utc)
+    attempts = _failed_login_attempts.get(identifier, [])
+    # Filter attempts within the window
+    valid_attempts = [t for t in attempts if now - t < LOGIN_LOCKOUT_WINDOW]
+    _failed_login_attempts[identifier] = valid_attempts
+    return len(valid_attempts) >= LOGIN_MAX_FAILED_ATTEMPTS
+
+
+def record_failed_login(identifier: str) -> None:
+    """Record a failed login attempt."""
+    now = datetime.now(timezone.utc)
+    _failed_login_attempts[identifier].append(now)
+
+
+def clear_failed_logins(identifier: str) -> None:
+    """Clear failed login attempts upon successful login."""
+    _failed_login_attempts.pop(identifier, None)
 
 
 def _hash_session_token(token: str) -> str:
@@ -24,19 +51,32 @@ def login_admin(
     user_agent: str | None = None,
 ) -> tuple[AdminUser, str, datetime] | None:
     username = username.strip()
+    ip_key = ip_address or "unknown"
+
+    if is_login_rate_limited(ip_key) or is_login_rate_limited(username):
+        return None
 
     admin = db.scalar(
         select(AdminUser).where(AdminUser.username == username)
     )
 
     if admin is None:
+        record_failed_login(ip_key)
+        record_failed_login(username)
         return None
 
     if not admin.is_active:
+        record_failed_login(ip_key)
+        record_failed_login(username)
         return None
 
     if not verify_password(password, admin.password_hash):
+        record_failed_login(ip_key)
+        record_failed_login(username)
         return None
+
+    clear_failed_logins(ip_key)
+    clear_failed_logins(username)
 
     session_token = secrets.token_urlsafe(48)
     token_hash = _hash_session_token(session_token)

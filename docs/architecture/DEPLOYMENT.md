@@ -7,6 +7,9 @@ terkini berada di [`../../deploy/README.md`](../../deploy/README.md).
 
 - Script production, PM2 config, Nginx bootstrap/final config, TLS flow,
   preflight, backup, migration, dan readiness checks tersedia.
+- P14 local rehearsal additionally proves the backup/restore drill with local
+  PostgreSQL binaries; Docker remains optional for client/server version
+  matching, not a mandatory harness dependency.
 - Target domain: `viralinmas.biz.id`.
 - Status online production saat ini: `UNKNOWN`.
 - Production deployment tidak dijalankan sebagai bagian dari dokumentasi ini.
@@ -48,10 +51,12 @@ tooling. Environment staging permanen beserta URL/deployment process:
 1. Review Git state dan pastikan kedua repository clean.
 2. Isi/verify restricted environment tanpa mencetak nilainya.
 3. Jalankan preflight.
-4. Setup/repair Nginx dan TLS jika diperlukan.
-5. Jalankan deployment script.
-6. Periksa PM2 dan operational readiness.
-7. Lakukan smoke test dengan akun yang diizinkan.
+4. Buat dan verifikasi backup sebelum release code.
+5. Inspect revision database dan single-head graph.
+6. Setup/repair Nginx dan TLS jika diperlukan.
+7. Jalankan deployment script setelah owner authorization.
+8. Periksa PM2 dan operational readiness.
+9. Lakukan smoke test dengan akun yang diizinkan.
 
 Deployment script melakukan fast-forward update, dependency install, PostgreSQL
 backup, Alembic upgrade, frontend build, PM2 start/reload, dan readiness

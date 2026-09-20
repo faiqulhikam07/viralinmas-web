@@ -204,13 +204,19 @@ def test_full_backup_restore_drill(dbs):
     ) is True
 
     # --- restore drill x2 (reset contract): REAL pg_restore ---
-    # Version-matched tooling: the restore binary runs INSIDE the restore
-    # container (docker:...) so the pg client major version always matches
-    # the server (a v17 client against a v16 server emits SET
-    # transaction_timeout, which v16 refuses).
-    restore_container = os.environ.get(
-    "OPS_RESTORE_CONTAINER", "viralinmas-postgres-opsrestore-test"
-    )
+    # Docker remains an explicit option for server/client version matching,
+    # but local PostgreSQL binaries are the default so the proof is portable
+    # on Windows/Linux without requiring a container runtime.
+    restore_binary = os.environ.get("OPS_RESTORE_PG_RESTORE_BIN", "").strip()
+    if not restore_binary:
+        restore_container = os.environ.get("OPS_RESTORE_CONTAINER", "").strip()
+        restore_binary = (
+            f"docker:{restore_container}"
+            if restore_container
+            else RESTORE_BIN
+        )
+    if not restore_binary:
+        restore_binary = "pg_restore"
     drill_settings = app_settings.model_copy(update={
         "database_url": BACKUP_URL,
         "restore_drill_database_url": RESTORE_URL,
@@ -218,7 +224,7 @@ def test_full_backup_restore_drill(dbs):
         "restore_drill_db_port": 55448,
         "restore_drill_db_name": "viralinmas_ops_restore_test",
         "restore_drill_db_user": "viralinmas_ops_restore",
-        "backup_pg_restore_bin": f"docker:{restore_container}",
+        "backup_pg_restore_bin": restore_binary,
     })
 
     from app.services import backup_service as bs_mod

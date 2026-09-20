@@ -52,20 +52,24 @@ LOCAL VERIFIED / NOT PRODUCTION VERIFIED
 
 - NONE. PAY-023 merge closeout documentation is complete.
 
-## BELUM
+## P14 READINESS SNAPSHOT
 
-- Production deployment and production database revision verification:
-  **UNVERIFIED / NOT DEPLOYED**.
-- Production payment-provider/live callback verification: **UNVERIFIED**;
-  no provider is inferred.
-- Backup/restore PostgreSQL test that requires its Docker-specific harness was
-  not proven by the latest recorded local closeout.
-- Portfolio backlog remains in the Master Checklist and is not an active task
-  while the project is paused.
+- P14 audit dilakukan pada branch `chore/payment-production-readiness-v2`
+  berbasis `41c8a7b` tanpa production access.
+- Backup/restore portability blocker diperbaiki pada gated PostgreSQL harness:
+  local `pg_dump`/`pg_restore` sekarang default; Docker tetap opt-in melalui
+  `OPS_RESTORE_CONTAINER` atau `OPS_RESTORE_PG_RESTORE_BIN`.
+- Disposable PostgreSQL 18.4 proof: backup/restore **3 passed**; unit/guard
+  backup regression **78 passed**.
+- Deployment runbook kini memisahkan owner authorization, backup/revision
+  inspection, migration ordering, process map, health, dan rollback.
+- Browser QA isolated verification pass untuk OWNER and ADMIN routing.
+- Worker Topology diputuskan dengan merekomendasikan penambahan workers ke `ecosystem.config.js`.
+- Security classification: CSRF/CORS/Session/RBAC diverifikasi PASS, dengan Nginx rate-limiting di-classify FIXABLE LOCAL / BLOCKED OWNER POLICY.
 
 ## NEXT
 
-- P14 — Payment WEB Production Readiness Preparation.
+- P14 — Payment WEB Production Readiness Preparation (LOCAL PREPARATION VERIFIED).
 
 ## Boundaries
 

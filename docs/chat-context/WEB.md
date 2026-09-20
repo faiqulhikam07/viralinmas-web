@@ -44,4 +44,7 @@ continuity; refresh dynamic facts from the repo.
 ## Next
 
 P14 — Payment WEB Production Readiness Preparation. Deployment and production
-verification remain separate.
+verification remain separate. P14 local audit fixed the backup/restore test's
+unnecessary Docker default; disposable PostgreSQL 18.4 proof passed, while
+production backup, provider, deployment, and migration verification remain
+unverified.

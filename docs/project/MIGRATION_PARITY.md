@@ -100,6 +100,12 @@ Status ini mengikuti `payment-bot` sebagai baseline final business logic.
   disposable PG18 fresh/old-head/downgrade-roundtrip/check PASS. Targeted 111,
   full backend **1349 passed / 17 skipped**, frontend lint/tsc/build PASS, isolated
   browser QA desktop/tablet/mobile PASS. No production/live Telegram/deploy.
+- **P14 Payment WEB Production Readiness Preparation:** **LOCAL AUDIT /
+  NON-PRODUCTION ONLY** pada `chore/payment-production-readiness-v2` berbasis
+  `41c8a7b`. Backup/restore portability blocker diperbaiki dan dibuktikan dengan
+  local PostgreSQL 18.4 (`3 passed`); Docker tetap opt-in. Production backup,
+  deployment, provider/live callback, migration verification, dan live Telegram
+  tetap unverified atau memerlukan authorization.
 
 ## Sedang dipersiapkan
 

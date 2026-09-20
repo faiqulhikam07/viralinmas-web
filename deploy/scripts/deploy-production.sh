@@ -77,16 +77,28 @@ wait_for_api() {
     fail "${name} tidak siap setelah restart."
 }
 
-echo "=== [1/8] Production preflight ==="
+echo "=== [1/9] Production preflight ==="
 "${SCRIPT_DIR}/preflight-production.sh"
 load_production_environment
 validate_production_environment
 
-echo "=== [2/8] Update source web dan bot ==="
+echo "=== [2/9] Backup PostgreSQL sebelum release code ==="
+install -d -m 700 "${BACKUP_DIR}"
+backup_file="${BACKUP_DIR}/viralinmas-$(date -u +%Y%m%dT%H%M%SZ).dump"
+(
+    umask 077
+    pg_dump \
+        --dbname="${PRODUCTION_POSTGRES_URL}" \
+        --format=custom \
+        --file="${backup_file}"
+)
+echo "Database backup: ${backup_file}"
+
+echo "=== [3/9] Update source web dan bot ==="
 update_repository "${WEB_REPO_DIR}"
 update_repository "${BOT_REPO_DIR}"
 
-echo "=== [3/8] Install dependensi backend ==="
+echo "=== [4/9] Install dependensi backend ==="
 if [ ! -x "${WEB_REPO_DIR}/backend/.venv/bin/python" ]; then
     python3.12 -m venv "${WEB_REPO_DIR}/backend/.venv"
 fi
@@ -94,7 +106,7 @@ fi
 "${WEB_REPO_DIR}/backend/.venv/bin/python" -m pip install \
     --requirement "${WEB_REPO_DIR}/backend/requirements.txt"
 
-echo "=== [4/8] Install dependensi bot ==="
+echo "=== [5/9] Install dependensi bot ==="
 if [ ! -x "${BOT_REPO_DIR}/.venv/bin/python" ]; then
     python3.12 -m venv "${BOT_REPO_DIR}/.venv"
 fi
@@ -108,39 +120,31 @@ fi
     .venv/bin/python -c "import config"
 )
 
-echo "=== [5/8] Backup dan migrasi PostgreSQL ==="
-install -d -m 700 "${BACKUP_DIR}"
-backup_file="${BACKUP_DIR}/viralinmas-$(date -u +%Y%m%dT%H%M%SZ).dump"
-(
-    umask 077
-    pg_dump \
-        --dbname="${PRODUCTION_POSTGRES_URL}" \
-        --format=custom \
-        --file="${backup_file}"
-)
-echo "Database backup: ${backup_file}"
-
+echo "=== [6/9] Inspect revision dan migrasi PostgreSQL ==="
 (
     cd "${WEB_REPO_DIR}/backend"
+    .venv/bin/python -m alembic current
+    .venv/bin/python -m alembic heads
     .venv/bin/python -m alembic upgrade head
     .venv/bin/python -m alembic current
+    .venv/bin/python -m alembic check
 )
 
-echo "=== [6/8] Build frontend production ==="
+echo "=== [7/9] Build frontend production ==="
 (
     cd "${WEB_REPO_DIR}/frontend"
     npm ci --prefer-offline
     npm run build
 )
 
-echo "=== [7/8] Start/reload seluruh service ==="
+echo "=== [8/9] Start/reload seluruh service ==="
 node -e "require('${PM2_CONFIG}')"
 pm2 startOrReload "${PM2_CONFIG}" \
     --only viralinmas-api,viralinmas-web,payment-bot \
     --update-env
 pm2 save
 
-echo "=== [8/8] Health checks ==="
+echo "=== [9/9] Health checks ==="
 wait_for_api \
     "API health" \
     "http://127.0.0.1:8000/api/v1/health"
