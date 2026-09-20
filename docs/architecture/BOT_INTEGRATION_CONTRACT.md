@@ -1,8 +1,8 @@
 # Bot Integration Contract V1
 
 **Created:** 2026-09-20
-**Status:** PROSES
-**Latest repo checkpoint:** main @ `d67fe15`
+**Status:** DONE
+**Latest repo checkpoint:** main @ `8b4c04f`
 **Scope:** Architecture contract only — no runtime/source implementation
 
 ---

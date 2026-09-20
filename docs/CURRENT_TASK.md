@@ -1,32 +1,23 @@
 # Current Task
 
-**Status:** PROSES — WEB — Bot Integration Contract V1
-**Updated:** 2026-09-20
+**Status:** PROSES — WEB — Bot Registry Readiness Audit
+**Updated:** 2026-09-21
 
 ## Latest stable checkpoint
 
-- Branch (verified locally): `main`.
-- HEAD (verified locally): `d67fe15`.
-- Base stable checkpoint: `0eafcd0`.
+- Branch (verified locally): `audit/web-bot-registry-readiness`.
+- HEAD (verified locally): `8b4c04f`.
+- Base stable checkpoint: `8b4c04f` — `docs(web): add bot integration contract v1`.
 - Previous documented baseline: targeted 111; full backend 1362 passed / 17 skipped; frontend lint/TypeScript/build PASS; browser QA PASS; disposable PostgreSQL PASS.
 - The baseline above is historical checkpoint evidence, not a fresh test run for this documentation-only batch.
 
-## Active task: WEB — Bot Integration Contract V1
+## Active task: WEB — Bot Registry Readiness Audit
 
-- Task: Create generic bot integration contract for future Media/Menfess Web integration.
-- Contract file: `docs/architecture/BOT_INTEGRATION_CONTRACT_V1.md`.
-- Scope: architecture contract only — no runtime/source implementation.
-- Integration stages defined: STAGE 0–4.
-- Payment = STAGE 4 reference implementation.
-- Media/Menfess = STAGE 0 (bot maturation first, PRD + migration readiness pending).
-- Rental/source sale = PLANNING (not active).
-- Acceptance criteria:
-  - Generic integration stages defined.
-  - Setting/data classification defined (WEB-SHARED / WEB-CONTROLLED / MONITOR-ONLY / BOT-LOCAL / SECRET).
-  - Authority rules defined.
-  - Secret boundary defined.
-  - Media/Menfess correctly remain NOT READY.
-  - No runtime/source implementation.
+- Audit actual Bot Registry, heartbeat, operational monitoring, Monitor Bot,
+  frontend registry UI, and tests against
+  `docs/architecture/BOT_INTEGRATION_CONTRACT.md`.
+- Scope is audit and decision documentation only; no runtime/source implementation.
+- MEDIA and MENFESS remain STAGE 0. Rental/source sale remain PLANNING.
 
 ## DONE
 
@@ -37,11 +28,13 @@
 
 ## PROSES
 
-- WEB — Bot Integration Contract V1 (this task).
-- Contract file created; awaiting owner/TL review.
+- Bot Integration Contract V1 = DONE at main @ 8b4c04f.
+- WEB — Bot Registry Readiness Audit (this task).
+- Audit report: `docs/audits/BOT_REGISTRY_READINESS_AUDIT.md`.
 
 ## NEXT
 
-- Contract V1 ready for owner/TL review.
-- After review, owner determines MEDIA/MENFESS migration readiness schedule.
+- Audit report ready for owner/TL review.
+- Next coding batch, if approved, is limited to generic registry foundation
+  hardening; do not integrate MEDIA/MENFESS runtime before their readiness gates.
 - Do not invent P15 or next production batch without explicit owner instruction.

@@ -11,7 +11,7 @@ source of truth.
 ## Latest verified local checkpoint
 
 - Repository: `C:\dev-vir\viralinmas-web`.
-- Stable branch: `main` @ `d67fe15`.
+- Stable branch: `main` @ `8b4c04f`.
 - P14 merged: main @ `0eafcd0` (fast-forward from `chore/payment-production-readiness-v2` @ `f37f172`).
 - Base checkpoint: `41c8a7b`.
 - Latest documented baseline before final security hardening: backend 1362
@@ -47,4 +47,4 @@ continuity; refresh dynamic facts from the repo.
 - Media/Menfess = bot maturation first (PRD final + migration readiness).
 - Web integration waits for each bot's migration readiness.
 - Rental/source sale remain PLANNING.
-- Latest stable: main @ d67fe15.
+- Latest stable: main @ 8b4c04f.
