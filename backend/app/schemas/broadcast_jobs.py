@@ -21,6 +21,7 @@ BroadcastAudienceValue = Literal[
     "active_members",
     "pending",
     "package",
+    "channel_group",
 ]
 
 
@@ -33,6 +34,7 @@ BroadcastAudienceValue = Literal[
 BroadcastPlanAudienceValue = Literal[
     "all_users",
     "active_members",
+    "channel_group",
 ]
 
 BroadcastJobStatusValue = Literal[
@@ -50,6 +52,7 @@ class BroadcastJobData(BaseModel):
 
     audience: BroadcastAudienceValue
     audience_package_id: int | None = None
+    target_fingerprint: str | None = None
     status: BroadcastJobStatusValue
 
     template_name: str
@@ -83,6 +86,8 @@ class BroadcastJobPlanRequest(BaseModel):
     # ada supaya klien lama tidak menerima error bentuk request.
     audience_package_id: int | None = None
 
+    chat_ids: list[int] = Field(default_factory=list, max_length=500)
+
     reason: str = Field(
         min_length=3,
         max_length=500,
@@ -99,7 +104,18 @@ class BroadcastJobPlanRequest(BaseModel):
     def normalize_legacy_package_id(self):
         self.audience_package_id = None
 
+        normalized = sorted(set(self.chat_ids))
+        if any(value == 0 for value in normalized):
+            raise ValueError("chat_ids tidak boleh berisi 0.")
+        if self.audience == "channel_group":
+            if not normalized:
+                raise ValueError("Pilih minimal satu channel/grup.")
+        elif normalized:
+            raise ValueError("chat_ids hanya valid untuk audience channel_group.")
+        self.chat_ids = normalized
+
         return self
+
 
     @field_validator(
         "reason",
@@ -163,6 +179,24 @@ class BroadcastJobPlanRequest(BaseModel):
             )
 
         return "PLAN"
+
+
+class BroadcastChatTargetData(BaseModel):
+    chat_id: int | None
+    title: str
+    chat_type: str
+    username: str | None
+    reachable: bool
+    bot_status: str
+    bot_is_admin: bool
+    can_invite_users: bool
+    can_promote_members: bool
+    can_post_messages: bool
+    sources: list[dict[str, int | str]]
+    eligible: bool
+    reason_code: str
+    reason: str
+    verified_at: datetime
 
 
 class BroadcastJobCancelRequest(

@@ -1,7 +1,7 @@
 # WEB Chat Context
 
 **Updated:** 2026-09-20
-**Status:** PAUSED / AWAIT OWNER INSTRUCTION
+**Status:** P14A / PAY-023 DONE / LOCAL VERIFIED — NOT MERGED / NOT PRODUCTION VERIFIED
 
 ## Purpose
 
@@ -19,6 +19,20 @@ source of truth.
   lint/type/build PASS; browser smoke 39/39 PASS.
 - Production and deployment remain NOT VERIFIED / NOT DEPLOYED.
 
+## Active PAY-023 candidate
+
+- Branch `feat/payment-broadcast-channel-group-v1`, base/current pre-edit HEAD
+  `ffa7a42`; changes are uncommitted and no Git mutation was performed.
+- Web Broadcast now supports OWNER-only `channel_group` planning using the existing
+  Payment Bot sender and strict-green verification shared by discovery, planning,
+  and every worker attempt/retry.
+- Target storage supports exactly one `user` or `chat`, immutable JSON snapshot,
+  per-job uniqueness, and target-set fingerprinting. Migration head is
+  `2f4a6c8e0b1d`, linear from `1e2f3a4b5c6d`.
+- Evidence: 111 targeted; full backend 1349/17; frontend lint/tsc/build PASS;
+  disposable PG18 fresh + old-head + downgrade/upgrade proof PASS; isolated
+  desktop/tablet/mobile browser QA PASS. No live Telegram or production access.
+
 ## Authority
 
 Use owner instruction → actual Git state → source/tests → `docs/CURRENT_TASK.md`
@@ -27,4 +41,4 @@ continuity; refresh dynamic facts from the repo.
 
 ## Next
 
-Await owner instruction. Do not select a new coding or production batch.
+Owner review / Git decision. Deployment and production verification remain separate.

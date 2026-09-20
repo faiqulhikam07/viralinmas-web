@@ -24,6 +24,9 @@ from app.services.broadcast_sender_service import (
     BroadcastSnapshotInvalidError,
     send_broadcast_snapshot,
 )
+from app.services.broadcast_chat_targets_service import (
+    inspect_broadcast_chat_target,
+)
 from app.services.telegram_api_client import (
     TelegramApiClient,
     TelegramApiError,
@@ -46,6 +49,10 @@ class RecipientBlockedDuringRetryError(
     pernah dianggap sebagai error Telegram yang dapat
     di-retry: tidak boleh ada percobaan kirim tambahan.
     """
+
+
+class RecipientChatIneligibleDuringSendError(Exception):
+    """Chat lost strict-green eligibility before an actual send attempt."""
 
 
 def is_retryable_telegram_error(
@@ -435,7 +442,66 @@ def process_broadcast_recipient(
     max_attempts: int,
     retry_base_seconds: float,
 ) -> bool:
-    if is_user_blocked_now(
+    target_type = recipient.target_type or "user"
+
+    if target_type not in {"user", "chat"}:
+        mark_broadcast_recipient_failed(
+            recipient=recipient,
+            error=BroadcastSnapshotInvalidError("Recipient target_type tidak valid."),
+        )
+        return False
+
+    if target_type == "chat":
+        if recipient.chat_id is None or recipient.chat_id == 0:
+            mark_broadcast_recipient_failed(
+                recipient=recipient,
+                error=BroadcastSnapshotInvalidError("Recipient chat_id tidak valid."),
+            )
+            return False
+
+        def guard_chat_eligible() -> None:
+            snapshot = inspect_broadcast_chat_target(
+                client=client,
+                candidate={
+                    "configured_chat_id": recipient.chat_id,
+                    "username": None,
+                    "title": (
+                        (recipient.target_snapshot or {}).get("title")
+                        or f"Chat {recipient.chat_id}"
+                    ),
+                    "sources": list(
+                        (recipient.target_snapshot or {}).get("sources") or []
+                    ),
+                },
+            )
+            if snapshot.get("eligible") is not True:
+                raise RecipientChatIneligibleDuringSendError(
+                    "CHAT_INELIGIBLE_BEFORE_SEND: "
+                    f"{snapshot.get('reason_code')}: {snapshot.get('reason')}"
+                )
+
+        def send_chat_once() -> BroadcastSendResult:
+            return send_broadcast_snapshot(
+                client=client,
+                chat_id=recipient.chat_id,
+                media_type=job.media_type,
+                file_id=job.file_id,
+                caption=job.caption,
+                button_text=job.button_text,
+                button_url=job.button_url,
+            )
+
+        before_attempt = guard_chat_eligible
+        send_once = send_chat_once
+    else:
+        if recipient.user_id is None:
+            mark_broadcast_recipient_failed(
+                recipient=recipient,
+                error=BroadcastSnapshotInvalidError("Recipient user_id tidak valid."),
+            )
+            return False
+
+    if target_type == "user" and is_user_blocked_now(
         db, user_id=recipient.user_id
     ):
         mark_broadcast_recipient_skipped(
@@ -466,16 +532,20 @@ def process_broadcast_recipient(
                 "berikutnya."
             )
 
-    def send_once() -> BroadcastSendResult:
-        return send_broadcast_snapshot(
-            client=client,
-            user_id=recipient.user_id,
-            media_type=job.media_type,
-            file_id=job.file_id,
-            caption=job.caption,
-            button_text=job.button_text,
-            button_url=job.button_url,
-        )
+    if target_type == "user":
+        def send_user_once() -> BroadcastSendResult:
+            return send_broadcast_snapshot(
+                client=client,
+                user_id=recipient.user_id,
+                media_type=job.media_type,
+                file_id=job.file_id,
+                caption=job.caption,
+                button_text=job.button_text,
+                button_url=job.button_url,
+            )
+
+        before_attempt = guard_not_blocked
+        send_once = send_user_once
 
     try:
         result = send_with_retry(
@@ -484,8 +554,15 @@ def process_broadcast_recipient(
             retry_base_seconds=(
                 retry_base_seconds
             ),
-            before_attempt=guard_not_blocked,
+            before_attempt=before_attempt,
         )
+
+    except RecipientChatIneligibleDuringSendError as exc:
+        mark_broadcast_recipient_skipped(
+            recipient=recipient,
+            reason=str(exc),
+        )
+        return False
 
     except RecipientBlockedDuringRetryError as exc:
         # Tidak ada kiriman tambahan setelah block.

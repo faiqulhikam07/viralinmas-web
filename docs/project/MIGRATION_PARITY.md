@@ -74,8 +74,8 @@ Status ini mengikuti `payment-bot` sebagai baseline final business logic.
 - **P12 / PAY-022 Broadcast Selective Parity Cleanup (latest payment parity V2):**
   **DONE / MERGED / STABLE ON MAIN @ `b20f628`** (branch `feat/payment-web-finalization-v2`, base `656ec75`;
   Payment reference: `payment-bot` main @ `93281f3`, bukan commit WEB). Write/read
-  contract split: NEW broadcast hanya `all_users` / `active_members`; legacy
-  `pending`/`package` ditolak (422) untuk NEW plan; historical job tetap
+  contract split historis: NEW broadcast hanya `all_users` / `active_members`; legacy
+  `pending`/`package` ditolak (422) untuk NEW plan; historical job saat P12 tetap
   readable/dispatchable dan recipient snapshot lama tetap usable tanpa rewrite dan
   tanpa migration (Alembic single head `1e2f3a4b5c6d`, `alembic check` clean).
   Disposable PostgreSQL 18.4 (`127.0.0.1:55480`, trust-auth, dihapus setelah proof):
@@ -83,11 +83,24 @@ Status ini mengikuti `payment-bot` sebagai baseline final business logic.
   Full backend **1328 passed / 17 skipped**; frontend lint/tsc/build PASS; browser QA
   OWNER/ADMIN × desktop/tablet/mobile **6/6 PASS**. Recovery audit Payment `93281f3`:
   fix `cursor` bug pada `services/recovery_service.py` milik payment-bot — WEB tidak
-  terdampak dan tidak memerlukan source change. Telegram-only by design: Channel/Grup
-  broadcast, Test ke Saya, premium/custom emoji capture (WEB tetap memiliki channel
-  management sendiri). Production NOT DEPLOYED / NOT VERIFIED; production-only gates:
+  terdampak dan tidak memerlukan source change. Keputusan Channel/Grup Telegram-only
+  pada P12 disupersede oleh PAY-023; Test ke Saya dan premium/custom emoji capture
+  tetap Telegram-native. Production NOT DEPLOYED / NOT VERIFIED; production-only gates:
   production payment-provider/live callback verification (provider canonical belum
   dibuktikan), deployment, dan production migration verification.
+- **P14A / PAY-023 Broadcast Channel/Group Strict-Green Parity:** **DONE / LOCAL
+  VERIFIED — NOT MERGED / NOT PRODUCTION VERIFIED** pada branch
+  `feat/payment-broadcast-channel-group-v1`
+  (pre-edit HEAD/base `ffa7a42`; belum commit/push). Owner instruction terbaru
+  secara eksplisit memperluas kontrak P12: NEW Web audience kini menambah
+  `channel_group`; `pending`/`package` tetap legacy-read tetapi fresh undispatched
+  legacy plan ditolak. Discovery memakai `payment_channels` + `vip_packages`, lalu
+  predicate strict-green backend yang sama dipakai discovery/planning/worker.
+  Recipient user/chat memakai exactly-one constraint, snapshot JSONB, uniqueness,
+  dan target fingerprint. Alembic `2f4a6c8e0b1d` linear dari `1e2f3a4b5c6d`;
+  disposable PG18 fresh/old-head/downgrade-roundtrip/check PASS. Targeted 111,
+  full backend **1349 passed / 17 skipped**, frontend lint/tsc/build PASS, isolated
+  browser QA desktop/tablet/mobile PASS. No production/live Telegram/deploy.
 
 ## Sedang dipersiapkan
 
@@ -124,8 +137,9 @@ Status ini mengikuti `payment-bot` sebagai baseline final business logic.
   - production not verified
 
 Payment LOCAL SOURCE/FUNCTIONAL parity:
-DONE / STABLE ON MAIN — diperluas oleh P12 / PAY-022 (DONE / LOCAL VERIFIED; lihat
-entri di atas). LATEST PAYMENT PARITY V2 finalizable pada level development.
+PAY-023 DONE / LOCAL VERIFIED — NOT MERGED / NOT PRODUCTION VERIFIED di atas
+baseline stable P12/P13.
+Candidate belum menjadi stable main sampai owner melakukan review dan Git action.
 
 - **P13 Payment Web Final Development Closeout:** **DONE / LOCAL VERIFIED /
   STABLE ON MAIN** (implementation checkpoint `7f53ae1`; current docs HEAD

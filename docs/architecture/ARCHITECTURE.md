@@ -84,16 +84,25 @@ Reminder claim unik untuk entitlement, reminder day, dan expiry snapshot.
 
 ```text
 template
--> planned job + recipient snapshot
+-> select user audience OR strict-green channel/group targets
+-> backend re-verification + planned job + immutable recipient snapshot
 -> OWNER confirmation "SEND"
 -> execution_requested_at
 -> worker claim
+-> live blocklist check (user) OR strict-green re-verification (chat)
 -> Telegram API
 -> recipient/job status
 ```
 
 HTTP 429 dapat dijadwalkan retry. Network timeout dan delivery ambiguity
 ditandai gagal tanpa automatic resend.
+
+Discovery channel/group membaca registry existing (`payment_channels` dan mapping
+`vip_packages`) sebagai sumber kandidat, bukan bukti kelayakan. Satu predicate
+backend dipakai discovery, planning, dan worker. Planning bersifat atomic: satu
+target yang tidak eligible menggagalkan seluruh job tanpa recipient parsial dan
+tanpa send. Worker memverifikasi ulang sebelum setiap attempt, termasuk setelah
+backoff 429. Recipient chat dan user memakai sender snapshot yang sama.
 
 ## Target production topology
 

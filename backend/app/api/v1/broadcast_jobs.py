@@ -11,6 +11,7 @@ from app.auth.rbac import require_owner
 from app.db.session import get_db
 from app.models import AdminUser
 from app.schemas.broadcast_jobs import (
+    BroadcastChatTargetData,
     BroadcastJobCancelRequest,
     BroadcastJobData,
     BroadcastJobDispatchRequest,
@@ -18,8 +19,10 @@ from app.schemas.broadcast_jobs import (
 )
 from app.schemas.common import ApiResponse
 from app.services.broadcast_jobs_service import (
+    BroadcastChatTargetsInvalidError,
     BroadcastIdempotencyConflictError,
     BroadcastJobInvalidStateError,
+    BroadcastLegacyDispatchDisabledError,
     BroadcastJobNotFoundError,
     BroadcastPackageNotFoundError,
     BroadcastTemplateNotFoundError,
@@ -30,12 +33,39 @@ from app.services.broadcast_jobs_service import (
     list_broadcast_jobs,
     serialize_broadcast_job,
 )
+from app.services.broadcast_chat_targets_service import (
+    discover_broadcast_chat_targets,
+)
+from app.services.telegram_api_client import (
+    TelegramApiError,
+    get_payment_telegram_client,
+)
 
 
 router = APIRouter(
     prefix="/payment/broadcast/jobs",
     tags=["payment-broadcast-jobs"],
 )
+
+
+@router.get(
+    "/chat-targets",
+    response_model=ApiResponse[list[BroadcastChatTargetData]],
+)
+def read_broadcast_chat_targets(
+    db: Session = Depends(get_db),
+    owner: AdminUser = Depends(require_owner),
+):
+    del owner
+    try:
+        client = get_payment_telegram_client()
+        rows = discover_broadcast_chat_targets(db=db, client=client)
+    except TelegramApiError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=f"Verifikasi Telegram tidak tersedia: {exc}",
+        ) from exc
+    return ApiResponse(data=[BroadcastChatTargetData(**row) for row in rows])
 
 
 @router.get(
@@ -102,13 +132,35 @@ def plan_broadcast_job(
     # sebagai 422 sebelum sampai ke service. GET/list tetap memakai
     # `BroadcastAudienceValue` supaya historical job tetap terbaca.
     try:
+        telegram_client = (
+            get_payment_telegram_client()
+            if payload.audience == "channel_group"
+            else None
+        )
         row, created = (
             create_broadcast_job(
                 db=db,
                 owner=owner,
                 payload=payload,
+                telegram_client=telegram_client,
             )
         )
+
+    except TelegramApiError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=f"Verifikasi Telegram tidak tersedia: {exc}",
+        ) from exc
+
+    except BroadcastChatTargetsInvalidError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail={
+                "code": "broadcast_chat_targets_invalid",
+                "message": str(exc),
+                "targets": exc.invalid_targets,
+            },
+        ) from exc
 
     except BroadcastTemplateNotFoundError:
         raise HTTPException(
@@ -263,6 +315,15 @@ def dispatch_job(
                 job=row,
                 reason=payload.reason,
             )
+        )
+
+    except BroadcastLegacyDispatchDisabledError:
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                "Fresh legacy broadcast audience pending/package tidak dapat "
+                "di-dispatch. Job historis yang sudah pernah di-dispatch tetap aman."
+            ),
         )
 
     except BroadcastJobInvalidStateError:

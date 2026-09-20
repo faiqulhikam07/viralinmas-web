@@ -29,8 +29,7 @@ Satu batch coding yang selesai **tidak otomatis mengubah arah produk**. Perubaha
 
 ### 0.2 Workflow development saat ini
 
-Current portfolio state adalah **PAUSED / AWAIT OWNER INSTRUCTION**. Saat owner
-memulai batch kembali:
+Workflow batch saat ini mengikuti proses berikut:
 
 - OWNER berdiskusi dengan GPT Chat sebagai Technical Lead.
 - GPT Chat menentukan batch/task dan acceptance criteria, lalu memberi prompt
@@ -768,7 +767,21 @@ Reject:
 
 Ambiguous Telegram delivery harus **fail-closed** dan membutuhkan recovery workflow; jangan auto resend jika delivery mungkin sudah terjadi.
 
-## 9.5 Exit criteria Payment phase
+## 9.5 Broadcast channel/group contract
+
+Owner dapat merencanakan broadcast Web ke `Channel / Grup` selain audience user.
+Kelayakan target tidak ditentukan oleh frontend atau sekadar keberadaan row registry.
+Backend wajib memverifikasi kondisi strict-green yang sama pada discovery, planning,
+dan tepat sebelum setiap attempt/retry worker: chat reachable bertipe group,
+supergroup, atau channel; bot Payment admin/creator; memiliki izin invite dan
+promote; dan untuk channel bot adalah creator atau memiliki izin post.
+
+Planning menyimpan snapshot target dan fingerprint set target, tidak mengirim ke
+Telegram. Worker tetap memakai sender broadcast canonical dan harus berhenti aman
+bila izin hilang. `Test ke Saya` dan premium/custom emoji capture tetap
+Telegram-native. Production/live Telegram tetap membutuhkan verifikasi terpisah.
+
+## 9.6 Exit criteria Payment phase
 
 - Operasi owner penting tidak lagi membutuhkan panel Telegram lama.
 - Approve/reject aman dan E2E-tested.

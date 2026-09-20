@@ -829,7 +829,7 @@ def test_legacy_job_serialization_is_readable():
     db.close()
 
 
-def test_legacy_planned_job_can_still_be_dispatched():
+def test_fresh_legacy_planned_job_is_rejected_at_dispatch():
     harness = make_harness()
 
     try:
@@ -850,24 +850,14 @@ def test_legacy_planned_job_can_still_be_dispatched():
             },
         )
 
-        assert response.status_code == 200
-
-        body = response.json()
-        assert (
-            body["meta"]["dispatched"]
-            is True
-        )
-        assert (
-            body["meta"]["telegram_api_called"]
-            is False
-        )
+        assert response.status_code == 409
 
         job = harness.db.get(
             BroadcastJob, 902
         )
         assert (
             job.execution_requested_at
-            is not None
+            is None
         )
         assert job.audience == "package"
         assert job.audience_package_id == 5
@@ -878,8 +868,7 @@ def test_legacy_planned_job_can_still_be_dispatched():
                 == "payment.broadcast_job.dispatch"
             )
         )
-        assert audit is not None
-        assert audit.resource_id == "902"
+        assert audit is None
 
     finally:
         harness.close()

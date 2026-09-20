@@ -1,3 +1,5 @@
+import hashlib
+import json
 from datetime import (
     datetime,
     timezone,
@@ -30,6 +32,10 @@ from app.schemas.broadcast_jobs import (
     BroadcastJobData,
     BroadcastJobPlanRequest,
 )
+from app.services.broadcast_chat_targets_service import (
+    discover_broadcast_chat_targets,
+)
+from app.services.telegram_api_client import TelegramApiClient
 
 
 class BroadcastJobNotFoundError(
@@ -47,6 +53,10 @@ class BroadcastTemplateNotFoundError(
 class BroadcastJobInvalidStateError(
     Exception
 ):
+    pass
+
+
+class BroadcastLegacyDispatchDisabledError(Exception):
     pass
 
 
@@ -68,6 +78,14 @@ class BroadcastIdempotencyConflictError(
             "Idempotency key sudah "
             "digunakan dengan payload "
             "berbeda."
+        )
+
+
+class BroadcastChatTargetsInvalidError(Exception):
+    def __init__(self, invalid_targets: list[dict]):
+        self.invalid_targets = invalid_targets
+        super().__init__(
+            "Satu atau lebih channel/grup tidak lagi memenuhi strict-green eligibility."
         )
 
 
@@ -179,7 +197,21 @@ def _fingerprints_match(
         == existing.audience_package_id
         and payload.reason.strip()
         == existing.reason
+        and target_fingerprint_for_payload(payload)
+        == existing.target_fingerprint
     )
+
+
+def target_fingerprint_for_payload(
+    payload: BroadcastJobPlanRequest,
+) -> str | None:
+    if payload.audience != "channel_group":
+        return None
+    canonical = json.dumps(
+        sorted(set(payload.chat_ids)),
+        separators=(",", ":"),
+    )
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
 def serialize_broadcast_job(
@@ -192,6 +224,7 @@ def serialize_broadcast_job(
         audience_package_id=(
             row.audience_package_id
         ),
+        target_fingerprint=row.target_fingerprint,
         status=row.status,
         template_name=row.template_name,
         media_type=row.media_type,
@@ -387,6 +420,7 @@ def create_broadcast_job(
     db: Session,
     owner: AdminUser,
     payload: BroadcastJobPlanRequest,
+    telegram_client: TelegramApiClient | None = None,
 ) -> tuple[
     BroadcastJob,
     bool,
@@ -443,15 +477,48 @@ def create_broadcast_job(
                 BroadcastPackageNotFoundError()
             )
 
-    recipient_ids = (
-        resolve_recipient_ids(
+    target_fingerprint = target_fingerprint_for_payload(payload)
+    chat_snapshots: list[dict] = []
+    recipient_ids: list[int] = []
+    if payload.audience == "channel_group":
+        if telegram_client is None:
+            raise ValueError("Telegram client wajib untuk audience channel_group.")
+        discovered = discover_broadcast_chat_targets(
+            db=db,
+            client=telegram_client,
+        )
+        by_id = {
+            item["chat_id"]: item
+            for item in discovered
+            if isinstance(item.get("chat_id"), int)
+        }
+        invalid_targets: list[dict] = []
+        for chat_id in payload.chat_ids:
+            item = by_id.get(chat_id)
+            if item is None:
+                invalid_targets.append({
+                    "chat_id": chat_id,
+                    "reason_code": "not_in_registry",
+                    "reason": "Target tidak ditemukan pada registry Web aktif.",
+                })
+            elif item.get("eligible") is not True:
+                invalid_targets.append({
+                    "chat_id": chat_id,
+                    "reason_code": item.get("reason_code"),
+                    "reason": item.get("reason"),
+                })
+            else:
+                chat_snapshots.append(item)
+        if invalid_targets:
+            raise BroadcastChatTargetsInvalidError(invalid_targets)
+    else:
+        recipient_ids = resolve_recipient_ids(
             db,
             payload.audience,
-            package_id=(
-                payload.audience_package_id
-            ),
+            package_id=payload.audience_package_id,
         )
-    )
+
+    target_count = len(chat_snapshots) if chat_snapshots else len(recipient_ids)
 
     row = BroadcastJob(
         idempotency_key=(
@@ -462,6 +529,7 @@ def create_broadcast_job(
         audience_package_id=(
             payload.audience_package_id
         ),
+        target_fingerprint=target_fingerprint,
         status="planned",
         template_name=template.name,
         media_type=(
@@ -475,9 +543,7 @@ def create_broadcast_job(
         button_url=(
             template.button_url
         ),
-        target_count=len(
-            recipient_ids
-        ),
+        target_count=target_count,
         sent_count=0,
         failed_count=0,
         skipped_count=0,
@@ -501,6 +567,7 @@ def create_broadcast_job(
                     [
                         BroadcastJobRecipient(
                             job_id=row.id,
+                            target_type="user",
                             user_id=user_id,
                             status="planned",
                         )
@@ -509,11 +576,26 @@ def create_broadcast_job(
                     ]
                 )
 
+            if chat_snapshots:
+                db.add_all(
+                    [
+                        BroadcastJobRecipient(
+                            job_id=row.id,
+                            target_type="chat",
+                            user_id=None,
+                            chat_id=item["chat_id"],
+                            target_snapshot=item,
+                            status="planned",
+                        )
+                        for item in chat_snapshots
+                    ]
+                )
+
             audit_details: dict = {
                 "audience":
                     payload.audience,
                 "target_count":
-                    len(recipient_ids),
+                    target_count,
                 "reason":
                     payload.reason,
                 "telegram_api_called":
@@ -647,6 +729,9 @@ def dispatch_broadcast_job(
         is not None
     ):
         return locked_job, False
+
+    if locked_job.audience in {"pending", "package"}:
+        raise BroadcastLegacyDispatchDisabledError()
 
     now = datetime.now(
         timezone.utc

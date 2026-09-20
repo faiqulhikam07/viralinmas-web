@@ -11,14 +11,16 @@ export type BroadcastAudience =
   | "all_users"
   | "active_members"
   | "pending"
-  | "package";
+  | "package"
+  | "channel_group";
 
 
 // WRITE contract: hanya dua audience ini yang boleh dipakai untuk NEW
 // broadcast job. `pending` dan `package` ditolak backend (422).
 export type BroadcastPlanAudience =
   | "all_users"
-  | "active_members";
+  | "active_members"
+  | "channel_group";
 
 
 export const BROADCAST_AUDIENCE_LABELS: Record<
@@ -30,6 +32,7 @@ export const BROADCAST_AUDIENCE_LABELS: Record<
   // Label legacy: nilai ini hanya muncul pada job historis.
   pending: "Pending (legacy)",
   package: "Package (legacy)",
+  channel_group: "Channel / Grup",
 };
 
 
@@ -57,6 +60,7 @@ export type BroadcastJob = {
 
   audience: BroadcastAudience;
   audience_package_id: number | null;
+  target_fingerprint: string | null;
   status: BroadcastJobStatus;
 
   template_name: string;
@@ -97,13 +101,16 @@ async function request<T>(
       (await response
         .json()
         .catch(() => null)) as {
-        detail?: string;
+        detail?: unknown;
       } | null;
 
-    throw new Error(
-      error?.detail ??
-        `Request failed (${response.status})`
-    );
+    const detail = error?.detail;
+    const message = typeof detail === "string"
+      ? detail
+      : detail && typeof detail === "object" && "message" in detail
+        ? String((detail as { message: unknown }).message)
+        : `Request failed (${response.status})`;
+    throw new Error(message);
   }
 
   return response.json();
@@ -122,6 +129,7 @@ export function planBroadcastJob(input: {
   audience: BroadcastPlanAudience;
   reason: string;
   idempotency_key: string;
+  chat_ids?: number[];
 }) {
   return request<BroadcastJob>(
     "/payment/broadcast/jobs",
@@ -139,6 +147,32 @@ export function planBroadcastJob(input: {
         confirmation: "PLAN",
       }),
     }
+  );
+}
+
+
+export type BroadcastChatTarget = {
+  chat_id: number | null;
+  title: string;
+  chat_type: string;
+  username: string | null;
+  reachable: boolean;
+  bot_status: string;
+  bot_is_admin: boolean;
+  can_invite_users: boolean;
+  can_promote_members: boolean;
+  can_post_messages: boolean;
+  sources: { type: string; id: number | string }[];
+  eligible: boolean;
+  reason_code: string;
+  reason: string;
+  verified_at: string;
+};
+
+
+export function getBroadcastChatTargets() {
+  return request<BroadcastChatTarget[]>(
+    "/payment/broadcast/jobs/chat-targets"
   );
 }
 

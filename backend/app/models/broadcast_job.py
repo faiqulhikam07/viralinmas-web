@@ -6,11 +6,13 @@ from sqlalchemy import (
     DateTime,
     Index,
     Integer,
+    JSON,
     String,
     Text,
     UniqueConstraint,
     func,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import (
     Mapped,
     mapped_column,
@@ -26,7 +28,7 @@ class BroadcastJob(Base):
         CheckConstraint(
             "audience IN "
             "('all_users', 'active_members', "
-            "'pending', 'package')",
+            "'pending', 'package', 'channel_group')",
             name="ck_broadcast_jobs_audience",
         ),
         CheckConstraint(
@@ -102,6 +104,11 @@ class BroadcastJob(Base):
         int | None
     ] = mapped_column(
         Integer,
+        nullable=True,
+    )
+
+    target_fingerprint: Mapped[str | None] = mapped_column(
+        String(64),
         nullable=True,
     )
 
@@ -257,6 +264,15 @@ class BroadcastJobRecipient(Base):
                 "recipients_status"
             ),
         ),
+        CheckConstraint(
+            "target_type IN ('user', 'chat')",
+            name="ck_broadcast_job_recipients_target_type",
+        ),
+        CheckConstraint(
+            "(target_type = 'user' AND user_id IS NOT NULL AND chat_id IS NULL) "
+            "OR (target_type = 'chat' AND chat_id IS NOT NULL AND user_id IS NULL)",
+            name="ck_broadcast_job_recipients_exactly_one_target",
+        ),
         UniqueConstraint(
             "job_id",
             "user_id",
@@ -264,6 +280,11 @@ class BroadcastJobRecipient(Base):
                 "uq_broadcast_job_"
                 "recipient"
             ),
+        ),
+        UniqueConstraint(
+            "job_id",
+            "chat_id",
+            name="uq_broadcast_job_recipient_chat",
         ),
         Index(
             "ix_broadcast_job_"
@@ -275,6 +296,10 @@ class BroadcastJobRecipient(Base):
             "ix_broadcast_job_"
             "recipients_user",
             "user_id",
+        ),
+        Index(
+            "ix_broadcast_job_recipients_chat",
+            "chat_id",
         ),
     )
 
@@ -289,9 +314,26 @@ class BroadcastJobRecipient(Base):
         nullable=False,
     )
 
-    user_id: Mapped[int] = mapped_column(
-        BigInteger,
+    target_type: Mapped[str] = mapped_column(
+        String(10),
         nullable=False,
+        default="user",
+        server_default="user",
+    )
+
+    user_id: Mapped[int | None] = mapped_column(
+        BigInteger,
+        nullable=True,
+    )
+
+    chat_id: Mapped[int | None] = mapped_column(
+        BigInteger,
+        nullable=True,
+    )
+
+    target_snapshot: Mapped[dict | None] = mapped_column(
+        JSON().with_variant(JSONB, "postgresql"),
+        nullable=True,
     )
 
     status: Mapped[str] = mapped_column(

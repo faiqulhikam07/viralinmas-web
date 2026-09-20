@@ -29,11 +29,13 @@ import {
 } from "@/lib/broadcast-templates";
 
 import {
+  BroadcastChatTarget,
   BroadcastJob,
   BroadcastPlanAudience,
   broadcastAudienceLabel,
   cancelBroadcastJob,
   dispatchBroadcastJob,
+  getBroadcastChatTargets,
   getBroadcastJobs,
   planBroadcastJob,
 } from "@/lib/broadcast-jobs";
@@ -54,7 +56,13 @@ const PLAN_AUDIENCE_OPTIONS: {
     value: "active_members",
     label: "Semua User / Member VIP",
   },
+  {
+    value: "channel_group",
+    label: "Channel / Grup",
+  },
 ];
+
+const CHAT_PAGE_SIZE = 5;
 
 
 function isPlanAudience(
@@ -136,6 +144,26 @@ export default function BroadcastJobsPage() {
     useState("");
 
   const [
+    chatTargets,
+    setChatTargets,
+  ] = useState<BroadcastChatTarget[]>([]);
+
+  const [
+    selectedChatIds,
+    setSelectedChatIds,
+  ] = useState<number[]>([]);
+
+  const [
+    chatPage,
+    setChatPage,
+  ] = useState(0);
+
+  const [
+    loadingTargets,
+    setLoadingTargets,
+  ] = useState(false);
+
+  const [
     loading,
     setLoading,
   ] =
@@ -167,6 +195,28 @@ export default function BroadcastJobsPage() {
     setJobs(
       response.data
     );
+  }
+
+
+  async function reloadChatTargets() {
+    setLoadingTargets(true);
+    setError("");
+    try {
+      const response = await getBroadcastChatTargets();
+      setChatTargets(response.data);
+      setSelectedChatIds((current) => current.filter((chatId) =>
+        response.data.some((item) => item.chat_id === chatId && item.eligible)
+      ));
+      setChatPage(0);
+    } catch (e) {
+      setError(
+        e instanceof Error
+          ? e.message
+          : "Gagal memverifikasi channel/grup."
+      );
+    } finally {
+      setLoadingTargets(false);
+    }
   }
 
 
@@ -253,10 +303,19 @@ export default function BroadcastJobsPage() {
   function changeAudience(
     value: string
   ) {
-    setAudience(
-      isPlanAudience(value)
-        ? value
-        : "all_users"
+    const next = isPlanAudience(value) ? value : "all_users";
+    setAudience(next);
+    if (next === "channel_group") {
+      void reloadChatTargets();
+    }
+  }
+
+
+  function toggleChatTarget(chatId: number) {
+    setSelectedChatIds((current) =>
+      current.includes(chatId)
+        ? current.filter((value) => value !== chatId)
+        : [...current, chatId].sort((a, b) => a - b)
     );
   }
 
@@ -295,6 +354,11 @@ export default function BroadcastJobsPage() {
       return;
     }
 
+    if (audience === "channel_group" && selectedChatIds.length === 0) {
+      setError("Pilih minimal satu channel/grup eligible.");
+      return;
+    }
+
     setSaving(true);
 
     try {
@@ -307,6 +371,10 @@ export default function BroadcastJobsPage() {
             reason.trim(),
           idempotency_key:
             crypto.randomUUID(),
+          chat_ids:
+            audience === "channel_group"
+              ? selectedChatIds
+              : [],
         });
 
       setSuccess(
@@ -317,6 +385,7 @@ export default function BroadcastJobsPage() {
       );
 
       setReason("");
+      setSelectedChatIds([]);
 
       await reloadJobs();
 
@@ -331,6 +400,22 @@ export default function BroadcastJobsPage() {
       setSaving(false);
     }
   }
+
+  const eligibleChatTargets = chatTargets.filter((item) => item.eligible);
+  const maxChatPage = Math.max(
+    0,
+    Math.ceil(chatTargets.length / CHAT_PAGE_SIZE) - 1
+  );
+  const visibleChatTargets = chatTargets.slice(
+    chatPage * CHAT_PAGE_SIZE,
+    (chatPage + 1) * CHAT_PAGE_SIZE
+  );
+  const selectedChatTargets = chatTargets.filter(
+    (item) => item.chat_id !== null && selectedChatIds.includes(item.chat_id)
+  );
+  const selectedTemplate = templates.find(
+    (template) => String(template.id) === templateId
+  );
 
 
   async function cancelJob(
@@ -557,7 +642,9 @@ export default function BroadcastJobsPage() {
               Untuk NEW broadcast WEB,
               audience dibatasi ke
               Semua User Bot dan
-              Semua User / Member VIP.
+              Semua User / Member VIP,
+              atau Channel / Grup yang
+              lulus verifikasi strict-green.
               Audience Pending dan
               Package tidak lagi
               ditawarkan.
@@ -567,13 +654,142 @@ export default function BroadcastJobsPage() {
               Broadcast job historis
               dengan audience Pending
               atau Package tetap dapat
-              dibaca dan di-dispatch.
+              dibaca. Job legacy fresh
+              yang belum pernah di-dispatch
+              tidak dapat dikirim dari Web.
             </p>
             <p className="muted">
               User yang sedang berada
               di Bot Blocklist otomatis
               tidak dimasukkan.
             </p>
+
+            {audience === "channel_group" && (
+              <section className="card" style={{ marginTop: 12 }}>
+                <div className="botActions" style={{ justifyContent: "space-between" }}>
+                  <div>
+                    <strong>Pilih Channel / Grup</strong>
+                    <p className="muted" style={{ marginBottom: 0 }}>
+                      Backend memverifikasi ulang akses bot. Hanya target hijau yang dapat dipilih.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    className="secondaryButton smallButton"
+                    disabled={loadingTargets}
+                    onClick={() => void reloadChatTargets()}
+                  >
+                    {loadingTargets ? "Memeriksa..." : "Periksa ulang"}
+                  </button>
+                </div>
+
+                <div className="botActions" style={{ marginTop: 12 }}>
+                  <button
+                    type="button"
+                    className="secondaryButton smallButton"
+                    disabled={eligibleChatTargets.length === 0}
+                    onClick={() => setSelectedChatIds(
+                      eligibleChatTargets
+                        .map((item) => item.chat_id)
+                        .filter((chatId): chatId is number => chatId !== null)
+                        .sort((a, b) => a - b)
+                    )}
+                  >
+                    Pilih semua eligible
+                  </button>
+                  <button
+                    type="button"
+                    className="secondaryButton smallButton"
+                    disabled={selectedChatIds.length === 0}
+                    onClick={() => setSelectedChatIds([])}
+                  >
+                    Bersihkan
+                  </button>
+                </div>
+
+                <div className="moduleList" style={{ marginTop: 12 }}>
+                  {!loadingTargets && visibleChatTargets.length === 0 && (
+                    <div className="moduleRow">
+                      <span className="muted">Tidak ada target registry yang dapat ditampilkan.</span>
+                    </div>
+                  )}
+                  {visibleChatTargets.map((target, index) => {
+                    const chatId = target.chat_id;
+                    const checked = chatId !== null && selectedChatIds.includes(chatId);
+                    return (
+                      <label
+                        className="moduleRow"
+                        key={`${chatId ?? "invalid"}-${index}`}
+                        style={{ cursor: target.eligible ? "pointer" : "not-allowed" }}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          disabled={!target.eligible || chatId === null}
+                          onChange={() => chatId !== null && toggleChatTarget(chatId)}
+                        />
+                        <div>
+                          <strong>{target.eligible ? "🟢" : "⚪"} {target.title}</strong>
+                          <span>{target.chat_type} / {chatId ?? "chat_id belum valid"}</span>
+                          <span className="muted">
+                            {target.eligible
+                              ? `Admin + invite + promote${target.chat_type === "channel" ? " + post" : ""}`
+                              : `${target.reason_code}: ${target.reason}`}
+                          </span>
+                        </div>
+                      </label>
+                    );
+                  })}
+                </div>
+
+                {chatTargets.length > CHAT_PAGE_SIZE && (
+                  <div className="botActions" style={{ marginTop: 12 }}>
+                    <button type="button" className="secondaryButton smallButton"
+                      disabled={chatPage === 0}
+                      onClick={() => setChatPage((page) => Math.max(0, page - 1))}>
+                      Sebelumnya
+                    </button>
+                    <span className="muted">Halaman {chatPage + 1} / {maxChatPage + 1}</span>
+                    <button type="button" className="secondaryButton smallButton"
+                      disabled={chatPage >= maxChatPage}
+                      onClick={() => setChatPage((page) => Math.min(maxChatPage, page + 1))}>
+                      Berikutnya
+                    </button>
+                  </div>
+                )}
+
+                <div style={{ marginTop: 12 }}>
+                  <strong>Review sebelum PLAN</strong>
+                  <p className="muted" style={{ marginBottom: 4 }}>
+                    Template: {selectedTemplate?.name ?? "Belum dipilih"}
+                    {" • "}Media: {selectedTemplate?.media_type ?? "-"}
+                  </p>
+                  <p className="muted" style={{ marginBottom: 4 }}>
+                    Pesan: {selectedTemplate?.caption
+                      ? selectedTemplate.caption.slice(0, 120)
+                      : "(kosong)"}
+                  </p>
+                  <p className="muted" style={{ marginBottom: 8 }}>
+                    Button: {selectedTemplate?.button_text
+                      ? `${selectedTemplate.button_text} — ${selectedTemplate.button_url ?? "URL kosong"}`
+                      : "Tidak ada"}
+                    {" • "}Audience: Channel / Grup
+                    {" • "}Target: {selectedChatTargets.length}
+                  </p>
+                  {selectedChatTargets.length === 0 ? (
+                    <p className="muted">Belum ada channel/grup dipilih.</p>
+                  ) : (
+                    <ul>
+                      {selectedChatTargets.map((target) => (
+                        <li key={target.chat_id}>
+                          {target.title} ({target.chat_id}) — strict-green
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </section>
+            )}
 
             <label>
               Alasan / Campaign Note
@@ -677,7 +893,10 @@ export default function BroadcastJobsPage() {
                   </div>
 
                   <div className="botActions">
-                    {job.status === "planned" && !job.execution_requested_at && (
+                    {job.status === "planned"
+                      && !job.execution_requested_at
+                      && job.audience !== "pending"
+                      && job.audience !== "package" && (
                       <button
                         className="smallButton"
                         onClick={() => dispatchJob(job)}

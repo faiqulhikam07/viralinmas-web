@@ -6,7 +6,8 @@
 - Development web: PostgreSQL 16 melalui Docker Compose.
 - SQLAlchemy models: `backend/app/models/`.
 - Schema history: `backend/migrations/versions/`.
-- Alembic head berdasarkan migration graph lokal saat normalisasi docs:
+- Alembic head pada candidate PAY-023:
+  `2f4a6c8e0b1d` (broadcast channel/group targets), linear dari
   `1e2f3a4b5c6d` (BOT INSTANCE METADATA).
 
 Migration graph/source head BUKAN revision database production. Revision
@@ -148,16 +149,23 @@ predicate, bukan status mentah.
 ### Broadcast
 
 - `idempotency_key` unik.
-- NEW WRITE CONTRACT (P12 / PAY-022): audience job broadcast BARU hanya
-  `all_users` ("Semua User Bot") atau `active_members` ("Semua User /
-  Member VIP"). Audience `pending` dan `package` ditolak untuk job baru
-  di schema dan boundary API (422).
+- NEW WRITE CONTRACT (P14A / PAY-023): audience job broadcast BARU hanya
+  `all_users` ("Semua User Bot"), `active_members` ("Semua User / Member
+  VIP"), atau `channel_group` ("Channel / Grup"). Audience `pending` dan
+  `package` ditolak untuk job baru di schema dan boundary API (422).
 - LEGACY READ COMPATIBILITY: historical job dengan audience `pending`
-  atau `package` tetap readable dan dispatchable, dan recipient snapshot
-  lama tetap usable. Database yang berasal dari data historis BISA saja
+  atau `package` tetap readable dan recipient snapshot lama tetap usable.
+  Historical job yang sudah memiliki `execution_requested_at` tidak diubah;
+  fresh planned legacy job tanpa marker tersebut ditolak saat dispatch.
+  Database yang berasal dari data historis BISA saja
   masih mengandung baris `pending`/`package`; jangan mengasumsikan
   tidak ada — dan jangan menghapus/merevisi data historis tersebut.
-- Recipient unik per `(job_id, user_id)`.
+- Recipient memiliki `target_type` `user|chat`, nullable `user_id`/`chat_id`, dan
+  CHECK exactly-one yang mewajibkan hanya satu target sesuai tipenya.
+- Recipient user unik per `(job_id, user_id)` dan recipient chat unik per
+  `(job_id, chat_id)`; chat menyimpan JSONB `target_snapshot`.
+- Job channel/group menyimpan nullable SHA-256 `target_fingerprint` dari set
+  `chat_id` canonical yang sorted/deduplicated untuk idempotency.
 - Job tidak eligible diproses sebelum `execution_requested_at` terisi.
 
 ### Sessions

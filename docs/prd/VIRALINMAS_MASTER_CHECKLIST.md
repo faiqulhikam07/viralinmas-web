@@ -6,8 +6,8 @@
 
 > Checklist ini adalah sumber utama untuk **status implementasi aktual**. Master PRD menentukan arah; checklist ini menentukan apa yang sudah selesai, sedang diverifikasi, direncanakan, atau ditunda.
 
-**Portfolio execution state:** PAUSED / AWAIT OWNER INSTRUCTION. Status
-`PLANNED`, `DEFERRED`, atau `BLOCKED` di tabel bukan active task.
+**Portfolio execution state:** P14A / PAY-023 DONE / LOCAL VERIFIED — NOT MERGED /
+NOT PRODUCTION VERIFIED. Status `PLANNED`, `DEFERRED`, atau `BLOCKED` lain di tabel bukan active task.
 
 ## Legenda Status
 
@@ -110,21 +110,23 @@ Tag verifikasi yang digunakan: `CODED`, `UNIT`, `INTEGRATION`, `LOCAL-SMOKE`, `E
 | PAY-020 | Audit trail | DONE | Existing baseline |
 | PAY-021 | Dangerous recovery tetap guarded | DONE / LOCAL VERIFIED | execution-disabled state does NOT create unsafe fallback; recovery fails closed; exact transaction items/package identity required; no fuzzy matching; retry cap/checkpoint rules enforced |
 | PAY-022 | Broadcast Selective Parity Cleanup | DONE / MERGED / STABLE ON MAIN @ `b20f628` (P12) | Selective parity: NEW broadcast hanya `all_users`/`active_members` (422 untuk legacy NEW plan); historical `pending`/`package` tetap readable/dispatchable + snapshot usable tanpa rewrite; tanpa migration (head `1e2f3a4b5c6d`); disposable PG 18.4 proof (fresh upgrade, single head, alembic check, 12 checks) + B09B PG 27 PASS; PAY-022 31 + parity 32 + hardening 31 + recovery 19 PASS; full backend 1328/17; frontend lint/tsc/build PASS; browser QA 6/6; production-only gates: production payment-provider/live callback verification (provider canonical belum dibuktikan), deployment, production migration verification |
+| PAY-023 | Broadcast Channel/Group Strict-Green Parity | DONE / LOCAL VERIFIED — NOT MERGED / NOT PRODUCTION VERIFIED (P14A) | Branch `feat/payment-broadcast-channel-group-v1`, pre-edit HEAD/base `ffa7a42`, uncommitted. NEW audience menambah `channel_group`; canonical backend strict-green untuk discovery/planning/every worker attempt; existing registry sources only; user/chat exactly-one recipient + JSONB snapshot + fingerprint; migration `2f4a6c8e0b1d` linear; 111 targeted + full backend 1349/17; frontend lint/tsc/build; disposable PG18 fresh/old-head/roundtrip/check; isolated browser desktop/tablet/mobile PASS. No commit/push/deploy/live Telegram/production. |
 
-#### PAY-022 — Broadcast Selective Parity Cleanup
+#### PAY-022 — Broadcast Selective Parity Cleanup (historical baseline)
 
-- **Status:** DONE / MERGED / STABLE ON MAIN @ `b20f628` (P12) — selective parity tetap menjadi kontrak aktif.
+- **Status:** DONE / MERGED / STABLE ON MAIN @ `b20f628` (P12). Kontrak write
+  audience bagian ini adalah baseline historis yang diperluas owner melalui PAY-023.
 - **NEW Broadcast WEB audiences:** hanya `Semua User Bot` (`all_users`) dan `Semua
   User / Member VIP` (`active_members`). Audience legacy `pending` dan `package`
   ditolak (422) untuk NEW broadcast sejak P12.
-- **Legacy compatibility (terbukti di disposable PostgreSQL):** historical broadcast
-  jobs `pending`/`package` tetap readable/dispatchable, recipient snapshot lama tetap
-  usable; tidak ada delete/rewrite historical data dan tidak ada migration.
+- **Legacy compatibility pada checkpoint P12:** historical broadcast jobs
+  `pending`/`package` readable dan saat itu dispatchable, recipient snapshot lama
+  usable; tidak ada delete/rewrite historical data. PAY-023 mempertahankan read
+  compatibility tetapi menutup dispatch fresh legacy plan yang belum pernah diminta.
 - **Future write-contract:** new plan reject `pending` dan `package`; historical
   read tetap menerima nilai lama.
-- **Channel / Grup Broadcast:** tetap melalui Payment Telegram Bot; existing flow
-  lebih cocok untuk kebutuhan saat ini. Jangan membuat chat-target model, migration,
-  atau worker WEB sekarang.
+- **Channel / Grup Broadcast:** keputusan P12 untuk Telegram-only telah
+  **disupersede secara eksplisit** oleh owner pada P14A/PAY-023; lihat section berikut.
 - **Test ke Saya:** tetap Telegram Bot-only. Jangan membuat Telegram OWNER ↔
   AdminUser mapping hanya demi fitur ini.
 - **Premium / Custom Emoji:** tetap Telegram-native. Telegram Bot dapat menangkap
@@ -135,6 +137,35 @@ Tag verifikasi yang digunakan: `CODED`, `UNIT`, `INTEGRATION`, `LOCAL-SMOKE`, `E
 - **Parity principle:** **Selective parity, bukan full UI parity.** WEB tidak harus
   100% menyalin Telegram Admin Bot; fitur Telegram-native boleh tetap hanya tersedia
   di Telegram Bot.
+
+#### PAY-023 — Broadcast Channel/Group Strict-Green Parity
+
+- **Status:** DONE / LOCAL VERIFIED — NOT MERGED / NOT PRODUCTION VERIFIED;
+  belum commit/push/merge.
+- **NEW write audiences:** `all_users`, `active_members`, `channel_group`.
+  `pending`/`package` tetap readable sebagai legacy, tetapi fresh legacy planned
+  job tanpa `execution_requested_at` ditolak saat dispatch; historical already
+  dispatched tetap aman.
+- **Strict-green canonical:** reachable + valid ID + group/supergroup/channel;
+  bot administrator/creator; invite + promote; channel juga creator atau post.
+  Rule backend yang sama digunakan discovery, planning, dan worker sebelum setiap
+  attempt/retry. Frontend bukan authority.
+- **Source:** existing `payment_channels` dan mapping `vip_packages`; inactive
+  channel tidak dipakai untuk planning baru; hasil dideduplikasi berdasarkan
+  Telegram `chat_id`; tidak ada registry kedua.
+- **Storage/migration:** recipient exactly-one user/chat, per-job uniqueness,
+  immutable JSONB target snapshot, sorted/deduplicated target fingerprint;
+  Alembic single linear head `2f4a6c8e0b1d` dari `1e2f3a4b5c6d`.
+- **Safety:** planning re-verifies dan fail atomic tanpa send; worker re-verifies
+  live sebelum tiap attempt/retry; sender/multipart/429/ambiguity semantics lama
+  dipakai kembali. `Test ke Saya` dan premium/custom emoji tetap Telegram-only.
+- **Evidence:** targeted 111 PASS; full backend **1349 passed / 17 skipped**;
+  frontend lint/tsc/build PASS; disposable PostgreSQL 18.4 fresh upgrade,
+  old-head upgrade/backfill, storage invariant, fail-closed downgrade, clean
+  downgrade/upgrade roundtrip, single head, dan `alembic check` PASS; isolated
+  browser desktop/tablet/mobile PASS, no overflow/console error.
+- **Boundary:** no production, deploy, live Telegram, `.env`, secret, Media, atau
+  Menfess access/change.
 
 ### Exit criteria Payment phase
 
@@ -335,7 +366,16 @@ Status exit criteria:
 
 # M. Current Portfolio Checkpoint
 
-**Batch aktif:** NONE — **PAUSED / AWAIT OWNER INSTRUCTION**.
+**Batch aktif:** `P14A / PAY-023` — **DONE / LOCAL VERIFIED — NOT MERGED /
+NOT PRODUCTION VERIFIED**.
+
+Candidate berada di branch `feat/payment-broadcast-channel-group-v1` dengan
+pre-edit HEAD/base `ffa7a42`; working tree sengaja berisi perubahan uncommitted.
+Evidence PAY-023: targeted **111 passed**; full backend **1349 passed / 17 skipped**;
+frontend lint / `tsc --noEmit` / build PASS (38 route); disposable PostgreSQL 18.4
+port 55491 fresh/old-head/roundtrip/check PASS dan telah dihapus; browser QA
+isolated desktop + 768x1024 + 390x844 PASS, no horizontal overflow/console error.
+No Git mutation, production, deployment, secret, atau live Telegram.
 
 **Latest completed Web checkpoint:** `P13 — PAYMENT WEB FINAL DEVELOPMENT
 CLOSEOUT` (**DONE / LOCAL VERIFIED**, implementation checkpoint `7f53ae1`;
@@ -348,7 +388,8 @@ Full backend **1328 passed / 17 skipped**, 0 collection error (`APP_ENV=test`, s
 Final automated browser smoke **39/39 PASS** (Edge headless, harness di luar repo dan dihapus; stack QA isolated: backend :8001, frontend :3100, DB disposable `viralinmas_qa13_test` + seed sintetis + legacy job `pending`/`package#5`): OWNER desktop 1440x900 + mobile 390x844 dan ADMIN desktop + mobile; label `Pending (legacy)` / `Package (legacy) #5` readable; OWNER-only routes di-redirect untuk ADMIN; 0 horizontal overflow; 0 console/runtime error tidak terduga.
 **Terakhir stable di main:** `P12 / PAY-022 — PAYMENT WEB FINALIZATION / LATEST PAYMENT PARITY V2` (**DONE / MERGED / STABLE ON MAIN @ `b20f628`**). Evidence historis P12: disposable PostgreSQL 18.4 `127.0.0.1:55480` / `viralinmas_pay022_test` (cluster owner 5432 tidak disentuh, dihapus setelah proof): fresh `alembic upgrade head` → single head `1e2f3a4b5c6d`, `alembic check` clean, PAY-022 end-to-end 12 checks PASS, B09B PG **27 PASS**; tests PAY-022 **31** + broadcast parity **32** + hardening **31** + recovery **19** PASS; full backend **1328 passed / 17 skipped**; frontend lint / `tsc --noEmit` / build PASS (38 route); browser QA OWNER+ADMIN × 1440x900 / 768x1024 / 390x844 **6/6 PASS**.
 Recovery audit Payment `93281f3` ("fix(payment): repair recovery VIP group mapping"): fix `cursor` bug pada `services/recovery_service.py::_current_vip_group_ids()` milik payment-bot; WEB tidak terdampak dan tidak memerlukan source change; tidak ada Telegram recovery scan yang disalin ke WEB.
-Telegram-only by design: Channel/Grup broadcast, Test ke Saya, premium/custom emoji capture — WEB tetap memiliki channel management sendiri (`/admin/payment/channels`).
+Catatan P12 bahwa Channel/Grup Telegram-only telah disupersede PAY-023. Yang tetap
+Telegram-only adalah Test ke Saya dan premium/custom emoji capture.
 **Portfolio items (not active):** RENT-003..006 **PLANNED / PAUSED BY OWNER
 PRIORITY**; Media/Menfess (MEDIA-\*, MEN-\*) **PAUSED**; PUB-005 menunggu
 keputusan owner; COM-008 **BLOCKED** / COM-009 **PLANNED**. Production tetap
@@ -399,7 +440,8 @@ Status ringkas batch sebelumnya (detail evidence ada di Git history / audit / CH
   connector dan production scheduler/cron rollout **BELUM**;
 - WEB MILESTONE CLOSEOUT: **DEVELOPMENT MILESTONE COMPLETE / MERGED / STABLE ON MAIN**
   (`aee44c0` + `8884908`; MON-010 tetap DEFERRED);
-- Active development focus: **NONE — PAUSED / AWAIT OWNER INSTRUCTION**.
+- Active development focus: **P14A / PAY-023 DONE / LOCAL VERIFIED — NOT MERGED /
+  NOT PRODUCTION VERIFIED**.
 - Planned portfolio work remains recorded above; it is not an active batch.
 
 **Fresh-PC local setup: LOCAL PASS**, dikonfirmasi owner 2026-09-11:

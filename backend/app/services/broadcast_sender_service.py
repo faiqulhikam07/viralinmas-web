@@ -426,16 +426,29 @@ def send_broadcast_text_parts(
 def send_broadcast_snapshot(
     *,
     client: TelegramApiClient,
-    user_id: int,
+    user_id: int | None = None,
+    chat_id: int | None = None,
     media_type: str,
     file_id: str | None,
     caption: str,
     button_text: str | None,
     button_url: str | None,
 ) -> BroadcastSendResult:
-    if user_id <= 0:
+    if (user_id is None) == (chat_id is None):
+        raise BroadcastSnapshotInvalidError(
+            "Tepat satu target user_id atau chat_id wajib diisi."
+        )
+
+    destination_id = user_id if user_id is not None else chat_id
+    assert destination_id is not None
+
+    if user_id is not None and user_id <= 0:
         raise BroadcastSnapshotInvalidError(
             "Telegram user_id tidak valid."
+        )
+    if chat_id is not None and chat_id == 0:
+        raise BroadcastSnapshotInvalidError(
+            "Telegram chat_id tidak valid."
         )
 
     validate_broadcast_snapshot(
@@ -456,9 +469,10 @@ def send_broadcast_snapshot(
 
     require_broadcast_live_gate()
 
-    require_broadcast_recipient_allowed(
-        user_id=user_id,
-    )
+    if user_id is not None:
+        require_broadcast_recipient_allowed(
+            user_id=user_id,
+        )
 
     # -------------------------------------------------
     # TEXT
@@ -473,7 +487,7 @@ def send_broadcast_snapshot(
         completed, message_id = (
             send_broadcast_text_parts(
                 client=client,
-                user_id=user_id,
+                user_id=destination_id,
                 text=caption,
                 reply_markup=reply_markup,
             )
@@ -483,7 +497,7 @@ def send_broadcast_snapshot(
             success=(
                 completed == part_count
             ),
-            user_id=user_id,
+            user_id=destination_id,
             media_type="text",
             telegram_api_called=True,
             message_id=message_id,
@@ -533,7 +547,7 @@ def send_broadcast_snapshot(
 
     if media_type == "photo":
         media_result = client.send_photo(
-            chat_id=user_id,
+            chat_id=destination_id,
             photo=file_id or "",
             caption=caption_to_send,
             reply_markup=media_reply_markup,
@@ -541,7 +555,7 @@ def send_broadcast_snapshot(
 
     else:
         media_result = client.send_video(
-            chat_id=user_id,
+            chat_id=destination_id,
             video=file_id or "",
             caption=caption_to_send,
             reply_markup=media_reply_markup,
@@ -556,7 +570,7 @@ def send_broadcast_snapshot(
     if caption_is_blank or caption_fits:
         return BroadcastSendResult(
             success=True,
-            user_id=user_id,
+            user_id=destination_id,
             media_type=media_type,
             telegram_api_called=True,
             message_id=message_id,
@@ -582,7 +596,7 @@ def send_broadcast_snapshot(
         follow_up_completed, _ = (
             send_broadcast_text_parts(
                 client=client,
-                user_id=user_id,
+                user_id=destination_id,
                 text=caption,
                 reply_markup=reply_markup,
             )
@@ -622,7 +636,7 @@ def send_broadcast_snapshot(
             completed_parts
             == total_parts
         ),
-        user_id=user_id,
+        user_id=destination_id,
         media_type=media_type,
         telegram_api_called=True,
         message_id=message_id,
