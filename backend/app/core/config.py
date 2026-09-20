@@ -34,9 +34,9 @@ class Settings(BaseSettings):
         "http://localhost:3000"
     )
 
-    bot_heartbeat_secret: str = (
-        "change-me-heartbeat"
-    )
+    # Empty by default so heartbeat authentication fails closed until an
+    # owner configures a deployment-specific secret.
+    bot_heartbeat_secret: str = ""
 
     bot_offline_after_seconds: int = 300
 

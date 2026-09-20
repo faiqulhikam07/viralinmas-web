@@ -103,14 +103,20 @@ Contract hanya mendefinisikan reference/update boundary, bukan secret store baru
 
 Metadata minimum generik yang disimpan Web sebagai registry:
 
-- `bot_id` / stable internal ID
+- `bot_key` = canonical stable cross-system bot identity
+- database integer `id` = internal Web database primary key
 - `bot_type`
 - `display_name`
 - `environment`
 - `integration_stage`
 - `version/release`
 - `status`
-- `last_heartbeat_at`
+- `last_heartbeat_at` (implemented in V1 as `last_seen_at`)
+
+V1 keeps the existing `last_seen_at` database/API field for compatibility.
+Its semantics are specifically the timestamp of the last successfully
+authenticated heartbeat accepted by Web. It is not a generic process scrape
+timestamp.
 
 Tidak ada schema DB baru yang dipaksakan di batch docs ini.
 

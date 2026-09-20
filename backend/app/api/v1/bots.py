@@ -1,8 +1,9 @@
 import hmac
+
 from fastapi import Header
 from sqlalchemy import select
+
 from app.core.config import settings
-from app.schemas.bot_registry import BotHeartbeat
 from app.models import BotStatus
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.exc import IntegrityError
@@ -10,14 +11,46 @@ from sqlalchemy.orm import Session
 from app.auth.rbac import require_admin_or_owner, require_owner
 from app.db.session import get_db
 from app.models import AdminUser, AuditLog, BotRegistry
-from app.schemas.bot_registry import BotRegistryCreate, BotRegistryData, BotRegistryUpdate, BotMonitoringSummary
+from app.schemas.bot_registry import (
+    BotHeartbeat,
+    BotMonitoringSummary,
+    BotRegistryCreate,
+    BotRegistryData,
+    BotRegistryUpdate,
+)
 from app.schemas.common import ApiResponse
-from app.services.bot_registry_service import create_bot, effective_bot_status, heartbeat_bot, list_bots, monitoring_summary, update_bot
+from app.services.bot_registry_service import (
+    create_bot,
+    effective_bot_status,
+    heartbeat_bot,
+    list_bots,
+    monitoring_summary,
+    update_bot,
+)
 
 router = APIRouter(
     prefix="/bots",
     tags=["bots"],
 )
+
+_INVALID_HEARTBEAT_SECRETS = frozenset({"", "change-me-heartbeat"})
+
+
+def _require_heartbeat_secret(supplied_secret: str | None) -> None:
+    configured_secret = settings.bot_heartbeat_secret.strip()
+    if configured_secret in _INVALID_HEARTBEAT_SECRETS:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Heartbeat authentication is not configured.",
+        )
+    if supplied_secret is None or not hmac.compare_digest(
+        configured_secret,
+        supplied_secret,
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Heartbeat secret tidak valid.",
+        )
 
 
 def _to_data(bot: BotRegistry) -> BotRegistryData:
@@ -98,25 +131,43 @@ def edit_bot(bot_id: int, payload: BotRegistryUpdate, db: Session = Depends(get_
     db.commit()
     return ApiResponse(data=_to_data(bot))
 
+@router.get("/monitoring/summary", response_model=ApiResponse[BotMonitoringSummary])
+def bot_summary(
+    db: Session = Depends(get_db),
+    current_admin: AdminUser = Depends(require_admin_or_owner),
+) -> ApiResponse[BotMonitoringSummary]:
+    return ApiResponse(data=monitoring_summary(db))
+
+
 @router.get("/{bot_id}", response_model=ApiResponse[BotRegistryData])
-def get_bot(bot_id: int, db: Session = Depends(get_db), current_admin: AdminUser = Depends(require_admin_or_owner)) -> ApiResponse[BotRegistryData]:
+def get_bot(
+    bot_id: int,
+    db: Session = Depends(get_db),
+    current_admin: AdminUser = Depends(require_admin_or_owner),
+) -> ApiResponse[BotRegistryData]:
     bot = db.get(BotRegistry, bot_id)
     if not bot:
         raise HTTPException(status_code=404, detail="Bot tidak ditemukan.")
     return ApiResponse(data=_to_data(bot))
 
-@router.post("/{bot_key}/heartbeat", response_model=ApiResponse[BotRegistryData])
-def heartbeat(bot_key: str, payload: BotHeartbeat, x_heartbeat_secret: str = Header(alias="X-Heartbeat-Secret"), db: Session = Depends(get_db)) -> ApiResponse[BotRegistryData]:
-    if not hmac.compare_digest(x_heartbeat_secret, settings.bot_heartbeat_secret):
-        raise HTTPException(status_code=401, detail="Heartbeat secret tidak valid.")
+@router.post(
+    "/{bot_key}/heartbeat",
+    response_model=ApiResponse[BotRegistryData],
+)
+def heartbeat(
+    bot_key: str,
+    payload: BotHeartbeat,
+    x_heartbeat_secret: str | None = Header(
+        default=None,
+        alias="X-Heartbeat-Secret",
+    ),
+    db: Session = Depends(get_db),
+) -> ApiResponse[BotRegistryData]:
+    _require_heartbeat_secret(x_heartbeat_secret)
 
-    bot=db.scalar(select(BotRegistry).where(BotRegistry.bot_key==bot_key))
+    bot = db.scalar(select(BotRegistry).where(BotRegistry.bot_key == bot_key))
     if not bot:
         raise HTTPException(status_code=404, detail="Bot tidak ditemukan.")
 
-    bot=heartbeat_bot(db,bot,BotStatus(payload.status))
+    bot = heartbeat_bot(db, bot, BotStatus(payload.status))
     return ApiResponse(data=_to_data(bot))
-
-@router.get("/monitoring/summary", response_model=ApiResponse[BotMonitoringSummary])
-def bot_summary(db: Session = Depends(get_db), current_admin: AdminUser = Depends(require_admin_or_owner)):
-    return ApiResponse(data=monitoring_summary(db))
