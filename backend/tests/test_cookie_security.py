@@ -1,85 +1,43 @@
-import pytest
-from fastapi import FastAPI, Request
+from datetime import datetime, timezone
+from types import SimpleNamespace
+from unittest.mock import patch
+
 from fastapi.testclient import TestClient
-from fastapi.responses import JSONResponse
+
 from app.core.config import settings
+from app.db.session import get_db
+from app.main import app
 
-# A simple test app for cookie testing without database dependency
-cookie_test_app = FastAPI()
 
-@cookie_test_app.post("/login")
-def login_endpoint(request: Request):
-    response = JSONResponse(content={"message": "ok"})
-    response.set_cookie(
-        key="viralinmas_session",
-        value="test_token_value_12345",
-        httponly=True,
-        secure=settings.app_env == "production",
-        samesite="lax",
-        max_age=12 * 60 * 60,
-        path="/",
-    )
-    return response
+def _login_response(monkeypatch, environment):
+    monkeypatch.setattr(settings, "app_env", environment)
+    admin = SimpleNamespace(id=7, username="synthetic-admin", role=SimpleNamespace(name="ADMIN"))
+    result = (admin, "synthetic-session", datetime.now(timezone.utc))
+    app.dependency_overrides[get_db] = lambda: object()
+    try:
+        with patch("app.api.v1.auth.login_admin", return_value=result):
+            return TestClient(app, raise_server_exceptions=False).post(
+                "/api/v1/auth/login",
+                json={"username": "admin", "password": "password"},
+            )
+    finally:
+        app.dependency_overrides.pop(get_db, None)
 
-def test_cookie_httponly_flag():
-    """Cookie must have HttpOnly flag."""
-    client = TestClient(cookie_test_app)
-    response = client.post("/login")
-    cookie_header = None
-    for h in response.headers.get("Set-Cookie", "").split(", "):
-        if "viralinmas_session" in h:
-            cookie_header = h
-            break
-    assert cookie_header is not None
-    assert "HttpOnly" in cookie_header
 
-def test_cookie_samesite_flag():
-    """Cookie must have SameSite=lax."""
-    client = TestClient(cookie_test_app)
-    response = client.post("/login")
-    cookie_header = None
-    for h in response.headers.get("Set-Cookie", "").split(", "):
-        if "viralinmas_session" in h:
-            cookie_header = h
-            break
-    assert cookie_header is not None
-    assert "SameSite=lax" in cookie_header
+def _cookie_header(response):
+    return response.headers["set-cookie"]
 
-def test_cookie_max_age_set():
-    """Cookie must have max-age."""
-    client = TestClient(cookie_test_app)
-    response = client.post("/login")
-    cookie_header = None
-    for h in response.headers.get("Set-Cookie", "").split(", "):
-        if "viralinmas_session" in h:
-            cookie_header = h
-            break
-    assert cookie_header is not None
-    assert "Max-Age" in cookie_header
-    assert "43200" in cookie_header
 
-def test_cookie_secure_flag_in_production(monkeypatch):
-    """Cookie must have Secure flag in production."""
-    monkeypatch.setattr(settings, "app_env", "production")
-    client = TestClient(cookie_test_app)
-    response = client.post("/login")
-    cookie_header = None
-    for h in response.headers.get("Set-Cookie", "").split(", "):
-        if "viralinmas_session" in h:
-            cookie_header = h
-            break
-    assert cookie_header is not None
-    assert "Secure" in cookie_header
+def test_real_auth_cookie_contract_in_production(monkeypatch):
+    cookie = _cookie_header(_login_response(monkeypatch, "production"))
+    assert "viralinmas_session=synthetic-session" in cookie
+    assert "HttpOnly" in cookie
+    assert "Secure" in cookie
+    assert "SameSite=lax" in cookie
+    assert "Max-Age=43200" in cookie
+    assert "Path=/" in cookie
 
-def test_cookie_secure_flag_absent_in_development(monkeypatch):
-    """Cookie should NOT have Secure flag in development (HTTP only)."""
-    monkeypatch.setattr(settings, "app_env", "development")
-    client = TestClient(cookie_test_app)
-    response = client.post("/login")
-    cookie_header = None
-    for h in response.headers.get("Set-Cookie", "").split(", "):
-        if "viralinmas_session" in h:
-            cookie_header = h
-            break
-    assert cookie_header is not None
-    assert "Secure" not in cookie_header
+
+def test_real_auth_cookie_omits_secure_outside_production(monkeypatch):
+    cookie = _cookie_header(_login_response(monkeypatch, "test"))
+    assert "Secure" not in cookie

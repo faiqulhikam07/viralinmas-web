@@ -1,7 +1,7 @@
 import hashlib
 import secrets
-from collections import defaultdict
 from datetime import datetime, timedelta, timezone
+from threading import RLock
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -15,28 +15,60 @@ SESSION_DURATION = timedelta(hours=12)
 # Rate limiting settings: 5 failed attempts per 5 minutes per IP/username
 LOGIN_MAX_FAILED_ATTEMPTS = 5
 LOGIN_LOCKOUT_WINDOW = timedelta(minutes=5)
-_failed_login_attempts: dict[str, list[datetime]] = defaultdict(list)
+_failed_login_attempts: dict[str, list[datetime]] = {}
+_rate_limit_lock = RLock()
+_MAX_RATE_LIMIT_IDENTIFIERS = 10_000
+
+
+def _normalize_identifier(identifier: str | None) -> str:
+    return (identifier or "unknown").strip().casefold()
+
+
+def _prune_expired(now: datetime) -> None:
+    expired = [
+        identifier
+        for identifier, attempts in _failed_login_attempts.items()
+        if not any(now - attempt < LOGIN_LOCKOUT_WINDOW for attempt in attempts)
+    ]
+    for identifier in expired:
+        _failed_login_attempts.pop(identifier, None)
 
 
 def is_login_rate_limited(identifier: str) -> bool:
     """Check if the given identifier (IP or username) is rate-limited."""
     now = datetime.now(timezone.utc)
-    attempts = _failed_login_attempts.get(identifier, [])
-    # Filter attempts within the window
-    valid_attempts = [t for t in attempts if now - t < LOGIN_LOCKOUT_WINDOW]
-    _failed_login_attempts[identifier] = valid_attempts
-    return len(valid_attempts) >= LOGIN_MAX_FAILED_ATTEMPTS
+    key = _normalize_identifier(identifier)
+    with _rate_limit_lock:
+        attempts = [t for t in _failed_login_attempts.get(key, []) if now - t < LOGIN_LOCKOUT_WINDOW]
+        if attempts:
+            _failed_login_attempts[key] = attempts
+        else:
+            _failed_login_attempts.pop(key, None)
+        _prune_expired(now)
+        return len(attempts) >= LOGIN_MAX_FAILED_ATTEMPTS
 
 
 def record_failed_login(identifier: str) -> None:
     """Record a failed login attempt."""
     now = datetime.now(timezone.utc)
-    _failed_login_attempts[identifier].append(now)
+    key = _normalize_identifier(identifier)
+    with _rate_limit_lock:
+        _prune_expired(now)
+        attempts = _failed_login_attempts.setdefault(key, [])
+        attempts.append(now)
+        if len(_failed_login_attempts) > _MAX_RATE_LIMIT_IDENTIFIERS:
+            oldest = min(
+                _failed_login_attempts,
+                key=lambda item: _failed_login_attempts[item][-1],
+            )
+            if oldest != key:
+                _failed_login_attempts.pop(oldest, None)
 
 
 def clear_failed_logins(identifier: str) -> None:
     """Clear failed login attempts upon successful login."""
-    _failed_login_attempts.pop(identifier, None)
+    with _rate_limit_lock:
+        _failed_login_attempts.pop(_normalize_identifier(identifier), None)
 
 
 def _hash_session_token(token: str) -> str:
@@ -51,9 +83,10 @@ def login_admin(
     user_agent: str | None = None,
 ) -> tuple[AdminUser, str, datetime] | None:
     username = username.strip()
-    ip_key = ip_address or "unknown"
+    username_key = _normalize_identifier(username)
+    ip_key = _normalize_identifier(ip_address)
 
-    if is_login_rate_limited(ip_key) or is_login_rate_limited(username):
+    if is_login_rate_limited(ip_key) or is_login_rate_limited(username_key):
         return None
 
     admin = db.scalar(
@@ -62,21 +95,21 @@ def login_admin(
 
     if admin is None:
         record_failed_login(ip_key)
-        record_failed_login(username)
+        record_failed_login(username_key)
         return None
 
     if not admin.is_active:
         record_failed_login(ip_key)
-        record_failed_login(username)
+        record_failed_login(username_key)
         return None
 
     if not verify_password(password, admin.password_hash):
         record_failed_login(ip_key)
-        record_failed_login(username)
+        record_failed_login(username_key)
         return None
 
     clear_failed_logins(ip_key)
-    clear_failed_logins(username)
+    clear_failed_logins(username_key)
 
     session_token = secrets.token_urlsafe(48)
     token_hash = _hash_session_token(session_token)

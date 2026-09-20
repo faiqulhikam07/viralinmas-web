@@ -38,7 +38,7 @@ def test_login_rate_limit_expires():
     _failed_login_attempts[identifier] = [old_time] * LOGIN_MAX_FAILED_ATTEMPTS
 
     assert not is_login_rate_limited(identifier)
-    assert len(_failed_login_attempts[identifier]) == 0
+    assert identifier not in _failed_login_attempts
 
 def test_clear_failed_logins():
     identifier = "test_ip"
@@ -46,5 +46,20 @@ def test_clear_failed_logins():
     clear_failed_logins(identifier)
 
     assert not is_login_rate_limited(identifier)
-    # clear_failed_logins sets the list to empty but keeps the key
-    assert _failed_login_attempts.get(identifier) == []
+    assert identifier not in _failed_login_attempts
+
+
+def test_login_rate_limit_normalizes_username():
+    record_failed_login(" Admin.User ")
+    assert is_login_rate_limited("admin.user") is False
+    for _ in range(LOGIN_MAX_FAILED_ATTEMPTS - 1):
+        record_failed_login("ADMIN.USER")
+    assert is_login_rate_limited("admin.user")
+
+
+def test_login_rate_limit_bounds_identifiers():
+    from app.services.auth_service import _MAX_RATE_LIMIT_IDENTIFIERS
+
+    for index in range(_MAX_RATE_LIMIT_IDENTIFIERS + 100):
+        record_failed_login(f"invalid-{index}")
+    assert len(_failed_login_attempts) <= _MAX_RATE_LIMIT_IDENTIFIERS

@@ -1,70 +1,51 @@
 import pytest
-from fastapi import FastAPI, Request, status
 from fastapi.testclient import TestClient
-from fastapi.responses import JSONResponse
+
 from app.core.config import settings
+from app.main import app
 
-# A simple test app for CSRF testing without database dependency
-csrf_test_app = FastAPI()
 
-@csrf_test_app.middleware("http")
-async def csrf_test_middleware(request: Request, call_next):
-    if request.method in {"POST", "PUT", "PATCH", "DELETE"}:
-        origin = request.headers.get("origin")
-        referer = request.headers.get("referer")
+def _client(monkeypatch, *, production=True):
+    monkeypatch.setattr(settings, "app_env", "production" if production else "test")
+    return TestClient(app, raise_server_exceptions=False)
 
-        allowed_origins = [settings.frontend_origin]
-        if settings.csrf_allowed_origins:
-            allowed_origins.extend([o.strip() for o in settings.csrf_allowed_origins.split(",") if o.strip()])
 
-        if origin or referer:
-            matched = False
-            source = origin or referer
-            for ao in allowed_origins:
-                if source.startswith(ao):
-                    matched = True
-                    break
-            if not matched and settings.app_env == "production":
-                return JSONResponse(
-                    status_code=status.HTTP_403_FORBIDDEN,
-                    content={"detail": "CSRF validation failed: Invalid Origin/Referer."},
-                )
-
-    response = await call_next(request)
-    return response
-
-@csrf_test_app.post("/test")
-def dummy_endpoint():
-    return {"message": "success"}
-
-def test_csrf_middleware_allows_valid_origin():
-    client = TestClient(csrf_test_app)
-    response = client.post(
-        "/test",
-        headers={"origin": settings.frontend_origin}
+def test_actual_middleware_allows_exact_origin(monkeypatch):
+    response = _client(monkeypatch).post(
+        "/__csrf_probe__",
+        headers={"origin": settings.frontend_origin},
     )
-    assert response.status_code == 200
+    assert response.status_code == 404
 
-def test_csrf_middleware_blocks_invalid_origin_in_production(monkeypatch):
-    monkeypatch.setattr(settings, "app_env", "production")
-    client = TestClient(csrf_test_app)
-    response = client.post(
-        "/test",
-        headers={"origin": "http://evil-site.com"}
-    )
-    assert response.status_code == 403
-    assert "CSRF validation failed" in response.json()["detail"]
 
-def test_csrf_middleware_blocks_invalid_referer_in_production(monkeypatch):
-    monkeypatch.setattr(settings, "app_env", "production")
-    client = TestClient(csrf_test_app)
-    response = client.post(
-        "/test",
-        headers={"referer": "http://evil-site.com/path"}
+def test_actual_middleware_allows_referer_path(monkeypatch):
+    response = _client(monkeypatch).post(
+        "/__csrf_probe__",
+        headers={"referer": f"{settings.frontend_origin}/admin?tab=one"},
     )
+    assert response.status_code == 404
+
+
+@pytest.mark.parametrize(
+    "header",
+    [
+        {"origin": f"{settings.frontend_origin}.evil.test"},
+        {"referer": f"{settings.frontend_origin}.evil.test/path"},
+        {"origin": "https://unrelated.example"},
+        {"origin": "not a url"},
+        {"referer": "https://"},
+    ],
+)
+def test_actual_middleware_rejects_invalid_sources_in_production(monkeypatch, header):
+    response = _client(monkeypatch).post("/__csrf_probe__", headers=header)
     assert response.status_code == 403
 
-def test_csrf_middleware_allows_no_origin_or_referer():
-    client = TestClient(csrf_test_app)
-    response = client.post("/test")
-    assert response.status_code == 200
+
+def test_actual_middleware_allows_machine_request_without_source(monkeypatch):
+    response = _client(monkeypatch).post("/__csrf_probe__")
+    assert response.status_code == 404
+
+
+def test_actual_middleware_does_not_filter_get(monkeypatch):
+    response = _client(monkeypatch).get("/__csrf_probe__", headers={"origin": "not a url"})
+    assert response.status_code == 404

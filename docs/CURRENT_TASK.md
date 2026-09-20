@@ -1,28 +1,27 @@
 # Current Task
 
-**Status:** P14A / PAY-023 DONE / MERGED / STABLE ON MAIN @ `99fb560` /
-LOCAL VERIFIED / NOT PRODUCTION VERIFIED
+**Status:** P14 — LOCAL PREPARATION VERIFIED / MERGE PENDING /
+PRODUCTION NOT VERIFIED / NOT DEPLOYED
 **Updated:** 2026-09-20
 
 ## Latest stable checkpoint
 
-- Branch closeout (verified locally): `docs/pay023-merge-closeout`.
-- HEAD (verified locally): `99fb560` — `feat(payment): add strict-green channel
-  group broadcast`.
-- Local `main` and `origin/main` point to `99fb560`.
-- Latest completed major batch: P14A / PAY-023 Payment Broadcast
-  Channel/Group Strict-Green Parity.
-- Latest documented automated baseline: targeted **111 passed**; full backend
-  **1349 passed / 17 skipped**; frontend lint, TypeScript check, and production
-  build PASS; browser QA desktop/tablet/mobile PASS; disposable PostgreSQL 18.4
-  fresh/old-head migration proof PASS.
+- Branch (verified locally): `chore/payment-production-readiness-v2`.
+- HEAD (verified locally): `f37f172` — `chore(payment): checkpoint P14
+  production readiness`.
+- Base stable checkpoint: `41c8a7b`.
+- Latest completed major batch: P14 security hardening and local production
+  preparation.
+- Previous documented baseline: targeted 111; full backend **1362 passed /
+  17 skipped**; frontend lint/TypeScript/build PASS; browser QA PASS; disposable
+  PostgreSQL PASS.
 - The baseline above is historical checkpoint evidence, not a fresh test run
   for this documentation-only batch.
 
-## Latest PAY-023 checkpoint
+## P14 checkpoint
 
 - Task: `P14A / PAY-023 — PAYMENT Broadcast Channel/Group Strict-Green Parity`.
-- PAY-023 is merged and stable on `main` at `99fb560`.
+- PAY-023 remains merged/stable on main at `99fb560`.
 - New Web write audiences: `all_users`, `active_members`, `channel_group`.
   Historical `pending`/`package` remain readable, but a fresh legacy planned job
   without `execution_requested_at` is no longer dispatchable.
@@ -50,7 +49,7 @@ LOCAL VERIFIED / NOT PRODUCTION VERIFIED
 
 ## PROSES
 
-- NONE. PAY-023 merge closeout documentation is complete.
+- Final security hardening and local closeout; owner merge decision pending.
 
 ## P14 READINESS SNAPSHOT
 
@@ -64,12 +63,17 @@ LOCAL VERIFIED / NOT PRODUCTION VERIFIED
 - Deployment runbook kini memisahkan owner authorization, backup/revision
   inspection, migration ordering, process map, health, dan rollback.
 - Browser QA isolated verification pass untuk OWNER and ADMIN routing.
-- Worker Topology diputuskan dengan merekomendasikan penambahan workers ke `ecosystem.config.js`.
-- Security classification: CSRF/CORS/Session/RBAC diverifikasi PASS, dengan Nginx rate-limiting di-classify FIXABLE LOCAL / BLOCKED OWNER POLICY.
+- Currently configured PM2 processes remain API, frontend, and payment-bot only.
+  Additional workers are recommendations requiring owner authorization, not active
+  production processes.
+- Security hardening in this batch covers exact CSRF origin matching, real auth
+  cookie coverage, bounded/thread-safe in-process login limiting, and deploy
+  script static ordering regression.
 
 ## NEXT
 
-- P14 — Payment WEB Production Readiness Preparation (LOCAL PREPARATION VERIFIED).
+- P14 — Payment WEB Production Readiness Preparation. Merge is pending; production
+  remains NOT VERIFIED / NOT DEPLOYED.
 
 ## Boundaries
 

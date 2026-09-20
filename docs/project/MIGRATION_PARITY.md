@@ -101,9 +101,12 @@ Status ini mengikuti `payment-bot` sebagai baseline final business logic.
   full backend **1349 passed / 17 skipped**, frontend lint/tsc/build PASS, isolated
   browser QA desktop/tablet/mobile PASS. No production/live Telegram/deploy.
 - **P14 Payment WEB Production Readiness Preparation:** **LOCAL AUDIT /
-  NON-PRODUCTION ONLY** pada `chore/payment-production-readiness-v2` berbasis
+  LOCAL PREPARATION VERIFIED / MERGE PENDING / PRODUCTION NOT VERIFIED / NOT
+  DEPLOYED** pada `chore/payment-production-readiness-v2` @ `f37f172`, berbasis
   `41c8a7b`. Backup/restore portability blocker diperbaiki dan dibuktikan dengan
-  local PostgreSQL 18.4 (`3 passed`); Docker tetap opt-in. Production backup,
+  local PostgreSQL 18.4 (`3 passed`); Docker tetap opt-in. Final security
+  hardening mencakup exact CSRF origins, real auth cookie coverage, bounded
+  thread-safe login limiter, dan deploy ordering regression. Production backup,
   deployment, provider/live callback, migration verification, dan live Telegram
   tetap unverified atau memerlukan authorization.
 

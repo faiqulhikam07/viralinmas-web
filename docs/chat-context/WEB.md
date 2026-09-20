@@ -1,8 +1,8 @@
 # WEB Chat Context
 
 **Updated:** 2026-09-20
-**Status:** P14A / PAY-023 DONE / MERGED / STABLE ON MAIN @ `99fb560` /
-LOCAL VERIFIED / NOT PRODUCTION VERIFIED
+**Status:** P14 — LOCAL PREPARATION VERIFIED / MERGE PENDING /
+PRODUCTION NOT VERIFIED / NOT DEPLOYED
 
 ## Purpose
 
@@ -12,19 +12,19 @@ source of truth.
 ## Latest verified local checkpoint
 
 - Repository: `C:\dev-vir\viralinmas-web`.
-- Stable branch: `main`.
-- Stable HEAD: `99fb560`; local `main` and `origin/main` point to the same commit.
-- Current closeout branch: `docs/pay023-merge-closeout`.
-- Latest completed major batch: P14A / PAY-023 Payment Broadcast
-  Channel/Group Strict-Green Parity.
-- Latest documented baseline: targeted 111 passed; full backend 1349 passed /
-  17 skipped; frontend lint/type/build PASS; browser QA desktop/tablet/mobile
-  PASS; disposable PostgreSQL 18.4 fresh/old-head migration proof PASS.
+- Stable branch: `main` @ `99fb560`.
+- Current P14 branch: `chore/payment-production-readiness-v2` @ `f37f172`.
+- Base checkpoint: `41c8a7b`.
+- Latest documented baseline before final security hardening: backend 1362
+  passed / 17 skipped; frontend lint/type/build PASS; browser QA PASS;
+  disposable PostgreSQL PASS.
 - Production and deployment remain NOT VERIFIED / NOT DEPLOYED.
 
-## PAY-023 merged checkpoint
+## P14 local preparation checkpoint
 
-- PAY-023 is merged and stable on main at `99fb560`.
+- PAY-023 remains merged and stable on main at `99fb560`.
+- Final security hardening covers exact CSRF origins, real auth cookie behavior,
+  bounded/thread-safe login rate limiting, and deploy ordering regression.
 - Web Broadcast now supports OWNER-only `channel_group` planning using the existing
   Payment Bot sender and strict-green verification shared by discovery, planning,
   and every worker attempt/retry.
@@ -43,8 +43,6 @@ continuity; refresh dynamic facts from the repo.
 
 ## Next
 
-P14 — Payment WEB Production Readiness Preparation. Deployment and production
-verification remain separate. P14 local audit fixed the backup/restore test's
-unnecessary Docker default; disposable PostgreSQL 18.4 proof passed, while
-production backup, provider, deployment, and migration verification remain
-unverified.
+P14 — Payment WEB Production Readiness Preparation. Merge is pending; production
+backup, provider, deployment, migration verification, and live Telegram/payment
+remain unverified and not deployed.

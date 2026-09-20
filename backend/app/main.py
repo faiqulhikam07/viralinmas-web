@@ -1,3 +1,5 @@
+from urllib.parse import urlsplit
+
 from fastapi import FastAPI, Request, Response, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -22,6 +24,43 @@ app.add_middleware(
 )
 
 
+def _canonical_origin(value: str, *, allow_path: bool = False) -> str | None:
+    try:
+        parsed = urlsplit(value.strip())
+    except ValueError:
+        return None
+    if parsed.scheme not in {"http", "https"} or not parsed.hostname:
+        return None
+    if not allow_path and (parsed.path not in {"", "/"} or parsed.query or parsed.fragment):
+        return None
+    try:
+        port = parsed.port
+    except ValueError:
+        return None
+    host = parsed.hostname.lower()
+    if ":" in host and not host.startswith("["):
+        host = f"[{host}]"
+    default_port = 80 if parsed.scheme == "http" else 443
+    port_suffix = f":{port}" if port is not None and port != default_port else ""
+    return f"{parsed.scheme}://{host}{port_suffix}"
+
+
+def _allowed_csrf_origins() -> set[str]:
+    values = [settings.frontend_origin]
+    if settings.csrf_allowed_origins:
+        values.extend(settings.csrf_allowed_origins.split(","))
+    return {
+        origin
+        for value in values
+        if (origin := _canonical_origin(value)) is not None
+    }
+
+
+def _csrf_source_matches(source: str, allowed_origins: set[str], *, is_referer: bool) -> bool:
+    origin = _canonical_origin(source, allow_path=is_referer)
+    return origin is not None and origin in allowed_origins
+
+
 @app.middleware("http")
 async def csrf_protection_middleware(request: Request, call_next):
     if request.method in {"POST", "PUT", "PATCH", "DELETE"}:
@@ -30,19 +69,14 @@ async def csrf_protection_middleware(request: Request, call_next):
         if not path.endswith("/health"):
             origin = request.headers.get("origin")
             referer = request.headers.get("referer")
-            allowed_origins = [settings.frontend_origin]
-            if settings.csrf_allowed_origins:
-                allowed_origins.extend(
-                    [o.strip() for o in settings.csrf_allowed_origins.split(",") if o.strip()]
-                )
             if origin or referer:
-                matched = False
+                allowed_origins = _allowed_csrf_origins()
                 source = origin or referer
-                for ao in allowed_origins:
-                    if source.startswith(ao):
-                        matched = True
-                        break
-                if not matched and settings.app_env == "production":
+                if not _csrf_source_matches(
+                    source,
+                    allowed_origins,
+                    is_referer=origin is None,
+                ) and settings.app_env == "production":
                     return JSONResponse(
                         status_code=status.HTTP_403_FORBIDDEN,
                         content={"detail": "CSRF validation failed: Invalid Origin/Referer."},

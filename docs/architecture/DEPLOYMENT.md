@@ -45,6 +45,13 @@ tooling. Environment staging permanen beserta URL/deployment process:
 - Bot token web dan bot konsisten.
 - Nginx mengarahkan domain ke frontend dan API.
 - Deployment dijalankan manusia setelah preflight.
+- PM2 config currently defines only `viralinmas-api`, `viralinmas-web`, and
+  `payment-bot`. Transaction, membership, broadcast, expiry, and monitor
+  workers are recommendations requiring explicit owner authorization; they are
+  not active processes by implication.
+- Login rate limiting is in-process memory. With the configured two Uvicorn
+  workers, each worker maintains an independent limiter; this is local
+  protection, not a distributed/global production control.
 
 ## Urutan aman
 
