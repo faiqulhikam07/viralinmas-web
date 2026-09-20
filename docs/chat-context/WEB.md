@@ -1,7 +1,7 @@
 # WEB Chat Context
 
 **Updated:** 2026-09-20
-**Status:** P14 — LOCAL PREPARATION VERIFIED / MERGE PENDING /
+**Status:** P14 — LOCAL PREPARATION VERIFIED / MERGED /
 PRODUCTION NOT VERIFIED / NOT DEPLOYED
 
 ## Purpose
@@ -12,8 +12,8 @@ source of truth.
 ## Latest verified local checkpoint
 
 - Repository: `C:\dev-vir\viralinmas-web`.
-- Stable branch: `main` @ `99fb560`.
-- Current P14 branch: `chore/payment-production-readiness-v2` @ `f37f172`.
+- Stable branch: `main` @ `0eafcd0`.
+- P14 merged: main @ `0eafcd0` (fast-forward from `chore/payment-production-readiness-v2` @ `f37f172`).
 - Base checkpoint: `41c8a7b`.
 - Latest documented baseline before final security hardening: backend 1362
   passed / 17 skipped; frontend lint/type/build PASS; browser QA PASS;
@@ -43,6 +43,6 @@ continuity; refresh dynamic facts from the repo.
 
 ## Next
 
-P14 — Payment WEB Production Readiness Preparation. Merge is pending; production
-backup, provider, deployment, migration verification, and live Telegram/payment
-remain unverified and not deployed.
+P14 — Payment WEB Production Readiness Preparation. Merge completed;
+production remains NOT VERIFIED / NOT DEPLOYED. Latest stable:
+main @ 0eafcd0.

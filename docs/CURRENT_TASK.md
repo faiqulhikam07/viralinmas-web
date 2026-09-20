@@ -1,14 +1,13 @@
 # Current Task
 
-**Status:** P14 — LOCAL PREPARATION VERIFIED / MERGE PENDING /
-PRODUCTION NOT VERIFIED / NOT DEPLOYED
+**Status:** P14 — DONE / MERGED / STABLE ON MAIN @ 0eafcd0 /
+LOCAL PREPARATION VERIFIED / PRODUCTION NOT VERIFIED / NOT DEPLOYED
 **Updated:** 2026-09-20
 
 ## Latest stable checkpoint
 
-- Branch (verified locally): `chore/payment-production-readiness-v2`.
-- HEAD (verified locally): `f37f172` — `chore(payment): checkpoint P14
-  production readiness`.
+- Branch (verified locally): `main`.
+- HEAD (verified locally): `0eafcd0` — `fix(security): harden P14 production readiness`.
 - Base stable checkpoint: `41c8a7b`.
 - Latest completed major batch: P14 security hardening and local production
   preparation.
@@ -49,7 +48,7 @@ PRODUCTION NOT VERIFIED / NOT DEPLOYED
 
 ## PROSES
 
-- Final security hardening and local closeout; owner merge decision pending.
+- Final security hardening and local closeout; merge completed.
 
 ## P14 READINESS SNAPSHOT
 
@@ -72,8 +71,8 @@ PRODUCTION NOT VERIFIED / NOT DEPLOYED
 
 ## NEXT
 
-- P14 — Payment WEB Production Readiness Preparation. Merge is pending; production
-  remains NOT VERIFIED / NOT DEPLOYED.
+- P14 — Payment WEB Production Readiness Preparation. Merge completed;
+  production remains NOT VERIFIED / NOT DEPLOYED.
 
 ## Boundaries
 

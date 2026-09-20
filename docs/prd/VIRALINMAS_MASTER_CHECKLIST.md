@@ -7,7 +7,7 @@
 > Checklist ini adalah sumber utama untuk **status implementasi aktual**. Master PRD menentukan arah; checklist ini menentukan apa yang sudah selesai, sedang diverifikasi, direncanakan, atau ditunda.
 
 **Portfolio execution state:** P14A / PAY-023 DONE / MERGED / STABLE ON MAIN @
-`99fb560` / LOCAL VERIFIED / NOT PRODUCTION VERIFIED. Status `PLANNED`,
+`0eafcd0` / LOCAL VERIFIED / NOT PRODUCTION VERIFIED. Status `PLANNED`,
 `DEFERRED`, atau `BLOCKED` lain di tabel bukan active task.
 
 ## Legenda Status
@@ -368,7 +368,7 @@ Status exit criteria:
 # M. Current Portfolio Checkpoint
 
 **Latest portfolio checkpoint:** `P14A / PAY-023` — **DONE / MERGED / STABLE ON
-MAIN @ `99fb560` / LOCAL VERIFIED / NOT PRODUCTION VERIFIED**.
+MAIN @ `0eafcd0` / LOCAL VERIFIED / NOT PRODUCTION VERIFIED**.
 Evidence PAY-023: targeted **111 passed**; full backend **1349 passed / 17 skipped**;
 frontend lint / `tsc --noEmit` / build PASS (38 route); disposable PostgreSQL 18.4
 port 55491 fresh/old-head/roundtrip/check PASS dan telah dihapus; browser QA
@@ -388,37 +388,15 @@ Final automated browser smoke **39/39 PASS** (Edge headless, harness di luar rep
 Recovery audit Payment `93281f3` ("fix(payment): repair recovery VIP group mapping"): fix `cursor` bug pada `services/recovery_service.py::_current_vip_group_ids()` milik payment-bot; WEB tidak terdampak dan tidak memerlukan source change; tidak ada Telegram recovery scan yang disalin ke WEB.
 Catatan P12 bahwa Channel/Grup Telegram-only telah disupersede PAY-023. Yang tetap
 Telegram-only adalah Test ke Saya dan premium/custom emoji capture.
-**Active P14 — PAYMENT WEB PRODUCTION READINESS PREPARATION:** **LOCAL AUDIT /
-NON-PRODUCTION ONLY** pada branch `chore/payment-production-readiness-v2`, base
-`41c8a7b`. Backup/restore portability fixed and locally verified; runbook now
-documents owner authorization, backup-before-migration, revision inspection,
-process map, health, and rollback. Production DB, deployment, provider/live
-callback, live Telegram/payment, and secret verification remain blocked or
-unverified.
-**Portfolio items (not active):** RENT-003..006 **PLANNED / PAUSED BY OWNER
-PRIORITY**; Media/Menfess (MEDIA-\*, MEN-\*) **PAUSED**; PUB-005 menunggu
-keputusan owner; COM-008 **BLOCKED** / COM-009 **PLANNED**. Production tetap
-NOT DEPLOYED / NOT VERIFIED. Tidak ada NEXT coding/production batch sampai
-owner memberi instruksi.
-**Sebelumnya:** `WEB CONTROL PLANE MILESTONE CLOSEOUT`
-(**DEVELOPMENT MILESTONE COMPLETE / MERGED / STABLE ON MAIN**: `aee44c0` + `8884908`).
-Scope yang diaudit: Payment Web + Phase 2A + Phase 2B + Phase 2C + Monitor Bot V1.
-Evidence: full backend **1173 passed / 16 gated skips / 0 failed**;
-Alembic single head `f3a7c9e1b5d2`; `alembic check` clean; fresh-upgrade dan old-head (`a1b2c3d4e5f6`) → head keduanya PASS.
-PostgreSQL disposable proofs diulang: ops **7 PASS** (55446), monitor **4 PASS** (55446),
-backup+restore drill **3 PASS** (55447→55448), B12 roundtrip **10 PASS** (55442),
-B11 payment **36 PASS** + retry/idempotency **7 PASS** (55443).
-Frontend: eslint / `tsc --noEmit` / `next build` (30 route) PASS.
-2 blocker terisolasi diperbaiki: stale Alembic head assertion di B12 roundtrip test DAN di B09B migration rehearsal;
-keduanya kini menurunkan head dari metadata migrasi Alembic (`HEAD_REVISION`) alih-alih hardcode.
-B09B diremediasi dan diverifikasi di disposable PostgreSQL 16.15 (`127.0.0.1:55449`, `viralinmas_b09b_test`):
-**B09B migration rehearsal 15 PASS** (sebelumnya 3 failed / 12 passed), **B09B PG 27 PASS**, **B09B guard unit 184 PASS**.
-Temuan yang dibuktikan lalu diasersi: downgrade lintas revisi TIDAK atomik (`transaction_per_migration=True`) —
-downgrade dari head ke `b04f1a2c3d4e` sudah menghapus tabel Phase 2B/2A/MON sebelum guard B09B menolak di revisi `a1b2c3d4e5f6`,
-sementara schema dan data milik step B09B tetap utuh. Dicatat di `docs/architecture/DEPLOYMENT.md`.
-Kontradiksi docs di `docs/project/MIGRATION_PARITY.md` (B11 `IN PROGRESS`, B12 `MERGE PENDING`) diperbaiki.
-**Production verification/deployment TIDAK diklaim**; tidak ada Telegram live; tidak ada Git mutation.
-CHANGELOG belum diubah (repo rule: hanya milestone stable/merged).
+**Active P14 — PAYMENT WEB PRODUCTION READINESS PREPARATION:** Merge completed;
+  production remains NOT VERIFIED / NOT DEPLOYED. P14 local preparation merged
+  into main @ 0eafcd0. Next production/deployment phase requires explicit owner
+  authorization — do not invent P15. Portfolio items (not active): RENT-003..006
+  PLANNED / PAUSED BY OWNER PRIORITY; Media/Menfess PAUSED; PUB-005 menunggu
+  keputusan owner; COM-008 BLOCKED / COM-009 PLANNED. Production NOT DEPLOYED /
+  NOT VERIFIED. Tidak ada NEXT coding/production batch sampai owner memberi
+  instruksi. Sebelumnya: WEB CONTROL PLANE MILESTONE CLOSEOUT (DEVELOPMENT
+  MILESTONE COMPLETE / MERGED / STABLE ON MAIN: aee44c0 + 8884908).
 
 **Sebelumnya:** `Monitor Bot V1 (MON-001..MON-009)` (**DONE / MERGED / STABLE ON MAIN**: `5753b9e`):
 MON-001 skeleton (config fail-closed, transport injectable, runner + `--once`/`--dry-run`) + MON-002..007
