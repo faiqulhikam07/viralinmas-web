@@ -3,6 +3,23 @@
 This changelog records stable/merged milestones only. Active work belongs in
 `docs/CURRENT_TASK.md`; portfolio status belongs in the Master Checklist.
 
+## 2026-09-20
+
+### Web — P14A / PAY-023 Broadcast Channel/Group Strict-Green Parity
+
+- Stable on main: `99fb560` (`feat(payment): add strict-green channel group
+  broadcast`).
+- Added `channel_group` audience with backend-authoritative strict-green
+  eligibility for discovery, planning, and every worker attempt/retry.
+- Recipient user/chat snapshot, target fingerprint, and idempotency safeguards
+  are persisted through migration `1e2f3a4b5c6d -> 2f4a6c8e0b1d`.
+- Evidence: targeted **111 PASS**; full backend **1349 passed / 17 skipped**;
+  frontend lint, TypeScript, and production build PASS; browser QA
+  desktop/tablet/mobile PASS; disposable PostgreSQL 18.4 fresh/old-head proof
+  PASS.
+- No live Telegram execution or production deployment/verification was
+  performed.
+
 ## 2026-09-19
 
 ### Web — P12 / PAY-022 Payment Web Finalization (Latest Payment Parity V2)

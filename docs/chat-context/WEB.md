@@ -1,7 +1,8 @@
 # WEB Chat Context
 
 **Updated:** 2026-09-20
-**Status:** P14A / PAY-023 DONE / LOCAL VERIFIED — NOT MERGED / NOT PRODUCTION VERIFIED
+**Status:** P14A / PAY-023 DONE / MERGED / STABLE ON MAIN @ `99fb560` /
+LOCAL VERIFIED / NOT PRODUCTION VERIFIED
 
 ## Purpose
 
@@ -11,18 +12,19 @@ source of truth.
 ## Latest verified local checkpoint
 
 - Repository: `C:\dev-vir\viralinmas-web`.
-- Branch: `chore/payment-production-readiness`.
-- HEAD: `310a94f`; local `main` and `origin/main` point to the same commit.
-- Latest completed major batch: P13 Payment Web development closeout
-  (implementation checkpoint `7f53ae1`).
-- Latest documented baseline: backend 1328 passed / 17 skipped; frontend
-  lint/type/build PASS; browser smoke 39/39 PASS.
+- Stable branch: `main`.
+- Stable HEAD: `99fb560`; local `main` and `origin/main` point to the same commit.
+- Current closeout branch: `docs/pay023-merge-closeout`.
+- Latest completed major batch: P14A / PAY-023 Payment Broadcast
+  Channel/Group Strict-Green Parity.
+- Latest documented baseline: targeted 111 passed; full backend 1349 passed /
+  17 skipped; frontend lint/type/build PASS; browser QA desktop/tablet/mobile
+  PASS; disposable PostgreSQL 18.4 fresh/old-head migration proof PASS.
 - Production and deployment remain NOT VERIFIED / NOT DEPLOYED.
 
-## Active PAY-023 candidate
+## PAY-023 merged checkpoint
 
-- Branch `feat/payment-broadcast-channel-group-v1`, base/current pre-edit HEAD
-  `ffa7a42`; changes are uncommitted and no Git mutation was performed.
+- PAY-023 is merged and stable on main at `99fb560`.
 - Web Broadcast now supports OWNER-only `channel_group` planning using the existing
   Payment Bot sender and strict-green verification shared by discovery, planning,
   and every worker attempt/retry.
@@ -41,4 +43,5 @@ continuity; refresh dynamic facts from the repo.
 
 ## Next
 
-Owner review / Git decision. Deployment and production verification remain separate.
+P14 — Payment WEB Production Readiness Preparation. Deployment and production
+verification remain separate.

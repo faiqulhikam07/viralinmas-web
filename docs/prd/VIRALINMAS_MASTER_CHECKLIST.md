@@ -6,8 +6,9 @@
 
 > Checklist ini adalah sumber utama untuk **status implementasi aktual**. Master PRD menentukan arah; checklist ini menentukan apa yang sudah selesai, sedang diverifikasi, direncanakan, atau ditunda.
 
-**Portfolio execution state:** P14A / PAY-023 DONE / LOCAL VERIFIED — NOT MERGED /
-NOT PRODUCTION VERIFIED. Status `PLANNED`, `DEFERRED`, atau `BLOCKED` lain di tabel bukan active task.
+**Portfolio execution state:** P14A / PAY-023 DONE / MERGED / STABLE ON MAIN @
+`99fb560` / LOCAL VERIFIED / NOT PRODUCTION VERIFIED. Status `PLANNED`,
+`DEFERRED`, atau `BLOCKED` lain di tabel bukan active task.
 
 ## Legenda Status
 
@@ -110,7 +111,7 @@ Tag verifikasi yang digunakan: `CODED`, `UNIT`, `INTEGRATION`, `LOCAL-SMOKE`, `E
 | PAY-020 | Audit trail | DONE | Existing baseline |
 | PAY-021 | Dangerous recovery tetap guarded | DONE / LOCAL VERIFIED | execution-disabled state does NOT create unsafe fallback; recovery fails closed; exact transaction items/package identity required; no fuzzy matching; retry cap/checkpoint rules enforced |
 | PAY-022 | Broadcast Selective Parity Cleanup | DONE / MERGED / STABLE ON MAIN @ `b20f628` (P12) | Selective parity: NEW broadcast hanya `all_users`/`active_members` (422 untuk legacy NEW plan); historical `pending`/`package` tetap readable/dispatchable + snapshot usable tanpa rewrite; tanpa migration (head `1e2f3a4b5c6d`); disposable PG 18.4 proof (fresh upgrade, single head, alembic check, 12 checks) + B09B PG 27 PASS; PAY-022 31 + parity 32 + hardening 31 + recovery 19 PASS; full backend 1328/17; frontend lint/tsc/build PASS; browser QA 6/6; production-only gates: production payment-provider/live callback verification (provider canonical belum dibuktikan), deployment, production migration verification |
-| PAY-023 | Broadcast Channel/Group Strict-Green Parity | DONE / LOCAL VERIFIED — NOT MERGED / NOT PRODUCTION VERIFIED (P14A) | Branch `feat/payment-broadcast-channel-group-v1`, pre-edit HEAD/base `ffa7a42`, uncommitted. NEW audience menambah `channel_group`; canonical backend strict-green untuk discovery/planning/every worker attempt; existing registry sources only; user/chat exactly-one recipient + JSONB snapshot + fingerprint; migration `2f4a6c8e0b1d` linear; 111 targeted + full backend 1349/17; frontend lint/tsc/build; disposable PG18 fresh/old-head/roundtrip/check; isolated browser desktop/tablet/mobile PASS. No commit/push/deploy/live Telegram/production. |
+| PAY-023 | Broadcast Channel/Group Strict-Green Parity | DONE / MERGED / STABLE ON MAIN @ `99fb560` / LOCAL VERIFIED / NOT PRODUCTION VERIFIED (P14A) | NEW audience menambah `channel_group`; canonical backend strict-green untuk discovery/planning/every worker attempt; existing registry sources only; user/chat exactly-one recipient + JSONB snapshot + fingerprint; migration `2f4a6c8e0b1d` linear; 111 targeted + full backend 1349/17; frontend lint/tsc/build; disposable PG18 fresh/old-head/roundtrip/check; isolated browser desktop/tablet/mobile PASS. No production/deploy/live Telegram verification. |
 
 #### PAY-022 — Broadcast Selective Parity Cleanup (historical baseline)
 
@@ -140,8 +141,8 @@ Tag verifikasi yang digunakan: `CODED`, `UNIT`, `INTEGRATION`, `LOCAL-SMOKE`, `E
 
 #### PAY-023 — Broadcast Channel/Group Strict-Green Parity
 
-- **Status:** DONE / LOCAL VERIFIED — NOT MERGED / NOT PRODUCTION VERIFIED;
-  belum commit/push/merge.
+- **Status:** DONE / MERGED / STABLE ON MAIN @ `99fb560`; LOCAL VERIFIED /
+  NOT PRODUCTION VERIFIED.
 - **NEW write audiences:** `all_users`, `active_members`, `channel_group`.
   `pending`/`package` tetap readable sebagai legacy, tetapi fresh legacy planned
   job tanpa `execution_requested_at` ditolak saat dispatch; historical already
@@ -366,16 +367,13 @@ Status exit criteria:
 
 # M. Current Portfolio Checkpoint
 
-**Batch aktif:** `P14A / PAY-023` — **DONE / LOCAL VERIFIED — NOT MERGED /
-NOT PRODUCTION VERIFIED**.
-
-Candidate berada di branch `feat/payment-broadcast-channel-group-v1` dengan
-pre-edit HEAD/base `ffa7a42`; working tree sengaja berisi perubahan uncommitted.
+**Latest portfolio checkpoint:** `P14A / PAY-023` — **DONE / MERGED / STABLE ON
+MAIN @ `99fb560` / LOCAL VERIFIED / NOT PRODUCTION VERIFIED**.
 Evidence PAY-023: targeted **111 passed**; full backend **1349 passed / 17 skipped**;
 frontend lint / `tsc --noEmit` / build PASS (38 route); disposable PostgreSQL 18.4
 port 55491 fresh/old-head/roundtrip/check PASS dan telah dihapus; browser QA
 isolated desktop + 768x1024 + 390x844 PASS, no horizontal overflow/console error.
-No Git mutation, production, deployment, secret, atau live Telegram.
+Production, deployment, secret, atau live Telegram tidak disentuh.
 
 **Latest completed Web checkpoint:** `P13 — PAYMENT WEB FINAL DEVELOPMENT
 CLOSEOUT` (**DONE / LOCAL VERIFIED**, implementation checkpoint `7f53ae1`;
@@ -440,8 +438,9 @@ Status ringkas batch sebelumnya (detail evidence ada di Git history / audit / CH
   connector dan production scheduler/cron rollout **BELUM**;
 - WEB MILESTONE CLOSEOUT: **DEVELOPMENT MILESTONE COMPLETE / MERGED / STABLE ON MAIN**
   (`aee44c0` + `8884908`; MON-010 tetap DEFERRED);
-- Active development focus: **P14A / PAY-023 DONE / LOCAL VERIFIED — NOT MERGED /
-  NOT PRODUCTION VERIFIED**.
+- Active development focus: **P14 / Payment WEB Production Readiness
+  Preparation**; PAY-023 is **DONE / MERGED / STABLE ON MAIN @ `99fb560` /
+  LOCAL VERIFIED / NOT PRODUCTION VERIFIED**.
 - Planned portfolio work remains recorded above; it is not an active batch.
 
 **Fresh-PC local setup: LOCAL PASS**, dikonfirmasi owner 2026-09-11:

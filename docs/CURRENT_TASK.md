@@ -1,28 +1,28 @@
 # Current Task
 
-**Status:** P14A / PAY-023 DONE / LOCAL VERIFIED — NOT MERGED / NOT PRODUCTION VERIFIED
+**Status:** P14A / PAY-023 DONE / MERGED / STABLE ON MAIN @ `99fb560` /
+LOCAL VERIFIED / NOT PRODUCTION VERIFIED
 **Updated:** 2026-09-20
 
 ## Latest stable checkpoint
 
-- Branch (verified locally): `chore/payment-production-readiness`.
-- HEAD (verified locally): `310a94f` — `docs(project): refresh GPT chat rules`.
-- Local `main` and `origin/main` also point to `310a94f`.
-- Latest completed major batch: P13 Payment Web development closeout; stable
-  implementation checkpoint `7f53ae1`.
-- Latest documented automated baseline for that checkpoint: backend
-  **1328 passed / 17 skipped**; frontend lint, TypeScript check, and production
-  build PASS; automated browser smoke **39/39 PASS**.
+- Branch closeout (verified locally): `docs/pay023-merge-closeout`.
+- HEAD (verified locally): `99fb560` — `feat(payment): add strict-green channel
+  group broadcast`.
+- Local `main` and `origin/main` point to `99fb560`.
+- Latest completed major batch: P14A / PAY-023 Payment Broadcast
+  Channel/Group Strict-Green Parity.
+- Latest documented automated baseline: targeted **111 passed**; full backend
+  **1349 passed / 17 skipped**; frontend lint, TypeScript check, and production
+  build PASS; browser QA desktop/tablet/mobile PASS; disposable PostgreSQL 18.4
+  fresh/old-head migration proof PASS.
 - The baseline above is historical checkpoint evidence, not a fresh test run
   for this documentation-only batch.
 
-## Active local candidate
+## Latest PAY-023 checkpoint
 
 - Task: `P14A / PAY-023 — PAYMENT Broadcast Channel/Group Strict-Green Parity`.
-- Branch: `feat/payment-broadcast-channel-group-v1`.
-- Base/current HEAD before edits: `ffa7a42` (`docs: normalize VIRALINMAS project documentation`).
-- Working tree contains the uncommitted PAY-023 implementation; no commit/push was
-  performed by the executor.
+- PAY-023 is merged and stable on `main` at `99fb560`.
 - New Web write audiences: `all_users`, `active_members`, `channel_group`.
   Historical `pending`/`package` remain readable, but a fresh legacy planned job
   without `execution_requested_at` is no longer dispatchable.
@@ -45,12 +45,12 @@
   the durable references for completed work.
 - Production, deployment, and live payment/Telegram verification are not
   claimed by this checkpoint.
-- PAY-023 implementation and local verification are complete in the working tree;
-  the candidate remains unmerged and is not production-verified.
+- PAY-023 implementation and local verification are complete and merged; it is
+  not production-verified.
 
 ## PROSES
 
-- Owner review and Git decision for the uncommitted PAY-023 candidate.
+- NONE. PAY-023 merge closeout documentation is complete.
 
 ## BELUM
 
@@ -65,7 +65,7 @@
 
 ## NEXT
 
-- Owner reviews the PAY-023 diff/evidence and decides commit/merge separately.
+- P14 — Payment WEB Production Readiness Preparation.
 
 ## Boundaries
 

@@ -6,7 +6,7 @@
 - Development web: PostgreSQL 16 melalui Docker Compose.
 - SQLAlchemy models: `backend/app/models/`.
 - Schema history: `backend/migrations/versions/`.
-- Alembic head pada candidate PAY-023:
+- Alembic development head setelah PAY-023:
   `2f4a6c8e0b1d` (broadcast channel/group targets), linear dari
   `1e2f3a4b5c6d` (BOT INSTANCE METADATA).
 

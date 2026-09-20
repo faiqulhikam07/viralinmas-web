@@ -88,10 +88,9 @@ Status ini mengikuti `payment-bot` sebagai baseline final business logic.
   tetap Telegram-native. Production NOT DEPLOYED / NOT VERIFIED; production-only gates:
   production payment-provider/live callback verification (provider canonical belum
   dibuktikan), deployment, dan production migration verification.
-- **P14A / PAY-023 Broadcast Channel/Group Strict-Green Parity:** **DONE / LOCAL
-  VERIFIED — NOT MERGED / NOT PRODUCTION VERIFIED** pada branch
-  `feat/payment-broadcast-channel-group-v1`
-  (pre-edit HEAD/base `ffa7a42`; belum commit/push). Owner instruction terbaru
+- **P14A / PAY-023 Broadcast Channel/Group Strict-Green Parity:** **DONE / MERGED /
+  STABLE ON MAIN @ `99fb560` / LOCAL VERIFIED / NOT PRODUCTION VERIFIED**.
+  Owner instruction terbaru
   secara eksplisit memperluas kontrak P12: NEW Web audience kini menambah
   `channel_group`; `pending`/`package` tetap legacy-read tetapi fresh undispatched
   legacy plan ditolak. Discovery memakai `payment_channels` + `vip_packages`, lalu
@@ -137,9 +136,8 @@ Status ini mengikuti `payment-bot` sebagai baseline final business logic.
   - production not verified
 
 Payment LOCAL SOURCE/FUNCTIONAL parity:
-PAY-023 DONE / LOCAL VERIFIED — NOT MERGED / NOT PRODUCTION VERIFIED di atas
-baseline stable P12/P13.
-Candidate belum menjadi stable main sampai owner melakukan review dan Git action.
+PAY-023 DONE / MERGED / STABLE ON MAIN @ `99fb560` / LOCAL VERIFIED / NOT
+PRODUCTION VERIFIED di atas menjadi baseline terbaru setelah P12/P13.
 
 - **P13 Payment Web Final Development Closeout:** **DONE / LOCAL VERIFIED /
   STABLE ON MAIN** (implementation checkpoint `7f53ae1`; current docs HEAD
