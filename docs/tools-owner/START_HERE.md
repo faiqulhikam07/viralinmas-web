@@ -6,222 +6,339 @@ software, setup, jalankan project, test, dan pindah PC dengan aman.
 Untuk aturan kerja AI, baca [AI_OPERATING_RULES.md](AI_OPERATING_RULES.md).
 Untuk status task aktif, baca [`docs/CURRENT_TASK.md`](../CURRENT_TASK.md).
 
-## 0. Aturan safety sebelum mulai
+---
 
-- Jangan copy/simpan `.env` production, database dump, SSH root credential,
-  token, atau recovery material ke PC warnet.
-- Satu repo aktif saja; clone hanya yang sedang dikerjakan.
-- Jangan buat `.git` di `C:\dev-vir`.
-- Sign out dan bersihkan credential sebelum meninggalkan PC publik (bagian 12).
+## QUICK START — BOT PYTHON (Paling Mudah)
 
-## 1. Software yang dibutuhkan
+Arahkan owner yang fokus kerja pada Media/Payment/Menfess (bukan Web) ke jalur ini.
+Mudah: install aplikasi minimal, buat venv per repo, jalankan bot.
 
-Semua repo: Git, VS Code, browser.
-Web: Python 3.12, Node.js (npm), PostgreSQL development.
-Docker hanya bila task memang membutuhkan.
+> **Lokasi root:** `C:\dev-vir`
+> **Masing-masing repo punya .venv sendiri.** Jangan ada shared/global venv di C:\dev-vir.
 
-Install via winget (PowerShell admin):
-
-```powershell
-winget install --id Git.Git -e
-winget install --id Microsoft.VisualStudioCode -e
-winget install --id Python.Python.3.12 -e
-winget install --id OpenJS.NodeJS.LTS -e
-winget install --id PostgreSQL.PostgreSQL.16 -e
-```
-
-Jika `winget` tidak tersedia, unduh installer resmi dari situs masing-masing.
-
-Verify:
-
-```powershell
-git --version; code --version; python --version; node --version; npm.cmd --version
-psql --version
-```
-
-## 2. VS Code
-
-- Sign in dengan GitHub owner, aktifkan **Settings Sync**.
-- Profile: **VIRALINMAS DEV** (extensions inti: Python, Pylance, ESLint,
-  Tailwind, Prettier, vs Code infra).
-- Settings Sync **menyimpan**: profile, extensions, settings.
-- Settings Sync **TIDAK menyimpan**: `.env`, token, password, API key, SSH key.
-  Semua secret dikonfigurasi manual per PC.
-
-## 3. Clone project
-
-Empat project aktif (clone satu saja):
-
-| Project | Path | Remote |
-|---|---|---|
-| Web | `C:\dev-vir\viralinmas-web` | `https://github.com/faiqulhikam07/viralinmas-web.git` |
-| Payment | `C:\dev-vir\payment-bot` | `https://github.com/faiqulhikam07/payment-bot.git` |
-| Media | `C:\dev-vir\media-bot` | `https://github.com/faiqulhikam07/media-bot.git` |
-| Menfess | `C:\dev-vir\menfess` | `https://github.com/faiqulhikam07/menfess-bot.git` |
+Jalur paling mudah untuk bot Python:
 
 ```powershell
 mkdir C:\dev-vir -Force
 cd C:\dev-vir
+# Clone salah satu repo bot:
+#   payment-bot:  C:\dev-vir\payment-bot
+#   media-bot:    C:\dev-vir\media-bot
+#   menfess:      C:\dev-vir\menfess
+git clone https://github.com/faiqulhikam07/<nama-repo>.git
+cd <nama-repo>
+# Buat venv per repo
+python -m venv .venv
+# Aktifkan PowerShell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\.venv\Scripts\Activate.ps1
+# Install dependency
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+```
+
+> **PAYMENT** berjalan di `C:\dev-vir\payment-bot` dengan `.venv` sendiri.
+> **MEDIA** berjalan di `C:\dev-vir\media-bot` dengan `.venv` sendiri.
+> **MENFESS** berjalan di `C:\dev-vir\menfess` dengan `.venv` sendiri.
+> **TIDAK** ada `python -m venv` di `C:\dev-vir` root.
+> **TIDAK** ada `pip install` global di C:\dev-vir.
+
+---
+
+## BLOK A — INSTALL APLIKASI
+
+Instal aplikasi wajib untuk semua owner:
+
+```powershell
+# Git via winget
+winget install --id Git.Git -e
+
+# Visual Studio Code via winget
+winget install --id Microsoft.VisualStudioCode -e
+
+# Python 3.12 via winget (verify package before use)
+winget install --id Python.Python.3.12 -e
+
+# ChatGPT Windows client — verify command/package valid sebelum dokumentasikan
+# Jika tidak bisa diverifikasi, catat sebagai "manual install dari openai.com"
+```
+
+> **Gunakan winget bila tersedia.** Jika tidak, unduh installer resmi dari situs masing-masing.
+> **Untuk ChatGPT Windows, verifikasi command/package yang valid sebelum mendokumentasikan.**
+> **Jangan menebak package ID jika tidak bisa diverifikasi.**
+
+---
+
+## BLOK B — VERIFY INSTALL
+
+Command untuk verify instalasi:
+
+```powershell
+git --version
+python --version
+# Expected: 3.12.x
+code --version
+```
+
+> **Expected Python: 3.12.x.**
+
+---
+
+## BLOK C — VS CODE EXTENSIONS
+
+Dokumentasikan command install untuk kebutuhan bot minimal:
+
+```powershell
+# Python extension
+code --install-extension ms-python.python
+
+# Pylance
+code --install-extension ms-python.pylance
+
+# Kilo Code
+code --install-extension kilocode.Kilo-Code
+```
+
+> **Exact extension IDs yang benar:** `ms-python.python`, `ms-python.pylance`, `kilocode.Kilo-Code`.
+>
+> **VS Code Settings Sync boleh digunakan** untuk extensions/settings,
+> **tetapi TIDAK menyimpan .env, token, API key, password, SSH key, Telegram session, atau credential lain.**
+> Semua secret dikonfigurasi manual per PC.
+
+---
+
+## BLOK D — WORKSPACE ROOT
+
+```powershell
+mkdir C:\dev-vir -Force
+cd C:\dev-vir
+```
+
+> **Tegaskan:**
+> - ini hanya container folder
+> - jangan `python -m venv` di sini
+> - jangan `pip install` di sini
+> - jangan `git init` di sini
+
+---
+
+## BLOK E — CLONE SATU REPO
+
+Masing-masing repo canonical mapping:
+
+```powershell
+# WEB
+mkdir C:\dev-vir -Force
+cd C:\dev-vir
 git clone https://github.com/faiqulhikam07/viralinmas-web.git
 cd viralinmas-web
+
+# PAYMENT
+mkdir C:\dev-vir -Force
+cd C:\dev-vir
+git clone https://github.com/faiqulhikam07/payment-bot.git
+cd payment-bot
+
+# MEDIA
+mkdir C:\dev-vir -Force
+cd C:\dev-vir
+git clone https://github.com/faiqulhikam07/media-bot.git
+cd media-bot
+
+# MENFESS
+mkdir C:\dev-vir -Force
+cd C:\dev-vir
+git clone https://github.com/faiqulhikam07/menfess-bot.git
+cd menfess
+```
+
+> **Berikan masing-masing command clone terpisah** supaya owner tinggal pilih SATU.
+> **Di PC publik/warnet tetap rekomendasikan clone hanya repo yang sedang dikerjakan.**
+
+---
+
+## BLOK F — PYTHON VENV PER REPO
+
+Contoh canonical menggunakan Media:
+
+```powershell
+cd C:\dev-vir\media-bot
+python -m venv .venv
+
+# Aktifkan PowerShell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\.venv\Scripts\Activate.ps1
+```
+
+> **Tegaskan bahwa Payment dan Menfess membuat .venv masing-masing di root repo mereka sendiri.**
+> Setiap repo memiliki venv sendiri, tidak ada shared venv di C:\dev-vir.
+
+---
+
+## BLOK G — DEPENDENCY PER REPO
+
+Setelah .venv aktif:
+
+```powershell
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+python -m pip check
+```
+
+> **Tegaskan:** requirements.txt milik masing-masing repo adalah source dependency repo tersebut.
+> **JANGAN** membuat shared/global bot venv di C:\dev-vir.
+
+---
+
+## BLOK H — VS CODE INTERPRETER
+
+Dokumentasikan:
+
+```
+Ctrl+Shift+P
+Python: Select Interpreter
+.\.venv\Scripts\python.exe
+```
+
+---
+
+## BLOK I — READY CHECK
+
+Command:
+
+```powershell
+python --version
+python -m pip check
+git status --short
+git branch --show-current
+git log --oneline -5
+```
+
+> **Jika pytest tersedia:**
+> python -m pytest -q
+
+> **Jangan jadikan live Telegram/production credential sebagai test setup rutin.**
+
+---
+
+## BLOK J — OPEN VS CODE
+
+```powershell
 code .
 ```
 
-## 4. Setup Web (shortcut terverifikasi)
+> **Workflow:**
+> VS Code → Kilo Code → Open in Tab / Agent Manager bila tersedia → 9Router bila dibutuhkan → mulai task
 
-Shortcut lengkap (Python venv + npm deps):
+---
+
+## QUICK START — WEB (Tetap Terpisah)
+
+> **Web membutuhkan stack tambahan:** Python, Node/npm, PostgreSQL.
+> **Jangan campurkan kebutuhan Web ke jalur BOT PYTHON** sehingga owner tidak perlu install Node/PostgreSQL hanya untuk bekerja pada Media/Payment/Menfess.
+
+Setup lengkap Web:
 
 ```powershell
-Set-Location C:\dev-vir\viralinmas-web
-.\scripts\setup-dev.ps1
-```
+# 1. Clone web repo
+cd C:\dev-vir
+git clone https://github.com/faiqulhikam07/viralinmas-web.git
+cd viralinmas-web
 
-Manual bila diperlukan:
-
-```powershell
-# Backend
-cd C:\dev-vir\viralinmas-web\backend
+# 2. Setup backend
+cd backend
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
 
-# Frontend
-cd C:\dev-vir\viralinmas-web\frontend
-npm.cmd install
-```
+# 3. Setup PostgreSQL (development)
+# Pastikan service jalan di port 5432
+# Buat database: viralinmas_dev
+# Isi variable di backend/.env dari .env.example (jangan commit .env asli)
 
-## 5. PostgreSQL dev
-
-- PostgreSQL service berjalan, port default `5432`.
-- Buat database dev: `viralinmas_dev`.
-- Konfigurasi koneksi via `backend/.env` — isi variable dari
-  `backend/.env.example`; **jangan pernah commit file `.env` asli**.
-- Nilai variable tidak didokumentasikan di repo (owner isi manual).
-
-```powershell
-# contoh membuat database (psql sebagai superuser lokal)
-psql -U postgres -c "CREATE DATABASE viralinmas_dev;"
-```
-
-## 6. Migration + seed dev owner
-
-```powershell
-cd C:\dev-vir\viralinmas-web\backend
-# load .env ke session dulu (baca .env.example / script owner), lalu:
+# 4. Migration + seed
 .\.venv\Scripts\python.exe -m alembic upgrade head
 .\.venv\Scripts\python.exe -m scripts.seed_dev_owner
+
+# 5. Run
+# Terminal 1: uvicorn di backend
+# Terminal 2: npm.run dev di frontend
 ```
 
-## 7. Run Backend + Frontend
+---
 
-Terminal 1 — backend:
+## BLOK K — 9Router — verify runtime first
 
-```powershell
-cd C:\dev-vir\viralinmas-web\backend
-# pastikan env .env sudah di-load ke session (DATABASE_URL, APP_ENV, dst.)
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
-```
+9Router adalah model gateway, bukan agent dan bukan source of truth. Exact provider/model combo canonical hanya berada di AI_OPERATING_RULES.md; jangan menyalinnya ke tutorial ini.
 
-Terminal 2 — frontend:
+> **Runtime location, health, version, endpoint/tunnel, dan current deployed config bersifat dynamic dan UNVERIFIED** pada docs-only checkpoint ini. Verifikasi melalui task infrastructure yang disetujui sebelum digunakan. Jangan simpan provider credential di PC publik. `C:\dev-vir\RUN-9ROUTER.cmd` hanya local fallback/historical helper.
 
-```powershell
-cd C:\dev-vir\viralinmas-web\frontend
-npm.cmd run dev
-```
+---
 
-URL lokal: frontend `http://localhost:3000`, API `http://127.0.0.1:8000`.
-Test login DEV memakai owner hasil `seed_dev_owner`. Jika login gagal, cek:
-PostgreSQL jalan, `5432` reachable, `viralinmas_dev` ada, alembic sukses, seed
-sukses, backend di-restart setelah env berubah.
+## BLOK L — WARNET SECURITY (Kuat)
 
-## 8. Test
+- jangan simpan production .env
+- jangan simpan SSH private key
+- jangan simpan DB dump
+- jangan simpan Telegram session
+- jangan simpan PAT/provider credential permanen
+- logout GitHub
+- logout Google/Drive
+- logout ChatGPT
+- logout VS Code/Kilo/provider bila relevan
+- hapus repo lokal setelah pekerjaan sudah aman di remote
+- bersihkan credential/browser sebelum pulang
 
-Backend:
+---
 
-```powershell
-cd C:\dev-vir\viralinmas-web\backend
-.\.venv\Scripts\python.exe -m pytest -q
-.\.venv\Scripts\python.exe -m alembic check
-```
-
-Frontend:
-
-```powershell
-cd C:\dev-vir\viralinmas-web\frontend
-npm.cmd run lint
-npm.cmd run build
-```
-
-Deployment script validation (bila berubah): `bash -n deploy/scripts/*.sh`.
-
-Jangan menjalankan Telegram live, production DB, atau migration production
-sebagai test biasa. Suite tergated tertentu butuh environment variable khusus
-(lihat nama file test terkait); biarkan ter-skip bila stack-nya tidak disiapkan.
-
-## 9. Git read-only + rules
+## BLOK M — SEBELUM PULANG dari warnet
 
 ```powershell
 cd C:\dev-vir\viralinmas-web
 git status --short
-git branch --show-current
-git log --oneline -7
-git remote -v
-```
-
-Sebelum checkpoint: `git diff --check`, `git status --short`, `git diff --stat`.
-Stage path-spesifik (`git add path\file`), jangan `git add .`. Commit/push/
-merge hanya oleh owner.
-
-## 10. 9Router — verify runtime first
-
-9Router adalah model gateway, bukan agent dan bukan source of truth. Exact
-provider/model combo canonical hanya berada di
-[AI_OPERATING_RULES.md](AI_OPERATING_RULES.md); jangan menyalinnya ke tutorial
-ini.
-
-Runtime location, health, version, endpoint/tunnel, dan current deployed config
-bersifat dynamic dan **UNVERIFIED** pada docs-only checkpoint ini. Verifikasi
-melalui task infrastructure yang disetujui sebelum digunakan. Jangan simpan
-provider credential di PC publik. `C:\dev-vir\RUN-9ROUTER.cmd` hanya local
-fallback/historical helper.
-
-## 11. Pindah PC — apa yang tidak disimpan GitHub
-
-GitHub menyimpan source. Berikut **tidak** ikut dan harus disiapkan manual
-per PC (atau dipindah via channel aman pilihan owner):
-
-- semua file `.env` lokal;
-- credential: token, password, API key, SSH key, Telegram session;
-- 9Router/provider credential;
-- database lokal (migrasi ulang dari nol via Alembic);
-- VS Code profile via Settings Sync account (bukan file).
-
-## 12. Sebelum pulang dari warnet
-
-```powershell
-cd C:\dev-vir\viralinmas-web
-git status --short        # pastikan WIP penting sudah commit/push
 git log --oneline -5
 ```
 
 Lalu:
 
 1. Sign out GitHub, VS Code, ChatGPT, browser profile.
-2. Hapus `.env` lokal, folder project (setelah source aman di remote),
-   tunnel config, dan temporary export yang dibuat di PC itu.
+2. Hapus `.env` lokal, folder project (setelah source aman di remote), tunnel config, dan temporary export yang dibuat di PC itu.
 3. Hapus stored credentials dari credential manager/browser.
 4. Jangan tinggalkan SSH key, root credential, token, dump, atau recovery code.
 5. Revoke/rotate credential yang benar-benar terekspos.
 
-## 13. Checklist cepat
+---
+
+## BLOK N — CHECKLIST CEPAT
 
 ```text
-[ ] Git, VS Code, Python/Node/PostgreSQL tersedia (sesuai repo)
+[ ] Git, VS Code, Python 3.12 tersedia (sesuai repo)
 [ ] Satu repo dipilih dan diclone
+[ ] BLOK A s.d. BLOK J sudah dibaca
 [ ] AGENTS.md + docs/CURRENT_TASK.md dibaca
 [ ] git status/branch/HEAD/remote dicek (read-only)
 [ ] Dependency + .env lokal siap (tanpa production secret)
-[ ] Alembic head + seed + run BE/FE + login DEV lolos (Web)
-[ ] Targeted test sesuai task dijalankan
-[ ] Diff/status direview; owner Git checkpoint setelah PASS
+[ ] Venv aktif di repo yang dikerjakan
+[ ] Interpreter VS Code terpilih ke .venv
+[ ] Ready check passing (Block I)
 [ ] Logout + cleanup publik selesai sebelum pulang
 ```
+
+---
+
+## BLOK O — AI OPERATING RULES REFERENCE
+
+> **AI_OPERATING_RULES.md tetap source untuk konfigurasi AI/provider yang volatile.**
+> Jangan menambahkan exact daftar model/provider 9Router ke START_HERE.
+> Keputusan owner terbaru yang eksplisit adalah sumber kebenarannya.
+
+---
+
+## BLOK P — SIGNATURE SAFETY
+
+> **Hard safety rules:** jangan expose/commit env asli, token, password, key, cookie, Telegram session, dump database, recovery data, atau data user.
+> **Jangan sentuh production DB, live Telegram/payment, VPS, migration, deploy, atau destructive action** tanpa exact owner authorization.
+> **Jangan melakukan Git mutation** tanpa instruksi owner untuk exact action. Jangan `git add .`; stage path-spesifik.
+> **Stop dan eskalasi bila contract/authority/data-safety ambigu.**
