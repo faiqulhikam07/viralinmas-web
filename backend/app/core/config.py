@@ -210,6 +210,12 @@ class Settings(BaseSettings):
 
     customer_session_ttl_hours: int = 12
 
+    customer_telegram_login_request_ttl_minutes: int = Field(
+        default=5,
+        ge=1,
+        le=60,
+    )
+
 
 @lru_cache
 def get_settings() -> Settings:

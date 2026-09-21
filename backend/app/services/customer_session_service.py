@@ -12,8 +12,9 @@ from app.models import Customer, CustomerSession
 def create_customer_session(
     db: Session,
     customer: Customer,
+    *,
+    commit: bool = True,
 ) -> tuple[CustomerSession, str, datetime]:
-    """Create a customer session for an already authenticated customer."""
     session_token = secrets.token_urlsafe(48)
     now = datetime.now(timezone.utc)
     expires_at = now + timedelta(hours=settings.customer_session_ttl_hours)
@@ -23,8 +24,11 @@ def create_customer_session(
         expires_at=expires_at,
     )
     db.add(customer_session)
-    db.commit()
-    db.refresh(customer_session)
+    if commit:
+        db.commit()
+        db.refresh(customer_session)
+    else:
+        db.flush()
     return customer_session, session_token, expires_at
 
 

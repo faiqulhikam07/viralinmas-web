@@ -13,6 +13,11 @@ from app.models.customer_session import (
     CustomerSession,
 )
 
+from app.models.customer_telegram_login_request import (
+    CustomerTelegramLoginRequest,
+    CustomerTelegramLoginRequestStatus,
+)
+
 from app.models.audit_log import (
     AuditLog,
 )
@@ -174,6 +179,8 @@ __all__ = [
     "AdminUser",
     "AdminSession",
     "CustomerSession",
+    "CustomerTelegramLoginRequest",
+    "CustomerTelegramLoginRequestStatus",
     "AuditLog",
     "BotInstance",
     "BotInstanceOwnership",

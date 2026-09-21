@@ -1,7 +1,7 @@
 # WEB Chat Context
 
-**Updated:** 2026-09-20
-**Status:** DONE (P14 / PAY-023 Merge Completed)
+**Updated:** 2026-09-21
+**Status:** DONE / LOCAL VERIFIED — Telegram Customer Login Request V1
 
 ## Purpose
 
@@ -11,40 +11,38 @@ source of truth.
 ## Latest verified local checkpoint
 
 - Repository: `C:\dev-vir\viralinmas-web`.
-- Stable branch: `main` @ `8b4c04f`.
-- P14 merged: main @ `0eafcd0` (fast-forward from `chore/payment-production-readiness-v2` @ `f37f172`).
-- Base checkpoint: `41c8a7b`.
-- Latest documented baseline before final security hardening: backend 1362
-  passed / 17 skipped; frontend lint/type/build PASS; browser QA PASS;
-  disposable PostgreSQL PASS.
-- Production and deployment remain NOT VERIFIED / NOT DEPLOYED.
+- Branch: `feat/customer-telegram-login-v1`.
+- Base: `main @ c341fa8` (`feat(web): add customer session foundation`).
+- Migration head: `d4a8e3f1b2c5` (customer_telegram_login_requests).
+- Full backend: 1408 passed / 18 skipped.
+- Focused Telegram login: 28 passed; focused + related customer/auth/session:
+  78 passed.
+- Disposable PostgreSQL proof: 4 passed (PostgreSQL 18.4,
+  `127.0.0.1:55491`, fresh upgrade ke `d4a8e3f1b2c5 (head)`, schema,
+  exactly-one concurrent exchange, expiry-crossing rollback); cluster dihapus.
+- Compile and `git diff --check`: PASS.
 
-## P14 local preparation checkpoint
+## Telegram Customer Login Request V1
 
-- PAY-023 remains merged and stable on main at `99fb560`.
-- Final security hardening covers exact CSRF origins, real auth cookie behavior,
-  bounded/thread-safe login rate limiting, and deploy ordering regression.
-- Web Broadcast now supports OWNER-only `channel_group` planning using the existing
-  Payment Bot sender and strict-green verification shared by discovery, planning,
-  and every worker attempt/retry.
-- Target storage supports exactly one `user` or `chat`, immutable JSON snapshot,
-  per-job uniqueness, and target-set fingerprinting. Migration head is
-  `2f4a6c8e0b1d`, linear from `1e2f3a4b5c6d`.
-- Evidence: 111 targeted; full backend 1349/17; frontend lint/tsc/build PASS;
-  disposable PG18 fresh + old-head + downgrade/upgrade proof PASS; isolated
-  desktop/tablet/mobile browser QA PASS. No live Telegram or production access.
+- Short-lived + single-use login request contract implemented.
+- Browser never supplies authoritative Telegram identity (Pydantic extra="forbid").
+- PostgreSQL wall-clock expiry tetap fail-closed bila TTL terlewati di tengah
+  exchange; customer/session/request consumption tetap satu transaksi.
+- Trusted proof simulated through internal service in automated tests.
+- Telegram live adapter NOT implemented.
+- Customer Portal remains PLANNING (frontend/UI not started).
 
 ## Authority
 
-Use owner instruction → actual Git state → source/tests → `docs/CURRENT_TASK.md`
-→ canonical PRD/Checklist/Architecture/Decisions. This file only helps
+Use owner instruction -> actual Git state -> source/tests -> `docs/CURRENT_TASK.md`
+-> canonical PRD/Checklist/Architecture/Decisions. This file only helps
 continuity; refresh dynamic facts from the repo.
 
 ## Next
 
-- Active task: WEB — Bot Integration Contract V1.
+- Active task completed locally; no commit/push performed.
 - Payment = reference integration STAGE 4.
 - Media/Menfess = bot maturation first (PRD final + migration readiness).
 - Web integration waits for each bot's migration readiness.
 - Rental/source sale remain PLANNING.
-- Latest stable: main @ 8b4c04f.
+- Latest stable: main @ c341fa8.
