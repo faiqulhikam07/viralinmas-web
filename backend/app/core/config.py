@@ -208,6 +208,8 @@ class Settings(BaseSettings):
     # Empty string means use frontend_origin as single allowed value.
     csrf_allowed_origins: str = ""
 
+    customer_session_ttl_hours: int = 12
+
 
 @lru_cache
 def get_settings() -> Settings:

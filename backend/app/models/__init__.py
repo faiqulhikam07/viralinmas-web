@@ -9,6 +9,10 @@ from app.models.admin_session import (
     AdminSession,
 )
 
+from app.models.customer_session import (
+    CustomerSession,
+)
+
 from app.models.audit_log import (
     AuditLog,
 )
@@ -169,6 +173,7 @@ __all__ = [
     "AdminRole",
     "AdminUser",
     "AdminSession",
+    "CustomerSession",
     "AuditLog",
     "BotInstance",
     "BotInstanceOwnership",

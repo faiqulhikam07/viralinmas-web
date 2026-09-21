@@ -90,6 +90,9 @@ from app.api.v1.bot_instances import (
 from app.api.v1.customers import (
     router as customers_router,
 )
+from app.api.v1.customer import (
+    router as customer_router,
+)
 from app.api.v1.commerce_orders import (
     router as commerce_orders_router,
 )
@@ -223,6 +226,10 @@ api_router.include_router(
 
 api_router.include_router(
     customers_router
+)
+
+api_router.include_router(
+    customer_router
 )
 
 api_router.include_router(
