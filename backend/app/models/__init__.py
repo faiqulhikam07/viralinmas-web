@@ -18,6 +18,10 @@ from app.models.customer_telegram_login_request import (
     CustomerTelegramLoginRequestStatus,
 )
 
+from app.models.customer_telegram_proof_event import (
+    CustomerTelegramProofEvent,
+)
+
 from app.models.audit_log import (
     AuditLog,
 )
@@ -181,6 +185,7 @@ __all__ = [
     "CustomerSession",
     "CustomerTelegramLoginRequest",
     "CustomerTelegramLoginRequestStatus",
+    "CustomerTelegramProofEvent",
     "AuditLog",
     "BotInstance",
     "BotInstanceOwnership",

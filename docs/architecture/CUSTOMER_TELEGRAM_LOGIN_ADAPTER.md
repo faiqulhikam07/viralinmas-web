@@ -1,6 +1,6 @@
 # Customer Telegram Login Adapter V1
 
-**Status:** RECOMMENDATION — NOT IMPLEMENTED
+**Status:** WEB-SIDE CONTRACT IMPLEMENTED — TELEGRAM RUNTIME NOT IMPLEMENTED
 **Scope:** browser-to-Web-to-Telegram proof transport for customer login
 **Trust model:** Web owns customer identity and session; Telegram runtime only
 supplies proof derived from an authoritative Telegram update.
@@ -50,7 +50,17 @@ or canonical public login-bot username.
 
 `POST /api/v1/internal/customer-auth/telegram/proofs`
 
-This is a contract name for future implementation, not a current endpoint.
+Web now implements this endpoint for the dedicated platform/login bot. It
+requires HMAC-SHA256 headers, configured key/bot identity, bounded timestamp
+skew, and a durable hashed event replay record. It does not create a
+CustomerSession. The Telegram runtime, bot identity provisioning, and secret
+deployment remain out of scope.
+
+The browser-safe redacted status endpoint is:
+
+`GET /api/v1/customer/auth/telegram/status?challenge=...`
+
+It returns only status and expiry with `Cache-Control: no-store`.
 It must be private service-to-service traffic over HTTPS and must not be
 reachable successfully by a browser.
 

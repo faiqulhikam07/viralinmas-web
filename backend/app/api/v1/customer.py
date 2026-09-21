@@ -1,4 +1,8 @@
+import hashlib
+from datetime import datetime, timezone
+
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Query, Response, status
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.auth.customer_session import (
@@ -7,7 +11,12 @@ from app.auth.customer_session import (
 )
 from app.core.config import settings
 from app.db.session import get_db
-from app.models import CommerceOrderStatus, CommercePaymentStatus, Customer
+from app.models import (
+    CommerceOrderStatus,
+    CommercePaymentStatus,
+    Customer,
+    CustomerTelegramLoginRequest,
+)
 from app.schemas.common import ApiResponse
 from app.schemas.customer import CustomerData
 from app.schemas.customer_auth import (
@@ -15,6 +24,7 @@ from app.schemas.customer_auth import (
     TelegramLoginExchangeRequest,
     TelegramLoginRequestData,
     TelegramLoginRequestInput,
+    TelegramLoginStatusData,
 )
 from app.schemas.customer_commerce import (
     CustomerOrderData,
@@ -244,6 +254,39 @@ def request_telegram_login(
             challenge=challenge,
             start_parameter=challenge,
             expires_at=expires_at,
+        )
+    )
+
+
+@router.get(
+    "/auth/telegram/status",
+    response_model=ApiResponse[TelegramLoginStatusData],
+)
+def telegram_login_status(
+    challenge: str,
+    response: Response,
+    db: Session = Depends(get_db),
+) -> ApiResponse[TelegramLoginStatusData]:
+    login_request = db.scalar(
+        select(CustomerTelegramLoginRequest).where(
+            CustomerTelegramLoginRequest.challenge_hash
+            == hashlib.sha256(challenge.encode("utf-8")).hexdigest()
+        )
+    )
+    if login_request is None:
+        raise HTTPException(status_code=404, detail="Login request tidak ditemukan.")
+    expires_at = login_request.expires_at
+    if expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=timezone.utc)
+    response.headers["Cache-Control"] = "no-store"
+    return ApiResponse(
+        data=TelegramLoginStatusData(
+            status=(
+                "EXPIRED"
+                if expires_at <= datetime.now(timezone.utc)
+                else login_request.status.value
+            ),
+            expires_at=login_request.expires_at,
         )
     )
 

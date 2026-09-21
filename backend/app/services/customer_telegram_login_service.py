@@ -145,6 +145,8 @@ def verify_customer_telegram_login_request(
     challenge: str,
     telegram_user_id: int,
     telegram_username: str | None = None,
+    *,
+    commit: bool = True,
 ) -> CustomerTelegramLoginRequest:
     if telegram_user_id <= 0:
         raise ValueError("telegram_user_id harus bernilai positif.")
@@ -181,8 +183,9 @@ def verify_customer_telegram_login_request(
                 raise CustomerTelegramLoginRequestExpiredError(
                     "Login request sudah kedaluwarsa."
                 )
-            db.commit()
-            db.refresh(request)
+            if commit:
+                db.commit()
+                db.refresh(request)
         return request
 
     if request.status != CustomerTelegramLoginRequestStatus.PENDING:
@@ -210,8 +213,9 @@ def verify_customer_telegram_login_request(
         raise CustomerTelegramLoginRequestExpiredError(
             "Login request sudah kedaluwarsa."
         )
-    db.commit()
-    db.refresh(request)
+    if commit:
+        db.commit()
+        db.refresh(request)
     return request
 
 

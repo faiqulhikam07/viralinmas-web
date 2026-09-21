@@ -216,6 +216,13 @@ class Settings(BaseSettings):
         le=60,
     )
 
+    customer_telegram_auth_bot_key: str = ""
+    customer_telegram_proof_key_id: str = ""
+    customer_telegram_proof_secret: SecretStr | None = None
+    customer_telegram_proof_max_skew_seconds: int = Field(
+        default=120, ge=1, le=900
+    )
+
 
 @lru_cache
 def get_settings() -> Settings:

@@ -4,6 +4,22 @@ Keputusan yang sudah dikunci. File ini bukan changelog — hanya keputusan.
 
 ---
 
+## 2026-09-21 — Dedicated Platform/Login Bot untuk Customer Telegram Auth
+
+Keputusan owner:
+
+- Dedicated Platform/Login Bot menjadi runtime auth Telegram customer.
+- Payment Bot bukan authority customer authentication platform.
+- Web memiliki authority untuk Customer, challenge lifecycle, account-active
+  policy, dan CustomerSession.
+- Runtime Telegram hanya mengirim authoritative proof melalui contract
+  server-to-server yang eksplisit.
+- V1 proof Web menggunakan HMAC-SHA256 dengan timestamp dan durable replay
+  protection.
+- `telegram_user_id` adalah identity authority; username hanya mutable snapshot.
+
+---
+
 ## 2026-09-20 — Workflow AI, pause state, dan model-routing authority
 
 Keputusan:

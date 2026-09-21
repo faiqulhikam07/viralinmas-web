@@ -93,6 +93,9 @@ from app.api.v1.customers import (
 from app.api.v1.customer import (
     router as customer_router,
 )
+from app.api.v1.customer_auth_internal import (
+    router as customer_auth_internal_router,
+)
 from app.api.v1.commerce_orders import (
     router as commerce_orders_router,
 )
@@ -230,6 +233,10 @@ api_router.include_router(
 
 api_router.include_router(
     customer_router
+)
+
+api_router.include_router(
+    customer_auth_internal_router
 )
 
 api_router.include_router(

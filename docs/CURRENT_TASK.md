@@ -1,15 +1,15 @@
 # Current Task
 
-**Status:** Customer Portal Shell V1 = DONE at main @ `c0e09df`.
+**Status:** PROSES — WEB — Customer Telegram Trusted Proof API V1
 **Updated:** 2026-09-21
 
-## Active task: WEB — Telegram Customer Live Login Adapter Readiness Audit
+## Active task: WEB — Customer Telegram Trusted Proof API V1
 
-- Scope: audit dan desain arsitektur untuk live Telegram proof yang
-  menghubungkan login request customer yang sudah ada ke flow exchange.
-- Runtime implementation: NONE pada batch ini.
-- Live Telegram, production, bot creation, frontend mutation, migration, dan
-  perubahan Payment Bot: NONE.
+- Scope: Web-side HMAC proof endpoint, durable replay defense, redacted status,
+  and atomic challenge verification.
+- Dedicated Platform/Login Bot is the approved future caller; Telegram runtime
+  is not implemented or live.
+- Payment Bot remains a separate domain.
 - Routes implemented:
   - `/app` — overview (profile, counts, recent orders/payments)
   - `/app/orders` — order list
@@ -22,16 +22,14 @@
 - Telegram live login adapter belum ada. No fake login.
 - Checkout/payment mutation masih absent.
 
-## Audit result
+## Contract result
 
-- Existing browser request and exchange contracts are implemented.
-- Trusted verification exists as an internal service function, but no
-  authenticated bot-to-Web transport exists.
-- Recommended V1 is a dedicated platform/login Telegram runtime, not reuse of
-  Payment Bot.
-- Public status polling is recommended so the browser never receives trusted
-  proof data; the exact endpoint and credential provisioning remain owner
-  decisions.
+- HMAC proof transport and durable event replay record are implemented.
+- Public status is redacted and no-store.
+- Proof never creates CustomerSession; exchange remains the only session
+  issuance path.
+- Empty/placeholder proof secret fails closed.
+- Telegram runtime, bot provisioning, and live Telegram remain out of scope.
 
 ## DONE
 
@@ -43,16 +41,19 @@
 - Payment Web control plane broadly DONE.
 - Customer Commerce Read API V1 = DONE at main @ 1e2b2be.
 - WEB — Customer Portal Shell V1 = LOCAL VERIFIED (frontend implementation dan browser QA).
+- Customer Telegram Trusted Proof API V1 = PROSES.
 
 ## VALIDATION
 
 - Focused customer commerce read: 15 passed.
 - Focused + related customer/auth/session/commerce: 93 passed.
-- Full backend: 1423 passed / 18 skipped.
+- Full backend: 1426 passed / 18 skipped.
 - Compile: PASS.
 - `git diff --check`: PASS.
-- Migration: NONE (no PostgreSQL-specific SQL; ordinary joins/equality only).
-- Disposable PostgreSQL proof: N/A (no migration, no PG-specific behavior).
+- Migration: `f5b7d9e1c3a8` adds the durable proof replay event table.
+- Disposable PostgreSQL proof: PASS on native PostgreSQL 18, fresh database,
+  port 55452; migration head `f5b7d9e1c3a8` and trusted-proof behavior tests
+  passed (2 tests).
 - Backend focused customer regression: `50 passed`.
 - Frontend lint: PASS.
 - Frontend `tsc --noEmit`: PASS.
@@ -63,6 +64,8 @@
   milik customer B menghasilkan not-found aman; logout mencabut sesi; probe 401
   tetap di `/app` dan tidak menampilkan kontrol admin; console error/warning kosong.
 - Production/live Telegram: NOT RUN.
+- Final acceptance related regression: 53 passed.
+- Final acceptance compile: PASS.
 
 ## MASTER_CHECKLIST
 
@@ -70,5 +73,5 @@ UNCHANGED.
 
 ## DECISIONS
 
-UNCHANGED. Audit recommendation is not an owner/TL-locked architecture
-decision.
+Dedicated Platform/Login Bot decision is locked in
+`docs/project/DECISIONS.md`; Payment Bot remains excluded from customer auth.

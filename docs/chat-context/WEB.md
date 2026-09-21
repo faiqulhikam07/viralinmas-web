@@ -1,7 +1,7 @@
 # WEB Chat Context
 
 **Updated:** 2026-09-21
-**Status:** Customer Portal Shell V1 DONE; Telegram live login adapter audit active
+**Status:** Customer Portal Shell V1 DONE; Telegram trusted proof API V1 active
 
 ## Purpose
 
@@ -20,7 +20,7 @@ source of truth.
 - Browser QA lokal: PASS pada desktop `1440x900`, tablet `768x1024`, dan
   mobile `390x844`, memakai PostgreSQL serta dua customer sintetis disposable.
 - Compile and `git diff --check`: PASS.
-- Migration: NONE.
+- Migration: customer Telegram proof event replay table added in active batch.
 
 ## Customer-owned Orders & Payments Read API V1
 
@@ -57,26 +57,30 @@ Use owner instruction -> actual Git state -> source/tests -> `docs/CURRENT_TASK.
 -> canonical PRD/Checklist/Architecture/Decisions. This file only helps
 continuity; refresh dynamic facts from the repo.
 
-## Telegram Customer Live Login Adapter Readiness Audit
+## Telegram Customer Trusted Proof API V1
 
 - Browser request: `POST /api/v1/customer/auth/telegram/request` creates a
   short-lived opaque challenge/start parameter.
-- Trusted verification: `verify_customer_telegram_login_request(...)` exists
-  only as an internal service call; no bot-to-Web transport exists.
+- Trusted verification: Web implements
+  `POST /api/v1/internal/customer-auth/telegram/proofs` using HMAC-SHA256,
+  key/bot binding, timestamp skew, raw-body binding, and durable hashed event
+  replay protection.
 - Browser exchange: `POST /api/v1/customer/auth/telegram/exchange` creates the
   HttpOnly customer session and consumes the request.
-- Recommended V1: dedicated platform/login Telegram runtime sends a signed,
-  replay-protected proof to a narrow Web endpoint; browser polls a redacted
-  status endpoint and exchanges only after `VERIFIED`.
+- Browser status: `GET /api/v1/customer/auth/telegram/status` returns only
+  status and expiry with `Cache-Control: no-store`.
+- Proof never creates a CustomerSession; exchange remains the only session
+  issuance path.
 - Payment Bot was inspected read-only and has no generic callback/signing/
   heartbeat transport. Do not reuse it as the platform login authority.
-- Architecture recommendation is documented, not owner/TL-locked.
+- Dedicated Platform/Login Bot is owner-locked in `docs/project/DECISIONS.md`;
+  Telegram runtime and live credentials remain unimplemented.
 
 ## Next
 
 - Customer Portal shell is DONE at `main @ c0e09df`.
-- This audit is the active batch; runtime adapter and status polling remain
-  separate future implementation work.
+- Trusted proof API is the active batch; runtime adapter/live Telegram remains
+  a separate future implementation.
 - Payment = reference integration STAGE 4.
 - Media/Menfess = bot maturation first (PRD final + migration readiness).
 - Web integration waits for each bot's migration readiness.
