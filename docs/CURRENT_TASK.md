@@ -1,16 +1,15 @@
 # Current Task
 
-**Status:** LOCAL VERIFIED — WEB — Customer Portal Shell V1
+**Status:** Customer Portal Shell V1 = DONE at main @ `c0e09df`.
 **Updated:** 2026-09-21
 
-## Latest stable checkpoint
+## Active task: WEB — Telegram Customer Live Login Adapter Readiness Audit
 
-- Branch (local): `feat/customer-portal-shell-v1`.
-- Base: `main @ 1e2b2be` (`feat(web): add customer commerce read api`).
-
-## Active task: WEB — Customer Portal Shell V1
-
-- Scope: Customer-owned READ-ONLY portal frontend memakai customer APIs.
+- Scope: audit dan desain arsitektur untuk live Telegram proof yang
+  menghubungkan login request customer yang sudah ada ke flow exchange.
+- Runtime implementation: NONE pada batch ini.
+- Live Telegram, production, bot creation, frontend mutation, migration, dan
+  perubahan Payment Bot: NONE.
 - Routes implemented:
   - `/app` — overview (profile, counts, recent orders/payments)
   - `/app/orders` — order list
@@ -18,9 +17,21 @@
   - `/app/payments` — payment list
   - `/app/payments/[paymentReference]` — payment detail
 - Customer boundary: separate from admin UI/auth.
-- Customer auth: `GET /api/v1/customer/me`; 401 renders auth-required state (no redirect to admin `/login`).
-- Telegram live login adapter NOT implemented. No fake login.
-- Checkout/payment mutation still absent.
+- Customer auth shell: `GET /api/v1/customer/me`; 401 renders auth-required state
+  (no redirect to admin `/login`).
+- Telegram live login adapter belum ada. No fake login.
+- Checkout/payment mutation masih absent.
+
+## Audit result
+
+- Existing browser request and exchange contracts are implemented.
+- Trusted verification exists as an internal service function, but no
+  authenticated bot-to-Web transport exists.
+- Recommended V1 is a dedicated platform/login Telegram runtime, not reuse of
+  Payment Bot.
+- Public status polling is recommended so the browser never receives trusted
+  proof data; the exact endpoint and credential provisioning remain owner
+  decisions.
 
 ## DONE
 
@@ -53,9 +64,11 @@
   tetap di `/app` dan tidak menampilkan kontrol admin; console error/warning kosong.
 - Production/live Telegram: NOT RUN.
 
-## NEXT
+## MASTER_CHECKLIST
 
-- Customer Portal = PROSES; shell read-only dan browser QA lokal sudah PASS,
-  tetapi login Telegram live dan alur commerce mutasi belum diimplementasikan.
-- Checkout/gateway/purchase/subscription tetap BLOCKED sampai readiness gates approved.
-- Telegram live bot adapter tetap OUT OF SCOPE sampai batch terpisah.
+UNCHANGED.
+
+## DECISIONS
+
+UNCHANGED. Audit recommendation is not an owner/TL-locked architecture
+decision.

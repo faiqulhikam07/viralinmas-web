@@ -1,7 +1,7 @@
 # WEB Chat Context
 
 **Updated:** 2026-09-21
-**Status:** LOCAL VERIFIED — Customer Portal Shell V1
+**Status:** Customer Portal Shell V1 DONE; Telegram live login adapter audit active
 
 ## Purpose
 
@@ -11,8 +11,7 @@ source of truth.
 ## Latest verified local checkpoint
 
 - Repository: `C:\dev-vir\viralinmas-web`.
-- Branch: `feat/customer-portal-shell-v1`.
-- Base: `main @ 1e2b2be` (`feat(web): add customer commerce read api`).
+- Stable checkpoint: `main @ c0e09df` (`feat(web): add customer portal shell`).
 - Full backend: 1423 passed / 18 skipped.
 - Focused customer commerce read: 15 passed; focused + related
   customer/auth/session/commerce: 93 passed.
@@ -58,12 +57,28 @@ Use owner instruction -> actual Git state -> source/tests -> `docs/CURRENT_TASK.
 -> canonical PRD/Checklist/Architecture/Decisions. This file only helps
 continuity; refresh dynamic facts from the repo.
 
+## Telegram Customer Live Login Adapter Readiness Audit
+
+- Browser request: `POST /api/v1/customer/auth/telegram/request` creates a
+  short-lived opaque challenge/start parameter.
+- Trusted verification: `verify_customer_telegram_login_request(...)` exists
+  only as an internal service call; no bot-to-Web transport exists.
+- Browser exchange: `POST /api/v1/customer/auth/telegram/exchange` creates the
+  HttpOnly customer session and consumes the request.
+- Recommended V1: dedicated platform/login Telegram runtime sends a signed,
+  replay-protected proof to a narrow Web endpoint; browser polls a redacted
+  status endpoint and exchanges only after `VERIFIED`.
+- Payment Bot was inspected read-only and has no generic callback/signing/
+  heartbeat transport. Do not reuse it as the platform login authority.
+- Architecture recommendation is documented, not owner/TL-locked.
+
 ## Next
 
-- Customer Portal = PROSES; shell read-only dan browser QA lokal sudah PASS.
-- Next: adapter login Telegram live dan commerce mutation tetap batch terpisah.
+- Customer Portal shell is DONE at `main @ c0e09df`.
+- This audit is the active batch; runtime adapter and status polling remain
+  separate future implementation work.
 - Payment = reference integration STAGE 4.
 - Media/Menfess = bot maturation first (PRD final + migration readiness).
 - Web integration waits for each bot's migration readiness.
 - Rental/source sale remain PLANNING.
-- Latest stable: main @ 3de35ce.
+- Latest stable: main @ c0e09df.
