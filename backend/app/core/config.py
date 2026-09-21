@@ -223,6 +223,11 @@ class Settings(BaseSettings):
         default=120, ge=1, le=900
     )
 
+    customer_telegram_login_bot_token: SecretStr | None = None
+    customer_telegram_login_bot_web_url: str = "http://localhost:8000"
+    customer_telegram_login_bot_poll_interval_seconds: float = 1.0
+    customer_telegram_login_bot_poll_timeout_seconds: int = 30
+
 
 @lru_cache
 def get_settings() -> Settings:

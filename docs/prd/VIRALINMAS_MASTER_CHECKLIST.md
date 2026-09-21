@@ -212,7 +212,7 @@ Status exit criteria:
 | AUTH-008 | Granular admin permissions | PLANNING | Setelah baseline OWNER/ADMIN |
 | AUTH-009 | Login rate limiting | PLANNING | Production hardening |
 | AUTH-010 | Sensitive-action re-auth | PLANNING | High-risk operation |
-| AUTH-011 | Customer Telegram passwordless identity | PLANNING | Commerce phase |
+| AUTH-011 | Customer Telegram passwordless identity | PROSES | Dedicated Login Bot runtime V1 implemented with signed proofs and replay defense |
 
 ---
 

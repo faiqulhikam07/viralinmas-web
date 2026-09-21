@@ -43,7 +43,7 @@ source of truth.
 - Customer-specific client: `frontend/lib/customer-portal.ts` (separate from admin `frontend/lib/customer.ts`)
 - Customer shell: `frontend/components/customer-app-shell.tsx` (separate from admin `AppShell`)
 - Auth: `GET /api/v1/customer/me`; 401 renders auth-required state within portal
-- No redirect to admin `/login`; no fake login; no Telegram live adapter
+- No redirect to admin `/login`; no fake login; live Telegram remains disabled
 - Logout uses `POST /api/v1/customer/auth/logout`
 - Read-only; no mutation buttons
 - Currency formatted as IDR; dates formatted consistently
@@ -74,7 +74,8 @@ continuity; refresh dynamic facts from the repo.
 - Payment Bot was inspected read-only and has no generic callback/signing/
   heartbeat transport. Do not reuse it as the platform login authority.
 - Dedicated Platform/Login Bot is owner-locked in `docs/project/DECISIONS.md`;
-  Telegram runtime and live credentials remain unimplemented.
+  V1 runtime is implemented and local-tested. LIVE Telegram execution, real
+  bot token, and deployment remain disabled.
 
 ## Admin theme toggle
 
@@ -87,8 +88,9 @@ continuity; refresh dynamic facts from the repo.
 ## Next
 
 - Customer Portal shell is DONE at `main @ c0e09df`.
-- Trusted proof API remains implemented; runtime adapter/live Telegram remains
-  a separate future implementation.
+- Trusted proof API and Login Bot runtime V1 are implemented/local-tested;
+  live Telegram token provisioning and deployment remain a separate future
+  enablement step.
 - Payment = reference integration STAGE 4.
 - Media/Menfess = bot maturation first (PRD final + migration readiness).
 - Web integration waits for each bot's migration readiness.

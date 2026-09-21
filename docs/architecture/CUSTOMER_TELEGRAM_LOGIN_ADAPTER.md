@@ -1,6 +1,6 @@
 # Customer Telegram Login Adapter V1
 
-**Status:** WEB-SIDE CONTRACT IMPLEMENTED — TELEGRAM RUNTIME NOT IMPLEMENTED
+**Status:** V1 RUNTIME IMPLEMENTED — LOCAL-TESTED; LIVE TELEGRAM NOT ENABLED
 **Scope:** browser-to-Web-to-Telegram proof transport for customer login
 **Trust model:** Web owns customer identity and session; Telegram runtime only
 supplies proof derived from an authoritative Telegram update.
@@ -39,10 +39,10 @@ The existing Web contract is:
 3. `POST /api/v1/customer/auth/telegram/exchange` resolves/creates the
    customer, creates the session, and consumes the request atomically.
 
-The missing live step is an authenticated transport from the Telegram update
-handler to the internal verifier. There is currently no trusted HTTP endpoint,
-callback client, signature verifier, bot identity assertion, status endpoint,
-or canonical public login-bot username.
+The V1 authenticated transport, callback client, signature verifier, bot
+identity assertion, and status endpoint are implemented and local-tested.
+Live Telegram execution, real bot token provisioning, canonical public
+login-bot rollout, and deployment remain disabled.
 
 ## Recommended V1 contract
 
@@ -50,11 +50,11 @@ or canonical public login-bot username.
 
 `POST /api/v1/internal/customer-auth/telegram/proofs`
 
-Web now implements this endpoint for the dedicated platform/login bot. It
-requires HMAC-SHA256 headers, configured key/bot identity, bounded timestamp
-skew, and a durable hashed event replay record. It does not create a
-CustomerSession. The Telegram runtime, bot identity provisioning, and secret
-deployment remain out of scope.
+Web and the dedicated platform/login bot runtime implement this endpoint
+contract locally. It requires HMAC-SHA256 headers, configured key/bot
+identity, bounded timestamp skew, and a durable hashed event replay record. It
+does not create a CustomerSession. Live Telegram credentials, token
+provisioning, and production deployment remain disabled.
 
 The browser-safe redacted status endpoint is:
 
