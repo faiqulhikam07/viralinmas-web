@@ -1,7 +1,7 @@
 # WEB Chat Context
 
 **Updated:** 2026-09-21
-**Status:** LOCAL VERIFIED — Customer-owned Orders & Payments Read API V1
+**Status:** LOCAL VERIFIED — Customer Portal Shell V1
 
 ## Purpose
 
@@ -11,11 +11,15 @@ source of truth.
 ## Latest verified local checkpoint
 
 - Repository: `C:\dev-vir\viralinmas-web`.
-- Branch: `feat/customer-commerce-read-v1`.
-- Base: `main @ 3de35ce` (`feat(web): add telegram customer login flow`).
+- Branch: `feat/customer-portal-shell-v1`.
+- Base: `main @ 1e2b2be` (`feat(web): add customer commerce read api`).
 - Full backend: 1423 passed / 18 skipped.
 - Focused customer commerce read: 15 passed; focused + related
   customer/auth/session/commerce: 93 passed.
+- Focused customer regression: `50 passed`.
+- Frontend lint: PASS; `tsc --noEmit`: PASS; build: PASS.
+- Browser QA lokal: PASS pada desktop `1440x900`, tablet `768x1024`, dan
+  mobile `390x844`, memakai PostgreSQL serta dua customer sintetis disposable.
 - Compile and `git diff --check`: PASS.
 - Migration: NONE.
 
@@ -29,7 +33,24 @@ source of truth.
 - Admin commerce APIs unchanged.
 - No checkout/gateway/webhook/purchase/subscription/download.
 - Telegram live adapter NOT implemented.
-- Customer Portal remains PLANNING (frontend/UI not started).
+
+## Customer Portal Shell V1
+
+- `/app` — overview (profile, counts, recent orders/payments) — IMPLEMENTED
+- `/app/orders` — customer-owned order list — IMPLEMENTED
+- `/app/orders/[orderReference]` — order detail — IMPLEMENTED
+- `/app/payments` — customer-owned payment list — IMPLEMENTED
+- `/app/payments/[paymentReference]` — payment detail — IMPLEMENTED
+- Customer-specific client: `frontend/lib/customer-portal.ts` (separate from admin `frontend/lib/customer.ts`)
+- Customer shell: `frontend/components/customer-app-shell.tsx` (separate from admin `AppShell`)
+- Auth: `GET /api/v1/customer/me`; 401 renders auth-required state within portal
+- No redirect to admin `/login`; no fake login; no Telegram live adapter
+- Logout uses `POST /api/v1/customer/auth/logout`
+- Read-only; no mutation buttons
+- Currency formatted as IDR; dates formatted consistently
+- Responsive: desktop/tablet/mobile; tidak ada horizontal overflow
+- Isolasi UI: direct order/payment reference customer lain menghasilkan not-found aman
+- Logout mencabut sesi; `/app` sesudah logout menampilkan auth-required tanpa admin UI
 
 ## Authority
 
@@ -39,7 +60,8 @@ continuity; refresh dynamic facts from the repo.
 
 ## Next
 
-- Active task completed locally; no commit/push performed.
+- Customer Portal = PROSES; shell read-only dan browser QA lokal sudah PASS.
+- Next: adapter login Telegram live dan commerce mutation tetap batch terpisah.
 - Payment = reference integration STAGE 4.
 - Media/Menfess = bot maturation first (PRD final + migration readiness).
 - Web integration waits for each bot's migration readiness.

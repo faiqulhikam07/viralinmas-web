@@ -1,0 +1,250 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+
+import { CustomerAppShell } from "@/components/customer-app-shell";
+import {
+  getCustomerMe,
+  listCustomerOrders,
+  listCustomerPayments,
+  CustomerMe,
+  CustomerOrder,
+  CustomerPayment,
+  rupiah,
+  formatDate,
+  statusLabel,
+  statusPillClass,
+} from "@/lib/customer-portal";
+
+function LoadingPage() {
+  return (
+    <main className="loadingPage">
+      <span className="spinner" /> Memuat portal...
+    </main>
+  );
+}
+
+function AuthRequired() {
+  return (
+    <main className="loadingPage" style={{ flexDirection: "column", gap: "1rem", textAlign: "center" }}>
+      <div className="errorBox" role="alert" style={{ maxWidth: "32rem" }}>
+        Anda perlu masuk melalui Telegram untuk membuka portal.
+      </div>
+      <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap", justifyContent: "center" }}>
+        <Link href="/" className="secondaryButton">
+          Kembali ke Beranda
+        </Link>
+        <Link href="/products" className="secondaryButton">
+          Lihat Produk
+        </Link>
+      </div>
+    </main>
+  );
+}
+
+function LoadFailure({ message }: { message: string }) {
+  return (
+    <main className="loadingPage" style={{ flexDirection: "column", gap: "1rem", textAlign: "center" }}>
+      <div className="errorBox" role="alert" style={{ maxWidth: "32rem" }}>
+        {message}
+      </div>
+      <Link href="/" className="secondaryButton">
+        Kembali ke Beranda
+      </Link>
+    </main>
+  );
+}
+
+export default function CustomerAppPage() {
+  const [user, setUser] = useState<CustomerMe | null>(null);
+  const [orders, setOrders] = useState<CustomerOrder[]>([]);
+  const [payments, setPayments] = useState<CustomerPayment[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [authError, setAuthError] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function load() {
+      try {
+        const me = await getCustomerMe();
+        if (cancelled) return;
+        setUser(me.data);
+        const [ordersRes, paymentsRes] = await Promise.all([
+          listCustomerOrders(),
+          listCustomerPayments(),
+        ]);
+        if (!cancelled) {
+          setOrders(ordersRes.data);
+          setPayments(paymentsRes.data);
+        }
+      } catch (e) {
+        if (!cancelled) {
+          const err = e as { status?: number };
+          if (err.status === 401) {
+            setAuthError(true);
+          } else {
+            setError(
+              e instanceof Error ? e.message : "Gagal memuat portal.",
+            );
+          }
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+
+    load();
+    return () => { cancelled = true; };
+  }, []);
+
+  if (loading) return <LoadingPage />;
+  if (authError) return <AuthRequired />;
+  if (!user) return <LoadFailure message={error || "Portal tidak dapat dimuat."} />;
+  if (error) {
+    return (
+      <CustomerAppShell user={user}>
+        <div className="errorBox" role="alert">{error}</div>
+      </CustomerAppShell>
+    );
+  }
+
+  const recentOrders = orders.slice(0, 5);
+  const recentPayments = payments.slice(0, 5);
+
+  return (
+    <CustomerAppShell user={user}>
+      <div className="pageIntro">
+        <p className="subtitle">
+          Selamat datang,{" "}
+          <strong>
+            {user.telegram_username
+              ? `@${user.telegram_username}`
+              : `Telegram ${user.telegram_user_id}`}
+          </strong>
+          .
+        </p>
+      </div>
+
+      <section className="card dashboardSection" aria-label="Profil customer">
+        <div className="panelHeading">
+          <div>
+            <p className="eyebrow">PROFIL CUSTOMER</p>
+            <h2>Identitas Telegram</h2>
+          </div>
+        </div>
+        <div className="moduleList">
+          <div className="moduleRow">
+            <span>Username Telegram</span>
+            <strong>
+              {user.telegram_username ? `@${user.telegram_username}` : "-"}
+            </strong>
+          </div>
+          <div className="moduleRow">
+            <span>ID Telegram</span>
+            <strong>{user.telegram_user_id}</strong>
+          </div>
+          {user.email && (
+            <div className="moduleRow">
+              <span>Email</span>
+              <strong>{user.email}</strong>
+            </div>
+          )}
+        </div>
+      </section>
+
+      <section className="dashboardKpiGrid" aria-label="Ringkasan">
+        <div className="dashboardKpi">
+          <span>Total Pesanan</span>
+          <strong>{orders.length}</strong>
+          <small>pesanan Anda</small>
+        </div>
+        <div className="dashboardKpi">
+          <span>Total Pembayaran</span>
+          <strong>{payments.length}</strong>
+          <small>pembayaran Anda</small>
+        </div>
+      </section>
+
+      <div className="dashboardMainGrid">
+        <div className="card dashboardPanel">
+          <div className="panelHeading">
+            <div>
+              <p className="eyebrow">PESANAN TERBARU</p>
+              <h2>Pesanan Terakhir</h2>
+            </div>
+            <Link href="/app/orders" className="panelLink">
+              Lihat semua <span aria-hidden="true">→</span>
+            </Link>
+          </div>
+          {recentOrders.length === 0 ? (
+            <div className="emptyState">Belum ada pesanan.</div>
+          ) : (
+            <div className="moduleList">
+              {recentOrders.map((order) => (
+                <div className="moduleRow" key={order.order_reference}>
+                  <div>
+                    <strong>{order.order_reference}</strong>
+                    <span>
+                      <span className={`pill ${statusPillClass(order.status)}`}>
+                        {statusLabel(order.status)}
+                      </span>{" "}
+                      {rupiah(order.total_amount)} ·{" "}
+                      {formatDate(order.created_at)}
+                    </span>
+                  </div>
+                  <Link
+                    href={`/app/orders/${encodeURIComponent(order.order_reference)}`}
+                    className="secondaryButton smallButton"
+                  >
+                    Detail
+                  </Link>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="card dashboardPanel">
+          <div className="panelHeading">
+            <div>
+              <p className="eyebrow">PEMBAYARAN TERBARU</p>
+              <h2>Pembayaran Terakhir</h2>
+            </div>
+            <Link href="/app/payments" className="panelLink">
+              Lihat semua <span aria-hidden="true">→</span>
+            </Link>
+          </div>
+          {recentPayments.length === 0 ? (
+            <div className="emptyState">Belum ada pembayaran.</div>
+          ) : (
+            <div className="moduleList">
+              {recentPayments.map((payment) => (
+                <div className="moduleRow" key={payment.payment_reference}>
+                  <div>
+                    <strong>{payment.payment_reference}</strong>
+                    <span>
+                      <span className={`pill ${statusPillClass(payment.status)}`}>
+                        {statusLabel(payment.status)}
+                      </span>{" "}
+                      {rupiah(payment.amount)} ·{" "}
+                      {formatDate(payment.created_at)}
+                    </span>
+                  </div>
+                  <Link
+                    href={`/app/payments/${encodeURIComponent(payment.payment_reference)}`}
+                    className="secondaryButton smallButton"
+                  >
+                    Detail
+                  </Link>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </CustomerAppShell>
+  );
+}

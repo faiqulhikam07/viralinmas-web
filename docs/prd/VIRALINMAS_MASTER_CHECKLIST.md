@@ -19,7 +19,7 @@
 | **7. MENFESS → WEB INTEGRATION** | PLANNING | Integrasi Web ditunda hingga bot mature | Desain arsitektur |
 | **8. MONITORING / BOT FLEET** | DONE | Monitor Bot v1, PostgreSQL backup/recovery drill | Notifikasi cloud/off-server |
 | **9. PUBLIC WEBSITE / STORE** | DONE | Landing, katalog, pricing display, FAQ, demo mode | Legal terms & commerce activation |
-| **10. CUSTOMER PORTAL** | PLANNING | Customer domain, Telegram identity, API disiapkan | Payment Gateway & UI portal |
+| **10. CUSTOMER PORTAL** | PROSES | Shell frontend read-only dan customer-owned order/payment history sudah lokal terverifikasi | Login Telegram live dan commerce mutation |
 | **11. RENTAL BOT** | PLANNING | Konsep Starter/Pro/Max dan provisioning belum final | Penentuan model isolation |
 | **12. SOURCE CODE SALES** | PLANNING | Licensing, delivery, support model belum final | Keputusan terms |
 
