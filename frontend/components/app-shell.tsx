@@ -240,16 +240,8 @@ function IconLogout() {
   );
 }
 
-function IconAppearance({ mode }: { mode: ThemeMode }) {
-  if (mode === "light") {
-    return <span aria-hidden="true">☼</span>;
-  }
-
-  if (mode === "dark") {
-    return <span aria-hidden="true">☾</span>;
-  }
-
-  return <span aria-hidden="true">◐</span>;
+function IconAppearance({ mode }: { mode: "light" | "dark" }) {
+  return <span aria-hidden="true">{mode === "light" ? "☾" : "☼"}</span>;
 }
 
 /* ── Types ─────────────────────────────────────────────────────── */
@@ -282,7 +274,7 @@ type Props = {
 };
 
 type SidebarMode = "expanded" | "collapsed" | "hidden";
-type ThemeMode = "system" | "light" | "dark";
+type ThemeMode = "light" | "dark";
 
 const SIDEBAR_MODE_KEY = "viralinmas-sidebar-mode";
 const THEME_KEY = "viralinmas-theme-mode";
@@ -297,8 +289,7 @@ export function AppShell({ user, title, subtitle, children }: Props) {
   const [overlayOpen, setOverlayOpen] = useState(false);
   const [overlayMounted, setOverlayMounted] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const [themeMode, setThemeMode] = useState<ThemeMode>("system");
-  const [appearanceOpen, setAppearanceOpen] = useState(false);
+  const [themeMode, setThemeMode] = useState<ThemeMode>("dark");
   const [resolvedTheme, setResolvedTheme] = useState<"light" | "dark">("dark");
   const [preferencesLoaded, setPreferencesLoaded] = useState(false);
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({});
@@ -319,29 +310,21 @@ export function AppShell({ user, title, subtitle, children }: Props) {
     }
 
     const savedTheme = window.localStorage.getItem(THEME_KEY);
-    if (savedTheme === "system" || savedTheme === "light" || savedTheme === "dark") {
+    if (savedTheme === "light" || savedTheme === "dark") {
       setThemeMode(savedTheme);
+    } else if (savedTheme === "system") {
+      const migratedTheme = window.matchMedia("(prefers-color-scheme: dark)").matches
+        ? "dark"
+        : "light";
+      setThemeMode(migratedTheme);
+      window.localStorage.setItem(THEME_KEY, migratedTheme);
     }
 
     setPreferencesLoaded(true);
   }, []);
 
   useEffect(() => {
-    const media = window.matchMedia("(prefers-color-scheme: dark)");
-
-    const updateResolvedTheme = () => {
-      setResolvedTheme(themeMode === "system" ? (media.matches ? "dark" : "light") : themeMode);
-    };
-
-    updateResolvedTheme();
-
-    if (typeof media.addEventListener === "function") {
-      media.addEventListener("change", updateResolvedTheme);
-      return () => media.removeEventListener("change", updateResolvedTheme);
-    }
-
-    media.addListener(updateResolvedTheme);
-    return () => media.removeListener(updateResolvedTheme);
+    setResolvedTheme(themeMode);
   }, [themeMode]);
 
   /* Crossing the mobile breakpoint must not leave a drawer or a peek
@@ -400,7 +383,7 @@ export function AppShell({ user, title, subtitle, children }: Props) {
   }, [preferencesLoaded, sidebarMode]);
 
   useEffect(() => {
-    if (!preferencesLoaded) {
+    if (!preferencesLoaded || (themeMode !== "light" && themeMode !== "dark")) {
       return;
     }
 
@@ -926,37 +909,16 @@ export function AppShell({ user, title, subtitle, children }: Props) {
           </div>
 
           <div className="pageHeaderActions">
-            <div className="appearanceControl">
+            <div className="themeControl">
               <button
-                aria-expanded={appearanceOpen}
-                aria-label="Change appearance"
+                aria-label={themeMode === "light" ? "Switch to dark mode" : "Switch to light mode"}
                 className="appearanceButton"
-                onClick={() => setAppearanceOpen((current) => !current)}
-                title="Change appearance"
+                onClick={() => setThemeMode(themeMode === "light" ? "dark" : "light")}
+                title={themeMode === "light" ? "Switch to dark mode" : "Switch to light mode"}
                 type="button"
               >
                 <IconAppearance mode={themeMode} />
               </button>
-              {appearanceOpen && (
-                <div className="appearancePopover" role="menu">
-                  <span className="appearanceLabel">Appearance</span>
-                  {(["system", "light", "dark"] as ThemeMode[]).map((option) => (
-                    <button
-                      className={themeMode === option ? "appearanceOption active" : "appearanceOption"}
-                      key={option}
-                      onClick={() => {
-                        setThemeMode(option);
-                        setAppearanceOpen(false);
-                      }}
-                      role="menuitem"
-                      type="button"
-                    >
-                      <span>{option === "system" ? "System" : option === "light" ? "Light" : "Dark"}</span>
-                      {themeMode === option && <span aria-hidden="true">✓</span>}
-                    </button>
-                  ))}
-                </div>
-              )}
             </div>
             <div className="headerUser" title={`${user.username} · ${user.role}`}>
               <span className="userAvatar">{user.username.charAt(0).toUpperCase()}</span>

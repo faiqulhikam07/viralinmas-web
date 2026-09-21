@@ -1,9 +1,20 @@
 # Current Task
 
-**Status:** PROSES — WEB — Customer Telegram Trusted Proof API V1
+**Status:** PROSES — WEB — Fix Light/Dark Theme Toggle
 **Updated:** 2026-09-21
 
-## Active task: WEB — Customer Telegram Trusted Proof API V1
+## Active task: WEB — Fix Light/Dark Theme Toggle
+
+- Scope: simplify the admin theme control to a direct persisted Light/Dark
+  toggle; no System mode or appearance popover.
+- Legacy `system` storage is resolved once on load and migrated to a binary
+  preference.
+- Backend, auth, Telegram, and Payment Bot behavior are unchanged.
+- Validation: frontend lint and TypeScript check PASS; browser route was
+  reachable on the existing local server, but admin UI acceptance requires an
+  authenticated owner session.
+
+## Previous active task: WEB — Customer Telegram Trusted Proof API V1
 
 - Scope: Web-side HMAC proof endpoint, durable replay defense, redacted status,
   and atomic challenge verification.
@@ -42,6 +53,7 @@
 - Customer Commerce Read API V1 = DONE at main @ 1e2b2be.
 - WEB — Customer Portal Shell V1 = LOCAL VERIFIED (frontend implementation dan browser QA).
 - Customer Telegram Trusted Proof API V1 = PROSES.
+- WEB — Fix Light/Dark Theme Toggle = PROSES.
 
 ## VALIDATION
 

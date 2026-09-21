@@ -10,7 +10,8 @@
 
 /* ── 1. Tokens ──────────────────────────────────────────────────────────── */
 
-:root {
+:root,
+.themeDark {
   color-scheme: dark;
 
   /* AdminCN dark palette */
@@ -2210,60 +2211,8 @@ fieldset {
   display: none;
 }
 
-.appearanceControl {
+.themeControl {
   position: relative;
-}
-
-.appearancePopover {
-  position: absolute;
-  top: calc(100% + 0.5rem);
-  right: 0;
-  z-index: 60;
-  display: flex;
-  flex-direction: column;
-  min-width: 10rem;
-  padding: 0.25rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--popover);
-  color: var(--popover-foreground);
-  box-shadow: var(--shadow-md);
-}
-
-.appearanceLabel {
-  padding: 0.375rem 0.5rem;
-  color: var(--muted-foreground);
-  font-size: 0.75rem;
-  font-weight: 500;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.appearanceOption {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  width: 100%;
-  height: 2rem;
-  padding: 0 0.5rem;
-  border: 0;
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--popover-foreground);
-  font-size: 0.875rem;
-  font-weight: 400;
-}
-
-.appearanceOption:hover {
-  background: var(--accent);
-  color: var(--accent-foreground);
-}
-
-.appearanceOption.active {
-  background: var(--accent);
-  color: var(--accent-foreground);
-  font-weight: 500;
 }
 
 .headerUser {

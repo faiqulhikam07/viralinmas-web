@@ -1,7 +1,7 @@
 # WEB Chat Context
 
 **Updated:** 2026-09-21
-**Status:** Customer Portal Shell V1 DONE; Telegram trusted proof API V1 active
+**Status:** Customer Portal Shell V1 DONE; Light/Dark theme toggle active
 
 ## Purpose
 
@@ -76,10 +76,18 @@ continuity; refresh dynamic facts from the repo.
 - Dedicated Platform/Login Bot is owner-locked in `docs/project/DECISIONS.md`;
   Telegram runtime and live credentials remain unimplemented.
 
+## Admin theme toggle
+
+- Admin `AppShell` now exposes one direct Light/Dark toggle.
+- `System` and the appearance popover are removed from runtime and UI.
+- The existing `viralinmas-theme-mode` key stores only `light` or `dark`.
+- A legacy `system` value is resolved once using the OS preference, then
+  replaced with the resulting binary value; later OS changes are ignored.
+
 ## Next
 
 - Customer Portal shell is DONE at `main @ c0e09df`.
-- Trusted proof API is the active batch; runtime adapter/live Telegram remains
+- Trusted proof API remains implemented; runtime adapter/live Telegram remains
   a separate future implementation.
 - Payment = reference integration STAGE 4.
 - Media/Menfess = bot maturation first (PRD final + migration readiness).
