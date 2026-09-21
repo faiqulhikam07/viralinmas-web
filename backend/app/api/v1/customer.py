@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Cookie, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Cookie, Depends, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
 
 from app.auth.customer_session import (
@@ -7,7 +7,7 @@ from app.auth.customer_session import (
 )
 from app.core.config import settings
 from app.db.session import get_db
-from app.models import Customer
+from app.models import CommerceOrderStatus, CommercePaymentStatus, Customer
 from app.schemas.common import ApiResponse
 from app.schemas.customer import CustomerData
 from app.schemas.customer_auth import (
@@ -16,6 +16,14 @@ from app.schemas.customer_auth import (
     TelegramLoginRequestData,
     TelegramLoginRequestInput,
 )
+from app.schemas.customer_commerce import (
+    CustomerOrderData,
+    CustomerOrderItemData,
+    CustomerPaymentData,
+)
+from app.services import commerce_order_service as order_service
+from app.services import commerce_payment_service as payment_service
+from app.services.commerce_order_service import get_order_items
 from app.services.customer_session_service import revoke_customer_session
 from app.services.customer_telegram_login_service import (
     CustomerTelegramLoginInactiveCustomerError,
@@ -48,6 +56,158 @@ def me(
     current_customer: Customer = Depends(get_current_customer),
 ) -> ApiResponse[CustomerData]:
     return ApiResponse(data=_customer_data(current_customer))
+
+
+def _customer_order_data(
+    db: Session, order, *, with_items: bool
+) -> CustomerOrderData:
+    items = (
+        [
+            CustomerOrderItemData(
+                product_slug=item.product_slug,
+                plan_slug=item.plan_slug,
+                offer_slug=item.offer_slug,
+                product_name=item.product_name,
+                plan_name=item.plan_name,
+                offer_name=item.offer_name,
+                offer_type=item.offer_type,
+                quantity=item.quantity,
+                unit_amount=item.unit_amount,
+                line_total=item.line_total,
+            )
+            for item in get_order_items(db, order.id)
+        ]
+        if with_items
+        else []
+    )
+    return CustomerOrderData(
+        order_reference=order.order_reference,
+        status=order.status,
+        currency=order.currency,
+        subtotal_amount=order.subtotal_amount,
+        total_amount=order.total_amount,
+        submitted_at=order.submitted_at,
+        cancelled_at=order.cancelled_at,
+        created_at=order.created_at,
+        updated_at=order.updated_at,
+        items=items,
+    )
+
+
+def _customer_payment_data(
+    db: Session, payment, *, order_reference: str | None = None
+) -> CustomerPaymentData:
+    reference = order_reference
+    if reference is None:
+        order = order_service.get_order(db, payment.order_id)
+        reference = order.order_reference if order is not None else ""
+    return CustomerPaymentData(
+        payment_reference=payment.payment_reference,
+        order_reference=reference,
+        provider_code=payment.provider_code,
+        amount=payment.amount,
+        currency=payment.currency,
+        status=payment.status,
+        expires_at=payment.expires_at,
+        paid_at=payment.paid_at,
+        cancelled_at=payment.cancelled_at,
+        created_at=payment.created_at,
+        updated_at=payment.updated_at,
+    )
+
+
+@router.get(
+    "/orders",
+    response_model=ApiResponse[list[CustomerOrderData]],
+)
+def list_my_orders(
+    status: CommerceOrderStatus | None = Query(default=None),
+    db: Session = Depends(get_db),
+    current_customer: Customer = Depends(get_current_customer),
+) -> ApiResponse[list[CustomerOrderData]]:
+    orders = order_service.list_customer_orders(
+        db, customer_id=current_customer.id, status=status
+    )
+    return ApiResponse(
+        data=[
+            _customer_order_data(db, order, with_items=False) for order in orders
+        ]
+    )
+
+
+@router.get(
+    "/orders/{order_reference}",
+    response_model=ApiResponse[CustomerOrderData],
+)
+def get_my_order(
+    order_reference: str,
+    db: Session = Depends(get_db),
+    current_customer: Customer = Depends(get_current_customer),
+) -> ApiResponse[CustomerOrderData]:
+    order = order_service.get_customer_order_by_reference(
+        db,
+        customer_id=current_customer.id,
+        order_reference=order_reference,
+    )
+    if order is None:
+        raise HTTPException(status_code=404, detail="Order tidak ditemukan.")
+    return ApiResponse(data=_customer_order_data(db, order, with_items=True))
+
+
+@router.get(
+    "/payments",
+    response_model=ApiResponse[list[CustomerPaymentData]],
+)
+def list_my_payments(
+    status: CommercePaymentStatus | None = Query(default=None),
+    order_reference: str | None = Query(default=None),
+    db: Session = Depends(get_db),
+    current_customer: Customer = Depends(get_current_customer),
+) -> ApiResponse[list[CustomerPaymentData]]:
+    payments = payment_service.list_customer_payments(
+        db,
+        customer_id=current_customer.id,
+        status=status,
+        order_reference=order_reference,
+    )
+    owned_orders = order_service.list_customer_orders(
+        db, customer_id=current_customer.id
+    )
+    by_order_id = {order.id: order.order_reference for order in owned_orders}
+    return ApiResponse(
+        data=[
+            _customer_payment_data(
+                db, payment, order_reference=by_order_id.get(payment.order_id, "")
+            )
+            for payment in payments
+        ]
+    )
+
+
+@router.get(
+    "/payments/{payment_reference}",
+    response_model=ApiResponse[CustomerPaymentData],
+)
+def get_my_payment(
+    payment_reference: str,
+    db: Session = Depends(get_db),
+    current_customer: Customer = Depends(get_current_customer),
+) -> ApiResponse[CustomerPaymentData]:
+    payment = payment_service.get_customer_payment_by_reference(
+        db,
+        customer_id=current_customer.id,
+        payment_reference=payment_reference,
+    )
+    if payment is None:
+        raise HTTPException(status_code=404, detail="Payment tidak ditemukan.")
+    order = order_service.get_order(db, payment.order_id)
+    return ApiResponse(
+        data=_customer_payment_data(
+            db,
+            payment,
+            order_reference=order.order_reference if order is not None else "",
+        )
+    )
 
 
 @router.post("/auth/logout", response_model=ApiResponse[dict[str, str]])

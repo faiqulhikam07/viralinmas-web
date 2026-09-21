@@ -127,6 +127,36 @@ def get_order_by_reference(db: Session, reference: str) -> CommerceOrder | None:
     )
 
 
+def list_customer_orders(
+    db: Session,
+    *,
+    customer_id: int,
+    status: CommerceOrderStatus | None = None,
+) -> list[CommerceOrder]:
+    query = (
+        select(CommerceOrder)
+        .where(CommerceOrder.customer_id == customer_id)
+        .order_by(CommerceOrder.id.desc())
+    )
+    if status is not None:
+        query = query.where(CommerceOrder.status == status)
+    return list(db.scalars(query).all())
+
+
+def get_customer_order_by_reference(
+    db: Session,
+    *,
+    customer_id: int,
+    order_reference: str,
+) -> CommerceOrder | None:
+    return db.scalar(
+        select(CommerceOrder).where(
+            CommerceOrder.customer_id == customer_id,
+            CommerceOrder.order_reference == order_reference,
+        )
+    )
+
+
 def get_order_items(db: Session, order_id: int) -> list[CommerceOrderItem]:
     return list(
         db.scalars(

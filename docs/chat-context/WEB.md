@@ -1,7 +1,7 @@
 # WEB Chat Context
 
 **Updated:** 2026-09-21
-**Status:** DONE / LOCAL VERIFIED — Telegram Customer Login Request V1
+**Status:** LOCAL VERIFIED — Customer-owned Orders & Payments Read API V1
 
 ## Purpose
 
@@ -11,24 +11,23 @@ source of truth.
 ## Latest verified local checkpoint
 
 - Repository: `C:\dev-vir\viralinmas-web`.
-- Branch: `feat/customer-telegram-login-v1`.
-- Base: `main @ c341fa8` (`feat(web): add customer session foundation`).
-- Migration head: `d4a8e3f1b2c5` (customer_telegram_login_requests).
-- Full backend: 1408 passed / 18 skipped.
-- Focused Telegram login: 28 passed; focused + related customer/auth/session:
-  78 passed.
-- Disposable PostgreSQL proof: 4 passed (PostgreSQL 18.4,
-  `127.0.0.1:55491`, fresh upgrade ke `d4a8e3f1b2c5 (head)`, schema,
-  exactly-one concurrent exchange, expiry-crossing rollback); cluster dihapus.
+- Branch: `feat/customer-commerce-read-v1`.
+- Base: `main @ 3de35ce` (`feat(web): add telegram customer login flow`).
+- Full backend: 1423 passed / 18 skipped.
+- Focused customer commerce read: 15 passed; focused + related
+  customer/auth/session/commerce: 93 passed.
 - Compile and `git diff --check`: PASS.
+- Migration: NONE.
 
-## Telegram Customer Login Request V1
+## Customer-owned Orders & Payments Read API V1
 
-- Short-lived + single-use login request contract implemented.
-- Browser never supplies authoritative Telegram identity (Pydantic extra="forbid").
-- PostgreSQL wall-clock expiry tetap fail-closed bila TTL terlewati di tengah
-  exchange; customer/session/request consumption tetap satu transaksi.
-- Trusted proof simulated through internal service in automated tests.
+- Read-only customer commerce endpoints memakai `get_current_customer`.
+- Ownership predicate di SQL: order via `customer_id`; payment via join order.
+- Cross-customer detail returns 404 (IDOR-safe, no enumeration).
+- Unknown `?customer_id=` diabaikan; output tetap owned (covered by test).
+- Customer-specific schemas tanpa internal IDs/request/provider secrets.
+- Admin commerce APIs unchanged.
+- No checkout/gateway/webhook/purchase/subscription/download.
 - Telegram live adapter NOT implemented.
 - Customer Portal remains PLANNING (frontend/UI not started).
 
@@ -45,4 +44,4 @@ continuity; refresh dynamic facts from the repo.
 - Media/Menfess = bot maturation first (PRD final + migration readiness).
 - Web integration waits for each bot's migration readiness.
 - Rental/source sale remain PLANNING.
-- Latest stable: main @ c341fa8.
+- Latest stable: main @ 3de35ce.

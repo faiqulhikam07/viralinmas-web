@@ -94,6 +94,42 @@ def get_payment_by_reference(
     )
 
 
+def list_customer_payments(
+    db: Session,
+    *,
+    customer_id: int,
+    status: CommercePaymentStatus | None = None,
+    order_reference: str | None = None,
+) -> list[CommercePayment]:
+    query = (
+        select(CommercePayment)
+        .join(CommerceOrder, CommercePayment.order_id == CommerceOrder.id)
+        .where(CommerceOrder.customer_id == customer_id)
+        .order_by(CommercePayment.id.desc())
+    )
+    if status is not None:
+        query = query.where(CommercePayment.status == status)
+    if order_reference is not None:
+        query = query.where(CommerceOrder.order_reference == order_reference)
+    return list(db.scalars(query).all())
+
+
+def get_customer_payment_by_reference(
+    db: Session,
+    *,
+    customer_id: int,
+    payment_reference: str,
+) -> CommercePayment | None:
+    return db.scalar(
+        select(CommercePayment)
+        .join(CommerceOrder, CommercePayment.order_id == CommerceOrder.id)
+        .where(
+            CommerceOrder.customer_id == customer_id,
+            CommercePayment.payment_reference == payment_reference,
+        )
+    )
+
+
 def prepare_payment(
     *,
     db: Session,

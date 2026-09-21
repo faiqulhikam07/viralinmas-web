@@ -1,34 +1,35 @@
 # Current Task
 
-**Status:** DONE / LOCAL VERIFIED — WEB — Telegram Customer Login Request V1
+**Status:** LOCAL VERIFIED — WEB — Customer-owned Orders & Payments Read API V1
 **Updated:** 2026-09-21
 
 ## Latest stable checkpoint
 
-- Branch (verified locally): `feat/customer-telegram-login-v1`.
-- Base: `main @ c341fa8` (`feat(web): add customer session foundation`).
+- Branch (local): `feat/customer-commerce-read-v1`.
+- Base: `main @ 3de35ce` (`feat(web): add telegram customer login flow`).
 
-## Active task: WEB — Telegram Customer Login Request V1
+## Active task: WEB — Customer-owned Orders & Payments Read API V1
 
-- Scope: generic Telegram passwordless login-request flow untuk customer.
-- Model `CustomerTelegramLoginRequest` + migration `d4a8e3f1b2c5`.
-- Public request endpoint `POST /api/v1/customer/auth/telegram/request`.
-- Public exchange endpoint `POST /api/v1/customer/auth/telegram/exchange`.
-- Internal trusted verification service `verify_customer_telegram_login_request()`.
-- Transactionally safe exchange: customer resolution/creation + CustomerSession + cookie.
-- Pemeriksaan TTL memakai wall clock PostgreSQL (`clock_timestamp()`), bukan
-  transaction-start `now()`, termasuk saat request melewati expiry di tengah
-  exchange.
-- Pembuatan session pada exchange memakai service canonical
-  `create_customer_session(..., commit=False)`.
-- Configurable TTL: `customer_telegram_login_request_ttl_minutes` (default 5 min).
-- Telegram live adapter tetap OUT OF SCOPE.
-- Customer portal/frontend tetap OUT OF SCOPE.
-- Trusted proof disimulasikan melalui internal service di automated tests.
+- Scope: customer-authenticated READ-ONLY commerce APIs untuk order/payment milik
+  sendiri.
+- Ownership eksplisit: `CustomerSession -> Customer.id -> CommerceOrder.customer_id`;
+  payment ownership via `CommercePayment.order_id -> CommerceOrder.customer_id`.
+- Routes: `GET /api/v1/customer/orders`,
+  `GET /api/v1/customer/orders/{order_reference}`,
+  `GET /api/v1/customer/payments`,
+  `GET /api/v1/customer/payments/{payment_reference}`.
+- Semua memakai `get_current_customer`; tanpa `customer_id` selector; unknown
+  `customer_id` query diabaikan framework dan output tetap owned.
+- Cross-customer detail = 404 (bukan 403).
+- Customer-specific read schemas tanpa `id`, `request_id`,
+  `provider_payment_id`, atau `order_id` internal.
+- No checkout, no mutation, no gateway, no webhook, no purchase/download,
+  no subscription/rental, no source sale, no frontend portal, no live Telegram.
+- Customer Portal remains PLANNING.
 
 ## DONE
 
-- Telegram Customer Login Request V1 = DONE locally on this branch.
+- Telegram Customer Login Request V1 = DONE at main @ 3de35ce.
 - Customer Session & Ownership Foundation V1 = DONE at main @ c341fa8.
 - Customer Portal Readiness Audit = DONE at main @ 1a9f5e0.
 - Bot Registry Hardening V1 = DONE at main @ 53ef717.
@@ -37,14 +38,15 @@
 
 ## VALIDATION
 
-- Focused Telegram login: 28 passed.
-- Focused + related customer/auth/session: 78 passed.
-- Full backend: 1408 passed / 18 skipped.
+- Focused customer commerce read: 15 passed.
+- Focused + related customer/auth/session/commerce: 93 passed.
+- Full backend: 1423 passed / 18 skipped.
 - Compile: PASS.
-- Disposable PostgreSQL 18.4 pada `127.0.0.1:55491`: fresh upgrade ke
-  `d4a8e3f1b2c5 (head)`, schema inspection, concurrent single-use exchange,
-  dan expiry-crossing rollback proof = 4 passed; cluster dihentikan dan dihapus.
 - `git diff --check`: PASS.
+- Migration: NONE (no PostgreSQL-specific SQL; ordinary joins/equality only).
+- Disposable PostgreSQL proof: N/A (no migration, no PG-specific behavior).
+- `alembic check`: NOT RUN against live DB (local PG auth unavailable; no
+  migration to verify).
 - Frontend: NONE.
 - Production/live Telegram: NOT RUN.
 
