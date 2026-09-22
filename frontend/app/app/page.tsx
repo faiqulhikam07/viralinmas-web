@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { CustomerAppShell } from "@/components/customer-app-shell";
 import {
@@ -15,6 +15,9 @@ import {
   formatDate,
   statusLabel,
   statusPillClass,
+  exchangeCustomerTelegramLogin,
+  getCustomerTelegramLoginStatus,
+  requestCustomerTelegramLogin,
 } from "@/lib/customer-portal";
 
 function LoadingPage() {
@@ -26,10 +29,173 @@ function LoadingPage() {
 }
 
 function AuthRequired() {
+  const botUsername = process.env.NEXT_PUBLIC_CUSTOMER_LOGIN_BOT_USERNAME?.trim() ?? "";
+  const [state, setState] = useState<
+    "idle" | "opening" | "pending" | "exchanging" | "error" | "expired" | "consumed"
+  >("idle");
+  const [message, setMessage] = useState("");
+  const [telegramUrl, setTelegramUrl] = useState("");
+  const challengeRef = useRef<string | null>(null);
+  const requestInFlightRef = useRef(false);
+  const exchangeInFlightRef = useRef(false);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pollAttemptsRef = useRef(0);
+  const mountedRef = useRef(true);
+  const maxPollAttempts = 80;
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, []);
+
+  function clearPolling() {
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+  }
+
+  function scheduleStatusPoll(challenge: string) {
+    clearPolling();
+    pollAttemptsRef.current += 1;
+    if (pollAttemptsRef.current > maxPollAttempts) {
+      setState("expired");
+      setMessage("Waktu login habis. Silakan coba lagi.");
+      return;
+    }
+    timerRef.current = setTimeout(async () => {
+      if (!mountedRef.current || challengeRef.current !== challenge) return;
+      try {
+        const response = await getCustomerTelegramLoginStatus(challenge);
+        if (!mountedRef.current || challengeRef.current !== challenge) return;
+        if (response.data.status === "PENDING") {
+          setState("pending");
+          scheduleStatusPoll(challenge);
+          return;
+        }
+        if (response.data.status === "EXPIRED") {
+          setState("expired");
+          setMessage("Permintaan login sudah kedaluwarsa. Silakan coba lagi.");
+          return;
+        }
+        if (response.data.status === "CONSUMED") {
+          setState("consumed");
+          setMessage("Permintaan login sudah digunakan. Silakan coba lagi.");
+          return;
+        }
+        if (response.data.status !== "VERIFIED") {
+          setState("error");
+          setMessage("Status login tidak dikenali. Silakan coba lagi.");
+          return;
+        }
+        if (exchangeInFlightRef.current) return;
+        exchangeInFlightRef.current = true;
+        setState("exchanging");
+        await exchangeCustomerTelegramLogin(challenge);
+        if (!mountedRef.current) return;
+        clearPolling();
+        window.location.assign("/app");
+      } catch (error) {
+        if (!mountedRef.current) return;
+        setState("error");
+        setMessage(
+          error instanceof Error
+            ? error.message
+            : "Gagal memeriksa status login. Silakan coba lagi.",
+        );
+      }
+    }, 1500);
+  }
+
+  async function startTelegramLogin() {
+    if (requestInFlightRef.current || exchangeInFlightRef.current) return;
+    if (!botUsername) {
+      setState("error");
+      setMessage("Login Telegram belum dikonfigurasi. Silakan coba lagi nanti.");
+      return;
+    }
+    requestInFlightRef.current = true;
+    setState("opening");
+    setMessage("");
+    try {
+      const response = await requestCustomerTelegramLogin();
+      if (!mountedRef.current) return;
+      const challenge = response.data.challenge;
+      challengeRef.current = challenge;
+      pollAttemptsRef.current = 0;
+      setTelegramUrl(
+        `https://t.me/${encodeURIComponent(botUsername)}?start=${encodeURIComponent(response.data.start_parameter)}`,
+      );
+      setState("pending");
+      scheduleStatusPoll(challenge);
+    } catch (error) {
+      if (!mountedRef.current) return;
+      setState("error");
+      setMessage(
+        error instanceof Error
+          ? error.message
+          : "Gagal membuat permintaan login. Silakan coba lagi.",
+      );
+    } finally {
+      requestInFlightRef.current = false;
+    }
+  }
+
+  function retry() {
+    clearPolling();
+    challengeRef.current = null;
+    pollAttemptsRef.current = 0;
+    exchangeInFlightRef.current = false;
+    setTelegramUrl("");
+    setState("idle");
+    setMessage("");
+  }
+
   return (
     <main className="loadingPage" style={{ flexDirection: "column", gap: "1rem", textAlign: "center" }}>
       <div className="errorBox" role="alert" style={{ maxWidth: "32rem" }}>
         Anda perlu masuk melalui Telegram untuk membuka portal.
+      </div>
+      <div className="card" style={{ maxWidth: "32rem", width: "100%", padding: "1.5rem", textAlign: "left" }}>
+        <h2 style={{ marginBottom: "0.5rem" }}>Login dengan Telegram</h2>
+        <p style={{ color: "var(--muted-foreground)", marginBottom: "1rem" }}>
+          Buka Login Bot, tekan Start, lalu kembali ke halaman ini.
+        </p>
+        {state === "pending" && (
+          <p role="status" style={{ marginBottom: "1rem" }}>
+            Menunggu konfirmasi Telegram…
+          </p>
+        )}
+        {state === "exchanging" && (
+          <p role="status" style={{ marginBottom: "1rem" }}>
+            Menyelesaikan login…
+          </p>
+        )}
+        {message && <div className="errorBox" role="alert">{message}</div>}
+        <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
+          {telegramUrl && state === "pending" ? (
+            <a className="secondaryButton" href={telegramUrl} target="_blank" rel="noreferrer">
+              Buka Telegram
+            </a>
+          ) : (
+            <button
+              className="secondaryButton"
+              disabled={state === "opening" || state === "exchanging"}
+              onClick={startTelegramLogin}
+              type="button"
+            >
+              {state === "opening" ? "Menyiapkan…" : "Login dengan Telegram"}
+            </button>
+          )}
+          {["error", "expired", "consumed"].includes(state) && (
+            <button className="secondaryButton" onClick={retry} type="button">
+              Coba lagi
+            </button>
+          )}
+        </div>
       </div>
       <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap", justifyContent: "center" }}>
         <Link href="/" className="secondaryButton">

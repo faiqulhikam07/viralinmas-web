@@ -1,9 +1,19 @@
 # Current Task
 
-**Status:** PROSES — AUTH-011: Dedicated Login Bot Runtime V1
+**Status:** PROSES — AUTH-011: Customer Login Frontend Flow V1
 **Updated:** 2026-09-21
 
-## Active task: Dedicated Login Bot Runtime V1 (AUTH-011)
+## Active task: Customer Login Frontend Flow V1 (AUTH-011)
+
+- Scope: Add the customer `/app` Telegram passwordless login flow on top of
+  the existing request/status/exchange API.
+- Request an opaque challenge, build a deep-link only from the public
+  `NEXT_PUBLIC_CUSTOMER_LOGIN_BOT_USERNAME`, poll status with bounded retries,
+  exchange a verified challenge once, and enter the customer session.
+- Retry and cleanup paths are explicit; admin `/login`, Payment Bot, and live
+  Telegram are unchanged.
+
+## Existing AUTH-011 runtime foundation
 
 - Scope: Implement runtime Telegram khusus customer login sebagai process terpisah dari Web API dan Payment Bot (`scripts/run_customer_login_bot.py` + `app/services/customer_telegram_login_bot_service.py`).
 - Long-poll Telegram getUpdates separately from FastAPI Web.
@@ -25,6 +35,8 @@
 - Live Telegram: NO.
 - Secrets read: NO.
 - Git mutation: NONE.
+- Frontend flow implementation: local/static validation pending final browser
+  and live Telegram enablement gates.
 
 ## MASTER_CHECKLIST
 

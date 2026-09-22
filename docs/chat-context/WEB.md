@@ -31,7 +31,13 @@ source of truth.
 - Customer-specific schemas tanpa internal IDs/request/provider secrets.
 - Admin commerce APIs unchanged.
 - No checkout/gateway/webhook/purchase/subscription/download.
-- Telegram live adapter NOT implemented.
+- Customer Telegram login frontend flow V1 is implemented locally in `/app`:
+  it creates a challenge, links to the configured public Login Bot username,
+  polls status with bounded retries, and exchanges a verified challenge once.
+- Public frontend configuration uses
+  `NEXT_PUBLIC_CUSTOMER_LOGIN_BOT_USERNAME`; no token or secret is exposed.
+- LIVE Telegram execution, real bot token provisioning, and deployment remain
+  disabled.
 
 ## Customer Portal Shell V1
 
@@ -91,6 +97,8 @@ continuity; refresh dynamic facts from the repo.
 - Trusted proof API and Login Bot runtime V1 are implemented/local-tested;
   live Telegram token provisioning and deployment remain a separate future
   enablement step.
+- Complete isolated browser QA for the customer login flow before changing
+  AUTH-011 from PROSES.
 - Payment = reference integration STAGE 4.
 - Media/Menfess = bot maturation first (PRD final + migration readiness).
 - Web integration waits for each bot's migration readiness.

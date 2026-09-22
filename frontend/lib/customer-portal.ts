@@ -58,6 +58,17 @@ export type CustomerPayment = {
   updated_at: string;
 };
 
+export type TelegramLoginRequest = {
+  challenge: string;
+  start_parameter: string;
+  expires_at: string;
+};
+
+export type TelegramLoginStatus = {
+  status: "PENDING" | "VERIFIED" | "EXPIRED" | "CONSUMED" | string;
+  expires_at: string;
+};
+
 export class CustomerPortalRequestError extends Error {
   status: number;
 
@@ -98,6 +109,26 @@ async function customerPortalRequest<T>(
 
 export function getCustomerMe() {
   return customerPortalRequest<CustomerMe>("/customer/me");
+}
+
+export function requestCustomerTelegramLogin() {
+  return customerPortalRequest<TelegramLoginRequest>(
+    "/customer/auth/telegram/request",
+    { method: "POST", body: JSON.stringify({}) },
+  );
+}
+
+export function getCustomerTelegramLoginStatus(challenge: string) {
+  return customerPortalRequest<TelegramLoginStatus>(
+    `/customer/auth/telegram/status?challenge=${encodeURIComponent(challenge)}`,
+  );
+}
+
+export function exchangeCustomerTelegramLogin(challenge: string) {
+  return customerPortalRequest<{ customer: CustomerMe; expires_at: string }>(
+    "/customer/auth/telegram/exchange",
+    { method: "POST", body: JSON.stringify({ challenge }) },
+  );
 }
 
 export function listCustomerOrders(params?: {
