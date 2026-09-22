@@ -91,24 +91,32 @@ continuity; refresh dynamic facts from the repo.
 - A legacy `system` value is resolved once using the OS preference, then
   replaced with the resulting binary value; later OS changes are ignored.
 
-## COM-008 gateway spike (PROSES, not DONE)
+## COM-008 KlikQRIS sandbox adapter V1 (PROSES, not DONE)
 
 - Provider-neutral compatibility spike in WEB domain only:
   `backend/app/services/commerce_payment_gateway.py` (no live call, no
   credential/secret, no Payment Bot touch).
 - GoPay / GoPay Merchant: ACCESS NOT VERIFIED (no validated contract/API
   in repo; no invented endpoints).
-- KlikQRIS sandbox: fallback/dev-spike mapping only; sandbox credential
-  absent locally; sandbox access NOT VERIFIED; no real-money transaction.
+- KlikQRIS sandbox adapter V1: `klikqris_sandbox_adapter.py` (sandbox-only
+  guard, injectable transport, 1..30s timeout, create + status, server-side
+  amount/order/reference check, documented `total_amount` payable handling,
+  SUCCESS→PAID only from verified provider status, unknown/malformed
+  fail-closed, secret redaction, no forged PAID, no frontend/admin mark
+  paid, no direct frontend→KlikQRIS, no payment-bot, no production).
+- KlikQRIS real sandbox smoke: NOT RUN (credential absent in local
+  environment; names checked, values never read/printed); simulator
+  blocker is credential absence, not browser automation; no real money.
 - Adapter needs mapped: create payment, check status, webhook/callback,
   provider reference, amount, expiry, idempotency, signature verification;
   webhook fail-closed/idempotent; PAID unforgable from frontend/admin;
   amount/order identity server-side.
 - Env names (no values): `COMMERCE_PAYMENT_GATEWAY_*` in
   `backend/.env.example` + `Settings` (disabled/empty default).
-- Evidence: focused spike 7 passed; related commerce suites passed; full
-  backend 1437 passed / 19 skipped; compileall + `git diff --check` PASS;
-  `alembic check` NOT VERIFIED (local DB unreachable, no migration change).
+- Evidence: focused adapter 9 passed + spike 7 passed + related commerce
+  suites (combined 60 passed); full backend 1447 passed / 19 skipped;
+  compileall + `git diff --check` PASS; no schema change so no alembic
+  requirement.
 
 ## Next
 

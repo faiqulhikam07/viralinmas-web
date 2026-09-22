@@ -273,7 +273,7 @@ Status exit criteria:
 | COM-005 | ProductOffer | DONE | RENTAL / SOURCE + admin CRUD/lifecycle via manage API/UI; tanpa pricing (model tidak punya harga) |
 | COM-006 | Order/OrderItem | DONE | `commerce_orders` + `commerce_order_items` terpisah dari Payment Bot; quote snapshot immutable; integer IDR server-side; state machine DRAFT→AWAITING_PAYMENT/CANCELLED (tanpa PAID manual); idempotency request_id race-safe; migration `267bc76815de`; admin API/UI |
 | COM-007 | Payment abstraction | DONE | Provider-neutral `CommercePayment` + Protocol/DTO/registry/service; read-only admin API/UI; tanpa PAID manual/gateway/webhook |
-| COM-008 | Payment gateway adapter | PROSES | Kandidat produksi: GoPay / GoPay Merchant (ACCESS NOT VERIFIED — tanpa kontrak/API tervalidasi di repo; mapping kompatibilitas saja); fallback/dev-spike: KlikQRIS sandbox (credential sandbox tidak tersedia lokal; mapping terpisah dari domain service; tanpa transaksi nyata); adapter provider-neutral; fail-closed; COM-009 tetap PLANNING |
+| COM-008 | Payment gateway adapter | PROSES | Adapter V1 KlikQRIS sandbox nyata di WEB (`klikqris_sandbox_adapter.py`: sandbox-only, injectable transport, bounded timeout, mapping PENDING/SUCCESS→PAID/EXPIRED fail-closed, total_amount payable, tanpa forged PAID); real sandbox lifecycle NOT RUN (credential tidak tersedia di local environment); GoPay tetap ACCESS NOT VERIFIED; payment-bot untouched; COM-009 tetap PLANNING |
 | COM-009 | Webhook signature/idempotency | PLANNING | Mandatory |
 | COM-010 | Purchase | PLANNING | Source sale |
 | COM-011 | License/delivery entitlement | PLANNING | Version/support policy |

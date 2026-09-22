@@ -1,25 +1,43 @@
 # Current Task
 
-**Status:** PROSES — COM-008: Payment Provider Access & Sandbox Spike
+**Status:** PROSES — COM-008: KlikQRIS Real Sandbox Smoke + Adapter V1
 **Updated:** 2026-09-22
 
-## Active task: Payment Provider Access & Sandbox Spike (COM-008)
+## Active task: KlikQRIS Real Sandbox Smoke + Adapter V1 (COM-008)
+
+- Scope: concrete KlikQRIS sandbox adapter V1 in WEB domain only, reusing
+  the COM-007 provider-neutral boundary; payment-bot untouched; COM-009
+  webhook stays separate (no public webhook/fulfillment here).
+- Official sandbox contract used (no invented endpoint/field): base
+  `https://klikqris.com/api/sandbox`, `POST /qris/create`,
+  `GET /qris/status/{order_id}`, auth `x-api-key` + `id_merchant`.
+- Adapter: `backend/app/services/klikqris_sandbox_adapter.py`
+  (sandbox-only base-URL guard, injectable HTTP transport, bounded
+  1..30s timeout, normalized errors, create + status lookup, server-side
+  amount/order/reference validation, documented `total_amount` payable
+  handling, canonical mapping PENDING/SUCCESS→PAID/EXPIRED, unknown/
+  malformed fail-closed, secret redaction, no forged PAID).
+- Real sandbox smoke: credential NOT available in local environment
+  (process env + local `.env` names checked, values never read/printed),
+  so create→PENDING→simulator→SUCCESS was NOT RUN this batch; simulator
+  blocker is credential absence, not browser automation. No real money,
+  no production, no unrelated credential read.
+- COM-008 stays PROSES (adapter + automated tests done; real lifecycle
+  not proven); COM-009 stays PLANNING.
+
+## Previous task: Payment Provider Access & Sandbox Spike (COM-008 spike)
 
 - Scope: provider-neutral gateway compatibility spike on top of the
   existing COM-007 `CommercePayment` + Protocol/DTO/registry/service.
 - Payment Bot untouched; no live provider call; no credential/secret read.
 - GoPay / GoPay Merchant: ACCESS NOT VERIFIED (no validated contract/API
   in repo; compatibility mapping only, no invented endpoints).
-- KlikQRIS sandbox: fallback/dev-spike mapping only; sandbox credential
-  not available locally (env names absent), so sandbox access NOT VERIFIED.
-- Design: neutral create/status/webhook/reference/amount/expiry/
-  idempotency/signature mapping in
+- Design: neutral mapping in
   `backend/app/services/commerce_payment_gateway.py`, separate from the
   domain service; webhook decision fail-closed; PAID stays unforgable
   from frontend/admin; amount/order identity server-side only.
 - Config: `COMMERCE_PAYMENT_GATEWAY_*` names added to
   `backend/.env.example` + `Settings` (disabled/empty by default).
-- COM-008 stays PROSES; COM-009 stays PLANNING.
 
 ## Previous task: Customer Login Frontend Flow V1 (AUTH-011)
 
@@ -56,20 +74,21 @@
 - Frontend flow implementation: local/static validation pending final browser
   and live Telegram enablement gates.
 
-## Validation (COM-008 spike)
+## Validation (COM-008 adapter V1)
 
-- Focused: `test_commerce_payment_gateway_spike.py` 7 passed (mocked,
-  sandbox-safe: no sandbox credential present locally); related
-  `test_commerce_payment_api.py` 16 passed; `test_commerce_order_api.py` +
-  `test_customer_commerce_read.py` 28 passed (combined run).
-- Full backend: 1437 passed / 19 skipped.
-- `alembic check`: NOT VERIFIED (local `.env` points at
-  `127.0.0.1:55432/viralinmas_dev`, connection timeout; no migration
-  changed in this batch).
-- `compileall`: PASS.
-- `git diff --check`: PASS.
-- Live Telegram: NO. Real payment: NO. Production: NO. Secrets read: NO.
-- Payment Bot: untouched.
+- Focused: `test_klikqris_sandbox_adapter.py` 9 passed (mocked transport:
+  create/pending/success/expired/unknown-fail-closed/malformed/missing-
+  credential/timeout/wrong-order/total_amount/secret-redaction/no-forged-
+  PAID) + `test_commerce_payment_gateway_spike.py` 7 passed + related
+  `test_commerce_payment_api.py` 16 + order/customer-commerce 28
+  (combined focused set 60 passed).
+- Full backend: 1447 passed / 19 skipped.
+- Real sandbox smoke: NOT RUN (credential absent locally); no secret
+  value printed/stored; smoke script removed after check.
+- `compileall`: PASS. `git diff --check`: PASS. No schema change, so no
+  alembic requirement.
+- Live Telegram: NO. Real payment: NO. Production: NO. Secrets read: NO
+  (names only). Payment Bot: untouched.
 
 ## MASTER_CHECKLIST
 
