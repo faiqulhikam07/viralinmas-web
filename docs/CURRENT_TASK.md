@@ -1,9 +1,45 @@
 # Current Task
 
-**Status:** PROSES — COM-008: KlikQRIS Real Sandbox Lifecycle Gate
+**Status:** LOCAL PREPARED — Public Commerce Deployment Split Readiness
 **Updated:** 2026-09-22
 
-## Active task: KlikQRIS Real Sandbox Lifecycle Gate (COM-008)
+## Active task: Public Commerce Deployment Split Readiness
+
+- Baseline: `main @ cb5f019` (`fix(commerce): align KlikQRIS adapter with sandbox contract`).
+- Target: `viralinmas.biz.id` → Netlify public storefront;
+  `api.viralinmas.biz.id` → VPS Nginx HTTPS → FastAPI `127.0.0.1:8000`.
+- Public-storefront mode keeps public catalog/docs/demo routes and blocks
+  `/admin`, `/login`, dan `/app`; local/full mode remains unchanged.
+- Netlify monorepo config, API-only Nginx TLS/bootstrap templates, fail-closed
+  backend env-name template, and split deployment runbook are prepared only.
+- CORS/CSRF remain exact-origin; no wildcard or mutation bypass.
+- Admin/customer cross-subdomain auth is deliberately not enabled in this
+  public deployment mode; cookie Domain is not broadened.
+- All Telegram execution gates and commerce real-payment execution remain
+  disabled. KlikQRIS sandbox credential is not promoted.
+- `router.viralinmas.biz.id`, Payment Bot, VPS, DNS, Netlify, production DB,
+  and live Telegram were not touched.
+- Midtrans readiness is blocked by owner pricing. Public privacy/terms/legal
+  also remain owner work; no price or legal term was invented.
+
+## Validation (public commerce split)
+
+- Deployment/CORS/public-catalog focused tests: `23 passed`.
+- Frontend lint: PASS.
+- Frontend `tsc --noEmit`: PASS.
+- Production build with `NEXT_PUBLIC_DEPLOYMENT_MODE=public-storefront`: PASS
+  (`41` pages); repeated in an isolated copy after an owner `next dev` process
+  appeared in the primary checkout.
+- Browser QA with synthetic catalog API: PASS for `/`, `/products`,
+  `/products/payment-bot`, `/faq`, `/docs`, and `/demo` on desktop/mobile;
+  no horizontal overflow, admin links, or new console warnings/errors.
+- Private route QA: `/admin`, `/admin/orders`, `/login`, `/app`, `/app/orders`,
+  and legacy `/payment/transactions` all resolved to `/` without private UI.
+- Full backend and compileall: NOT RUN / NOT REQUIRED (backend application
+  source unchanged; only one static deployment-contract test added).
+- `git diff --check`: PASS.
+
+## Previous task: KlikQRIS Real Sandbox Lifecycle Gate (COM-008)
 
 - Scope: prove the real KlikQRIS sandbox lifecycle with the existing
   adapter; WEB domain only; payment-bot untouched; COM-009 webhook stays

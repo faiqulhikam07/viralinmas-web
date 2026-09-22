@@ -13,6 +13,9 @@ const NAV_ITEMS = [
   { href: "/faq", label: "FAQ" },
 ];
 
+const isPublicStorefront =
+  process.env.NEXT_PUBLIC_DEPLOYMENT_MODE === "public-storefront";
+
 export function PublicShell({
   children,
 }: {
@@ -59,10 +62,12 @@ export function PublicShell({
               {item.label}
             </Link>
           ))}
-          <Link href="/login" className={styles.adminLink} onClick={() => setMenuOpen(false)}>
-            <span>Portal Admin / Owner</span>
-            <span aria-hidden="true">→</span>
-          </Link>
+          {!isPublicStorefront && (
+            <Link href="/login" className={styles.adminLink} onClick={() => setMenuOpen(false)}>
+              <span>Portal Admin / Owner</span>
+              <span aria-hidden="true">→</span>
+            </Link>
+          )}
         </nav>
       </header>
 
@@ -82,7 +87,7 @@ export function PublicShell({
             <Link href="/demo">Demo</Link>
             <Link href="/docs">Docs</Link>
             <Link href="/faq">FAQ</Link>
-            <Link href="/login">Portal Admin / Owner</Link>
+            {!isPublicStorefront && <Link href="/login">Portal Admin / Owner</Link>}
           </nav>
           <p className={styles.footerMeta}>
             © {new Date().getFullYear()} VIRALINMAS. Solusi Otomatisasi & Manajemen Bot Telegram.

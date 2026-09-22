@@ -1,7 +1,7 @@
 # WEB Chat Context
 
 **Updated:** 2026-09-21
-**Status:** Customer Portal Shell V1 DONE; Light/Dark theme toggle active
+**Status:** Public Commerce Deployment Split Readiness — LOCAL PREPARED
 
 ## Purpose
 
@@ -11,6 +11,7 @@ source of truth.
 ## Latest verified local checkpoint
 
 - Repository: `C:\dev-vir\viralinmas-web`.
+- Current baseline: `main @ cb5f019` (`fix(commerce): align KlikQRIS adapter with sandbox contract`).
 - Stable checkpoint: `main @ c0e09df` (`feat(web): add customer portal shell`).
 - Full backend: 1423 passed / 18 skipped.
 - Focused customer commerce read: 15 passed; focused + related
@@ -21,6 +22,28 @@ source of truth.
   mobile `390x844`, memakai PostgreSQL serta dua customer sintetis disposable.
 - Compile and `git diff --check`: PASS.
 - Migration: customer Telegram proof event replay table added in active batch.
+
+## Public commerce split deployment
+
+- New target: `viralinmas.biz.id` on Netlify; API at
+  `https://api.viralinmas.biz.id/api/v1` through VPS Nginx to
+  FastAPI `127.0.0.1:8000`.
+- `NEXT_PUBLIC_DEPLOYMENT_MODE=public-storefront` blocks `/admin`, `/login`,
+  and `/app`, hides admin portal links, and preserves public catalog/docs/demo.
+- Default local/full frontend behavior remains unchanged.
+- Netlify config, API-only Nginx templates, split backend env-name template,
+  and architecture runbook are preparation artifacts; nothing is deployed.
+- Backend CORS and production CSRF remain exact-origin for
+  `https://viralinmas.biz.id`; no wildcard or bypass.
+- Cookie Domain remains host-only; cross-subdomain authenticated UI is not
+  enabled in this public-storefront batch.
+- Telegram/payment execution stays disabled; router/9Router and Payment Bot
+  are untouched.
+- Midtrans storefront readiness is blocked by owner pricing and pending
+  privacy/terms/legal review; no price, checkout, or active gateway is claimed.
+- Evidence: 23 focused deployment/CORS/catalog tests PASS; frontend lint,
+  `tsc --noEmit`, and isolated public-storefront production build PASS;
+  browser QA public desktop/mobile + private-route blocking PASS.
 
 ## Customer-owned Orders & Payments Read API V1
 

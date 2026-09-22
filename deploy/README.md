@@ -1,5 +1,18 @@
 # Production deployment
 
+## Target split public-commerce (baru, belum deployed)
+
+Owner menargetkan `viralinmas.biz.id` sebagai public storefront di Netlify dan
+`api.viralinmas.biz.id` sebagai FastAPI di VPS. Persiapan terpisah ada di
+[`docs/architecture/PUBLIC_COMMERCE_SPLIT.md`](../docs/architecture/PUBLIC_COMMERCE_SPLIT.md),
+[`netlify.toml`](../netlify.toml), template Nginx `api.viralinmas.biz.id`, dan
+[`split-backend.env.example`](split-backend.env.example).
+
+Bagian runbook di bawah tetap merupakan target legacy/full-VPS same-origin.
+Jangan menjalankannya seolah-olah sudah kompatibel atau sudah diterapkan pada
+arsitektur split. Tidak ada konfigurasi `router.viralinmas.biz.id`, Payment
+Bot, DNS, VPS, atau Netlify yang diubah oleh batch persiapan ini.
+
 > **P14 STATUS: PREPARATION ONLY.** This is an owner runbook for a future
 > authorized production action. This batch does not deploy, restart, migrate,
 > back up, or connect to production.

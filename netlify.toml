@@ -1,0 +1,12 @@
+[build]
+  base = "frontend"
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NEXT_PUBLIC_DEPLOYMENT_MODE = "public-storefront"
+
+# Configure NEXT_PUBLIC_API_BASE_URL in Netlify with the exact non-secret value:
+# https://api.viralinmas.biz.id/api/v1
+# No backend credential, database URL, bot token, or payment-provider secret
+# belongs in the frontend environment.

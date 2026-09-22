@@ -5,12 +5,18 @@ terkini berada di [`../../deploy/README.md`](../../deploy/README.md).
 
 ## Status
 
+- Target public-commerce split baru (Netlify storefront + VPS API) disiapkan
+  di [`PUBLIC_COMMERCE_SPLIT.md`](PUBLIC_COMMERCE_SPLIT.md), tetapi **belum
+  deployed**.
 - Script production, PM2 config, Nginx bootstrap/final config, TLS flow,
   preflight, backup, migration, dan readiness checks tersedia.
 - P14 local rehearsal additionally proves the backup/restore drill with local
   PostgreSQL binaries; Docker remains optional for client/server version
   matching, not a mandatory harness dependency.
-- Target domain: `viralinmas.biz.id`.
+- Target legacy/full-VPS: `viralinmas.biz.id` melayani frontend dan API
+  same-origin.
+- Target split baru: `viralinmas.biz.id` di Netlify dan
+  `api.viralinmas.biz.id` di VPS; keduanya masih preparation-only.
 - Status online production saat ini: `UNKNOWN`.
 - Production deployment tidak dijalankan sebagai bagian dari dokumentasi ini.
 - Owner context terbaru menempatkan Payment runtime pada SumoPod dan memakai
