@@ -1,29 +1,33 @@
 # Current Task
 
-**Status:** PROSES — COM-008: KlikQRIS Real Sandbox Smoke + Adapter V1
+**Status:** PROSES — COM-008: KlikQRIS Real Sandbox Lifecycle Gate
 **Updated:** 2026-09-22
 
-## Active task: KlikQRIS Real Sandbox Smoke + Adapter V1 (COM-008)
+## Active task: KlikQRIS Real Sandbox Lifecycle Gate (COM-008)
 
-- Scope: concrete KlikQRIS sandbox adapter V1 in WEB domain only, reusing
-  the COM-007 provider-neutral boundary; payment-bot untouched; COM-009
-  webhook stays separate (no public webhook/fulfillment here).
+- Scope: prove the real KlikQRIS sandbox lifecycle with the existing
+  adapter; WEB domain only; payment-bot untouched; COM-009 webhook stays
+  separate (no public webhook/fulfillment here).
 - Official sandbox contract used (no invented endpoint/field): base
   `https://klikqris.com/api/sandbox`, `POST /qris/create`,
   `GET /qris/status/{order_id}`, auth `x-api-key` + `id_merchant`.
-- Adapter: `backend/app/services/klikqris_sandbox_adapter.py`
-  (sandbox-only base-URL guard, injectable HTTP transport, bounded
-  1..30s timeout, normalized errors, create + status lookup, server-side
-  amount/order/reference validation, documented `total_amount` payable
-  handling, canonical mapping PENDING/SUCCESS→PAID/EXPIRED, unknown/
-  malformed fail-closed, secret redaction, no forged PAID).
-- Real sandbox smoke: credential NOT available in local environment
-  (process env + local `.env` names checked, values never read/printed),
-  so create→PENDING→simulator→SUCCESS was NOT RUN this batch; simulator
-  blocker is credential absence, not browser automation. No real money,
-  no production, no unrelated credential read.
-- COM-008 stays PROSES (adapter + automated tests done; real lifecycle
-  not proven); COM-009 stays PLANNING.
+- Sandbox config verified active without printing secrets
+  (enabled/provider/base-url presence + merchant presence only).
+- Real lifecycle evidence this batch: unique sandbox create → provider
+  PENDING → status PENDING; order/reference valid; payable total
+  consistent between create and status. No real money, no production.
+- Simulator: no automatable official simulator found (guessed
+  `/qris/simulate*`, `/sandbox/simulate`, `/qris/pay`, `/qris/callback`
+  all 404/HTML; public docs/login pages expose no simulator control),
+  so SUCCESS→PAID was NOT proven live; SUCCESS→PAID mapping itself is
+  covered by mocked adapter tests only. Owner manual test not requested.
+- Adapter source fixes required by the real contract (with regression
+  tests): create payload is order_id + amount only (extra fields → HTTP
+  422); response envelope unwrapped from `data` (top-level `status` is a
+  boolean, not payment status); decimal money strings parsed as IDR
+  rupiah with non-zero sen rejected; `qris_url`/`qris_image` accepted as
+  QR payload; spike settings test isolated from local `.env`.
+- COM-008 stays PROSES (real SUCCESS not proven); COM-009 stays PLANNING.
 
 ## Previous task: Payment Provider Access & Sandbox Spike (COM-008 spike)
 
@@ -74,21 +78,21 @@
 - Frontend flow implementation: local/static validation pending final browser
   and live Telegram enablement gates.
 
-## Validation (COM-008 adapter V1)
+## Validation (COM-008 lifecycle gate)
 
-- Focused: `test_klikqris_sandbox_adapter.py` 9 passed (mocked transport:
-  create/pending/success/expired/unknown-fail-closed/malformed/missing-
-  credential/timeout/wrong-order/total_amount/secret-redaction/no-forged-
-  PAID) + `test_commerce_payment_gateway_spike.py` 7 passed + related
-  `test_commerce_payment_api.py` 16 + order/customer-commerce 28
-  (combined focused set 60 passed).
-- Full backend: 1447 passed / 19 skipped.
-- Real sandbox smoke: NOT RUN (credential absent locally); no secret
-  value printed/stored; smoke script removed after check.
+- Focused: 61 passed (`test_klikqris_sandbox_adapter.py` 10 incl. real-
+  contract envelope/payload/money regression +
+  `test_commerce_payment_gateway_spike.py` 7 +
+  `test_commerce_payment_api.py` 16 + order/customer-commerce 28).
+- Full backend: 1448 passed / 19 skipped.
+- Real sandbox: create PENDING + status PENDING proven via adapter with
+  live transport; order/reference valid; payable total consistent;
+  simulator→SUCCESS NOT proven (no automatable simulator endpoint).
+- Secret values never printed/stored; probe/lifecycle scripts removed.
 - `compileall`: PASS. `git diff --check`: PASS. No schema change, so no
   alembic requirement.
-- Live Telegram: NO. Real payment: NO. Production: NO. Secrets read: NO
-  (names only). Payment Bot: untouched.
+- Live Telegram: NO. Real payment: NO. Production: NO. Payment Bot:
+  untouched.
 
 ## MASTER_CHECKLIST
 

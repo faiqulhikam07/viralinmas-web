@@ -104,19 +104,27 @@ continuity; refresh dynamic facts from the repo.
   SUCCESS→PAID only from verified provider status, unknown/malformed
   fail-closed, secret redaction, no forged PAID, no frontend/admin mark
   paid, no direct frontend→KlikQRIS, no payment-bot, no production).
-- KlikQRIS real sandbox smoke: NOT RUN (credential absent in local
-  environment; names checked, values never read/printed); simulator
-  blocker is credential absence, not browser automation; no real money.
+- KlikQRIS real sandbox lifecycle: unique create → PENDING and status →
+  PENDING proven via adapter + live transport; order/reference valid;
+  payable total consistent; secret values never printed/stored.
+- KlikQRIS simulator→SUCCESS: NOT proven (no automatable official
+  simulator endpoint found; guessed simulate/pay/callback paths 404;
+  public docs/login expose no simulator control); SUCCESS→PAID mapping
+  covered by mocked tests only; owner manual test not requested; no real
+  money.
 - Adapter needs mapped: create payment, check status, webhook/callback,
   provider reference, amount, expiry, idempotency, signature verification;
   webhook fail-closed/idempotent; PAID unforgable from frontend/admin;
   amount/order identity server-side.
 - Env names (no values): `COMMERCE_PAYMENT_GATEWAY_*` in
   `backend/.env.example` + `Settings` (disabled/empty default).
-- Evidence: focused adapter 9 passed + spike 7 passed + related commerce
-  suites (combined 60 passed); full backend 1447 passed / 19 skipped;
-  compileall + `git diff --check` PASS; no schema change so no alembic
-  requirement.
+- Evidence: focused 61 passed (adapter 10 incl. real-contract regression
+  + spike 7 + related commerce suites); full backend 1448 passed /
+  19 skipped; compileall + `git diff --check` PASS; no schema change so
+  no alembic requirement.
+- Real-contract adapter fixes: create payload order_id + amount only;
+  `data`-envelope unwrap; decimal IDR money parsing; `qris_url`/
+  `qris_image` QR payload; env-isolated settings test.
 
 ## Next
 

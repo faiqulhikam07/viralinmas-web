@@ -165,6 +165,8 @@ def canonical_status(raw_status: str | None) -> str:
 
 
 def _as_int(value: Any) -> int | None:
+    # Real sandbox returns decimal strings ("15000.00", "15669.00").
+    # Parse as IDR rupiah: fractional part must be .00 (no sen fraud).
     if value is None or isinstance(value, bool):
         return None
     if isinstance(value, int):
@@ -174,10 +176,19 @@ def _as_int(value: Any) -> int | None:
             return None
         return int(value)
     if isinstance(value, str):
-        text = value.strip().replace(".", "").replace(",", "")
-        if not text.isdigit():
+        text = value.strip().replace(",", "")
+        if not text:
             return None
         try:
+            if "." in text:
+                whole, _, frac = text.partition(".")
+                if not whole.isdigit() or not frac.isdigit():
+                    return None
+                if int(frac) != 0:
+                    return None
+                return int(whole)
+            if not text.isdigit():
+                return None
             return int(text)
         except ValueError:
             return None
@@ -257,11 +268,12 @@ class KlikQRISSandboxAdapter:
         if not (request.order_reference or "").strip():
             raise KlikQRISResponseError("Order reference is required.")
         url = f"{self._config.base_url}{KLIKQRIS_CREATE_PATH}"
+        # Real sandbox contract (verified 2026-09-22): create accepts ONLY
+        # order_id + amount. Extra currency/request_id fields trigger HTTP
+        # 422 Validation Error, so they must NOT be sent.
         payload = {
             "order_id": request.order_reference,
             "amount": request.amount,
-            "currency": "IDR",
-            "request_id": request.request_id,
         }
         try:
             response = self._transport.post(
@@ -276,8 +288,12 @@ class KlikQRISSandboxAdapter:
             raise KlikQRISAdapterError(f"Create request failed: {type(exc).__name__}") from exc
         if not isinstance(response, dict):
             raise KlikQRISResponseError("Malformed create response.")
+        # Real sandbox envelope (verified 2026-09-22): transaction fields
+        # live under ``data``; top-level ``status`` is a boolean success
+        # flag, NOT the payment status. Unwrap first, then read status.
+        body = response.get("data") if isinstance(response.get("data"), dict) else response
         raw_status = str(
-            _first_present(response, "status", "payment_status", "transaction_status", "state") or ""
+            _first_present(body, "status", "payment_status", "transaction_status", "state") or ""
         )
         mapped = canonical_status(raw_status)
         if mapped != "PENDING":
@@ -285,15 +301,15 @@ class KlikQRISSandboxAdapter:
                 f"Unexpected create status: {_redacted(raw_status) or 'UNKNOWN'}"
             )
         provider_payment_id = _first_present(
-            response, "order_id", "provider_order_id", "reference", "transaction_id", "id"
+            body, "order_id", "provider_order_id", "reference", "transaction_id", "id"
         )
         if provider_payment_id is not None and str(provider_payment_id).strip() != str(
             request.order_reference
         ).strip():
             raise KlikQRISResponseError("Provider order identity mismatch.")
-        payable_amount = _as_int(_first_present(response, "total_amount", "payable_amount"))
+        payable_amount = _as_int(_first_present(body, "total_amount", "payable_amount"))
         if payable_amount is None:
-            payable_amount = _as_int(_first_present(response, "amount", "nominal"))
+            payable_amount = _as_int(_first_present(body, "amount", "nominal"))
         if payable_amount is not None and not 0 < payable_amount <= _MONEY_UPPER_BOUND:
             raise KlikQRISResponseError("Invalid provider payable amount.")
         return KlikQRISCreateResult(
@@ -304,8 +320,16 @@ class KlikQRISSandboxAdapter:
             requested_amount=request.amount,
             payable_amount=payable_amount,
             raw_status=raw_status or "PENDING",
-            qr_payload=_first_present(response, "qr_string", "qr_payload", "qr_code", "qris_data"),
-            raw=dict(response),
+            qr_payload=_first_present(
+                body,
+                "qr_string",
+                "qr_payload",
+                "qr_code",
+                "qris_data",
+                "qris_url",
+                "qris_image",
+            ),
+            raw=dict(body),
         )
 
     def check_status(self, order_id: str) -> KlikQRISStatusResult:
@@ -325,18 +349,20 @@ class KlikQRISSandboxAdapter:
             raise KlikQRISAdapterError(f"Status request failed: {type(exc).__name__}") from exc
         if not isinstance(response, dict):
             raise KlikQRISResponseError("Malformed status response.")
-        echoed = _first_present(response, "order_id", "provider_order_id", "reference")
+        # Same ``data`` envelope as create (verified 2026-09-22).
+        body = response.get("data") if isinstance(response.get("data"), dict) else response
+        echoed = _first_present(body, "order_id", "provider_order_id", "reference")
         if echoed is not None and str(echoed).strip() != reference:
             raise KlikQRISResponseError("Provider order identity mismatch.")
         raw_status = str(
-            _first_present(response, "status", "payment_status", "transaction_status", "state") or ""
+            _first_present(body, "status", "payment_status", "transaction_status", "state") or ""
         )
         mapped = canonical_status(raw_status)
         if mapped == "UNKNOWN":
             raise KlikQRISResponseError("Unknown provider status.")
-        payable_amount = _as_int(_first_present(response, "total_amount", "payable_amount"))
+        payable_amount = _as_int(_first_present(body, "total_amount", "payable_amount"))
         if payable_amount is None:
-            payable_amount = _as_int(_first_present(response, "amount", "nominal"))
+            payable_amount = _as_int(_first_present(body, "amount", "nominal"))
         if payable_amount is not None and not 0 < payable_amount <= _MONEY_UPPER_BOUND:
             raise KlikQRISResponseError("Invalid provider payable amount.")
         return KlikQRISStatusResult(
@@ -344,7 +370,7 @@ class KlikQRISSandboxAdapter:
             canonical_status=mapped,
             raw_status=raw_status,
             payable_amount=payable_amount,
-            raw=dict(response),
+            raw=dict(body),
         )
 
     def describe_failure(self, action: str, error: Exception) -> dict[str, Any]:

@@ -210,6 +210,42 @@ def test_documented_total_amount_is_not_fraud_and_identity_checked() -> None:
         mismatch.create(make_request())
 
 
+def test_real_sandbox_contract_regressions() -> None:
+    enveloped = FakeTransport(
+        post_response={
+            "status": True,
+            "message": "Transaction Created Successfully",
+            "data": {
+                "status": "PENDING",
+                "order_id": "ORD-TEST-1",
+                "amount": "15000.00",
+                "amount_uniq": "669.00",
+                "total_amount": "15669.00",
+                "signature": "sig-under-test",
+            },
+        }
+    )
+    adapter = KlikQRISSandboxAdapter(make_config(), enveloped)
+    created = adapter.create(make_request())
+    assert created.canonical_status == "PENDING"
+    assert created.requested_amount == 15000
+    assert created.payable_amount == 15669
+    assert created.provider_payment_id == "ORD-TEST-1"
+    sent = enveloped.posts[0]
+    assert set(sent["payload"].keys()) == {"order_id", "amount"}
+
+    enveloped_status = FakeTransport(
+        get_response={
+            "status": True,
+            "message": "Transaction detail retrieved",
+            "data": {"status": "PENDING", "order_id": "ORD-TEST-1", "total_amount": "15669.00"},
+        }
+    )
+    checked = KlikQRISSandboxAdapter(make_config(), enveloped_status).check_status("ORD-TEST-1")
+    assert checked.canonical_status == "PENDING"
+    assert checked.payable_amount == 15669
+
+
 def test_secret_redaction_and_no_forged_paid() -> None:
     transport = FakeTransport(
         post_response={"status": "PENDING", "order_id": "ORD-TEST-1"}

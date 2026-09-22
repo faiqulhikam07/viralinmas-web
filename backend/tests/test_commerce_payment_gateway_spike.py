@@ -64,11 +64,22 @@ def test_webhook_decision_is_fail_closed() -> None:
     assert gateway.decide_sandbox_webhook(**{**base, "amount_matches_record": False}).reason == "amount-mismatch"
 
 
-def test_gateway_settings_fail_closed_by_default() -> None:
+def test_gateway_settings_fail_closed_by_default(monkeypatch) -> None:
     from app.core.config import Settings
 
+    for name in (
+        "COMMERCE_PAYMENT_GATEWAY_ENABLED",
+        "COMMERCE_PAYMENT_GATEWAY_PROVIDER",
+        "COMMERCE_PAYMENT_GATEWAY_BASE_URL",
+        "COMMERCE_PAYMENT_GATEWAY_MERCHANT_ID",
+        "COMMERCE_PAYMENT_GATEWAY_API_KEY",
+        "COMMERCE_PAYMENT_GATEWAY_WEBHOOK_SECRET",
+        "COMMERCE_PAYMENT_GATEWAY_SANDBOX_MODE",
+    ):
+        monkeypatch.delenv(name, raising=False)
     defaults = Settings(
         DATABASE_URL="postgresql+psycopg://viralinmas@localhost:5432/viralinmas_dev",
+        _env_file=None,
     )
     assert defaults.commerce_payment_gateway_enabled is False
     assert defaults.commerce_payment_gateway_provider == ""
