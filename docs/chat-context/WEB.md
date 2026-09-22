@@ -114,7 +114,7 @@ continuity; refresh dynamic facts from the repo.
 - A legacy `system` value is resolved once using the OS preference, then
   replaced with the resulting binary value; later OS changes are ignored.
 
-## COM-008 KlikQRIS sandbox adapter V1 (PROSES, not DONE)
+## COM-008 payment provider adapters (PROSES, not DONE)
 
 - Provider-neutral compatibility spike in WEB domain only:
   `backend/app/services/commerce_payment_gateway.py` (no live call, no
@@ -148,6 +148,34 @@ continuity; refresh dynamic facts from the repo.
 - Real-contract adapter fixes: create payload order_id + amount only;
   `data`-envelope unwrap; decimal IDR money parsing; `qris_url`/
   `qris_image` QR payload; env-isolated settings test.
+
+### DOKU Checkout sandbox adapter V1
+
+- DOKU menjadi kandidat provider kedua; KlikQRIS tidak diganti atau diubah.
+- Jalur resmi yang dipilih adalah DOKU Checkout non-SNAP karena mendukung
+  backend create Checkout dengan `payment_method_types=["QRIS"]`, signed GET
+  check-status, dan model credential `Client-Id` + Secret Key. Direct API/SNAP
+  QRIS membutuhkan B2B access token, partner/channel/external ID, serta
+  merchant/terminal contract tambahan yang belum boleh diasumsikan tersedia.
+- `doku_checkout_sandbox_adapter.py`: sandbox URL exact-only, config/env
+  fail-closed, `SecretStr`, injectable HTTP transport, bounded timeout,
+  signature HMAC-SHA256 + POST digest sesuai bytes request, stable create
+  Request-Id, unique status Request-Id, create QRIS-only, dan status mapping
+  identity/amount verified.
+- Create tidak pernah menghasilkan `PAID`; hanya signed status query DOKU
+  `SUCCESS` dengan invoice + amount cocok yang dipetakan ke `PAID`.
+  Unknown/malformed/mismatch/network error fail closed.
+- Dedicated env names (tanpa nilai): `DOKU_SANDBOX_ENABLED`,
+  `DOKU_SANDBOX_BASE_URL`, `DOKU_CLIENT_ID`, `DOKU_SECRET_KEY`,
+  `DOKU_REQUEST_TIMEOUT_SECONDS`, `DOKU_PAYMENT_DUE_DATE_MINUTES`, dan
+  `DOKU_SANDBOX_MODE`.
+- Local mocked contract tests: DOKU 18 PASS; combined DOKU/KlikQRIS/gateway/
+  CommercePayment 51 PASS; full backend 1471 passed / 19 skipped; compileall +
+  diff-check PASS. Real DOKU sandbox: BELUM DIJALANKAN karena credential tidak
+  tersedia pada environment executor; tidak ada secret dibaca/ditampilkan.
+  Midtrans recovery tetap external/pending, bukan dependency.
+- COM-009 tetap terpisah: tidak ada webhook, fulfillment, deploy, production,
+  real money, atau Payment Bot change di batch ini.
 
 ## Next
 

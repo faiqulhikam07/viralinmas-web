@@ -239,6 +239,17 @@ class Settings(BaseSettings):
     commerce_payment_gateway_webhook_secret: SecretStr | None = None
     commerce_payment_gateway_sandbox_mode: bool = True
 
+    # COM-008 DOKU Checkout V1. Dedicated sandbox-only credentials keep the
+    # provider contract explicit and avoid overloading the earlier generic
+    # spike settings. Disabled/empty defaults fail closed.
+    doku_sandbox_enabled: bool = False
+    doku_sandbox_base_url: str = "https://api-sandbox.doku.com"
+    doku_client_id: str = ""
+    doku_secret_key: SecretStr | None = None
+    doku_request_timeout_seconds: float = Field(default=10.0, ge=1.0, le=30.0)
+    doku_payment_due_date_minutes: int = Field(default=60, ge=1, le=999_999)
+    doku_sandbox_mode: bool = True
+
 
 @lru_cache
 def get_settings() -> Settings:

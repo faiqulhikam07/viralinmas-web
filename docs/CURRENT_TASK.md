@@ -1,11 +1,52 @@
 # Current Task
 
-**Status:** LOCAL PREPARED — Public Commerce Deployment Split Readiness
+**Status:** LOCAL CODED / AUTOMATED TESTED — COM-008 DOKU Sandbox Adapter V1
 **Updated:** 2026-09-22
 
-## Active task: Public Commerce Deployment Split Readiness
+## Active task: COM-008 — DOKU Sandbox Adapter V1
 
-- Baseline: `main @ cb5f019` (`fix(commerce): align KlikQRIS adapter with sandbox contract`).
+- Baseline: `main @ c9b288e` (`feat(deploy): prepare public commerce split hosting`).
+- Jalur yang dipilih: **DOKU Checkout non-SNAP**. Kontrak resmi saat ini
+  menyediakan backend create `POST /checkout/v1/payment`, pembatasan metode
+  pembayaran ke `QRIS`, signed status query
+  `GET /orders/v1/status/{order.invoice_number}`, serta kredensial
+  `Client-Id` + Secret Key yang sesuai dengan boundary WEB saat ini.
+- Direct API/SNAP QRIS tidak dipilih untuk V1 karena membutuhkan kontrak H2H
+  tambahan (`Authorization` B2B token, `X-PARTNER-ID`, `X-EXTERNAL-ID`,
+  `CHANNEL-ID`, merchant/terminal identity) yang tidak boleh diasumsikan hanya
+  dari status akun merchant terverifikasi.
+- Adapter baru `DOKU_CHECKOUT_SANDBOX` berada di belakang
+  `PaymentProviderRequest`/`ProviderPaymentResult`; KlikQRIS tetap utuh sebagai
+  adapter sandbox yang sudah ada. Midtrans account recovery tetap urusan
+  eksternal/pending dan bukan dependency batch ini.
+- Sandbox fail-closed: hanya `https://api-sandbox.doku.com`, mode sandbox wajib,
+  credential dari environment dengan `SecretStr`, timeout 1..30 detik, body
+  JSON yang ditandatangani identik dengan bytes yang dikirim, dan error tidak
+  memuat response body/credential.
+- Create memakai invoice/amount/currency/idempotency server-side, hanya membuka
+  QRIS Checkout, dan selalu kembali sebagai canonical `PENDING`. Status
+  `SUCCESS` hanya menjadi `PAID` setelah signed status query mengembalikan
+  invoice dan nominal yang cocok; unknown/malformed/mismatch fail closed.
+- Credential DOKU sandbox tidak tersedia pada environment proses executor, jadi
+  real sandbox create **BELUM DIJALANKAN**. Tidak ada secret yang dibaca atau
+  ditampilkan.
+- COM-009 tetap terpisah: belum ada public webhook, notification verification,
+  durable webhook idempotency, fulfillment, atau production payment.
+
+## Validation (COM-008 DOKU)
+
+- Focused DOKU adapter: `18 passed`.
+- Focused combined (DOKU 18 + KlikQRIS 10 + gateway compatibility 7 +
+  CommercePayment API 16): `51 passed`.
+- Full backend: `1471 passed, 19 skipped`.
+- `compileall`: PASS. `git diff --check`: PASS.
+- Schema/migration tidak berubah; Alembic tidak diperlukan.
+- Real money: NO. Production: NO. Payment Bot: untouched. Git mutation: NONE.
+
+## Previous task: Public Commerce Deployment Split Readiness
+
+- Baseline saat pengerjaan: `main @ cb5f019`
+  (`fix(commerce): align KlikQRIS adapter with sandbox contract`).
 - Target: `viralinmas.biz.id` → Netlify public storefront;
   `api.viralinmas.biz.id` → VPS Nginx HTTPS → FastAPI `127.0.0.1:8000`.
 - Public-storefront mode keeps public catalog/docs/demo routes and blocks
