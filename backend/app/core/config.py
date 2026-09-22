@@ -228,6 +228,17 @@ class Settings(BaseSettings):
     customer_telegram_login_bot_poll_interval_seconds: float = 1.0
     customer_telegram_login_bot_poll_timeout_seconds: int = 30
 
+    # COM-008 payment gateway adapter (provider-neutral). Empty/disabled by
+    # default so nothing calls a real gateway until an owner provisions
+    # deployment-specific values. Secrets use SecretStr; names only in docs.
+    commerce_payment_gateway_enabled: bool = False
+    commerce_payment_gateway_provider: str = ""
+    commerce_payment_gateway_base_url: str = ""
+    commerce_payment_gateway_merchant_id: str = ""
+    commerce_payment_gateway_api_key: SecretStr | None = None
+    commerce_payment_gateway_webhook_secret: SecretStr | None = None
+    commerce_payment_gateway_sandbox_mode: bool = True
+
 
 @lru_cache
 def get_settings() -> Settings:

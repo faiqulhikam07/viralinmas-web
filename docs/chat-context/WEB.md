@@ -91,8 +91,29 @@ continuity; refresh dynamic facts from the repo.
 - A legacy `system` value is resolved once using the OS preference, then
   replaced with the resulting binary value; later OS changes are ignored.
 
+## COM-008 gateway spike (PROSES, not DONE)
+
+- Provider-neutral compatibility spike in WEB domain only:
+  `backend/app/services/commerce_payment_gateway.py` (no live call, no
+  credential/secret, no Payment Bot touch).
+- GoPay / GoPay Merchant: ACCESS NOT VERIFIED (no validated contract/API
+  in repo; no invented endpoints).
+- KlikQRIS sandbox: fallback/dev-spike mapping only; sandbox credential
+  absent locally; sandbox access NOT VERIFIED; no real-money transaction.
+- Adapter needs mapped: create payment, check status, webhook/callback,
+  provider reference, amount, expiry, idempotency, signature verification;
+  webhook fail-closed/idempotent; PAID unforgable from frontend/admin;
+  amount/order identity server-side.
+- Env names (no values): `COMMERCE_PAYMENT_GATEWAY_*` in
+  `backend/.env.example` + `Settings` (disabled/empty default).
+- Evidence: focused spike 7 passed; related commerce suites passed; full
+  backend 1437 passed / 19 skipped; compileall + `git diff --check` PASS;
+  `alembic check` NOT VERIFIED (local DB unreachable, no migration change).
+
 ## Next
 
+- COM-008 stays PROSES; COM-009 stays PLANNING until a provider path is
+  really verified.
 - Customer Portal shell is DONE at `main @ c0e09df`.
 - Trusted proof API and Login Bot runtime V1 are implemented/local-tested;
   live Telegram token provisioning and deployment remain a separate future

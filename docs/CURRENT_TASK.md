@@ -1,9 +1,27 @@
 # Current Task
 
-**Status:** PROSES — AUTH-011: Customer Login Frontend Flow V1
-**Updated:** 2026-09-21
+**Status:** PROSES — COM-008: Payment Provider Access & Sandbox Spike
+**Updated:** 2026-09-22
 
-## Active task: Customer Login Frontend Flow V1 (AUTH-011)
+## Active task: Payment Provider Access & Sandbox Spike (COM-008)
+
+- Scope: provider-neutral gateway compatibility spike on top of the
+  existing COM-007 `CommercePayment` + Protocol/DTO/registry/service.
+- Payment Bot untouched; no live provider call; no credential/secret read.
+- GoPay / GoPay Merchant: ACCESS NOT VERIFIED (no validated contract/API
+  in repo; compatibility mapping only, no invented endpoints).
+- KlikQRIS sandbox: fallback/dev-spike mapping only; sandbox credential
+  not available locally (env names absent), so sandbox access NOT VERIFIED.
+- Design: neutral create/status/webhook/reference/amount/expiry/
+  idempotency/signature mapping in
+  `backend/app/services/commerce_payment_gateway.py`, separate from the
+  domain service; webhook decision fail-closed; PAID stays unforgable
+  from frontend/admin; amount/order identity server-side only.
+- Config: `COMMERCE_PAYMENT_GATEWAY_*` names added to
+  `backend/.env.example` + `Settings` (disabled/empty by default).
+- COM-008 stays PROSES; COM-009 stays PLANNING.
+
+## Previous task: Customer Login Frontend Flow V1 (AUTH-011)
 
 - Scope: Add the customer `/app` Telegram passwordless login flow on top of
   the existing request/status/exchange API.
@@ -38,9 +56,26 @@
 - Frontend flow implementation: local/static validation pending final browser
   and live Telegram enablement gates.
 
+## Validation (COM-008 spike)
+
+- Focused: `test_commerce_payment_gateway_spike.py` 7 passed (mocked,
+  sandbox-safe: no sandbox credential present locally); related
+  `test_commerce_payment_api.py` 16 passed; `test_commerce_order_api.py` +
+  `test_customer_commerce_read.py` 28 passed (combined run).
+- Full backend: 1437 passed / 19 skipped.
+- `alembic check`: NOT VERIFIED (local `.env` points at
+  `127.0.0.1:55432/viralinmas_dev`, connection timeout; no migration
+  changed in this batch).
+- `compileall`: PASS.
+- `git diff --check`: PASS.
+- Live Telegram: NO. Real payment: NO. Production: NO. Secrets read: NO.
+- Payment Bot: untouched.
+
 ## MASTER_CHECKLIST
 
-- AUTH-011: PLANNING -> PROSES
+- COM-008: PROSES (tetap; belum DONE — GoPay/KlikQRIS belum tervalidasi)
+- COM-009: PLANNING (tetap)
+- AUTH-011: PROSES (tetap)
 - Area 10: PROSES
 
 ## DECISIONS
