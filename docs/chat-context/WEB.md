@@ -59,7 +59,7 @@ source of truth.
   while blocking checkout/commerce paths.
 - Migration `f7a8b9c0d1e2`: non-destructive nullable Integer add_column, chains
   from existing HEAD `f5b7d9e1c3a8`. Multiple heads (8) pre-existing.
-- Focused catalog tests: 28 passed. Full backend: 1403 passed / 19 skipped.
+- Focused catalog tests: 28 passed. Full backend: 1473 passed / 19 skipped, 0 collection errors.
   compileall: PASS. `git diff --check`: PASS.
 - DOKU/KlikQRIS untouched. Payment Bot repo untouched. No checkout/payment flow.
 - Files: 13 modified + 1 untracked (migration), all PUB-005 related.

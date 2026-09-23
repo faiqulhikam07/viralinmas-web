@@ -36,9 +36,12 @@
   pricing but still blocks checkout/commerce/mutation paths.
 - Backend focused catalog tests: 28 passed (public catalog API 11 + manage 14 +
   product catalog 2 + presentation 5 — after fix).
-- Full backend suite: 1403 passed, 19 skipped (3 pre-existing collection errors
-  excluded: `test_analytics_retention_timezone`, `test_backup_api`,
-  `test_backup_service` — pydantic config validation, unrelated).
+- Full backend suite: 1473 passed, 19 skipped, 0 collection errors
+  (test bootstrap fix: `backend/tests/conftest.py` sets
+  `APP_ENV=test` + `DATABASE_URL=sqlite+pysqlite:///:memory:` via
+  `setdefault` before `app.core.config` import; previously 3 collection
+  errors in `test_analytics_retention_timezone`, `test_backup_api`,
+  `test_backup_service` when `DATABASE_URL` unset).
 - `compileall`: PASS.
 - Migration `f7a8b9c0d1e2` (add price to product_offers): chain from
   `f5b7d9e1c3a8` (existing HEAD). Non-destructive: nullable Integer add_column
