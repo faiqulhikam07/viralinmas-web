@@ -273,7 +273,7 @@ Status exit criteria:
 | COM-005 | ProductOffer | DONE | RENTAL / SOURCE + admin CRUD/lifecycle via manage API/UI; tanpa pricing (model tidak punya harga) |
 | COM-006 | Order/OrderItem | DONE | `commerce_orders` + `commerce_order_items` terpisah dari Payment Bot; quote snapshot immutable; integer IDR server-side; state machine DRAFT→AWAITING_PAYMENT/CANCELLED (tanpa PAID manual); idempotency request_id race-safe; migration `267bc76815de`; admin API/UI |
 | COM-007 | Payment abstraction | DONE | Provider-neutral `CommercePayment` + Protocol/DTO/registry/service; read-only admin API/UI; tanpa PAID manual/gateway/webhook |
-| COM-008 | Payment gateway adapter | PROSES | KlikQRIS tetap existing sandbox adapter (real create/status PENDING pernah terbukti). DOKU Checkout non-SNAP ditambahkan sebagai kandidat provider kedua: sandbox-only, signed HMAC-SHA256 create/status, QRIS-only Checkout, server-side invoice/amount/idempotency, SUCCESS→PAID hanya dari status query dengan identity match, unknown/malformed fail closed; automated local PASS, real DOKU sandbox belum dijalankan karena env credential tidak tersedia; Midtrans recovery eksternal/pending bukan dependency; payment-bot untouched; COM-009 tetap PLANNING |
+| COM-008 | Payment gateway adapter | PROSES | KlikQRIS tetap existing sandbox adapter (real create/status PENDING pernah terbukti). DOKU Checkout non-SNAP ditambahkan sebagai kandidat provider kedua: sandbox-only, signed HMAC-SHA256 create/status, QRIS-only Checkout, server-side invoice/amount/idempotency, SUCCESS→PAID hanya dari status query dengan identity match, unknown/malformed fail closed; automated local PASS; **real DOKU sandbox create + status PENDING PROVEN** (payment URL returned, reference/amount valid); simulator tidak dapat diautomasi; SUCCESS→PAID belum live; Midtrans recovery eksternal/pending; payment-bot untouched; COM-009 tetap PLANNING |
 | COM-009 | Webhook signature/idempotency | PLANNING | Mandatory |
 | COM-010 | Purchase | PLANNING | Source sale |
 | COM-011 | License/delivery entitlement | PLANNING | Version/support policy |
@@ -403,7 +403,7 @@ Telegram-only adalah Test ke Saya dan premium/custom emoji capture.
   into main @ 0eafcd0. Next production/deployment phase requires explicit owner
   authorization — do not invent P15. Portfolio items (not active): RENT-003..006
   PLANNED / PAUSED BY OWNER PRIORITY; Media/Menfess PAUSED; PUB-005 menunggu
-  keputusan owner; COM-008 BLOCKED / COM-009 PLANNED. Production NOT DEPLOYED /
+  keputusan owner; COM-008 PROSES (real DOKU sandbox create + status PENDING PROVEN, SUCCESS→PAID belum live) / COM-009 PLANNED. Production NOT DEPLOYED /
   NOT VERIFIED. Tidak ada NEXT coding/production batch sampai owner memberi
   instruksi. Sebelumnya: WEB CONTROL PLANE MILESTONE CLOSEOUT (DEVELOPMENT
   MILESTONE COMPLETE / MERGED / STABLE ON MAIN: aee44c0 + 8884908).

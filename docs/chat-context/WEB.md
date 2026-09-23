@@ -169,13 +169,10 @@ continuity; refresh dynamic facts from the repo.
   `DOKU_SANDBOX_BASE_URL`, `DOKU_CLIENT_ID`, `DOKU_SECRET_KEY`,
   `DOKU_REQUEST_TIMEOUT_SECONDS`, `DOKU_PAYMENT_DUE_DATE_MINUTES`, dan
   `DOKU_SANDBOX_MODE`.
-- Local mocked contract tests: DOKU 18 PASS; combined DOKU/KlikQRIS/gateway/
-  CommercePayment 51 PASS; full backend 1471 passed / 19 skipped; compileall +
-  diff-check PASS. Real DOKU sandbox: BELUM DIJALANKAN karena credential tidak
-  tersedia pada environment executor; tidak ada secret dibaca/ditampilkan.
-  Midtrans recovery tetap external/pending, bukan dependency.
-- COM-009 tetap terpisah: tidak ada webhook, fulfillment, deploy, production,
-  real money, atau Payment Bot change di batch ini.
+- Local mocked contract tests: DOKU 20 PASS (2 original + 2 real-contract regression); combined DOKU/KlikQRIS/gateway/CommercePayment 59 PASS; full backend 1471 passed / 19 skipped; compileall + diff-check PASS.
+- Real DOKU sandbox lifecycle **PROVEN**: unique create → HTTP 200 → provider PENDING, payment URL returned (`https://staging.doku.com/checkout-link-v2/...`), status query → PENDING, canonical status PENDING, reference valid, amount valid. Secret values never printed/stored. Simulator (`https://sandbox.doku.com/integration/simulator/`) **tidak dapat diautomasi** (browser-based only); SUCCESS→PAID **belum dibuktikan live**.
+- **Real contract fixes**: `payment_method_types=["QRIS"]` tidak boleh dipaksakan (field optional per DOKU docs; menyebabkan "PAYMENT CHANNEL IS INACTIVE") → dibuat optional. Real DOKU sandbox checkout URL menggunakan `staging.doku.com` bukan `sandbox.doku.com` → host allowlist diperluas ke `{"sandbox.doku.com", "staging.doku.com"}`. Regression test ditambahkan.
+- COM-008 tetap PROSES (SUCCESS→PAID belum live); COM-009 tetap PLANNING.
 
 ## Next
 

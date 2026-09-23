@@ -11,6 +11,7 @@ from pydantic import SecretStr
 from app.core.config import Settings
 from app.services.commerce_payment_providers import PaymentProviderRequest
 from app.services.doku_checkout_sandbox_adapter import (
+    DOKU_CHECKOUT_SANDBOX_HOSTS,
     DOKU_CREATE_PATH,
     DOKU_PROVIDER_CODE,
     DOKU_SANDBOX_BASE_URL,
@@ -180,7 +181,7 @@ def test_digest_and_signature_are_exact_and_body_bytes_are_transmitted() -> None
     payload = json.loads(body)
     assert payload == {
         "order": {"amount": 125_000, "invoice_number": "PAY-ABC123", "currency": "IDR"},
-        "payment": {"payment_due_date": 60, "payment_method_types": ["QRIS"]},
+        "payment": {"payment_due_date": 60},
     }
     component = build_signature_component(
         client_id=sent["headers"]["Client-Id"],
@@ -312,3 +313,50 @@ def test_secret_redaction_and_settings_secret_type() -> None:
         doku_secret_key="secret-from-environment-shape",
     )
     assert isinstance(settings.doku_secret_key, SecretStr)
+
+
+def test_create_accepts_staging_doku_com_hostname() -> None:
+    staging_url = "https://staging.doku.com/checkout-link-v2/test-token-12345"
+    response = {
+        "message": ["SUCCESS"],
+        "response": {
+            "order": {
+                "amount": "125000",
+                "invoice_number": "PAY-ABC123",
+                "currency": "IDR",
+            },
+            "payment": {
+                "payment_due_date": 60,
+                "token_id": "test-token-12345",
+                "url": staging_url,
+                "expired_date": "20260922020203",
+            },
+        },
+    }
+    adapter = make_adapter(FakeTransport(post_response=response))
+    created = adapter.create(make_request())
+    assert created.payment_url == staging_url
+    assert created.payment_url.startswith("https://staging.doku.com/")
+
+
+def test_create_rejects_non_sandbox_hostname() -> None:
+    prod_url = "https://api.doku.com/checkout-link-v2/test-token"
+    response = {
+        "message": ["SUCCESS"],
+        "response": {
+            "order": {
+                "amount": "125000",
+                "invoice_number": "PAY-ABC123",
+                "currency": "IDR",
+            },
+            "payment": {
+                "payment_due_date": 60,
+                "token_id": "test-token",
+                "url": prod_url,
+                "expired_date": "20260922020203",
+            },
+        },
+    }
+    adapter = make_adapter(FakeTransport(post_response=response))
+    with pytest.raises(DOKUResponseError):
+        adapter.create(make_request())

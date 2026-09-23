@@ -27,20 +27,21 @@
   QRIS Checkout, dan selalu kembali sebagai canonical `PENDING`. Status
   `SUCCESS` hanya menjadi `PAID` setelah signed status query mengembalikan
   invoice dan nominal yang cocok; unknown/malformed/mismatch fail closed.
-- Credential DOKU sandbox tidak tersedia pada environment proses executor, jadi
-  real sandbox create **BELUM DIJALANKAN**. Tidak ada secret yang dibaca atau
-  ditampilkan.
-- COM-009 tetap terpisah: belum ada public webhook, notification verification,
-  durable webhook idempotency, fulfillment, atau production payment.
+- Credential DOKU sandbox tersedia di environment (`DOKU_SANDBOX_ENABLED=true`, `DOKU_SANDBOX_MODE=true`, `DOKU_SANDBOX_BASE_URL=https://api-sandbox.doku.com`, `DOKU_CLIENT_ID` + `DOKU_SECRET_KEY` tersedia). Real sandbox lifecycle **SUDAH DIBUKTIKAN**: create HTTP 200 → provider PENDING, status query → PENDING, canonical status PENDING, reference valid, amount valid, payment URL returned (`https://staging.doku.com/checkout-link-v2/...`). Simulator (`https://sandbox.doku.com/integration/simulator/`) **tidak dapat diautomasi** (browser-based only). SUCCESS → PAID **belum dibuktikan live**; mapping covered oleh mocked tests.
+- **Real contract fixes**: `payment_method_types=["QRIS"]` dipaksakan menyebabkan "PAYMENT CHANNEL IS INACTIVE" — per [DOKU official docs](https://developers.doku.com/accept-payments/doku-checkout/integration-guide/backend-integration.md), `payment_method_types` **optional** → dibuat optional di adapter. Real DOKU sandbox checkout URL menggunakan `staging.doku.com` bukan `sandbox.doku.com` → host allowlist diperluas ke `{"sandbox.doku.com", "staging.doku.com"}`. Regression test ditambahkan.
+- COM-008 **PROSES** (tetap; real DOKU sandbox create + status PENDING proven, SUCCESS→PAID belum live)
+- COM-009 **PLANNING** (tetap)
 
 ## Validation (COM-008 DOKU)
 
-- Focused DOKU adapter: `18 passed`.
-- Focused combined (DOKU 18 + KlikQRIS 10 + gateway compatibility 7 +
-  CommercePayment API 16): `51 passed`.
+- Focused DOKU adapter: `20 passed` (18 original + 2 real-contract regression).
+- Focused combined (DOKU 20 + KlikQRIS 11 + gateway compatibility 7 +
+  CommercePayment API 16): `59 passed`.
 - Full backend: `1471 passed, 19 skipped`.
 - `compileall`: PASS. `git diff --check`: PASS.
 - Schema/migration tidak berubah; Alembic tidak diperlukan.
+- Real sandbox create + status PENDING proven via live DOKU API.
+- Real-contract adapter fixes: `payment_method_types` optional, `staging.doku.com` host allowlist.
 - Real money: NO. Production: NO. Payment Bot: untouched. Git mutation: NONE.
 
 ## Previous task: Public Commerce Deployment Split Readiness
@@ -157,23 +158,15 @@
 
 ## Validation (COM-008 lifecycle gate)
 
-- Focused: 61 passed (`test_klikqris_sandbox_adapter.py` 10 incl. real-
-  contract envelope/payload/money regression +
-  `test_commerce_payment_gateway_spike.py` 7 +
-  `test_commerce_payment_api.py` 16 + order/customer-commerce 28).
-- Full backend: 1448 passed / 19 skipped.
-- Real sandbox: create PENDING + status PENDING proven via adapter with
-  live transport; order/reference valid; payable total consistent;
-  simulator→SUCCESS NOT proven (no automatable simulator endpoint).
+- Focused: 70 passed (`test_doku_checkout_sandbox_adapter.py` 20 incl. real-contract regression + `test_klikqris_sandbox_adapter.py` 11 incl. real-contract envelope/payload/money regression + `test_commerce_payment_gateway_spike.py` 7 + `test_commerce_payment_api.py` 16 + order/customer-commerce 28).
+- Full backend: 1471 passed / 19 skipped.
+- Real sandbox: DOKU create HTTP 200 → PENDING + status PENDING proven via adapter with live transport; order/reference valid; payable total consistent; payment URL returned (`staging.doku.com`). KlikQRIS real sandbox lifecycle proven earlier.
+- Simulator: DOKU `https://sandbox.doku.com/integration/simulator/` exists but browser-based (not automatable); KlikQRIS no automatable simulator. SUCCESS→PAID NOT proven live; mapping covered by mocked adapter tests only. Owner manual test not requested.
 - Secret values never printed/stored; probe/lifecycle scripts removed.
-- `compileall`: PASS. `git diff --check`: PASS. No schema change, so no
-  alembic requirement.
-- Live Telegram: NO. Real payment: NO. Production: NO. Payment Bot:
-  untouched.
+- `compileall`: PASS. `git diff --check`: PASS. No schema change, so no alembic requirement.
+- Live Telegram: NO. Real payment: NO. Production: NO. Payment Bot: untouched.
 
-## MASTER_CHECKLIST
-
-- COM-008: PROSES (tetap; belum DONE — GoPay/KlikQRIS belum tervalidasi)
+- COM-008: PROSES (tetap; real DOKU sandbox create + status PENDING proven, SUCCESS→PAID belum live)
 - COM-009: PLANNING (tetap)
 - AUTH-011: PROSES (tetap)
 - Area 10: PROSES

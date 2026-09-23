@@ -31,7 +31,7 @@ from app.services.commerce_payment_providers import (
 
 
 DOKU_SANDBOX_BASE_URL = "https://api-sandbox.doku.com"
-DOKU_CHECKOUT_SANDBOX_HOST = "sandbox.doku.com"
+DOKU_CHECKOUT_SANDBOX_HOSTS = {"sandbox.doku.com", "staging.doku.com"}
 DOKU_PROVIDER_CODE = "DOKU_CHECKOUT_SANDBOX"
 DOKU_CREATE_PATH = "/checkout/v1/payment"
 DOKU_STATUS_PATH_PREFIX = "/orders/v1/status/"
@@ -162,6 +162,7 @@ class DOKUAdapterConfig:
     timeout_seconds: float = 10.0
     payment_due_date_minutes: int = 60
     sandbox_mode: bool = True
+    payment_method_types: list[str] | None = None
 
     def validated(self) -> DOKUAdapterConfig:
         base_url = (self.base_url or "").strip().rstrip("/")
@@ -359,6 +360,7 @@ class DOKUCheckoutSandboxAdapter:
                     settings, "doku_payment_due_date_minutes", 60
                 ),
                 sandbox_mode=getattr(settings, "doku_sandbox_mode", True),
+                payment_method_types=getattr(settings, "doku_payment_method_types", None),
             ),
             transport,
             now_factory=now_factory,
@@ -403,16 +405,16 @@ class DOKUCheckoutSandboxAdapter:
         if not (request.request_id or "").strip():
             raise DOKUResponseError("Idempotency request is required.")
 
+        payment_object = {"payment_due_date": self._config.payment_due_date_minutes}
+        if getattr(self._config, "payment_method_types", None):
+            payment_object["payment_method_types"] = self._config.payment_method_types
         payload = {
             "order": {
                 "amount": request.amount,
                 "invoice_number": invoice_number,
                 "currency": "IDR",
             },
-            "payment": {
-                "payment_due_date": self._config.payment_due_date_minutes,
-                "payment_method_types": ["QRIS"],
-            },
+            "payment": payment_object,
         }
         body = serialize_json_body(payload)
         timestamp = _timestamp(self._now_factory())
@@ -485,7 +487,7 @@ class DOKUCheckoutSandboxAdapter:
         if (
             not token_id
             or parsed_url.scheme != "https"
-            or parsed_url.hostname != DOKU_CHECKOUT_SANDBOX_HOST
+            or parsed_url.hostname not in DOKU_CHECKOUT_SANDBOX_HOSTS
             or not expired_date.isdigit()
             or len(expired_date) != 14
         ):
