@@ -1,7 +1,7 @@
 # Current Task
 
 **Status:** LOCAL CODED / AUTOMATED TESTED — COM-008 DOKU Sandbox Adapter V1
-**Updated:** 2026-09-22
+**Updated:** 2026-09-23
 
 ## Active task: COM-008 — DOKU Sandbox Adapter V1
 
@@ -174,3 +174,29 @@
 ## DECISIONS
 
 Dedicated Platform/Login Bot decision is locked in `docs/project/DECISIONS.md`; Payment Bot remains excluded from customer auth.
+
+## Active task: LEGAL-001 — Public Legal & Business Policies
+
+- Scope: Create public policy pages for the VIRALINMAS Digital storefront.
+- Routes added: `/privacy`, `/terms`, `/refund-policy`, `/contact`.
+- Owner-approved content used for all policy text. No invented legal terms, contact data, or identity information.
+- Contact page shows only VIRALINMAS Digital, business description, and website https://viralinmas.biz.id. No hardcoded Telegram/WhatsApp/email contact values.
+- Static revision date used: 23 September 2026.
+- All legal pages converted to server components (no "use client") since no browser state or event handlers are needed.
+- Footer updated with links: Privacy, Terms, Refund Policy, Contact.
+- Public-storefront mode preserves all legal routes; /admin, /login, /app remain blocked.
+
+### Validation
+
+- Frontend lint: PASS
+- `tsc --noEmit`: PASS
+- Production build with `NEXT_PUBLIC_DEPLOYMENT_MODE=public-storefront`: PASS
+- Browser QA desktop + mobile on /privacy, /terms, /refund-policy, /contact: PASS
+- Private route regression (/admin, /login, /app remain blocked): PASS
+- Footer links work: PASS
+- `git diff --check`: PASS
+- Payment flow changed: NO
+- DOKU/KlikQRIS touched: NO
+- Payment-Bot touched: NO
+- Secrets read: NO
+- Git mutation: NONE

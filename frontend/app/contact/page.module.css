@@ -1,0 +1,118 @@
+.container {
+  max-width: 840px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.brandCard {
+  padding: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  background: rgba(30, 41, 59, 0.5);
+}
+
+.brandCard h2 {
+  margin: 0 0 12px;
+  font-size: 18px;
+  font-weight: 800;
+  color: #f8fafc;
+}
+
+.brandDesc {
+  margin: 0 0 12px;
+  color: #94a3b8;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.brandDesc:last-child {
+  margin-bottom: 0;
+}
+
+.website {
+  margin: 0;
+  color: #94a3b8;
+  font-size: 14px;
+}
+
+.website a {
+  color: #60a5fa;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.website a:hover {
+  text-decoration: underline;
+}
+
+.sectionCard {
+  padding: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  background: rgba(30, 41, 59, 0.5);
+}
+
+.sectionCard h2 {
+  margin: 0 0 12px;
+  font-size: 18px;
+  font-weight: 800;
+  color: #f8fafc;
+}
+
+.sectionCard p {
+  margin: 0 0 12px;
+  color: #94a3b8;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.sectionCard p:last-child {
+  margin-bottom: 0;
+}
+
+.contactGrid {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 8px;
+}
+
+.contactItem {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.contactLabel {
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.contactValue a {
+  color: #60a5fa;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.contactValue a:hover {
+  text-decoration: underline;
+}
+
+.lastUpdated {
+  color: #64748b;
+  font-size: 12px;
+  text-align: right;
+  margin: 8px 0 0;
+}
+
+@media (max-width: 640px) {
+  .sectionCard,
+  .brandCard {
+    padding: 16px;
+  }
+}

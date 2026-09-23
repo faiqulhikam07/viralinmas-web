@@ -87,6 +87,10 @@ export function PublicShell({
             <Link href="/demo">Demo</Link>
             <Link href="/docs">Docs</Link>
             <Link href="/faq">FAQ</Link>
+            <Link href="/privacy">Privasi</Link>
+            <Link href="/terms">Syarat</Link>
+            <Link href="/refund-policy">Refund</Link>
+            <Link href="/contact">Kontak</Link>
             {!isPublicStorefront && <Link href="/login">Portal Admin / Owner</Link>}
           </nav>
           <p className={styles.footerMeta}>

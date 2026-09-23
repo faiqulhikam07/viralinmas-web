@@ -149,19 +149,28 @@
 
 .footerNav {
   display: flex;
-  gap: 16px;
+  gap: 12px;
   flex-wrap: wrap;
 }
 
 .footerNav a {
   color: #94a3b8;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
   text-decoration: none;
 }
 
 .footerNav a:hover {
   color: #f1f5f9;
+}
+
+@media (max-width: 640px) {
+  .footerNav {
+    gap: 8px;
+  }
+  .footerNav a {
+    font-size: 11px;
+  }
 }
 
 .footerMeta {

@@ -189,3 +189,15 @@ continuity; refresh dynamic facts from the repo.
 - Web integration waits for each bot's migration readiness.
 - Rental/source sale remain PLANNING.
 - Latest stable: main @ c0e09df.
+
+## LEGAL-001 — Public Legal & Business Policies
+
+- Scope: Create public policy pages for the VIRALINMAS Digital storefront.
+- Routes added: `/privacy`, `/terms`, `/refund-policy`, `/contact`.
+- Owner-approved content used for all policy text. No invented legal terms, contact data, or identity information.
+- Contact page shows only VIRALINMAS Digital, business description, and website https://viralinmas.biz.id. No hardcoded Telegram/WhatsApp/email contact values.
+- Static revision date used: 23 September 2026.
+- All legal pages converted to server components (no "use client") since no browser state or event handlers are needed.
+- Footer updated with links: Privacy, Terms, Refund Policy, Contact.
+- Public-storefront mode preserves all legal routes; /admin, /login, /app remain blocked.
+- No checkout/payment changes, no DOKU/KlikQRIS changes, no Payment-Bot changes, no secrets read, no Git mutation.
