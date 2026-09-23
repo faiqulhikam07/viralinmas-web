@@ -1,9 +1,66 @@
 # Current Task
 
-**Status:** LOCAL CODED / AUTOMATED TESTED — COM-009 DOKU Webhook Signature + Idempotency V1
-**Updated:** 2026-09-23
+**Status:** LOCAL CODED / AUTOMATED TESTED — COM-010 Public Checkout + Commerce Payment Orchestration V1
+**Updated:** 2026-09-24
 
-## Active task: PUB-005 — Public Pricing + Sales Policy
+## Active task: COM-010 — Public Checkout + Commerce Payment Orchestration V1
+
+- Baseline: `feat/com-010-public-checkout-v1 @ 737c655`, immediately after
+  merged COM-009; Git state was clean at task start.
+- Public checkout API: authenticated customer `POST /api/v1/checkout` and
+  owned status `GET /api/v1/checkout/{order_reference}`. Anonymous checkout is
+  intentionally refused because canonical customer identity is Telegram +
+  HttpOnly customer session; no duplicate anonymous identity/PII model was
+  invented.
+- Request accepts only `product_slug`, `offer_slug`, and a client idempotency
+  key. Price, currency, product/plan/offer identity, RENTAL/SOURCE type, and
+  immutable item snapshot are re-derived from active catalog rows. Extra
+  `price`, `unit_amount`, or `provider` fields are rejected.
+- Order + payment orchestration reuses the canonical order/payment services in
+  one transaction. Customer-scoped deterministic request ids, customer row
+  locking, unique DB indexes, and provider idempotency prevent duplicate active
+  orders/payments under retry/race. A replay after verified PAID is also a safe
+  no-op.
+- Provider selection is server-only: both generic gateway gate and sandbox
+  mode must be enabled, and V1 allowlists exactly `DOKU_CHECKOUT_SANDBOX`.
+  KlikQRIS remains unchanged and is not promoted to primary.
+- DOKU adapter returns its already-validated HTTPS checkout URL through the
+  neutral provider result. The URL is persisted for idempotent replay in new
+  nullable `commerce_payments.checkout_url`; public responses revalidate the
+  exact DOKU sandbox/staging hostname and never expose raw provider payload,
+  provider id, signature, credential, or request id.
+- Canonical `synchronize_order_from_verified_payment` transition is shared by
+  verified webhook processing: PAID payment can move only an
+  `AWAITING_PAYMENT` order to PAID; duplicate PAID is idempotent; terminal
+  orders are never resurrected; browser return/status cannot invoke it.
+- Frontend: `/products/[slug]` → `/checkout/[productSlug]?offer=...` → Telegram
+  login when needed → server checkout → validated DOKU URL. `/checkout/return`
+  is informational and routes to `/checkout/status/[orderReference]`, which
+  polls owned backend state and declares success only when both payment and
+  order are canonically PAID. Pending/failed/expired/error/loading states and
+  legal/refund links are present and mobile responsive.
+- Public-storefront mode permits checkout routes while existing `/admin`,
+  `/login`, and `/app` redirects remain intact. No private route was exposed.
+- Migration `c4a91f2e7b60` is additive/reversible and chains from COM-009 head
+  `e6d2a70c9b13`; fresh PostgreSQL upgrade/check, downgrade/upgrade, and column
+  presence were proven on disposable `viralinmas_com010_test` at loopback
+  `:55432`, then the database was dropped.
+- Automated evidence: COM-010/backend/frontend/commerce focused regression
+  **181 passed**; post-fix payment/webhook/checkout focus **112 passed**;
+  PostgreSQL race **1 passed** (two concurrent identical requests → one order,
+  one payment, one provider create); full backend **1573 passed / 21 skipped**;
+  compileall PASS; frontend lint PASS; `tsc --noEmit` PASS; normal and
+  `public-storefront` production builds PASS (46 routes).
+- Browser automation via the available Computer Use skill: product → checkout
+  navigation PASS; correct Basic Rental/Rp20.000 API data PASS; unauthenticated
+  Telegram login boundary PASS; owned status route requires login PASS;
+  return-without-reference explicitly does not claim payment success PASS;
+  mobile viewport 390×844 CTA/legal visibility PASS.
+- No production deploy, DNS, Netlify, VPS, real money, live Telegram,
+  fulfillment/provisioning, Payment Bot repository, secret inspection, or Git
+  mutation.
+
+## Previous task: PUB-005 — Public Pricing + Sales Policy
 
 - Implemented data-driven pricing for Payment Bot on `/products/payment-bot`.
 - Pricing sourced from catalog/domain data (backend `ProductOffer.price`, seed in `product_catalog_service.py`).

@@ -105,6 +105,9 @@ from app.api.v1.commerce_payments import (
 from app.api.v1.commerce_webhooks import (
     router as commerce_webhooks_router,
 )
+from app.api.v1.public_checkout import (
+    router as public_checkout_router,
+)
 from app.api.v1.operations import (
     router as operations_router,
 )
@@ -252,6 +255,10 @@ api_router.include_router(
 
 api_router.include_router(
     commerce_webhooks_router
+)
+
+api_router.include_router(
+    public_checkout_router
 )
 
 api_router.include_router(

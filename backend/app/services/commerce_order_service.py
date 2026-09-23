@@ -42,14 +42,14 @@ def _now() -> datetime:
 def _audit(
     db: Session,
     *,
-    owner: AdminUser,
+    owner: AdminUser | None,
     action: str,
     order: CommerceOrder,
     details: dict,
 ) -> None:
     db.add(
         AuditLog(
-            admin_user_id=owner.id,
+            admin_user_id=owner.id if owner is not None else None,
             action=action,
             resource_type="commerce_order",
             resource_id=order.order_reference,
@@ -170,10 +170,11 @@ def get_order_items(db: Session, order_id: int) -> list[CommerceOrderItem]:
 def create_order(
     *,
     db: Session,
-    owner: AdminUser,
+    owner: AdminUser | None,
     customer_id: int,
     request_id: str,
     items: list[dict],
+    commit: bool = True,
 ) -> tuple[CommerceOrder, bool]:
     """Create a DRAFT order atomically. Returns (order, replayed).
 
@@ -311,8 +312,11 @@ def create_order(
             },
         )
 
-        db.commit()
-        db.refresh(order)
+        if commit:
+            db.commit()
+            db.refresh(order)
+        else:
+            db.flush()
         return order, False
     except (OrderNotFoundError, OrderConflictError):
         db.rollback()
@@ -338,7 +342,7 @@ def create_order(
 
 
 def submit_order(
-    *, db: Session, owner: AdminUser, order: CommerceOrder
+    *, db: Session, owner: AdminUser | None, order: CommerceOrder, commit: bool = True
 ) -> tuple[CommerceOrder, bool]:
     """DRAFT → AWAITING_PAYMENT. Idempotent no-op when already submitted."""
     if order.status == CommerceOrderStatus.AWAITING_PAYMENT:
@@ -360,8 +364,11 @@ def submit_order(
             "total_amount": order.total_amount,
         },
     )
-    db.commit()
-    db.refresh(order)
+    if commit:
+        db.commit()
+        db.refresh(order)
+    else:
+        db.flush()
     return order, True
 
 

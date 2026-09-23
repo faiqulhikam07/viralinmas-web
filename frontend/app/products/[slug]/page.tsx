@@ -143,7 +143,7 @@ Mohon informasi ketersediaan & cara aktivasi. Terima kasih!`;
                 <span className={styles.trustIcon} aria-hidden="true">💳</span>
                 <div>
                   <strong>Pembayaran Terverifikasi</strong>
-                  <span>Alur order dipandu admin</span>
+                  <span>Status diverifikasi oleh server</span>
                 </div>
               </div>
 
@@ -182,7 +182,7 @@ Mohon informasi ketersediaan & cara aktivasi. Terima kasih!`;
                 Opsi sewa: Anda tinggal pakai selama masa sewa yang tertera
                 pada opsi (contoh: Rental 30 Hari). Server dan pemeliharaan
                 dikelola penuh selama masa sewa. Harga & ketersediaan pasti
-                dikonfirmasi admin via chat order.
+                ditampilkan dari katalog VIRALINMAS.
               </p>
             </div>
             <div className={styles.offerExplainerCard}>
@@ -330,7 +330,7 @@ Mohon informasi ketersediaan & cara aktivasi. Terima kasih!`;
               <div className={styles.faqCard}>
                 <h4>Bagaimana cara memesan?</h4>
                 <p>
-                  Pilih plan dan opsi di atas, lalu tekan tombol pemesanan. Anda akan diarahkan ke chat Telegram admin dengan pesan order yang sudah terisi otomatis.
+                  Pilih plan dan opsi di atas, lalu lanjut ke Checkout. Masuk dengan Telegram agar pesanan dan status pembayaran hanya dapat dilihat oleh Anda.
                 </p>
               </div>
 
@@ -380,13 +380,22 @@ Mohon informasi ketersediaan & cara aktivasi. Terima kasih!`;
             </div>
 
             <div className={styles.selectionActions}>
+              {selected.offer.price !== null && (
+                <Link
+                  href={`/checkout/${encodeURIComponent(slug)}?offer=${encodeURIComponent(selected.offer.slug)}`}
+                  className={styles.orderBtn}
+                >
+                  <span>Lanjut ke Checkout</span>
+                  <span aria-hidden="true">→</span>
+                </Link>
+              )}
               <a
                 href={`https://t.me/masvir?text=${telegramMessage}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className={styles.orderBtn}
               >
-                <span>Hubungi Admin / Pesan Sekarang</span>
+                <span>Hubungi Admin</span>
                 <span aria-hidden="true">💬</span>
               </a>
               {slug === "payment-bot" && (

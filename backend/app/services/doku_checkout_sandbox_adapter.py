@@ -390,6 +390,7 @@ class DOKUCheckoutSandboxAdapter:
             provider_payment_id=result.provider_payment_id,
             status="PENDING",
             expires_at=result.expires_at,
+            checkout_url=result.payment_url,
         )
 
     def create(self, request: PaymentProviderRequest) -> DOKUCreateResult:

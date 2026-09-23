@@ -48,6 +48,10 @@ from app.models import (
     CommercePaymentWebhookEvent,
     CommercePaymentWebhookOutcome,
 )
+from app.services.commerce_order_payment_sync_service import (
+    OrderPaymentSyncConflictError,
+    synchronize_order_from_verified_payment,
+)
 
 
 class ProviderWebhookReason(str, enum.Enum):
@@ -379,6 +383,14 @@ def process_provider_webhook(
         payment.paid_at = now
         row.applied_at = now
         db.flush()
+
+    if normalized_status == NEUTRAL_PAID and payment.status is CommercePaymentStatus.PAID:
+        try:
+            synchronize_order_from_verified_payment(db, payment=payment)
+        except OrderPaymentSyncConflictError:
+            # A terminal/non-payable order must never be resurrected. The
+            # verified event remains recorded, while the order stays intact.
+            pass
 
     db.commit()
     db.refresh(row)

@@ -10,7 +10,7 @@ product page:
   - uses the existing `offer_type` rental/source contract,
   - renders `duration_days` only when present in data,
   - displays owner-authorized pricing from catalog data (PUB-005),
-  - invents no checkout or mutation paths,
+  - links only to the authorized COM-010 checkout UI (no direct commerce API),
   - keeps the Telegram order CTA and the /demo link intact.
 """
 
@@ -47,11 +47,11 @@ def test_duration_rendered_only_when_present() -> None:
     assert "? `Rental (${offer.duration_days} Hari)`" in text
 
 
-def test_no_unauthorized_checkout_or_mutation_paths() -> None:
-    """Pricing is owner-authorized (PUB-005); checkout/commerce paths are not."""
+def test_only_authorized_checkout_and_no_direct_commerce_mutation() -> None:
+    """COM-010 checkout is allowed; direct commerce/paid controls remain forbidden."""
     text = read_page()
+    assert "/checkout/" in text
     for forbidden in (
-        "checkout",
         "/api/v1/commerce",
         "Mark Paid",
         "Create Payment",
@@ -62,5 +62,5 @@ def test_no_unauthorized_checkout_or_mutation_paths() -> None:
 def test_telegram_cta_and_demo_link_intact() -> None:
     text = read_page()
     assert "https://t.me/masvir?text=" in text
-    assert "Hubungi Admin / Pesan Sekarang" in text
+    assert "Hubungi Admin" in text
     assert 'href="/demo"' in text

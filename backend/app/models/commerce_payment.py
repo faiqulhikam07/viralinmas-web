@@ -97,6 +97,7 @@ class CommercePayment(Base):
     provider_payment_id: Mapped[str | None] = mapped_column(
         String(128), nullable=True
     )
+    checkout_url: Mapped[str | None] = mapped_column(String(2048), nullable=True)
     amount: Mapped[int] = mapped_column(BigInteger, nullable=False)
     currency: Mapped[str] = mapped_column(
         String(3), nullable=False, default="IDR", server_default="IDR"

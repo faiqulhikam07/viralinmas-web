@@ -1,7 +1,7 @@
 # WEB Chat Context
 
 **Updated:** 2026-09-23
-**Status:** PUB-005 Public Pricing + Sales Policy — DONE
+**Status:** COM-010 Public Checkout V1 — LOCAL CODED / AUTOMATED TESTED
 
 ## Purpose
 
@@ -11,7 +11,15 @@ source of truth.
 ## Latest verified local checkpoint
 
 - Repository: `C:\dev-vir\viralinmas-web`.
-- Current baseline: `main @ cb5f019` (`fix(commerce): align KlikQRIS adapter with sandbox contract`).
+- Current branch/base: `feat/com-010-public-checkout-v1 @ 737c655` (COM-009).
+- COM-010 adds customer-session checkout, server-derived offer price/snapshot,
+  configured DOKU sandbox orchestration, owned status UI, and verified
+  payment→order synchronization. Anonymous identity is not supported or
+  bypassed.
+- Full backend: 1573 passed / 21 skipped; focused 181 + post-fix 112; COM-010
+  PostgreSQL race 1 passed on disposable DB; frontend lint/TypeScript/build
+  and public-storefront build PASS (46 routes); browser checkout/mobile/security
+  smoke PASS.
 - Stable checkpoint: `main @ c0e09df` (`feat(web): add customer portal shell`).
 - Full backend: 1423 passed / 18 skipped.
 - Focused customer commerce read: 15 passed; focused + related
@@ -29,18 +37,39 @@ source of truth.
   `https://api.viralinmas.biz.id/api/v1` through VPS Nginx to
   FastAPI `127.0.0.1:8000`.
 - `NEXT_PUBLIC_DEPLOYMENT_MODE=public-storefront` blocks `/admin`, `/login`,
-  and `/app`, hides admin portal links, and preserves public catalog/docs/demo.
+  and `/app`, hides admin portal links, and preserves public catalog/docs/demo
+  plus `/checkout/*` (checkout itself authenticates through the API session).
 - Default local/full frontend behavior remains unchanged.
 - Netlify config, API-only Nginx templates, split backend env-name template,
   and architecture runbook are preparation artifacts; nothing is deployed.
 - Backend CORS and production CSRF remain exact-origin for
   `https://viralinmas.biz.id`; no wildcard or bypass.
-- Cookie Domain remains host-only; cross-subdomain authenticated UI is not
-  enabled in this public-storefront batch.
+- Cookie Domain remains host-only. Checkout uses credentialed requests from
+  the exact allowed frontend origin to the API host; no Domain widening.
 - Telegram/payment execution stays disabled; router/9Router and Payment Bot
   are untouched.
-- Midtrans storefront readiness is blocked by owner pricing and pending
-  privacy/terms/legal review; no price, checkout, or active gateway is claimed.
+- Nothing in this local task is deployed; gateway defaults remain OFF until
+  owner configuration. DOKU sandbox is the allowlisted checkout provider.
+
+## COM-010 — Public Checkout V1
+
+- `POST /api/v1/checkout`: customer session required; input has product/offer
+  slugs + idempotency key only; extra price/provider input rejected.
+- `GET /api/v1/checkout/{order_reference}`: customer-owned lookup, cross-owner
+  404, no numeric/public enumeration surface, no status mutation.
+- Catalog hierarchy and positive price are re-read server-side; inactive or
+  missing product/plan/offer and missing/invalid price fail closed.
+- One transaction creates DRAFT snapshot, submits to AWAITING_PAYMENT, creates
+  one CommercePayment, calls the server-configured provider, validates and
+  persists the safe checkout URL. Retry/race is idempotent.
+- Only verified provider evidence can set payment PAID. One canonical sync
+  service then sets the order PAID; stale/duplicate events cannot downgrade it.
+- Browser return is informational; the status page polls canonical backend
+  state and never derives success from query parameters or session storage.
+- Migration head: `c4a91f2e7b60` (`commerce_payments.checkout_url`, nullable,
+  additive, reversible). Disposable PostgreSQL fresh-chain/check + race proof
+  passed and DB was removed.
+- No production, real money, fulfillment, Payment Bot, secret, or Git mutation.
 - Evidence: 23 focused deployment/CORS/catalog tests PASS; frontend lint,
   `tsc --noEmit`, and isolated public-storefront production build PASS;
   browser QA public desktop/mobile + private-route blocking PASS.

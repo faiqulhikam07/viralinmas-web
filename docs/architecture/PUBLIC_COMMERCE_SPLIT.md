@@ -57,11 +57,13 @@ atas.
 Jangan menaruh `DATABASE_URL`, token Telegram, KlikQRIS/Midtrans/DOKU key,
 admin password, cookie/session token, atau secret backend lain di Netlify.
 
-Mode ini mengizinkan `/`, `/products`, `/products/[slug]`, `/faq`, `/docs`, dan
-`/demo` (data simulasi). `/admin`, `/admin/*`, `/login`, `/app`, dan `/app/*`
-di-redirect ke `/`; link Portal Admin/Owner juga tidak dirender. Mode default
-lokal tetap `full`, sehingga development dan deployment full-VPS lama tidak
-berubah otomatis.
+Mode ini mengizinkan `/`, `/products`, `/products/[slug]`, `/faq`, `/docs`,
+`/demo` (data simulasi), dan `/checkout/*`. `/admin`, `/admin/*`, `/login`,
+`/app`, dan `/app/*` tetap di-redirect ke `/`; link Portal Admin/Owner juga
+tidak dirender. Checkout melakukan login Telegram di dalam route publiknya dan
+semua create/status API tetap memerlukan HttpOnly customer session. Mode
+default lokal tetap `full`, sehingga development dan deployment full-VPS lama
+tidak berubah otomatis.
 
 ## Backend API VPS
 
@@ -114,9 +116,28 @@ menjadi host-only untuk `api.viralinmas.biz.id`, dan browser fetch memerlukan
 `credentials: include` serta CORS exact-origin. Kedua subdomain masih
 same-site selama sama-sama HTTPS, tetapi tetap cross-origin.
 
-Public-storefront sengaja memblokir UI `/login` dan `/app`, jadi session flow
-tidak menjadi deployment gate batch ini. Jangan memperlebar `Domain` cookie;
-review terpisah wajib dilakukan sebelum mengaktifkan auth lintas subdomain.
+Public-storefront tetap memblokir UI admin `/login` dan portal `/app`.
+`/checkout/*` memakai challenge/exchange Telegram yang sudah kanonis di dalam
+UI checkout. Cookie customer diterbitkan oleh API dan tetap host-only untuk
+`api.viralinmas.biz.id`; browser mengirimnya hanya pada credentialed API fetch.
+Jangan memperlebar atribut `Domain`.
+
+## Public checkout security contract
+
+- Checkout bukan anonymous checkout: customer wajib membuktikan Telegram
+  identity dan mempunyai customer session yang valid.
+- Browser hanya mengirim product slug, offer slug, dan idempotency key. Harga,
+  currency, hierarchy, offer type, serta snapshot order berasal dari database.
+- Provider tidak dapat dipilih browser. Server gate + allowlist V1 memilih
+  `DOKU_CHECKOUT_SANDBOX`; default deployment tetap disabled.
+- URL provider disimpan hanya setelah adapter dan public boundary memvalidasi
+  HTTPS + hostname DOKU sandbox/staging. Credential, signature, raw provider
+  payload, internal id, dan provider payment id tidak masuk response publik.
+- Status lookup selalu memakai customer ownership; cross-customer dan unknown
+  reference sama-sama 404. Tidak ada public sequential-id lookup.
+- Provider return tidak mempunyai otoritas status. PAID hanya berasal dari
+  verified provider evidence dan satu service kanonis menyinkronkan payment ke
+  order secara idempotent tanpa menurunkan state terminal.
 
 ## Fail-closed production gates
 
@@ -143,10 +164,11 @@ izin menjalankan migration.
 - Brand dan deskripsi layanan: tersedia.
 - Katalog dan detail produk: tersedia dari public catalog API.
 - Jalur kontak: tombol Telegram admin tersedia.
-- Harga publik/final: **belum tersedia**.
-- Privacy/terms/legal publik: **belum tersedia**.
-- Checkout/payment gateway aktif: **tidak ada dan tidak diklaim**.
+- Harga publik/final: tersedia dari catalog API dan diverifikasi ulang server.
+- Privacy/terms/legal publik: tersedia.
+- Checkout/payment gateway: implementasi lokal tersedia tetapi deployment
+  defaults tetap OFF dan tidak ada klaim aktif di production.
 
-**MIDTRANS STOREFRONT READY: BLOCKED BY OWNER PRICING.** Owner juga perlu
-menetapkan dan mereview privacy/terms/legal sebelum registrasi/aktivasi payment
-gateway. Jangan mengarang harga atau legal terms di source.
+Aktivasi production tetap memerlukan review owner atas konfigurasi provider,
+callback/return URL, legal copy, migration, dan live-sandbox evidence. Dokumen
+ini bukan izin deploy atau transaksi uang nyata.

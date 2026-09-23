@@ -16,6 +16,7 @@ from app.models import (
     CommercePaymentStatus,
 )
 from app.services.commerce_payment_providers import (
+    PaymentProvider,
     PaymentProviderRequest,
     get_payment_provider,
 )
@@ -37,14 +38,14 @@ def _stable_reference(request_id: str) -> str:
 def _audit(
     db: Session,
     *,
-    owner: AdminUser,
+    owner: AdminUser | None,
     action: str,
     payment: CommercePayment,
     details: dict,
 ) -> None:
     db.add(
         AuditLog(
-            admin_user_id=owner.id,
+            admin_user_id=owner.id if owner is not None else None,
             action=action,
             resource_type="commerce_payment",
             resource_id=payment.payment_reference,
@@ -133,11 +134,13 @@ def get_customer_payment_by_reference(
 def prepare_payment(
     *,
     db: Session,
-    owner: AdminUser,
+    owner: AdminUser | None,
     order: CommerceOrder,
     request_id: str,
     provider_code: str | None = None,
     expires_at: datetime | None = None,
+    provider: PaymentProvider | None = None,
+    commit: bool = True,
 ) -> tuple[CommercePayment, bool]:
     """Prepare a payment for an AWAITING_PAYMENT order.
 
@@ -155,6 +158,13 @@ def prepare_payment(
     if not request_id:
         raise PaymentConflictError("request_id wajib diisi.")
     provider_code = (provider_code or "").strip() or None
+    if provider is not None:
+        direct_code = (provider.provider_code or "").strip()
+        if not direct_code:
+            raise PaymentConflictError("Provider terkonfigurasi tidak valid.")
+        if provider_code is not None and provider_code != direct_code:
+            raise PaymentConflictError("Provider terkonfigurasi tidak cocok.")
+        provider_code = direct_code
 
     reference = _stable_reference(request_id)
 
@@ -166,11 +176,6 @@ def prepare_payment(
         )
         if locked is None:
             raise PaymentNotFoundError("Order tidak ditemukan.")
-        if locked.status != CommerceOrderStatus.AWAITING_PAYMENT:
-            raise PaymentConflictError(
-                "Payment hanya dapat disiapkan untuk order AWAITING_PAYMENT "
-                f"(status saat ini: {locked.status.value})."
-            )
 
         existing = db.scalar(
             select(CommercePayment).where(
@@ -182,7 +187,17 @@ def prepare_payment(
                 raise PaymentConflictError(
                     "request_id sudah digunakan untuk order yang berbeda."
                 )
+            if provider_code is not None and existing.provider_code != provider_code:
+                raise PaymentConflictError(
+                    "request_id sudah digunakan dengan provider yang berbeda."
+                )
             return existing, True
+
+        if locked.status != CommerceOrderStatus.AWAITING_PAYMENT:
+            raise PaymentConflictError(
+                "Payment hanya dapat disiapkan untuk order AWAITING_PAYMENT "
+                f"(status saat ini: {locked.status.value})."
+            )
 
         active = _active_for_order(db, locked.id)
         if active is not None:
@@ -216,12 +231,12 @@ def prepare_payment(
         }
 
         if provider_code is not None:
-            provider = get_payment_provider(provider_code)
-            if provider is None:
+            selected_provider = provider or get_payment_provider(provider_code)
+            if selected_provider is None:
                 raise PaymentConflictError(
                     f"Provider {provider_code!r} tidak terdaftar."
                 )
-            result = provider.request_payment(
+            result = selected_provider.request_payment(
                 PaymentProviderRequest(
                     payment_reference=reference,
                     order_reference=locked.order_reference,
@@ -236,13 +251,14 @@ def prepare_payment(
                     f"Provider {provider_code!r} menolak attach "
                     f"(status: {result.status!r})."
                 )
-            payment.provider_code = provider.provider_code
+            payment.provider_code = selected_provider.provider_code
             payment.provider_payment_id = result.provider_payment_id
+            payment.checkout_url = result.checkout_url
             payment.status = CommercePaymentStatus.PENDING
             if result.expires_at is not None:
                 payment.expires_at = result.expires_at
             db.flush()
-            details["provider_code"] = provider.provider_code
+            details["provider_code"] = selected_provider.provider_code
             details["provider_payment_id"] = result.provider_payment_id
             details["provider_status"] = "PENDING"
 
@@ -254,8 +270,11 @@ def prepare_payment(
             details=details,
         )
 
-        db.commit()
-        db.refresh(payment)
+        if commit:
+            db.commit()
+            db.refresh(payment)
+        else:
+            db.flush()
         return payment, False
     except (PaymentNotFoundError, PaymentConflictError):
         db.rollback()
