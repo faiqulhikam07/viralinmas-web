@@ -97,7 +97,11 @@ bukti bahwa gateway utama masih berjalan lokal.
 - Production access memerlukan instruksi owner untuk exact task.
 - Preflight dan backup dilakukan sebelum migration/deploy berisiko.
 - Live status tidak boleh disimpulkan dari source atau PM2 config.
-- Environment topology `payment.env` adalah current owner context. Referensi
-  lama `web.env` harus diverifikasi sebelum dipakai kembali.
+- Environment files are service-separated: `shared/web.env` untuk Web/API
+  runtime dan `shared/payment.env` untuk Payment Bot runtime. Keduanya dapat
+  merujuk ke `DATABASE_URL` PostgreSQL yang sama. Template ada di
+  `deploy/production-web.env.example` dan
+  `deploy/production-payment.env.example`. Deploy script (`deploy-production.sh`)
+  memuat `web.env` untuk Web/API steps dan `payment.env` untuk Payment Bot steps.
 - Database restore, credential rotation, dan destructive action memerlukan
-  backup, rollback plan, serta approval eksplisit.
+  backup, rollback plan, serta approval ekspisit.

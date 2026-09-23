@@ -53,13 +53,16 @@ Repository-coded target layout (belum otomatis sama dengan live SumoPod):
 
 ## Production environment
 
-Salin `deploy/production.env.example` ke path shared:
+Salin template env ke path shared:
 
 ```bash
 install -d -m 700 /root/viralinmas/shared
 install -m 600 \
-  /root/viralinmas/viralinmas-web/deploy/production.env.example \
+  /root/viralinmas/viralinmas-web/deploy/production-web.env.example \
   /root/viralinmas/shared/web.env
+install -m 600 \
+  /root/viralinmas/viralinmas-web/deploy/production-payment.env.example \
+  /root/viralinmas/shared/payment.env
 ```
 
 Isi semua nilai kosong langsung di VPS. Jangan commit file production tersebut.

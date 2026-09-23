@@ -29,7 +29,9 @@ Template yang boleh dilacak:
 - `.env.example`
 - `backend/.env.example`
 - `frontend/.env.local.example`
-- `deploy/production.env.example`
+- `deploy/production-web.env.example`
+- `deploy/production-payment.env.example`
+- `deploy/split-backend.env.example`
 
 Template harus berisi nilai kosong, local-only, atau placeholder yang jelas.
 
@@ -40,7 +42,12 @@ Template harus berisi nilai kosong, local-only, atau placeholder yang jelas.
   configuration.
 - Production secret disimpan pada restricted server environment, tidak pada
   laptop umum atau repository.
-- Production preflight mewajibkan permission environment file `600`.
+- Production env files are service-separated: `shared/web.env` untuk Web/API
+  runtime, `shared/payment.env` untuk Payment Bot runtime. Keduanya dapat
+  merujuk ke `DATABASE_URL` PostgreSQL yang sama, tetapi tidak boleh
+  berbagi satu env file.
+- Production preflight mewajibkan permission environment file `600` untuk
+  keduanya.
 - Ketiga URL database production harus menunjuk database PostgreSQL yang sama.
 
 ## Telegram safety

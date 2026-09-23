@@ -29,8 +29,10 @@ if [ "${SKIP_VPS_MEMORY_CHECK:-false}" != "true" ]; then
         || fail "VPS minimal membutuhkan sekitar 4GB RAM."
 fi
 
-load_production_environment
-validate_production_environment
+load_web_environment
+validate_web_environment
+load_payment_environment
+validate_payment_environment
 
 PGCONNECT_TIMEOUT=5 psql "${PRODUCTION_POSTGRES_URL}" \
     --no-password \

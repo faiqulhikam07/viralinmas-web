@@ -5,7 +5,11 @@ set -euo pipefail
 VIRALINMAS_ROOT="${VIRALINMAS_ROOT:-/root/viralinmas}"
 WEB_REPO_DIR="${WEB_REPO_DIR:-${VIRALINMAS_ROOT}/viralinmas-web}"
 BOT_REPO_DIR="${BOT_REPO_DIR:-${VIRALINMAS_ROOT}/payment-bot}"
-SHARED_ENV="${SHARED_ENV:-${VIRALINMAS_ROOT}/shared/web.env}"
+# web.env → VIRALINMAS Web/API runtime (FastAPI + frontend)
+# payment.env → Telegram Payment Bot runtime (separate PM2 process)
+# Both may set DATABASE_URL to the same PostgreSQL instance.
+WEB_ENV="${WEB_ENV:-${VIRALINMAS_ROOT}/shared/web.env}"
+PAYMENT_ENV="${PAYMENT_ENV:-${VIRALINMAS_ROOT}/shared/payment.env}"
 PRODUCTION_DOMAIN="${PRODUCTION_DOMAIN:-viralinmas.biz.id}"
 
 fail() {
@@ -54,24 +58,52 @@ raise SystemExit(0 if ready else 1)
 '
 }
 
-load_production_environment() {
-    [ -f "${SHARED_ENV}" ] \
-        || fail "Environment production belum tersedia: ${SHARED_ENV}"
+# ---------------------------------------------------------------------------
+# Environment loading — each service loads its own env file.
+# ---------------------------------------------------------------------------
 
-    if [ "$(stat -c '%a' "${SHARED_ENV}")" != "600" ]; then
-        fail "Permission ${SHARED_ENV} harus 600."
+load_web_environment() {
+    [ -f "${WEB_ENV}" ] \
+        || fail "Web environment belum tersedia: ${WEB_ENV}"
+
+    if [ "$(stat -c '%a' "${WEB_ENV}")" != "600" ]; then
+        fail "Permission ${WEB_ENV} harus 600."
     fi
 
     set -a
     # shellcheck disable=SC1090
-    source "${SHARED_ENV}"
+    source "${WEB_ENV}"
     set +a
+}
+
+load_payment_environment() {
+    [ -f "${PAYMENT_ENV}" ] \
+        || fail "Payment environment belum tersedia: ${PAYMENT_ENV}"
+
+    if [ "$(stat -c '%a' "${PAYMENT_ENV}")" != "600" ]; then
+        fail "Permission ${PAYMENT_ENV} harus 600."
+    fi
+
+    set -a
+    # shellcheck disable=SC1090
+    source "${PAYMENT_ENV}"
+    set +a
+}
+
+# Backward-compatible helper: loads both env files.
+load_production_environment() {
+    load_web_environment
+    load_payment_environment
 
     export NEXT_PUBLIC_API_BASE_URL="${NEXT_PUBLIC_API_BASE_URL:-/api/v1}"
     export TELEGRAM_PAYMENT_BOT_TOKEN="${TELEGRAM_PAYMENT_BOT_TOKEN:-${TOKEN:-}}"
 }
 
-validate_production_environment() {
+# ---------------------------------------------------------------------------
+# Validation — each service validates its own required vars.
+# ---------------------------------------------------------------------------
+
+validate_web_environment() {
     local required_variables=(
         APP_ENV
         DATABASE_URL
@@ -79,6 +111,42 @@ validate_production_environment() {
         BOT_HEARTBEAT_SECRET
         TELEGRAM_PAYMENT_BOT_TOKEN
         TELEGRAM_PAYMENT_EXPECTED_BOT_ID
+    )
+
+    local name
+
+    for name in "${required_variables[@]}"; do
+        require_variable "${name}"
+    done
+
+    [ "${APP_ENV}" = "production" ] \
+        || fail "APP_ENV harus production."
+
+    [ "${FRONTEND_ORIGIN}" = "https://${PRODUCTION_DOMAIN}" ] \
+        || fail "FRONTEND_ORIGIN harus https://${PRODUCTION_DOMAIN}."
+
+    [ "${NEXT_PUBLIC_API_BASE_URL:-/api/v1}" = "/api/v1" ] \
+        || fail "NEXT_PUBLIC_API_BASE_URL harus /api/v1."
+
+    [ "${BOT_HEARTBEAT_SECRET}" != "change-me-heartbeat" ] \
+        || fail "BOT_HEARTBEAT_SECRET masih memakai nilai default."
+
+    [[ "${TELEGRAM_PAYMENT_EXPECTED_BOT_ID}" =~ ^[1-9][0-9]*$ ]] \
+        || fail "TELEGRAM_PAYMENT_EXPECTED_BOT_ID harus ID bot yang valid."
+
+    local web_database_url
+    web_database_url="$(normalize_postgres_url "${DATABASE_URL}")"
+
+    [[ "${web_database_url}" == postgresql://* ]] \
+        || fail "DATABASE_URL harus PostgreSQL."
+
+    export PRODUCTION_POSTGRES_URL="${web_database_url}"
+}
+
+validate_payment_environment() {
+    local required_variables=(
+        APP_ENV
+        DATABASE_URL
         TOKEN
         OWNER_IDS
         PAYMENT_STORAGE_BACKEND
@@ -95,23 +163,11 @@ validate_production_environment() {
     [ "${APP_ENV}" = "production" ] \
         || fail "APP_ENV harus production."
 
-    [ "${FRONTEND_ORIGIN}" = "https://${PRODUCTION_DOMAIN}" ] \
-        || fail "FRONTEND_ORIGIN harus https://${PRODUCTION_DOMAIN}."
-
-    [ "${NEXT_PUBLIC_API_BASE_URL}" = "/api/v1" ] \
-        || fail "NEXT_PUBLIC_API_BASE_URL harus /api/v1."
-
-    [ "${BOT_HEARTBEAT_SECRET}" != "change-me-heartbeat" ] \
-        || fail "BOT_HEARTBEAT_SECRET masih memakai nilai default."
+    [ "${PAYMENT_STORAGE_BACKEND}" = "postgres" ] \
+        || fail "PAYMENT_STORAGE_BACKEND production harus postgres."
 
     [ "${TELEGRAM_PAYMENT_BOT_TOKEN}" = "${TOKEN}" ] \
         || fail "TELEGRAM_PAYMENT_BOT_TOKEN dan TOKEN harus sama."
-
-    [[ "${TELEGRAM_PAYMENT_EXPECTED_BOT_ID}" =~ ^[1-9][0-9]*$ ]] \
-        || fail "TELEGRAM_PAYMENT_EXPECTED_BOT_ID harus ID bot yang valid."
-
-    [ "${PAYMENT_STORAGE_BACKEND}" = "postgres" ] \
-        || fail "PAYMENT_STORAGE_BACKEND production harus postgres."
 
     local web_database_url
     local payment_database_url
@@ -120,9 +176,6 @@ validate_production_environment() {
     web_database_url="$(normalize_postgres_url "${DATABASE_URL}")"
     payment_database_url="$(normalize_postgres_url "${PAYMENT_DATABASE_URL:-}")"
     shared_database_url="$(normalize_postgres_url "${SHARED_DATABASE_URL:-}")"
-
-    [[ "${web_database_url}" == postgresql://* ]] \
-        || fail "DATABASE_URL harus PostgreSQL."
 
     [ "${payment_database_url}" = "${web_database_url}" ] \
         || fail "PAYMENT_DATABASE_URL harus menunjuk database yang sama dengan DATABASE_URL."
@@ -141,6 +194,10 @@ validate_production_environment() {
     if [ "${EXPIRY_NOTIFICATIONS_ENABLED:-false}" != "true" ]; then
         echo "WARNING: Pengingat expiry H-3/H-1 masih dinonaktifkan."
     fi
+}
 
-    export PRODUCTION_POSTGRES_URL="${web_database_url}"
+# Backward-compatible helper: validates both. Requires both env files loaded.
+validate_production_environment() {
+    validate_web_environment
+    validate_payment_environment
 }

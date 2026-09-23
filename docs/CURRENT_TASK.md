@@ -1,6 +1,6 @@
 # Current Task
 
-**Status:** LOCAL CODED / AUTOMATED TESTED — COM-010 Public Checkout + Commerce Payment Orchestration V1
+**Status:** DEPLOY-001 — Environment Contract Finalization (RINGAN)
 **Updated:** 2026-09-24
 
 ## Active task: COM-010 — Public Checkout + Commerce Payment Orchestration V1
@@ -489,3 +489,37 @@ Non SNAP`, `Signature Component from Request Header`, `Best Practice`,
 - AUTH-011: PROSES (tetap)
 - PUB-005: DONE (tetap)
 - Payment Bot repo: untouched
+
+## Active task: DEPLOY-001 — Environment Contract Finalization
+
+- COM-010 Public Checkout V1 is merged / stable on main @ `7956ed3`. All tests
+  PASS (full backend 1573 passed / 21 skipped).
+- COM-009 DOKU Webhook V1 is merged / stable on main @ `737c655`. All tests
+  PASS (full backend 1556 passed / 20 skipped).
+- Audit of deployment configuration artifacts completed (see
+  `docs/audits/AUDIT_DEPLOYMENT_CONFIGURATION.md`).
+- **Owner decision:** `shared/web.env` → Web/API runtime; `shared/payment.env`
+  → Payment Bot runtime. Both reference the same `DATABASE_URL`. Must NOT share
+  one env file.
+- **Changes implemented:**
+  - Split `deploy/production.env.example` → `deploy/production-web.env.example`
+    + `deploy/production-payment.env.example`.
+  - `deploy/scripts/production-common.sh`: added `WEB_ENV`/`PAYMENT_ENV`,
+    `load_web_environment()`/`load_payment_environment()`,
+    `validate_web_environment()`/`validate_payment_environment()`; backward-
+    compatible aliases retained.
+  - `deploy/scripts/preflight-production.sh`: loads/validates both env files.
+  - `deploy/scripts/deploy-production.sh`: bot steps source `PAYMENT_ENV`;
+    Alembic steps source `WEB_ENV`; PM2 reload split into isolated subshells
+    per service group so secrets do not leak across boundaries.
+  - `docs/architecture/DEPLOYMENT.md`: conflict warning replaced with separation
+    statement; production contract updated.
+  - `docs/workspace/INFRASTRUCTURE_CURRENT.md`: deployment boundary updated.
+  - `docs/architecture/PUBLIC_COMMERCE_SPLIT.md`: env template scope note added.
+  - `deploy/nginx/api.viralinmas.biz.id.conf`: `location = /` intent clarified.
+- **Security:** Web process does not load `TOKEN`/`OWNER_IDS`; Payment Bot does
+  not inherit DOKU/Web gateway secrets. No secret values in docs/templates.
+- **Validation:** `test_public_commerce_split_deployment.py` 5/5 PASS;
+  `compileall` PASS; `git diff --check` PASS.
+- **Next:** await owner authorization for production deployment. No Git mutation,
+  no production deploy, no secret/VPS access.

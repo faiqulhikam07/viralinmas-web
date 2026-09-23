@@ -114,7 +114,9 @@ jobs:
       - name: Validate deployment scripts
         run: |
           bash -n deploy/scripts/*.sh
-          bash -n deploy/production.env.example
+          bash -n deploy/scripts/*.sh
+          bash -n deploy/production-web.env.example
+          bash -n deploy/production-payment.env.example
           docker run --rm --entrypoint shellcheck \
             -v "${PWD}:/mnt" \
             -w /mnt \

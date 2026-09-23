@@ -73,6 +73,16 @@ Gunakan template:
 - Nginx HTTP bootstrap: `deploy/nginx/api.viralinmas.biz.id.bootstrap.conf`;
 - environment names: `deploy/split-backend.env.example`.
 
+> **ENV SCOPE NOTE:** `split-backend.env.example` covers **API-only** settings for
+> the VPS backend. It intentionally omits legacy full-VPS operator variables
+> (`TOKEN`, `OWNER_IDS`, `PAYMENT_DATABASE_URL`, `SHARED_DATABASE_URL`,
+> `PAYMENT_STORAGE_BACKEND`) and Payment Bot runtime variables, because in the
+> split model the Payment Bot runs separately from SumoPod under its own
+> `payment.env` and the frontend is a static Netlify storefront. If the VPS API
+> must also host the full legacy stack, use `deploy/production-web.env.example`
+> and `deploy/production-payment.env.example` with the legacy deploy runbook
+> instead — do not merge the two templates.
+
 Nginx hanya mem-proxy API ke `127.0.0.1:8000`. FastAPI jangan bind ke alamat
 publik. Template mematikan directory listing, menolak path selain root dan
 `/api/`, meneruskan proxy headers, serta memakai timeout dan request-size

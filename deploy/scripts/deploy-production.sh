@@ -79,8 +79,6 @@ wait_for_api() {
 
 echo "=== [1/9] Production preflight ==="
 "${SCRIPT_DIR}/preflight-production.sh"
-load_production_environment
-validate_production_environment
 
 echo "=== [2/9] Backup PostgreSQL sebelum release code ==="
 install -d -m 700 "${BACKUP_DIR}"
@@ -114,8 +112,10 @@ fi
 "${BOT_REPO_DIR}/.venv/bin/python" -m pip install \
     --requirement "${BOT_REPO_DIR}/requirements.txt"
 
+# Payment Bot uses its own env file (payment.env), not web.env.
 (
     cd "${BOT_REPO_DIR}"
+    set -a; source "${PAYMENT_ENV}"; set +a
     .venv/bin/python scripts/check_payment_storage.py --require-postgres
     .venv/bin/python -c "import config"
 )
@@ -123,6 +123,7 @@ fi
 echo "=== [6/9] Inspect revision dan migrasi PostgreSQL ==="
 (
     cd "${WEB_REPO_DIR}/backend"
+    load_web_environment
     .venv/bin/python -m alembic current
     .venv/bin/python -m alembic heads
     .venv/bin/python -m alembic upgrade head
@@ -139,9 +140,20 @@ echo "=== [7/9] Build frontend production ==="
 
 echo "=== [8/9] Start/reload seluruh service ==="
 node -e "require('${PM2_CONFIG}')"
-pm2 startOrReload "${PM2_CONFIG}" \
-    --only viralinmas-api,viralinmas-web,payment-bot \
-    --update-env
+# Web/API PM2 processes load web.env; Payment Bot PM2 process loads payment.env.
+# Subshells isolate each service's environment so secrets do not leak across.
+(
+    set -a; source "${WEB_ENV}"; set +a
+    pm2 startOrReload "${PM2_CONFIG}" \
+        --only viralinmas-api,viralinmas-web \
+        --update-env
+)
+(
+    set -a; source "${PAYMENT_ENV}"; set +a
+    pm2 startOrReload "${PM2_CONFIG}" \
+        --only payment-bot \
+        --update-env
+)
 pm2 save
 
 echo "=== [9/9] Health checks ==="

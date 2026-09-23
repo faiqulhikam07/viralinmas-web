@@ -18,11 +18,15 @@ terkini berada di [`../../deploy/README.md`](../../deploy/README.md).
 - Target split baru: `viralinmas.biz.id` di Netlify dan
   `api.viralinmas.biz.id` di VPS; keduanya masih preparation-only.
 - Status online production saat ini: `UNKNOWN`.
-- Production deployment tidak dijalankan sebagai bagian dari dokumentasi ini.
-- Owner context terbaru menempatkan Payment runtime pada SumoPod dan memakai
-  `/root/viralinmas/shared/payment.env`; script repository masih default ke
-  `shared/web.env`. Ini adalah **DOC/CODED-RUNBOOK CONFLICT** yang wajib
-  diselesaikan sebelum deploy.
+- Production deployment tidak dijalankan sebagai bagian dari dokumen ini.
+- Web/API dan Payment Bot memakai **env file terpisah**:
+  `shared/web.env` untuk Web/FastAPI runtime, `shared/payment.env` untuk
+  Telegram Payment Bot runtime. Keduanya dapat merujuk ke `DATABASE_URL`
+  PostgreSQL yang sama, tetapi tidak boleh berbagi satu env file. Template
+  production ada di `deploy/production-web.env.example` dan
+  `deploy/production-payment.env.example`. Deploy script memuat `payment.env`
+  hanya untuk Payment Bot steps (install, storage check, PM2 reload) dan
+  `web.env` untuk Web/API steps.
 
 Current non-secret topology:
 [`INFRASTRUCTURE_CURRENT.md`](../workspace/INFRASTRUCTURE_CURRENT.md).
@@ -44,7 +48,9 @@ tooling. Environment staging permanen beserta URL/deployment process:
 - Python 3.12, Node.js/npm, PM2, Git, curl, PostgreSQL client, Nginx, dan
   Certbot tersedia sesuai tahap setup.
 - Repository web dan bot berada pada layout yang ditentukan runbook.
-- Shared environment file berpermission `600`.
+- Shared environment files berizin `600` di `/root/viralinmas/shared/`.
+  `web.env` untuk Web/API runtime, `payment.env` untuk Payment Bot runtime.
+  Keduanya dapat merujuk ke `DATABASE_URL` PostgreSQL yang sama.
 - Web dan bot memakai satu PostgreSQL.
 - Frontend API base `/api/v1`.
 - Storage bot `postgres`.
@@ -62,7 +68,9 @@ tooling. Environment staging permanen beserta URL/deployment process:
 ## Urutan aman
 
 1. Review Git state dan pastikan kedua repository clean.
-2. Isi/verify restricted environment tanpa mencetak nilainya.
+2. Isi/verify restricted environment tanpa mencetak nilainya. Web/API memakai
+   `web.env`; Payment Bot memakai `payment.env`. Keduanya dapat berbagi
+   `DATABASE_URL` yang sama.
 3. Jalankan preflight.
 4. Buat dan verifikasi backup sebelum release code.
 5. Inspect revision database dan single-head graph.
