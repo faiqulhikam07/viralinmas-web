@@ -1,0 +1,106 @@
+"""COM-009 public provider webhook routes (DOKU Checkout notifications).
+
+Deliberately separate from the admin-only commerce APIs:
+
+- **No customer/admin session.** Authenticity comes exclusively from the
+  provider signature; there is no RBAC dependency on this router and no way
+  for frontend/admin input to reach a payment transition.
+- **No generic "mark paid" surface.** The only accepted input is a signed
+  provider notification, parsed by the provider module and decided by the
+  provider-neutral webhook service.
+- **Fail closed by default.** The endpoint rejects everything until an owner
+  enables it *and* provisions the DOKU Secret Key; a missing secret answers
+  ``503`` and never processes anything.
+- **Bounded, non-leaking responses.** The raw body is size-limited, error
+  responses carry a fixed reason token only (never a secret, signature, or
+  provider payload), and a non-2xx reply is reserved for notifications that
+  must not take effect.
+
+Acknowledgement semantics follow the official DOKU contract: HTTP ``2xx``
+confirms receipt and stops DOKU's retries (30 minutes, 6 hours, 12 hours).
+"""
+
+from fastapi import APIRouter, Depends, Request
+from fastapi.responses import JSONResponse
+from sqlalchemy.orm import Session
+
+from app.core.config import settings
+from app.db.session import get_db
+from app.services import commerce_payment_webhook_service as webhook_service
+from app.services.commerce_payment_webhook_service import ProviderWebhookReason
+from app.services.doku_checkout_notification import (
+    DOKUNotificationConfig,
+    DOKUNotificationConfigError,
+    DOKUNotificationError,
+    build_notification_event,
+)
+
+
+WEBHOOK_ROUTE_PREFIX = "/commerce/webhooks"
+DOKU_NOTIFICATION_ROUTE_PATH = f"{WEBHOOK_ROUTE_PREFIX}/doku"
+
+router = APIRouter(
+    prefix=WEBHOOK_ROUTE_PREFIX,
+    tags=["commerce-webhooks"],
+)
+
+
+def _accepted(reason: ProviderWebhookReason) -> JSONResponse:
+    return JSONResponse(
+        status_code=200,
+        content={"status": "accepted", "outcome": reason.value},
+    )
+
+
+def _rejected(reason: ProviderWebhookReason) -> JSONResponse:
+    return JSONResponse(
+        status_code=webhook_service.REASON_HTTP_STATUS[reason],
+        content={"status": "rejected", "reason": reason.value},
+    )
+
+
+@router.post(
+    "/doku",
+    name="doku-payment-notification",
+    status_code=200,
+    include_in_schema=False,
+)
+async def doku_payment_notification(
+    request: Request,
+    db: Session = Depends(get_db),
+) -> JSONResponse:
+    """Receive one DOKU Checkout payment notification."""
+    if not settings.doku_webhook_enabled:
+        # Not configured at all: behave as if the route does not exist and
+        # never touch a payment.
+        return JSONResponse(status_code=404, content={"detail": "Not Found."})
+
+    try:
+        config = DOKUNotificationConfig.from_settings(settings)
+    except DOKUNotificationConfigError:
+        # Enabled without a provisioned secret: fail closed, nothing parsed.
+        return JSONResponse(
+            status_code=503,
+            content={"status": "rejected", "reason": "not-configured"},
+        )
+
+    raw_body = await request.body()
+    if len(raw_body) > config.max_body_bytes:
+        return _rejected(ProviderWebhookReason.BODY_TOO_LARGE)
+
+    try:
+        event = build_notification_event(
+            config=config,
+            headers=request.headers,
+            raw_body=raw_body,
+            request_path=request.url.path,
+        )
+    except DOKUNotificationError as error:
+        # Fixed-vocabulary reason only; no signature/secret/provider payload
+        # is ever echoed back or logged.
+        return _rejected(error.reason)
+
+    result = webhook_service.process_provider_webhook(db, event=event)
+    if not result.accepted:
+        return _rejected(result.reason)
+    return _accepted(result.reason)

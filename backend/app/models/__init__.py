@@ -63,6 +63,11 @@ from app.models.commerce_payment import (
     CommercePaymentStatus,
 )
 
+from app.models.commerce_payment_webhook_event import (
+    CommercePaymentWebhookEvent,
+    CommercePaymentWebhookOutcome,
+)
+
 from app.models.vip_package import (
     VipPackage,
 )
@@ -203,6 +208,8 @@ __all__ = [
     "UNASSIGNED_PROVIDER_CODE",
     "CommercePayment",
     "CommercePaymentStatus",
+    "CommercePaymentWebhookEvent",
+    "CommercePaymentWebhookOutcome",
     "VipPackage",
     "PaymentTransaction",
     "TransactionItem",

@@ -192,12 +192,13 @@ continuity; refresh dynamic facts from the repo.
 - Local mocked contract tests: DOKU 20 PASS (2 original + 2 real-contract regression); combined DOKU/KlikQRIS/gateway/CommercePayment 59 PASS; full backend 1471 passed / 19 skipped; compileall + diff-check PASS.
 - Real DOKU sandbox lifecycle **PROVEN**: unique create → HTTP 200 → provider PENDING, payment URL returned (`https://staging.doku.com/checkout-link-v2/...`), status query → PENDING, canonical status PENDING, reference valid, amount valid. Secret values never printed/stored. Simulator (`https://sandbox.doku.com/integration/simulator/`) **tidak dapat diautomasi** (browser-based only); SUCCESS→PAID **belum dibuktikan live**.
 - **Real contract fixes**: `payment_method_types=["QRIS"]` tidak boleh dipaksakan (field optional per DOKU docs; menyebabkan "PAYMENT CHANNEL IS INACTIVE") → dibuat optional. Real DOKU sandbox checkout URL menggunakan `staging.doku.com` bukan `sandbox.doku.com` → host allowlist diperluas ke `{"sandbox.doku.com", "staging.doku.com"}`. Regression test ditambahkan.
-- COM-008 tetap PROSES (SUCCESS→PAID belum live); COM-009 tetap PLANNING.
+- COM-008 tetap PROSES (SUCCESS→PAID belum live); COM-009 kini PROSES (V1 automated proof DONE, real notification end-to-end belum).
 
 ## Next
 
-- COM-008 stays PROSES; COM-009 stays PLANNING until a provider path is
-  really verified.
+- COM-008 stays PROSES; COM-009 stays PROSES until a real DOKU
+  notification is observed end-to-end (needs a public callback URL —
+  no tunnel/deploy/DNS touched).
 - Customer Portal shell is DONE at `main @ c0e09df`.
 - Trusted proof API and Login Bot runtime V1 are implemented/local-tested;
   live Telegram token provisioning and deployment remain a separate future
@@ -221,3 +222,92 @@ continuity; refresh dynamic facts from the repo.
 - Footer updated with links: Privacy, Terms, Refund Policy, Contact.
 - Public-storefront mode preserves all legal routes; /admin, /login, /app remain blocked.
 - No checkout/payment changes, no DOKU/KlikQRIS changes, no Payment-Bot changes, no secrets read, no Git mutation.
+
+## COM-009 — DOKU Webhook Signature + Idempotency V1 (PROSES)
+
+- Endpoint: `POST /api/v1/commerce/webhooks/doku` — dedicated public
+  provider route. No session of any kind (route declares `get_db` only,
+  no route-level dependencies), excluded from OpenAPI, POST-only (other
+  methods 405), and there is no generic "mark paid" route anywhere.
+- Fail closed by default: `DOKU_WEBHOOK_ENABLED=false` → 404 and nothing is
+  processed; enabled without `DOKU_SECRET_KEY` → 503; body bounded by
+  `DOKU_WEBHOOK_MAX_BODY_BYTES` (default 64 KiB → 413). Exempt from the
+  browser CSRF middleware as a machine-to-machine call (all other routes
+  still reject a foreign Origin with 403 in production).
+- Architecture: DOKU parse/verify (`doku_checkout_notification.py`) →
+  provider-neutral decision + dedupe (`commerce_payment_webhook_service.py`)
+  → `CommercePayment` transition. No DOKU parsing in generic domain code;
+  the neutral layer only takes a normalized `ProviderWebhookEvent`.
+- Signature = official DOKU non-SNAP contract: component lines `Client-Id`,
+  `Request-Id`, `Request-Timestamp`, `Request-Target` (path of the merchant
+  Notification URL), `Digest` (base64 SHA-256 of the **raw request bytes**)
+  → HMAC-SHA256 base64 with the Secret Key, prefix `HMACSHA256=`, compared
+  with `hmac.compare_digest`. Tests sign fixtures with an *independent*
+  implementation of the documented formula, so the endpoint is never
+  verified against its own signing helper. Documented component layout is
+  asserted byte-for-byte.
+- Event identity = DOKU `Request-Id` (documented: unique per notification
+  "to make sure no duplicate notification") + unique index
+  `(provider_code, provider_event_id)` on the new
+  `commerce_payment_webhook_events` table (migration `e6d2a70c9b13`,
+  additive). No random dedupe key, no in-memory cache.
+- Identity gate before any mutation: provider == DOKU, invoice resolves
+  exactly one payment, attached `provider_payment_id` matches, amount equals
+  the server-side amount, currency only when the provider declares it —
+  otherwise reject (4xx) with no mutation and no event row.
+- Status: only documented statuses mapped. `SUCCESS` → `PAID` only from
+  INITIATED/PENDING after every check (already PAID → no-op; terminal →
+  recorded only, never resurrected or downgraded). `PENDING`/`FAILED` /
+  `EXPIRED` / `REFUNDED` / `VOIDED` / unknown → recorded **without** any
+  transition (DOKU requires Checkout integrations to ignore FAILED; no
+  invented refund/void lifecycle). Stale notifications can never downgrade
+  PAID.
+- Acknowledgement per DOKU: 200 for accepted *and* duplicate (DOKU needs
+  2xx, retries at 30m/6h/12h); 401 invalid signature, 400 malformed/
+  identity mismatch, 404 unknown reference, 409 conflicting reuse of an
+  event id, 413 too large, 503 unconfigured, 404 when disabled.
+- Ambiguities documented instead of guessed: no currency field in the
+  documented body (assert only when declared); no documented timestamp
+  freshness window while retries run to 12h → no freshness gate (replay
+  handled by `Request-Id` + unique index); Checkout Expired notification
+  uses a separate URL with an unpublished body schema → not implemented.
+- Audit storage: provider event id, invoice, verbatim + normalized status,
+  outcome, amount/currency, payload SHA-256 digest, request/transaction
+  timestamps, service/channel id, `applied_at`. Secret key, raw `Signature`,
+  credentials and the raw body (customer PII) are never persisted or logged.
+- Validation: focused `test_commerce_payment_webhook_doku.py` **83 passed**;
+  regression (DOKU + KlikQRIS + gateway spike + commerce + customer commerce
+  + public catalog) **97 passed**; full backend **1556 passed / 20 skipped /
+  0 collection errors** (baseline 1473/19); compileall PASS; alembic single
+  head `e6d2a70c9b13` with upgrade+downgrade SQL executed on a disposable DB
+  (additive, reversible, unrelated tables untouched) — **no production
+  migration**; `git diff --check` PASS.
+- Gated `test_commerce_payment_webhook_postgres.py` **RAN and PASSED on the
+  dedicated local dev PostgreSQL cluster (`127.0.0.1:55432`, PostgreSQL 18.4)**
+  against a disposable `*_test` database: 2 passed, repeated 4× stable —
+  identical `Request-Id` → exactly one `paid-transition-applied` + one
+  `duplicate-event`, **1 event row / 1 effective transition**; distinct event
+  ids → one `applied` + one `no-transition-needed`, 2 audit rows, still
+  **1 effective transition**. Existing PG commerce test
+  (`test_concurrent_prepare_exactly_one_wins`) PASSED too (3 passed total).
+- PG gate exposed and fixed a real weakness: the locked read could return a
+  stale in-memory payment (SQLAlchemy does not overwrite an already-loaded
+  instance after `FOR UPDATE`), allowing a second transition from a session
+  that had touched the payment earlier. `_payment_locked` now uses
+  `populate_existing=True` so the decision always follows the committed row —
+  this strengthens the PAID/terminal guards rather than weakening them. Two
+  PG-test harness bugs fixed as well (outcomes keyed by thread tag; unique
+  per-call seed values).
+- Alembic on PostgreSQL: full real chain to head `e6d2a70c9b13` (single head),
+  table/index/FK/CHECK inspected, downgrade + re-upgrade clean (48 sibling
+  tables untouched), duplicate insert empirically rejected by
+  `ux_commerce_payment_webhook_events_provider_event`. Disposable DBs dropped.
+- **Real DOKU notification: NOT proven end-to-end.** It needs a public
+  callback URL; no tunnel, no deployment, no DNS/VPS mutation was performed →
+  deferred to the deployment/live sandbox gate. The DOKU simulator is
+  browser-based and cannot push a notification to a local endpoint; no owner
+  manual payment requested in this batch.
+- **Fulfillment/provisioning remains SEPARATE and not implemented** — only
+  `CommercePayment` INITIATED/PENDING → PAID happens here; order state,
+  stock, license/delivery and bot actions are untouched.
+- Payment Bot repo untouched. No Git mutation.

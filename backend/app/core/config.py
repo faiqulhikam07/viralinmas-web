@@ -250,6 +250,18 @@ class Settings(BaseSettings):
     doku_payment_due_date_minutes: int = Field(default=60, ge=1, le=999_999)
     doku_sandbox_mode: bool = True
 
+    # COM-009 DOKU Checkout notification (webhook) V1. Fail closed by
+    # default: the public notification endpoint rejects every request until
+    # an owner explicitly enables it AND provisions the same Secret Key DOKU
+    # uses to sign notifications. ``doku_notification_path`` is the optional
+    # exact ``Request-Target`` path (path only) that DOKU was configured
+    # with; when empty the incoming request path is used, which matches the
+    # documented Request-Target definition. Set it only when a proxy rewrites
+    # the path. Never store a signature or credential here.
+    doku_webhook_enabled: bool = False
+    doku_notification_path: str = ""
+    doku_webhook_max_body_bytes: int = Field(default=65_536, ge=1_024, le=1_048_576)
+
 
 @lru_cache
 def get_settings() -> Settings:

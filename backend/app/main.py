@@ -4,6 +4,7 @@ from fastapi import FastAPI, Request, Response, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from app.api.v1.commerce_webhooks import DOKU_NOTIFICATION_ROUTE_PATH
 from app.api.v1.router import api_router
 from app.core.config import settings
 
@@ -61,12 +62,21 @@ def _csrf_source_matches(source: str, allowed_origins: set[str], *, is_referer: 
     return origin is not None and origin in allowed_origins
 
 
+# COM-009: the provider notification endpoint is a machine-to-machine POST.
+# CSRF semantics do not apply (it carries no browser session and its
+# authenticity comes from the DOKU signature), and an intermediary-injected
+# Origin/Referer header must not be able to block payment notifications.
+_CSRF_EXEMPT_PATHS = frozenset(
+    {f"{settings.api_v1_prefix}{DOKU_NOTIFICATION_ROUTE_PATH}"}
+)
+
+
 @app.middleware("http")
 async def csrf_protection_middleware(request: Request, call_next):
     if request.method in {"POST", "PUT", "PATCH", "DELETE"}:
         # Skip for health checks or specific internal endpoints if needed
         path = request.url.path
-        if not path.endswith("/health"):
+        if not path.endswith("/health") and path not in _CSRF_EXEMPT_PATHS:
             origin = request.headers.get("origin")
             referer = request.headers.get("referer")
             if origin or referer:
