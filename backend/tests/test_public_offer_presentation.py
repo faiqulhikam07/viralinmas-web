@@ -9,7 +9,8 @@ product page:
   - labels the per-plan selector as purchase/access options,
   - uses the existing `offer_type` rental/source contract,
   - renders `duration_days` only when present in data,
-  - invents no pricing, licensing terms, checkout, or mutation paths,
+  - displays owner-authorized pricing from catalog data (PUB-005),
+  - invents no checkout or mutation paths,
   - keeps the Telegram order CTA and the /demo link intact.
 """
 
@@ -46,12 +47,10 @@ def test_duration_rendered_only_when_present() -> None:
     assert "? `Rental (${offer.duration_days} Hari)`" in text
 
 
-def test_no_invented_pricing_or_checkout() -> None:
+def test_no_unauthorized_checkout_or_mutation_paths() -> None:
+    """Pricing is owner-authorized (PUB-005); checkout/commerce paths are not."""
     text = read_page()
     for forbidden in (
-        "Rp",
-        "price",
-        "harga",
         "checkout",
         "/api/v1/commerce",
         "Mark Paid",

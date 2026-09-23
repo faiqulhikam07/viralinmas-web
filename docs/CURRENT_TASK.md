@@ -3,7 +3,58 @@
 **Status:** LOCAL CODED / AUTOMATED TESTED — COM-008 DOKU Sandbox Adapter V1
 **Updated:** 2026-09-23
 
-## Active task: COM-008 — DOKU Sandbox Adapter V1
+## Active task: PUB-005 — Public Pricing + Sales Policy
+
+- Implemented data-driven pricing for Payment Bot on `/products/payment-bot`.
+- Pricing sourced from catalog/domain data (backend `ProductOffer.price`, seed in `product_catalog_service.py`).
+- All 6 prices verified correct:
+  - Basic Rental 30 hari: Rp20.000
+  - Basic Source Code: Rp200.000
+  - Pro Rental 30 hari: Rp50.000
+  - Pro Source Code: Rp500.000
+  - Ultimate Rental 30 hari: Rp75.000
+  - Ultimate Source Code: Rp990.000
+- IDR format consistent using `Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR" })`.
+- Basic/Pro/Ultimate plans clearly displayed with rental vs source options.
+- Added policy/terms section (Rental Policy & Source Code Policy) to product detail page.
+- Added FAQ section with 6 cards including pricing-related questions.
+- No checkout/payment flow created.
+- No DOKU/KlikQRIS adapter touched.
+- No Payment Bot repo touched.
+- No private/admin flow changed.
+- Public-storefront mode remains safe.
+
+## Validation (PUB-005 — Public Pricing + Sales Policy, fix batch)
+
+- Support wording audit: PASS. Only owner-approved wording used ("support teknis
+  tersedia selama masa rental", "laporan kendala dapat dikirim 24/7",
+  "penanganan mengikuti prioritas dan tingkat kendala"). No 24/7 human response
+  implication anywhere in frontend/backend/catalog/docs.
+- `test_public_offer_presentation.py` updated: renamed
+  `test_no_invented_pricing_or_checkout` to
+  `test_no_unauthorized_checkout_or_mutation_paths` — now allows owner-authorized
+  pricing but still blocks checkout/commerce/mutation paths.
+- Backend focused catalog tests: 28 passed (public catalog API 11 + manage 14 +
+  product catalog 2 + presentation 5 — after fix).
+- Full backend suite: 1403 passed, 19 skipped (3 pre-existing collection errors
+  excluded: `test_analytics_retention_timezone`, `test_backup_api`,
+  `test_backup_service` — pydantic config validation, unrelated).
+- `compileall`: PASS.
+- Migration `f7a8b9c0d1e2` (add price to product_offers): chain from
+  `f5b7d9e1c3a8` (existing HEAD). Non-destructive: nullable Integer add_column
+  only. Downgrade: drop_column. Multiple heads (8) pre-existing, not introduced
+  by this batch.
+- Price contract: all 6 prices verified via automated test (seed + API roundtrip).
+  No hardcoded prices in React components; price sourced from
+  `ProductOffer.price` catalog/domain data.
+- DOKU/KlikQRIS: untouched (verified via `git diff --stat`).
+- Public product catalog API: PASS. Commerce order/payment existing contracts: PASS.
+- Frontend lint: PASS. `tsc --noEmit`: PASS. Production build: PASS (41 pages).
+- `git diff --check`: PASS.
+- Files modified: 13 (all PUB-005 related, no unrelated changes) + 1 untracked
+  (migration). Payment flow unchanged. Payment Bot repo untouched. Git mutation: NONE.
+
+## Previous task: COM-008 DOKU Sandbox Adapter V1
 
 - Baseline: `main @ c9b288e` (`feat(deploy): prepare public commerce split hosting`).
 - Jalur yang dipilih: **DOKU Checkout non-SNAP**. Kontrak resmi saat ini
@@ -169,6 +220,7 @@
 - COM-008: PROSES (tetap; real DOKU sandbox create + status PENDING proven, SUCCESS→PAID belum live)
 - COM-009: PLANNING (tetap)
 - AUTH-011: PROSES (tetap)
+- PUB-005: DONE — Public Pricing + Sales Policy implemented and validated
 - Area 10: PROSES
 
 ## DECISIONS

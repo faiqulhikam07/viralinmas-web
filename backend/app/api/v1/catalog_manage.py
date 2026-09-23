@@ -46,6 +46,7 @@ def _offer_data(offer) -> CatalogOfferManageData:
         name=offer.name,
         offer_type=offer.offer_type,
         duration_days=offer.duration_days,
+        price=offer.price,
         is_active=offer.is_active,
     )
 

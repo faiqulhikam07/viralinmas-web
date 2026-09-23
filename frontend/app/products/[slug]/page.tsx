@@ -21,6 +21,16 @@ function offerLabel(offer: PublicProductOffer): string {
   return "Beli Source Code";
 }
 
+function formatIDR(amount: number | null | undefined): string {
+  if (amount === null || amount === undefined) return "—";
+  return new Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency: "IDR",
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }).format(amount);
+}
+
 export default function ProductDetailPage({
   params,
 }: {
@@ -71,6 +81,7 @@ export default function ProductDetailPage({
 Produk: ${catalog.name}
 Plan: ${selected.plan.name}
 Paket: ${offerLabel(selected.offer)}
+Harga: ${formatIDR(selected.offer.price)}
 Mohon informasi ketersediaan & cara aktivasi. Terima kasih!`;
     return encodeURIComponent(text);
   }, [catalog, selected]);
@@ -219,7 +230,10 @@ Mohon informasi ketersediaan & cara aktivasi. Terima kasih!`;
                           className={`${styles.offerBtn} ${isSelected ? styles.offerBtnSelected : ""}`}
                           onClick={() => setSelectedOfferSlug(offer.slug)}
                         >
-                          <span className={styles.offerTitle}>{offerLabel(offer)}</span>
+                          <div className={styles.offerBtnContent}>
+                            <span className={styles.offerTitle}>{offerLabel(offer)}</span>
+                            <span className={styles.offerPrice}>{formatIDR(offer.price)}</span>
+                          </div>
                           <span className={styles.offerTag}>
                             {isSelected ? "✓ Terpilih" : "Pilih Opsi"}
                           </span>
@@ -255,6 +269,47 @@ Mohon informasi ketersediaan & cara aktivasi. Terima kasih!`;
             })}
           </div>
 
+          {/* ── Policy / Terms Section ── */}
+          <section className={styles.policySection} aria-labelledby="policy-heading">
+            <div className={styles.sectionHeader}>
+              <p>KEBIJAKAN & SYARAT</p>
+              <h2 id="policy-heading">Kebijakan Rental & Beli Source Code</h2>
+            </div>
+
+            <div className={styles.policyGrid}>
+              <article className={styles.policyCard}>
+                <h3 className={styles.policyTitle}>📋 Kebijakan Rental</h3>
+                <ul className={styles.policyList}>
+                  <li>Masa aktif 30 hari sejak aktivasi</li>
+                  <li>Setup awal gratis</li>
+                  <li>Hosting termasuk selama rental</li>
+                  <li>Support teknis selama masa rental</li>
+                  <li>Laporan kendala dapat dikirim 24/7</li>
+                  <li>Penanganan sesuai prioritas dan tingkat kendala</li>
+                  <li>Bug dari sistem termasuk support</li>
+                  <li>Custom feature/request dikenakan biaya terpisah</li>
+                  <li>Layanan dapat dinonaktifkan setelah masa rental berakhir sampai diperpanjang</li>
+                </ul>
+              </article>
+
+              <article className={styles.policyCard}>
+                <h3 className={styles.policyTitle}>📦 Kebijakan Source Code</h3>
+                <ul className={styles.policyList}>
+                  <li>Sekali bayar, kepemilikan penuh</li>
+                  <li>Source code diberikan kepada pembeli</li>
+                  <li>Dapat digunakan tanpa batas untuk project/bot milik pembeli</li>
+                  <li>Boleh dimodifikasi untuk kebutuhan sendiri</li>
+                  <li>Dilarang menjual ulang, membagikan, atau mendistribusikan source asli</li>
+                  <li>Dilarang menjadikan source VIRALINMAS sebagai template/source untuk dijual kembali</li>
+                  <li>Support 14 hari setelah pembayaran</li>
+                  <li>Support mencakup instalasi, konfigurasi dasar, dan bug source yang diterima</li>
+                  <li>Custom feature/modifikasi baru tidak termasuk support gratis</li>
+                  <li>Update lanjutan berbayar sesuai tingkat perubahan</li>
+                </ul>
+              </article>
+            </div>
+          </section>
+
           {/* ── FAQ Section ── */}
           <section className={styles.faqSection}>
             <div className={styles.sectionHeader}>
@@ -285,6 +340,27 @@ Mohon informasi ketersediaan & cara aktivasi. Terima kasih!`;
                   Ya. Setiap sewa atau pembelian akan dipandu langkah demi langkah sampai produk Anda live.
                 </p>
               </div>
+
+              <div className={styles.faqCard}>
+                <h4>Berapa lama masa support gratis untuk Beli Source?</h4>
+                <p>
+                  14 hari setelah pembayaran, mencakup instalasi, konfigurasi dasar, dan bug source yang diterima.
+                </p>
+              </div>
+
+              <div className={styles.faqCard}>
+                <h4>Apakah rental bisa diperpanjang?</h4>
+                <p>
+                  Ya. Layanan rental dapat diperpanjang sebelum masa aktif berakhir dengan menghubungi admin.
+                </p>
+              </div>
+
+              <div className={styles.faqCard}>
+                <h4>Bisakah source code dimodifikasi?</h4>
+                <p>
+                  Ya, source code boleh dimodifikasi untuk kebutuhan sendiri. Namun dilarang menjual ulang atau mendistribusikan source asli.
+                </p>
+              </div>
             </div>
             <div className={styles.faqMore}>
               <Link href="/faq">Lihat FAQ lengkap →</Link>
@@ -300,6 +376,7 @@ Mohon informasi ketersediaan & cara aktivasi. Terima kasih!`;
               <strong>
                 {selected.plan.name} Plan · {offerLabel(selected.offer)}
               </strong>
+              <span className={styles.selectionPrice}>{formatIDR(selected.offer.price)}</span>
             </div>
 
             <div className={styles.selectionActions}>

@@ -1,7 +1,7 @@
 # WEB Chat Context
 
-**Updated:** 2026-09-21
-**Status:** Public Commerce Deployment Split Readiness — LOCAL PREPARED
+**Updated:** 2026-09-23
+**Status:** PUB-005 Public Pricing + Sales Policy — DONE
 
 ## Purpose
 
@@ -44,6 +44,26 @@ source of truth.
 - Evidence: 23 focused deployment/CORS/catalog tests PASS; frontend lint,
   `tsc --noEmit`, and isolated public-storefront production build PASS;
   browser QA public desktop/mobile + private-route blocking PASS.
+
+## PUB-005 — Public Pricing + Sales Policy (DONE, fix batch applied)
+
+- Frontend lint: PASS. `tsc --noEmit`: PASS. Production build: PASS (41 pages).
+- Browser QA desktop + mobile on `/products/payment-bot`: PASS.
+- All 6 prices verified correct via automated test: Basic Rp20K/Rp200K, Pro Rp50K/Rp500K, Ultimate Rp75K/Rp990K.
+- Pricing sourced from catalog/domain data (`ProductOffer.price`), zero hardcoded
+  prices in React components.
+- Support wording: owner-approved only ("support teknis tersedia selama masa rental",
+  "laporan kendala dapat dikirim 24/7", "penanganan mengikuti prioritas dan
+  tingkat kendala"). No 24/7 human response implication.
+- `test_public_offer_presentation.py` updated to allow owner-authorized pricing
+  while blocking checkout/commerce paths.
+- Migration `f7a8b9c0d1e2`: non-destructive nullable Integer add_column, chains
+  from existing HEAD `f5b7d9e1c3a8`. Multiple heads (8) pre-existing.
+- Focused catalog tests: 28 passed. Full backend: 1403 passed / 19 skipped.
+  compileall: PASS. `git diff --check`: PASS.
+- DOKU/KlikQRIS untouched. Payment Bot repo untouched. No checkout/payment flow.
+- Files: 13 modified + 1 untracked (migration), all PUB-005 related.
+- Git mutation: NONE.
 
 ## Customer-owned Orders & Payments Read API V1
 
@@ -187,7 +207,7 @@ continuity; refresh dynamic facts from the repo.
 - Payment = reference integration STAGE 4.
 - Media/Menfess = bot maturation first (PRD final + migration readiness).
 - Web integration waits for each bot's migration readiness.
-- Rental/source sale remain PLANNING.
+- Rental/source sale: DONE via PUB-005 — public pricing and sales policy implemented on storefront.
 - Latest stable: main @ c0e09df.
 
 ## LEGAL-001 — Public Legal & Business Policies

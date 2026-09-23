@@ -262,15 +262,15 @@ def seed_payment_bot_catalog(db: Session) -> None:
                 )
 
     offer_specs = (
-        ("payment-bot-basic-rental", "Basic Rental", plans["BASIC"].id, ProductOfferType.RENTAL, 30),
-        ("payment-bot-basic-source", "Basic Source", plans["BASIC"].id, ProductOfferType.SOURCE, None),
-        ("payment-bot-pro-rental", "Pro Rental", plans["PRO"].id, ProductOfferType.RENTAL, 30),
-        ("payment-bot-pro-source", "Pro Source", plans["PRO"].id, ProductOfferType.SOURCE, None),
-        ("payment-bot-ultimate-rental", "Ultimate Rental", plans["ULTIMATE"].id, ProductOfferType.RENTAL, 30),
-        ("payment-bot-ultimate-source", "Ultimate Source", plans["ULTIMATE"].id, ProductOfferType.SOURCE, None),
+        ("payment-bot-basic-rental", "Basic Rental", plans["BASIC"].id, ProductOfferType.RENTAL, 30, 20000),
+        ("payment-bot-basic-source", "Basic Source", plans["BASIC"].id, ProductOfferType.SOURCE, None, 200000),
+        ("payment-bot-pro-rental", "Pro Rental", plans["PRO"].id, ProductOfferType.RENTAL, 30, 50000),
+        ("payment-bot-pro-source", "Pro Source", plans["PRO"].id, ProductOfferType.SOURCE, None, 500000),
+        ("payment-bot-ultimate-rental", "Ultimate Rental", plans["ULTIMATE"].id, ProductOfferType.RENTAL, 30, 75000),
+        ("payment-bot-ultimate-source", "Ultimate Source", plans["ULTIMATE"].id, ProductOfferType.SOURCE, None, 990000),
     )
 
-    for slug, name, plan_id, offer_type, duration_days in offer_specs:
+    for slug, name, plan_id, offer_type, duration_days, price in offer_specs:
         offer = db.scalar(select(ProductOffer).where(ProductOffer.slug == slug))
         if offer is None:
             db.add(
@@ -280,7 +280,10 @@ def seed_payment_bot_catalog(db: Session) -> None:
                     name=name,
                     offer_type=offer_type,
                     duration_days=duration_days,
+                    price=price,
                 )
             )
+        else:
+            offer.price = price
 
     db.commit()

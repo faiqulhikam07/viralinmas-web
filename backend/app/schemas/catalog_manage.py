@@ -151,6 +151,7 @@ class CatalogOfferCreate(BaseModel):
     name: str = Field(min_length=1, max_length=160)
     offer_type: ProductOfferType
     duration_days: int | None = Field(default=None, gt=0, le=3650)
+    price: int | None = Field(default=None, ge=0)
 
     @field_validator("slug", "name")
     @classmethod
@@ -168,6 +169,7 @@ class CatalogOfferCreate(BaseModel):
 class CatalogOfferUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=160)
     duration_days: int | None = Field(default=None, gt=0, le=3650)
+    price: int | None = Field(default=None, ge=0)
 
     @field_validator("name")
     @classmethod
@@ -197,6 +199,7 @@ class CatalogOfferManageData(BaseModel):
     name: str
     offer_type: ProductOfferType
     duration_days: int | None
+    price: int | None
     is_active: bool
 
 

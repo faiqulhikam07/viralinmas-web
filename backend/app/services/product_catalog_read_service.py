@@ -86,6 +86,19 @@ def get_public_product_catalog(
             .order_by(ProductOffer.id)
         ).all()
 
+        public_product_offers: list[PublicProductOfferData] = []
+
+        for offer in offers:
+            public_product_offers.append(
+                PublicProductOfferData(
+                    slug=offer.slug,
+                    name=offer.name,
+                    offer_type=offer.offer_type,
+                    duration_days=offer.duration_days,
+                    price=offer.price,
+                )
+            )
+
         plan_data.append(
             PublicProductPlanData(
                 code=plan.code,
@@ -101,15 +114,7 @@ def get_public_product_catalog(
                     )
                     for capability in capabilities
                 ],
-                offers=[
-                    PublicProductOfferData(
-                        slug=offer.slug,
-                        name=offer.name,
-                        offer_type=offer.offer_type,
-                        duration_days=offer.duration_days,
-                    )
-                    for offer in offers
-                ],
+                offers=public_product_offers,
             )
         )
 

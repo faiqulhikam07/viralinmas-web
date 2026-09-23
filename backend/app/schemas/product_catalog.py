@@ -15,6 +15,7 @@ class PublicProductOfferData(BaseModel):
     name: str
     offer_type: ProductOfferType
     duration_days: int | None
+    price: int | None
 
 
 class PublicProductPlanData(BaseModel):

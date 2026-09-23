@@ -19,6 +19,7 @@ export type PublicProductOffer = {
   name: string;
   offer_type: ProductOfferType;
   duration_days: number | null;
+  price: number | null;
 };
 
 export type PublicProductPlan = {

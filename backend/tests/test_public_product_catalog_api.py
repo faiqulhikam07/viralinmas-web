@@ -89,6 +89,22 @@ def test_public_payment_bot_catalog() -> None:
                     "source",
                 }
 
+                for offer in plan["offers"]:
+                    assert "price" in offer
+                    assert offer["price"] is not None
+                    assert offer["price"] >= 0
+
+                rental_offer = next(
+                    (o for o in plan["offers"] if o["offer_type"] == "rental"), None
+                )
+                source_offer = next(
+                    (o for o in plan["offers"] if o["offer_type"] == "source"), None
+                )
+                assert rental_offer is not None
+                assert source_offer is not None
+                assert rental_offer["price"] is not None
+                assert source_offer["price"] is not None
+
             assert len(plans[0]["capabilities"]) < len(
                 plans[1]["capabilities"]
             )
@@ -96,6 +112,16 @@ def test_public_payment_bot_catalog() -> None:
             assert len(plans[1]["capabilities"]) < len(
                 plans[2]["capabilities"]
             )
+
+            expected_prices = {
+                "BASIC": {"rental": 20000, "source": 200000},
+                "PRO": {"rental": 50000, "source": 500000},
+                "ULTIMATE": {"rental": 75000, "source": 990000},
+            }
+            for plan in plans:
+                for offer in plan["offers"]:
+                    expected = expected_prices[plan["code"]][offer["offer_type"]]
+                    assert offer["price"] == expected
 
         finally:
             app.dependency_overrides.clear()
