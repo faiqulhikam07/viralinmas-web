@@ -2,11 +2,13 @@
 
 ## Status
 
-**PREPARATION ONLY — NOT DEPLOYED.** Dokumen ini menyiapkan target baru untuk
-storefront publik. Dokumen ini tidak membuktikan DNS, Netlify, TLS, VPS, atau
-runtime production sudah dikonfigurasi.
+**DEPLOYED — OWNER-PROVIDED PRODUCTION STATE (2026-09-24).** Netlify melayani
+storefront publik dan VPS melayani API. Baseline code production yang dilaporkan
+owner adalah `main @ 0769c2f`; PostgreSQL berada pada migration head
+`c4a91f2e7b60`. Dokumen ini tidak mengizinkan deploy/restart/migration baru dan
+tidak menyimpan nilai environment production.
 
-## Target arsitektur
+## Arsitektur production saat ini
 
 ```text
 viralinmas.biz.id
@@ -23,9 +25,12 @@ api.viralinmas.biz.id
 Payment Bot juga tetap runtime terpisah dan tidak boleh direstart atau
 dikonfigurasi oleh prosedur storefront ini.
 
-Runbook lama [`../../deploy/README.md`](../../deploy/README.md) masih
-mendokumentasikan target full-VPS/same-origin. Ia bukan bukti bahwa target
-split ini sudah live.
+PM2 production yang dilaporkan owner menjalankan `payment-bot`, `9router`,
+`viralinmas-api`, dan dedicated `viralinmas-login-bot`. Storefront Next.js tidak
+berjalan sebagai proses PM2 production karena dilayani Netlify. Current
+[`../../deploy/README.md`](../../deploy/README.md) mendokumentasikan workflow
+split untuk sisi VPS dan secara eksplisit mengecualikan storefront, Payment
+Bot, 9Router, serta legacy PM2 frontend.
 
 ## Netlify public storefront
 
@@ -47,6 +52,7 @@ Set environment non-secret berikut di Netlify:
 ```text
 NEXT_PUBLIC_DEPLOYMENT_MODE=public-storefront
 NEXT_PUBLIC_API_BASE_URL=https://api.viralinmas.biz.id/api/v1
+NEXT_PUBLIC_CUSTOMER_LOGIN_BOT_USERNAME=<configured in Netlify>
 ```
 
 Build public-storefront menolak API base yang kosong, bukan URL absolut
@@ -54,7 +60,9 @@ HTTP(S), mengandung credential/query/fragment, atau tidak berakhir `/api/v1`.
 Dalam Netlify production (`CONTEXT=production`), nilainya wajib persis URL di
 atas.
 
-Jangan menaruh `DATABASE_URL`, token Telegram, KlikQRIS/Midtrans/DOKU key,
+Username bot publik bukan secret, tetapi nilainya tetap dikelola di Netlify dan
+tidak disalin ke repository. Jangan menaruh `DATABASE_URL`, token Telegram,
+KlikQRIS/Midtrans/DOKU key,
 admin password, cookie/session token, atau secret backend lain di Netlify.
 
 Mode ini mengizinkan `/`, `/products`, `/products/[slug]`, `/faq`, `/docs`,
@@ -65,7 +73,7 @@ semua create/status API tetap memerlukan HttpOnly customer session. Mode
 default lokal tetap `full`, sehingga development dan deployment full-VPS lama
 tidak berubah otomatis.
 
-## Backend API VPS
+## Backend API dan Customer Login Bot di VPS
 
 Gunakan template:
 
@@ -73,24 +81,29 @@ Gunakan template:
 - Nginx HTTP bootstrap: `deploy/nginx/api.viralinmas.biz.id.bootstrap.conf`;
 - environment names: `deploy/split-backend.env.example`.
 
-> **ENV SCOPE NOTE:** `split-backend.env.example` covers **API-only** settings for
-> the VPS backend. It intentionally omits legacy full-VPS operator variables
+> **ENV SCOPE NOTE:** `split-backend.env.example` covers FastAPI and the
+> dedicated Customer Login Bot on the VPS. It intentionally omits legacy
+> full-VPS operator variables
 > (`TOKEN`, `OWNER_IDS`, `PAYMENT_DATABASE_URL`, `SHARED_DATABASE_URL`,
 > `PAYMENT_STORAGE_BACKEND`) and Payment Bot runtime variables, because in the
-> split model the Payment Bot runs separately from SumoPod under its own
-> `payment.env` and the frontend is a static Netlify storefront. If the VPS API
-> must also host the full legacy stack, use `deploy/production-web.env.example`
-> and `deploy/production-payment.env.example` with the legacy deploy runbook
-> instead — do not merge the two templates.
+> split model the Payment Bot runs separately under its own
+> `payment.env` and the frontend is a Netlify-managed Next.js storefront.
+> `production-web.env.example` is the superset used by the current Web VPS
+> deploy workflow; `split-backend.env.example` is the minimal split contract.
+> Neither template authorizes loading `payment.env`. A legacy full-stack
+> rollback requires a separate, explicitly reviewed procedure; do not merge
+> Web and Payment environment files.
 
 Nginx hanya mem-proxy API ke `127.0.0.1:8000`. FastAPI jangan bind ke alamat
 publik. Template mematikan directory listing, menolak path selain root dan
 `/api/`, meneruskan proxy headers, serta memakai timeout dan request-size
-limit eksplisit.
+limit eksplisit. Template TLS memakai syntax Nginx 1.24 yang kompatibel,
+`listen 443 ssl http2;`, bukan directive `http2 on;` yang tidak didukung pada
+versi tersebut.
 
-Aktivasi berikut hanya contoh untuk tindakan owner yang terotorisasi; **jangan
-jalankan sebelum DNS, backup, revision, environment permission, Nginx syntax,
-dan sertifikat diverifikasi**:
+Command berikut dipertahankan sebagai referensi repair/reprovisioning oleh
+owner; **jangan jalankan pada deployment live tanpa verifikasi DNS, backup,
+revision, environment permission, Nginx syntax, dan sertifikat**:
 
 ```bash
 install -m 644 deploy/nginx/api.viralinmas.biz.id.bootstrap.conf \
@@ -149,15 +162,22 @@ Jangan memperlebar atribut `Domain`.
   verified provider evidence dan satu service kanonis menyinkronkan payment ke
   order secara idempotent tanpa menurunkan state terminal.
 
-## Fail-closed production gates
+## Repository defaults dan batas bukti production
 
-Template split mempertahankan:
+Template repository tetap fail-closed dan mempertahankan:
 
 - seluruh execution gate Telegram `false`;
 - `COMMERCE_PAYMENT_GATEWAY_ENABLED=false`;
 - `COMMERCE_PAYMENT_GATEWAY_SANDBOX_MODE=true`;
 - credential provider kosong;
-- customer login bot/proof secret kosong sampai enablement terpisah.
+- token login bot serta proof secret kosong.
+
+Production tidak mengikuti placeholder kosong tersebut: menurut evidence owner,
+dedicated `viralinmas-login-bot` sudah operational dan frontend memakai
+`NEXT_PUBLIC_CUSTOMER_LOGIN_BOT_USERNAME`. Nilai token/key/secret tidak dibaca
+atau disalin. DOKU sandbox create juga berhasil dan halaman staging dapat
+dibuka dengan opsi QRIS serta e-wallet. Bukti ini tidak membuktikan transaksi
+`SUCCESS` diterima webhook atau payment/order berubah menjadi `PAID`.
 
 Credential KlikQRIS sandbox tidak boleh dipromosikan menjadi credential
 production. Payment Bot dan Monitor Bot bukan bagian deployment storefront.
@@ -166,7 +186,9 @@ production. Payment Bot dan Monitor Bot bukan bagian deployment storefront.
 
 Backend tetap memerlukan Python dependency terkunci, PostgreSQL yang identitas
 dan backup-nya diverifikasi, serta Alembic single-head/current/check sebelum
-migration production. Split frontend tidak mengubah schema dan tidak memberi
+migration production berikutnya. Head production saat ini dilaporkan
+`c4a91f2e7b60`; tidak ada migration production yang dijalankan dalam
+rekonsiliasi dokumen ini. Split frontend tidak mengubah schema dan tidak memberi
 izin menjalankan migration.
 
 ## Midtrans/storefront readiness
@@ -176,9 +198,11 @@ izin menjalankan migration.
 - Jalur kontak: tombol Telegram admin tersedia.
 - Harga publik/final: tersedia dari catalog API dan diverifikasi ulang server.
 - Privacy/terms/legal publik: tersedia.
-- Checkout/payment gateway: implementasi lokal tersedia tetapi deployment
-  defaults tetap OFF dan tidak ada klaim aktif di production.
+- Checkout/payment gateway: DOKU sandbox create dan staging checkout sudah
+  terbukti pada production topology; QRIS dan e-wallet terlihat pada staging.
+- Payment completion: real `SUCCESS` → verified webhook → canonical `PAID`
+  belum terbukti end to end; COM-008 dan COM-009 tetap `PROSES`.
 
-Aktivasi production tetap memerlukan review owner atas konfigurasi provider,
-callback/return URL, legal copy, migration, dan live-sandbox evidence. Dokumen
-ini bukan izin deploy atau transaksi uang nyata.
+Perubahan production berikutnya tetap memerlukan review owner atas provider,
+callback/return URL, migration, dan bukti live-sandbox yang tersisa. Dokumen ini
+bukan izin deploy atau transaksi uang nyata.

@@ -5,7 +5,10 @@
 > dan sebagian sudah SUPERSEDED. Sumber status aktif:
 > [`../CURRENT_TASK.md`](../CURRENT_TASK.md) dan
 > [`../prd/VIRALINMAS_MASTER_CHECKLIST.md`](../prd/VIRALINMAS_MASTER_CHECKLIST.md).
-> Production verification/deployment tetap NOT VERIFIED / NOT DEPLOYED.
+> Split production was deployed later (owner-provided baseline `0769c2f`;
+> details in the active sources above). Historical per-batch statements below
+> remain evidence of what had or had not been verified at each checkpoint; they
+> are not the current deployment status.
 
 Status ini mengikuti `payment-bot` sebagai baseline final business logic.
 

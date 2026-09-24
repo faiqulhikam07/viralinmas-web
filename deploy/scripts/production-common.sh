@@ -4,13 +4,10 @@ set -euo pipefail
 
 VIRALINMAS_ROOT="${VIRALINMAS_ROOT:-/root/viralinmas}"
 WEB_REPO_DIR="${WEB_REPO_DIR:-${VIRALINMAS_ROOT}/viralinmas-web}"
-BOT_REPO_DIR="${BOT_REPO_DIR:-${VIRALINMAS_ROOT}/payment-bot}"
-# web.env → VIRALINMAS Web/API runtime (FastAPI + frontend)
-# payment.env → Telegram Payment Bot runtime (separate PM2 process)
-# Both may set DATABASE_URL to the same PostgreSQL instance.
+# web.env → VIRALINMAS API + dedicated Customer Login Bot runtime
 WEB_ENV="${WEB_ENV:-${VIRALINMAS_ROOT}/shared/web.env}"
-PAYMENT_ENV="${PAYMENT_ENV:-${VIRALINMAS_ROOT}/shared/payment.env}"
 PRODUCTION_DOMAIN="${PRODUCTION_DOMAIN:-viralinmas.biz.id}"
+API_DOMAIN="${API_DOMAIN:-api.viralinmas.biz.id}"
 
 fail() {
     echo "STOP: $*" >&2
@@ -59,7 +56,7 @@ raise SystemExit(0 if ready else 1)
 }
 
 # ---------------------------------------------------------------------------
-# Environment loading — each service loads its own env file.
+# Environment loading for the current Web VPS runtime.
 # ---------------------------------------------------------------------------
 
 load_web_environment() {
@@ -76,31 +73,8 @@ load_web_environment() {
     set +a
 }
 
-load_payment_environment() {
-    [ -f "${PAYMENT_ENV}" ] \
-        || fail "Payment environment belum tersedia: ${PAYMENT_ENV}"
-
-    if [ "$(stat -c '%a' "${PAYMENT_ENV}")" != "600" ]; then
-        fail "Permission ${PAYMENT_ENV} harus 600."
-    fi
-
-    set -a
-    # shellcheck disable=SC1090
-    source "${PAYMENT_ENV}"
-    set +a
-}
-
-# Backward-compatible helper: loads both env files.
-load_production_environment() {
-    load_web_environment
-    load_payment_environment
-
-    export NEXT_PUBLIC_API_BASE_URL="${NEXT_PUBLIC_API_BASE_URL:-/api/v1}"
-    export TELEGRAM_PAYMENT_BOT_TOKEN="${TELEGRAM_PAYMENT_BOT_TOKEN:-${TOKEN:-}}"
-}
-
 # ---------------------------------------------------------------------------
-# Validation — each service validates its own required vars.
+# Validation for FastAPI + the dedicated Customer Login Bot only.
 # ---------------------------------------------------------------------------
 
 validate_web_environment() {
@@ -111,6 +85,11 @@ validate_web_environment() {
         BOT_HEARTBEAT_SECRET
         TELEGRAM_PAYMENT_BOT_TOKEN
         TELEGRAM_PAYMENT_EXPECTED_BOT_ID
+        CUSTOMER_TELEGRAM_AUTH_BOT_KEY
+        CUSTOMER_TELEGRAM_PROOF_KEY_ID
+        CUSTOMER_TELEGRAM_PROOF_SECRET
+        CUSTOMER_TELEGRAM_LOGIN_BOT_TOKEN
+        CUSTOMER_TELEGRAM_LOGIN_BOT_WEB_URL
     )
 
     local name
@@ -141,63 +120,4 @@ validate_web_environment() {
         || fail "DATABASE_URL harus PostgreSQL."
 
     export PRODUCTION_POSTGRES_URL="${web_database_url}"
-}
-
-validate_payment_environment() {
-    local required_variables=(
-        APP_ENV
-        DATABASE_URL
-        TOKEN
-        OWNER_IDS
-        PAYMENT_STORAGE_BACKEND
-        PAYMENT_DATABASE_URL
-        SHARED_DATABASE_URL
-    )
-
-    local name
-
-    for name in "${required_variables[@]}"; do
-        require_variable "${name}"
-    done
-
-    [ "${APP_ENV}" = "production" ] \
-        || fail "APP_ENV harus production."
-
-    [ "${PAYMENT_STORAGE_BACKEND}" = "postgres" ] \
-        || fail "PAYMENT_STORAGE_BACKEND production harus postgres."
-
-    [ "${TELEGRAM_PAYMENT_BOT_TOKEN}" = "${TOKEN}" ] \
-        || fail "TELEGRAM_PAYMENT_BOT_TOKEN dan TOKEN harus sama."
-
-    local web_database_url
-    local payment_database_url
-    local shared_database_url
-
-    web_database_url="$(normalize_postgres_url "${DATABASE_URL}")"
-    payment_database_url="$(normalize_postgres_url "${PAYMENT_DATABASE_URL:-}")"
-    shared_database_url="$(normalize_postgres_url "${SHARED_DATABASE_URL:-}")"
-
-    [ "${payment_database_url}" = "${web_database_url}" ] \
-        || fail "PAYMENT_DATABASE_URL harus menunjuk database yang sama dengan DATABASE_URL."
-
-    [ "${shared_database_url}" = "${web_database_url}" ] \
-        || fail "SHARED_DATABASE_URL harus menunjuk database yang sama dengan DATABASE_URL."
-
-    case "${EXPIRY_NOTIFICATIONS_ENABLED:-false}" in
-        true|false)
-            ;;
-        *)
-            fail "EXPIRY_NOTIFICATIONS_ENABLED harus true atau false."
-            ;;
-    esac
-
-    if [ "${EXPIRY_NOTIFICATIONS_ENABLED:-false}" != "true" ]; then
-        echo "WARNING: Pengingat expiry H-3/H-1 masih dinonaktifkan."
-    fi
-}
-
-# Backward-compatible helper: validates both. Requires both env files loaded.
-validate_production_environment() {
-    validate_web_environment
-    validate_payment_environment
 }

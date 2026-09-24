@@ -10,7 +10,6 @@ for command_name in \
     curl \
     git \
     node \
-    npm \
     pg_dump \
     pm2 \
     psql \
@@ -20,7 +19,6 @@ do
 done
 
 require_directory "${WEB_REPO_DIR}/.git"
-require_directory "${BOT_REPO_DIR}/.git"
 
 if [ "${SKIP_VPS_MEMORY_CHECK:-false}" != "true" ]; then
     memory_kib="$(awk '/^MemTotal:/ {print $2}' /proc/meminfo)"
@@ -31,8 +29,6 @@ fi
 
 load_web_environment
 validate_web_environment
-load_payment_environment
-validate_payment_environment
 
 PGCONNECT_TIMEOUT=5 psql "${PRODUCTION_POSTGRES_URL}" \
     --no-password \
@@ -41,4 +37,4 @@ PGCONNECT_TIMEOUT=5 psql "${PRODUCTION_POSTGRES_URL}" \
     | grep -q 1 \
     || fail "Koneksi PostgreSQL production gagal."
 
-echo "PRODUCTION PREFLIGHT: PASS"
+echo "WEB SPLIT PRODUCTION PREFLIGHT: PASS"

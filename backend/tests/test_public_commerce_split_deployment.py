@@ -46,6 +46,8 @@ def test_split_api_nginx_only_proxies_to_loopback_backend():
     assert "autoindex off;" in text
     assert "frontend_web" not in text
     assert "router.viralinmas.biz.id" not in text
+    assert "http2 on;" not in text
+    assert "listen 443 ssl http2;" in text
 
 
 def test_split_backend_template_is_exact_origin_and_fail_closed():
@@ -62,3 +64,57 @@ def test_split_backend_template_is_exact_origin_and_fail_closed():
     assert "COMMERCE_PAYMENT_GATEWAY_ENABLED=false" in text
     assert "COMMERCE_PAYMENT_GATEWAY_SANDBOX_MODE=true" in text
     assert "NEXT_PUBLIC_API_BASE_URL" not in text
+
+
+def test_customer_login_runtime_has_dedicated_pm2_and_complete_env_contract():
+    pm2 = _read("deploy/pm2/ecosystem.config.js")
+    assert 'name: "viralinmas-login-bot"' in pm2
+    assert 'args: "scripts/run_customer_login_bot.py"' in pm2
+    assert pm2.count('args: "scripts/run_customer_login_bot.py"') == 1
+    assert 'name: "payment-bot"' in pm2
+    assert 'args: "main.py"' in pm2
+
+    required_names = (
+        "CUSTOMER_TELEGRAM_LOGIN_REQUEST_TTL_MINUTES",
+        "CUSTOMER_TELEGRAM_AUTH_BOT_KEY",
+        "CUSTOMER_TELEGRAM_PROOF_KEY_ID",
+        "CUSTOMER_TELEGRAM_PROOF_SECRET",
+        "CUSTOMER_TELEGRAM_PROOF_MAX_SKEW_SECONDS",
+        "CUSTOMER_TELEGRAM_LOGIN_BOT_TOKEN",
+        "CUSTOMER_TELEGRAM_LOGIN_BOT_WEB_URL",
+        "CUSTOMER_TELEGRAM_LOGIN_BOT_POLL_INTERVAL_SECONDS",
+        "CUSTOMER_TELEGRAM_LOGIN_BOT_POLL_TIMEOUT_SECONDS",
+    )
+    for relative_path in (
+        "backend/.env.example",
+        "deploy/production-web.env.example",
+        "deploy/split-backend.env.example",
+    ):
+        text = _read(relative_path)
+        for name in required_names:
+            assert f"{name}=" in text
+
+    web_template = _read("deploy/production-web.env.example")
+    assert "CUSTOMER_TELEGRAM_LOGIN_BOT_TOKEN=\n" in web_template
+    assert "CUSTOMER_TELEGRAM_PROOF_SECRET=\n" in web_template
+
+    preflight_contract = _read("deploy/scripts/production-common.sh")
+    for name in (
+        "CUSTOMER_TELEGRAM_AUTH_BOT_KEY",
+        "CUSTOMER_TELEGRAM_PROOF_KEY_ID",
+        "CUSTOMER_TELEGRAM_PROOF_SECRET",
+        "CUSTOMER_TELEGRAM_LOGIN_BOT_TOKEN",
+        "CUSTOMER_TELEGRAM_LOGIN_BOT_WEB_URL",
+    ):
+        assert name in preflight_contract
+
+    frontend_template = _read("frontend/.env.local.example")
+    assert "NEXT_PUBLIC_CUSTOMER_LOGIN_BOT_USERNAME=" in frontend_template
+
+
+def test_nginx_124_templates_use_listener_http2_syntax():
+    for path in (ROOT / "deploy" / "nginx").glob("*.conf"):
+        text = path.read_text(encoding="utf-8")
+        assert "http2 on;" not in text
+        if "listen 443" in text:
+            assert "listen 443 ssl http2;" in text

@@ -1,6 +1,6 @@
 # Customer Telegram Login Adapter V1
 
-**Status:** V1 RUNTIME IMPLEMENTED — LOCAL-TESTED; LIVE TELEGRAM NOT ENABLED
+**Status:** V1 RUNTIME IMPLEMENTED / LOCAL-TESTED / PRODUCTION OPERATIONAL
 **Scope:** browser-to-Web-to-Telegram proof transport for customer login
 **Trust model:** Web owns customer identity and session; Telegram runtime only
 supplies proof derived from an authoritative Telegram update.
@@ -41,20 +41,24 @@ The existing Web contract is:
 
 The V1 authenticated transport, callback client, signature verifier, bot
 identity assertion, and status endpoint are implemented and local-tested.
-Live Telegram execution, real bot token provisioning, canonical public
-login-bot rollout, and deployment remain disabled.
+According to owner-provided production state on 2026-09-24, the dedicated
+`viralinmas-login-bot` runtime is operational through
+`scripts/run_customer_login_bot.py`; the frontend obtains its public handle
+from `NEXT_PUBLIC_CUSTOMER_LOGIN_BOT_USERNAME`. Token, proof key, handle value,
+and other deployed environment values remain outside this repository.
 
-## Recommended V1 contract
+## V1 contract
 
 ### Internal endpoint concept
 
 `POST /api/v1/internal/customer-auth/telegram/proofs`
 
 Web and the dedicated platform/login bot runtime implement this endpoint
-contract locally. It requires HMAC-SHA256 headers, configured key/bot
+contract locally and in the current production topology. It requires
+HMAC-SHA256 headers, configured key/bot
 identity, bounded timestamp skew, and a durable hashed event replay record. It
-does not create a CustomerSession. Live Telegram credentials, token
-provisioning, and production deployment remain disabled.
+does not create a CustomerSession. Production credentials are provisioned only
+in restricted runtime storage and are not documented or read by this task.
 
 The browser-safe redacted status endpoint is:
 
@@ -213,18 +217,19 @@ frontend bundles, query strings, documentation examples, or logs.
 | **B. Reuse Payment Bot** | High: payment handlers, one-token runtime, local state, and domain policy become auth-coupled | Larger blast radius; current repo has no signed callback or external proof contract | Fewer processes initially, but harder incident/release isolation | Reuses Telegram update handling only, not a safe auth contract | Poor as platform identity authority | Requires extracting callback/auth concerns and separating payment behavior |
 | **C. Login Widget / Mini App style** | Potentially lower bot callback code, but depends on Telegram-compatible deployment and exact verification model | Safe only if Telegram payload/signature and origin/session binding are verified correctly | External UI/platform constraints; Mini App adds frontend/runtime surface | Reuses Telegram client UX, not current internal verifier directly | Viable alternative if compatibility and product UX are confirmed | Replaces or supplements deep-link adapter; requires contract review, not a shortcut |
 
-**Conclusion:** choose A for V1 recommendation. C is a future compatibility
-spike, not an assumed implementation. B is not recommended as the platform
-auth boundary.
+**Conclusion:** A is the implemented V1 choice. C remains a future
+compatibility spike, not an assumed implementation. B is not the platform auth
+boundary.
 
-## Owner decisions still open
+## Remaining operational decisions / verification
 
-- Approve dedicated bot ownership and its canonical public username.
-- Approve HMAC versus a stronger asymmetric/mTLS deployment contract.
-- Approve status polling interval, TTL, and network/private-ingress policy.
+- Evaluate HMAC versus a stronger asymmetric/mTLS deployment contract.
+- Review status polling interval, TTL, and network/private-ingress policy.
 - Confirm whether inactive customers remain blocked at exchange (current code
   blocks them).
 - Confirm operational owner, rotation procedure, and incident response for the
   per-bot credential.
 
-No decision above is locked in `DECISIONS.md` by this audit.
+The dedicated-bot choice is already implemented and operational. The items
+above are future hardening/operations questions and do not authorize credential
+inspection or runtime mutation.

@@ -1,7 +1,7 @@
 # VIRALINMAS Current Infrastructure
 
 **Status:** Canonical non-secret topology
-**Updated:** 2026-09-15
+**Updated:** 2026-09-24
 
 Dokumen ini hanya menyimpan path, process, service, dan boundary non-secret.
 Password, token, private key, provider credential, private Telegram identifier,
@@ -41,12 +41,20 @@ VPS. Nilainya tidak disalin ke Git, chat, warnet, atau dokumentasi.
 
 ## Web production
 
-Repository mempunyai deployment target
-`/root/viralinmas/viralinmas-web`, tetapi runtime Web/API/frontend yang sedang
-aktif di SumoPod belum dibuktikan dalam normalisasi dokumentasi ini.
+| Item | Current context | Evidence |
+|---|---|---|
+| Code baseline | `main @ 0769c2f` | OWNER-PROVIDED |
+| Database migration | `c4a91f2e7b60` | OWNER-PROVIDED |
+| Public storefront | `viralinmas.biz.id` on Netlify | OWNER-PROVIDED |
+| Public API | `api.viralinmas.biz.id` → VPS Nginx → FastAPI `127.0.0.1:8000` | OWNER-PROVIDED |
+| API process | `viralinmas-api` | OWNER-PROVIDED |
+| Customer login process | `viralinmas-login-bot` using `scripts/run_customer_login_bot.py` | OWNER-PROVIDED |
 
-**Status: UNVERIFIED.** Verifikasi terpisah diperlukan sebelum runbook deploy
-berikutnya dipakai.
+Customer login production runtime is operational. The public frontend reads
+the bot handle from `NEXT_PUBLIC_CUSTOMER_LOGIN_BOT_USERNAME`; no handle,
+token, proof key, or secret value is stored here. DOKU sandbox create and its
+staging checkout are reachable with QRIS and e-wallet visible, but a real
+`SUCCESS` → webhook → canonical `PAID` transition remains unverified.
 
 ## 9Router
 
@@ -97,11 +105,14 @@ bukti bahwa gateway utama masih berjalan lokal.
 - Production access memerlukan instruksi owner untuk exact task.
 - Preflight dan backup dilakukan sebelum migration/deploy berisiko.
 - Live status tidak boleh disimpulkan dari source atau PM2 config.
-- Environment files are service-separated: `shared/web.env` untuk Web/API
-  runtime dan `shared/payment.env` untuk Payment Bot runtime. Keduanya dapat
+- Environment files are service-separated: `shared/web.env` untuk FastAPI dan
+  dedicated Customer Login Bot runtime, sedangkan `shared/payment.env` untuk
+  Payment Bot runtime. Keduanya dapat
   merujuk ke `DATABASE_URL` PostgreSQL yang sama. Template ada di
   `deploy/production-web.env.example` dan
-  `deploy/production-payment.env.example`. Deploy script (`deploy-production.sh`)
-  memuat `web.env` untuk Web/API steps dan `payment.env` untuk Payment Bot steps.
+  `deploy/production-payment.env.example`. Current Web deploy script
+  (`deploy-production.sh`) hanya memuat `web.env` dan mengelola API/Login Bot
+  pada VPS. Ia tidak memuat `payment.env`, menyentuh Payment Bot/9Router, atau
+  build/reload storefront Netlify maupun legacy PM2 frontend.
 - Database restore, credential rotation, dan destructive action memerlukan
   backup, rollback plan, serta approval ekspisit.

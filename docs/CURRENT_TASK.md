@@ -3,7 +3,31 @@
 **Status:** DEPLOY-001 — Environment Contract Finalization (RINGAN)
 **Updated:** 2026-09-24
 
-## Active task: COM-010 — Public Checkout + Commerce Payment Orchestration V1
+## Active task: DEPLOY-001 — Environment Contract Finalization
+
+- Reconcile repository deployment contracts with the owner-supplied production
+  baseline `main @ 0769c2f` and migration head `c4a91f2e7b60`.
+- Current production is split: Netlify serves `viralinmas.biz.id`; VPS Nginx
+  serves `api.viralinmas.biz.id` and proxies FastAPI on `127.0.0.1:8000`.
+- PM2 runtime inventory supplied by owner: `payment-bot`, `9router`,
+  `viralinmas-api`, and dedicated `viralinmas-login-bot`. This task changes no
+  Payment Bot or 9Router configuration/runtime.
+- Customer login production runtime is operational through
+  `backend/scripts/run_customer_login_bot.py`; the public frontend uses the
+  non-secret `NEXT_PUBLIC_CUSTOMER_LOGIN_BOT_USERNAME` setting.
+- DOKU sandbox create and the staging checkout page are operational; QRIS and
+  e-wallet options are visible. A real `SUCCESS` notification reaching the
+  webhook and producing canonical `PAID` remains unproven, so COM-008/COM-009
+  remain `PROSES`.
+- This task edits repository contracts only. It performs no deploy, service
+  restart, production migration, live Telegram/payment action, secret read, or
+  Git mutation.
+- `deploy/scripts/deploy-production.sh` is now isolated to the current Web VPS
+  side: Web repository update, `web.env`, backend dependency/migration/backup,
+  `viralinmas-api`, and `viralinmas-login-bot`. Netlify remains external;
+  Payment Bot, 9Router, and legacy PM2 frontend are explicitly excluded.
+
+## Previous task: COM-010 — Public Checkout + Commerce Payment Orchestration V1
 
 - Baseline: `feat/com-010-public-checkout-v1 @ 737c655`, immediately after
   merged COM-009; Git state was clean at task start.
@@ -287,7 +311,7 @@
 
 Dedicated Platform/Login Bot decision is locked in `docs/project/DECISIONS.md`; Payment Bot remains excluded from customer auth.
 
-## Active task: LEGAL-001 — Public Legal & Business Policies
+## Previous task: LEGAL-001 — Public Legal & Business Policies
 
 - Scope: Create public policy pages for the VIRALINMAS Digital storefront.
 - Routes added: `/privacy`, `/terms`, `/refund-policy`, `/contact`.
@@ -313,7 +337,7 @@ Dedicated Platform/Login Bot decision is locked in `docs/project/DECISIONS.md`; 
 - Secrets read: NO
 - Git mutation: NONE
 
-## Active task: COM-009 — DOKU Webhook Signature + Idempotency V1
+## Previous task: COM-009 — DOKU Webhook Signature + Idempotency V1
 
 Scope: DOKU Checkout payment notifications (webhooks) for the platform
 commerce domain (WEB). Provider-specific parsing/verification → provider-
@@ -490,36 +514,44 @@ Non SNAP`, `Signature Component from Request Header`, `Best Practice`,
 - PUB-005: DONE (tetap)
 - Payment Bot repo: untouched
 
-## Active task: DEPLOY-001 — Environment Contract Finalization
+## DEPLOY-001 detailed reconciliation
 
-- COM-010 Public Checkout V1 is merged / stable on main @ `7956ed3`. All tests
-  PASS (full backend 1573 passed / 21 skipped).
-- COM-009 DOKU Webhook V1 is merged / stable on main @ `737c655`. All tests
-  PASS (full backend 1556 passed / 20 skipped).
-- Audit of deployment configuration artifacts completed (see
-  `docs/audits/AUDIT_DEPLOYMENT_CONFIGURATION.md`).
-- **Owner decision:** `shared/web.env` → Web/API runtime; `shared/payment.env`
-  → Payment Bot runtime. Both reference the same `DATABASE_URL`. Must NOT share
-  one env file.
-- **Changes implemented:**
-  - Split `deploy/production.env.example` → `deploy/production-web.env.example`
-    + `deploy/production-payment.env.example`.
-  - `deploy/scripts/production-common.sh`: added `WEB_ENV`/`PAYMENT_ENV`,
-    `load_web_environment()`/`load_payment_environment()`,
-    `validate_web_environment()`/`validate_payment_environment()`; backward-
-    compatible aliases retained.
-  - `deploy/scripts/preflight-production.sh`: loads/validates both env files.
-  - `deploy/scripts/deploy-production.sh`: bot steps source `PAYMENT_ENV`;
-    Alembic steps source `WEB_ENV`; PM2 reload split into isolated subshells
-    per service group so secrets do not leak across boundaries.
-  - `docs/architecture/DEPLOYMENT.md`: conflict warning replaced with separation
-    statement; production contract updated.
-  - `docs/workspace/INFRASTRUCTURE_CURRENT.md`: deployment boundary updated.
-  - `docs/architecture/PUBLIC_COMMERCE_SPLIT.md`: env template scope note added.
-  - `deploy/nginx/api.viralinmas.biz.id.conf`: `location = /` intent clarified.
-- **Security:** Web process does not load `TOKEN`/`OWNER_IDS`; Payment Bot does
-  not inherit DOKU/Web gateway secrets. No secret values in docs/templates.
-- **Validation:** `test_public_commerce_split_deployment.py` 5/5 PASS;
-  `compileall` PASS; `git diff --check` PASS.
-- **Next:** await owner authorization for production deployment. No Git mutation,
-  no production deploy, no secret/VPS access.
+- **Actual production baseline:** `main @ 0769c2f` (`fix(deploy): separate web
+  and payment runtime environments`). The production PostgreSQL migration head
+  is `c4a91f2e7b60`; this task did not run or change a production migration.
+- **Actual split topology:** `https://viralinmas.biz.id` is the Netlify public
+  storefront. `https://api.viralinmas.biz.id` is the VPS Nginx HTTPS endpoint
+  proxying to FastAPI on `127.0.0.1:8000`.
+- **Actual PM2 runtime supplied by owner:** `payment-bot`, `9router`,
+  `viralinmas-api`, and the dedicated `viralinmas-login-bot`. The login bot runs
+  `backend/scripts/run_customer_login_bot.py`; it is separate from `payment-bot`.
+  `9router` and Payment Bot runtime/config were not touched.
+- **Frontend contract:** Netlify uses `NEXT_PUBLIC_DEPLOYMENT_MODE=public-storefront`,
+  `NEXT_PUBLIC_API_BASE_URL=https://api.viralinmas.biz.id/api/v1`, and the
+  non-secret `NEXT_PUBLIC_CUSTOMER_LOGIN_BOT_USERNAME` handle. No handle value is
+  stored in this repository.
+- **DOKU staging evidence supplied by owner:** Checkout sandbox create works, the
+  staging checkout is reachable, and both QRIS and e-wallet are displayed in DOKU
+  staging. This is staging evidence only.
+- **Unproven gap retained:** a real DOKU `SUCCESS` notification progressing to
+  canonical `PAID` has not been proven end to end. COM-008 and COM-009 therefore
+  remain `PROSES`; mocked/automated proof does not close the live notification
+  evidence gap.
+- **Contract changes implemented:** added the dedicated `viralinmas-login-bot`
+  PM2 process; documented every Customer Telegram Login backend name in the Web,
+  split-backend, and local backend templates; retained the frontend public-handle
+  name without a value; changed Nginx 1.24 TLS listeners to
+  `listen ... ssl http2;`; and updated deployment architecture/runbook documents
+  to distinguish the live split from the legacy full-VPS runbook.
+- **Environment boundary:** `shared/web.env` remains for FastAPI/Login Bot and
+  `shared/payment.env` remains for Payment Bot. They may reference the same
+  PostgreSQL instance but must not be the same file. Templates keep secret
+  placeholders blank and document only public endpoints/application defaults;
+  no deployed values or secrets were read.
+- **Validation:** focused deployment/login-bot contracts **13 passed**; PM2
+  JavaScript syntax/load PASS; deployment Bash syntax PASS via Git-for-Windows
+  Bash; all Nginx templates pass the Nginx 1.24 static syntax contract. The
+  local machine has no Nginx binary, so an environment-level `nginx -t` was not
+  run. `git diff --check`, `git status --short`, and `git diff --stat` PASS.
+- **Safety:** no Git mutation, production deploy/restart, production migration,
+  live Telegram action, Payment Bot change, 9Router change, or secret access.

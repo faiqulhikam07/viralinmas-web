@@ -15,6 +15,24 @@ module.exports = {
       },
     },
     {
+      // Dedicated customer-auth transport. It shares the Web/API environment
+      // contract, but is intentionally not part of the Payment Bot process.
+      name: "viralinmas-login-bot",
+      cwd: "/root/viralinmas/viralinmas-web/backend",
+      script: ".venv/bin/python",
+      args: "scripts/run_customer_login_bot.py",
+      max_memory_restart: "200M",
+      autorestart: true,
+      restart_delay: 5000,
+      max_restarts: 10,
+      env: {
+        APP_ENV: "production",
+        PYTHONUNBUFFERED: "1",
+      },
+    },
+    {
+      // Legacy full-VPS frontend entry. The current public storefront is
+      // deployed by Netlify and does not run this process in production.
       name: "viralinmas-web",
       cwd: "/root/viralinmas/viralinmas-web/frontend",
       script: "node_modules/next/dist/bin/next",

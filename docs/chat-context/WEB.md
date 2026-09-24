@@ -1,17 +1,32 @@
 # WEB Chat Context
 
-**Updated:** 2026-09-23
-**Status:** COM-010 Public Checkout V1 — LOCAL CODED / AUTOMATED TESTED
+**Updated:** 2026-09-24
+**Status:** DEPLOY-001 — production environment contract reconciliation
 
 ## Purpose
 
 Continuity ringkas untuk VIRALINMAS Web/control plane. File ini bukan technical
 source of truth.
 
-## Latest verified local checkpoint
+## Current production context
 
 - Repository: `C:\dev-vir\viralinmas-web`.
-- Current branch/base: `feat/com-010-public-checkout-v1 @ 737c655` (COM-009).
+- Current repository baseline: `main @ 0769c2f`; production database migration
+  head reported by owner: `c4a91f2e7b60`.
+- `viralinmas.biz.id` is the Netlify public storefront;
+  `api.viralinmas.biz.id` is VPS Nginx → FastAPI `127.0.0.1:8000`.
+- Current PM2 inventory supplied by owner: `payment-bot`, `9router`,
+  `viralinmas-api`, and dedicated `viralinmas-login-bot`.
+- Customer login runtime is operational through
+  `backend/scripts/run_customer_login_bot.py`. Netlify supplies the public bot
+  handle via `NEXT_PUBLIC_CUSTOMER_LOGIN_BOT_USERNAME`; no value or secret is
+  recorded in the repo.
+- DOKU sandbox create works and the reachable staging checkout displays QRIS
+  and e-wallet. Real `SUCCESS` → webhook → canonical `PAID` remains unproven;
+  COM-008 and COM-009 remain `PROSES`.
+
+## Latest verified local checkout checkpoint
+
 - COM-010 adds customer-session checkout, server-derived offer price/snapshot,
   configured DOKU sandbox orchestration, owned status UI, and verified
   payment→order synchronization. Anonymous identity is not supported or
@@ -20,7 +35,8 @@ source of truth.
   PostgreSQL race 1 passed on disposable DB; frontend lint/TypeScript/build
   and public-storefront build PASS (46 routes); browser checkout/mobile/security
   smoke PASS.
-- Stable checkpoint: `main @ c0e09df` (`feat(web): add customer portal shell`).
+- Earlier customer-portal checkpoint: `main @ c0e09df`
+  (`feat(web): add customer portal shell`).
 - Full backend: 1423 passed / 18 skipped.
 - Focused customer commerce read: 15 passed; focused + related
   customer/auth/session/commerce: 93 passed.
@@ -33,23 +49,31 @@ source of truth.
 
 ## Public commerce split deployment
 
-- New target: `viralinmas.biz.id` on Netlify; API at
+- Current topology: `viralinmas.biz.id` on Netlify; API at
   `https://api.viralinmas.biz.id/api/v1` through VPS Nginx to
   FastAPI `127.0.0.1:8000`.
 - `NEXT_PUBLIC_DEPLOYMENT_MODE=public-storefront` blocks `/admin`, `/login`,
   and `/app`, hides admin portal links, and preserves public catalog/docs/demo
   plus `/checkout/*` (checkout itself authenticates through the API session).
 - Default local/full frontend behavior remains unchanged.
-- Netlify config, API-only Nginx templates, split backend env-name template,
-  and architecture runbook are preparation artifacts; nothing is deployed.
+- Netlify storefront, VPS API, and dedicated customer-login process are
+  deployed and operational according to owner-provided production evidence.
+  Repository templates remain value-free contracts and are not proof of secret
+  values or authorization for a new deploy.
+- `deploy/scripts/deploy-production.sh` is isolated to the current Web VPS
+  workflow: Web repository, `web.env`, backend backup/migration/dependencies,
+  `viralinmas-api`, and `viralinmas-login-bot`. It does not operate the Netlify
+  storefront, Payment Bot, 9Router, or legacy PM2 frontend.
 - Backend CORS and production CSRF remain exact-origin for
   `https://viralinmas.biz.id`; no wildcard or bypass.
 - Cookie Domain remains host-only. Checkout uses credentialed requests from
   the exact allowed frontend origin to the API host; no Domain widening.
-- Telegram/payment execution stays disabled; router/9Router and Payment Bot
-  are untouched.
-- Nothing in this local task is deployed; gateway defaults remain OFF until
-  owner configuration. DOKU sandbox is the allowlisted checkout provider.
+- Customer Login Bot live execution is operational; unrelated Telegram
+  execution gates are not changed by this task. Router/9Router and Payment Bot
+  config/runtime remain untouched.
+- DOKU sandbox is the allowlisted checkout provider and create/staging access
+  works. The repository templates remain fail-closed; actual values stay only
+  in restricted environments.
 
 ## COM-010 — Public Checkout V1
 
@@ -69,7 +93,9 @@ source of truth.
 - Migration head: `c4a91f2e7b60` (`commerce_payments.checkout_url`, nullable,
   additive, reversible). Disposable PostgreSQL fresh-chain/check + race proof
   passed and DB was removed.
-- No production, real money, fulfillment, Payment Bot, secret, or Git mutation.
+- COM-010's implementation batch itself performed no production mutation,
+  real-money action, fulfillment, Payment Bot change, secret read, or Git
+  mutation. Production was enabled later by owner-controlled operations.
 - Evidence: 23 focused deployment/CORS/catalog tests PASS; frontend lint,
   `tsc --noEmit`, and isolated public-storefront production build PASS;
   browser QA public desktop/mobile + private-route blocking PASS.
@@ -121,7 +147,9 @@ source of truth.
 - Customer-specific client: `frontend/lib/customer-portal.ts` (separate from admin `frontend/lib/customer.ts`)
 - Customer shell: `frontend/components/customer-app-shell.tsx` (separate from admin `AppShell`)
 - Auth: `GET /api/v1/customer/me`; 401 renders auth-required state within portal
-- No redirect to admin `/login`; no fake login; live Telegram remains disabled
+- No redirect to admin `/login`; no fake login; live Telegram was disabled
+  at this historical local checkpoint and was enabled later for the dedicated
+  Customer Login Bot only.
 - Logout uses `POST /api/v1/customer/auth/logout`
 - Read-only; no mutation buttons
 - Currency formatted as IDR; dates formatted consistently
@@ -152,8 +180,8 @@ continuity; refresh dynamic facts from the repo.
 - Payment Bot was inspected read-only and has no generic callback/signing/
   heartbeat transport. Do not reuse it as the platform login authority.
 - Dedicated Platform/Login Bot is owner-locked in `docs/project/DECISIONS.md`;
-  V1 runtime is implemented and local-tested. LIVE Telegram execution, real
-  bot token, and deployment remain disabled.
+  V1 runtime is implemented/local-tested and is now operational in production.
+  Token/proof material remains outside the repository.
 
 ## Admin theme toggle
 
@@ -229,9 +257,8 @@ continuity; refresh dynamic facts from the repo.
   notification is observed end-to-end (needs a public callback URL —
   no tunnel/deploy/DNS touched).
 - Customer Portal shell is DONE at `main @ c0e09df`.
-- Trusted proof API and Login Bot runtime V1 are implemented/local-tested;
-  live Telegram token provisioning and deployment remain a separate future
-  enablement step.
+- Trusted proof API and Login Bot runtime V1 are implemented/local-tested and
+  the dedicated production runtime is now operational.
 - Complete isolated browser QA for the customer login flow before changing
   AUTH-011 from PROSES.
 - Payment = reference integration STAGE 4.

@@ -2,7 +2,7 @@
 
 **Versi acuan PRD:** 3.0
 **Status:** AKTIF — LIVING CHECKLIST
-**Terakhir diperbarui:** 20 September 2026
+**Terakhir diperbarui:** 24 September 2026
 
 > Checklist ini adalah sumber utama untuk **status implementasi aktual**. Master PRD menentukan arah; checklist ini menentukan apa yang sudah selesai, sedang diverifikasi, direncanakan, atau ditunda.
 
@@ -10,7 +10,7 @@
 
 | AREA | STATUS | RINGKASAN | NEXT |
 |---|---|---|---|
-| **1. WEB / PLATFORM CORE** | DONE | Core architecture, security, auth, ops, DB migration | Production explicit deployment |
+| **1. WEB / PLATFORM CORE** | DONE | Core architecture, security, auth, ops, DB migration; split production live | Maintain deployment contracts |
 | **2. PAYMENT BOT** | DONE | Payment Bot mature & stable | Lanjut maintenance |
 | **3. PAYMENT WEB CONTROL** | DONE | Web control plane untuk Payment Bot selesai (PAY-023/P14) | Production verification |
 | **4. MEDIA BOT** | PROSES | Fitur masih berubah, PRD/migration readiness belum final | Audit & finalisasi PRD |
@@ -18,8 +18,8 @@
 | **6. MENFESS BOT** | PROSES | Fitur masih berubah, PRD/migration readiness belum final | Finalisasi konsep & PRD |
 | **7. MENFESS → WEB INTEGRATION** | PLANNING | Integrasi Web ditunda hingga bot mature | Desain arsitektur |
 | **8. MONITORING / BOT FLEET** | DONE | Monitor Bot v1, PostgreSQL backup/recovery drill | Notifikasi cloud/off-server |
-| **9. PUBLIC WEBSITE / STORE** | DONE | Landing, katalog, pricing display, FAQ, demo mode | Legal terms & commerce activation |
-| **10. CUSTOMER PORTAL** | PROSES | Shell frontend read-only dan customer-owned order/payment history sudah lokal terverifikasi | Login Telegram live dan commerce mutation |
+| **9. PUBLIC WEBSITE / STORE** | DONE | Netlify storefront live; catalog, pricing, legal, checkout staging | Close real DOKU SUCCESS webhook evidence |
+| **10. CUSTOMER PORTAL** | PROSES | Shell/read APIs tersedia dan dedicated Customer Login Bot production operational | Remaining commerce/customer features |
 | **11. RENTAL BOT** | PLANNING | Konsep Starter/Pro/Max dan provisioning belum final | Penentuan model isolation |
 | **12. SOURCE CODE SALES** | PLANNING | Licensing, delivery, support model belum final | Keputusan terms |
 
@@ -49,6 +49,7 @@
 | GOV-006 | Dokumen lama ditandai historical/superseded | DONE | Di `docs/archive/` |
 | GOV-007 | DOCX versi PRD disimpan ke Drive | PLANNING | Owner menyimpan artifact |
 | GOV-008 | Fresh-PC bootstrap + Chat/Work prompt owner | DONE | LOCAL PASS, konfirmasi owner 2026-09-11: PostgreSQL lokal, `viralinmas_dev`, Alembic head, seed DEV owner, backend/frontend, dan DEV login berhasil |
+| DEPLOY-001 | Environment contract finalization | DONE | Repo contract reconciled to owner-provided production: Netlify storefront external to VPS deploy, VPS Nginx→FastAPI, dedicated `viralinmas-login-bot`, split-only deploy script excludes Payment Bot/9Router/legacy frontend, Nginx 1.24 HTTP/2 syntax, environment names documented without secret values; focused validation PASS; no deploy/restart/migration performed by this task |
 
 ---
 
@@ -212,7 +213,7 @@ Status exit criteria:
 | AUTH-008 | Granular admin permissions | PLANNING | Setelah baseline OWNER/ADMIN |
 | AUTH-009 | Login rate limiting | PLANNING | Production hardening |
 | AUTH-010 | Sensitive-action re-auth | PLANNING | High-risk operation |
-| AUTH-011 | Customer Telegram passwordless identity | PROSES | Dedicated Login Bot runtime V1 implemented with signed proofs and replay defense |
+| AUTH-011 | Customer Telegram passwordless identity | PROSES | Dedicated Login Bot V1 with signed proofs/replay defense is operational in production via `scripts/run_customer_login_bot.py`; frontend handle comes from `NEXT_PUBLIC_CUSTOMER_LOGIN_BOT_USERNAME`; secret values remain outside repo |
 
 ---
 
@@ -273,9 +274,9 @@ Status exit criteria:
 | COM-005 | ProductOffer | DONE | RENTAL / SOURCE + admin CRUD/lifecycle via manage API/UI; nullable server-side price added by PUB-005 |
 | COM-006 | Order/OrderItem | DONE | `commerce_orders` + `commerce_order_items` terpisah dari Payment Bot; quote snapshot immutable; integer IDR server-side; state machine DRAFT→AWAITING_PAYMENT/CANCELLED (tanpa PAID manual); idempotency request_id race-safe; migration `267bc76815de`; admin API/UI |
 | COM-007 | Payment abstraction | DONE | Provider-neutral `CommercePayment` + Protocol/DTO/registry/service; read-only admin API/UI; tanpa PAID manual/gateway/webhook |
-| COM-008 | Payment gateway adapter | PROSES | KlikQRIS tetap existing sandbox adapter (real create/status PENDING pernah terbukti). DOKU Checkout non-SNAP ditambahkan sebagai kandidat provider kedua: sandbox-only, signed HMAC-SHA256 create/status, QRIS-only Checkout, server-side invoice/amount/idempotency, SUCCESS→PAID hanya dari status query dengan identity match, unknown/malformed fail closed; automated local PASS; **real DOKU sandbox create + status PENDING PROVEN** (payment URL returned, reference/amount valid); simulator tidak dapat diautomasi; SUCCESS→PAID belum live; Midtrans recovery eksternal/pending; payment-bot untouched; COM-009 tetap PLANNING |
-| COM-009 | Webhook signature/idempotency | PROSES | Endpoint publik `POST /api/v1/commerce/webhooks/doku` (tanpa session; route hanya `get_db`, POST-only, disembunyikan dari OpenAPI, tanpa route "mark paid"; default OFF `DOKU_WEBHOOK_ENABLED=false` → 404 tanpa proses; tanpa secret → 503; body dibatasi `DOKU_WEBHOOK_MAX_BODY_BYTES` → 413; exempt CSRF middleware karena machine-to-machine, route lain tetap 403). Signature non-SNAP resmi DOKU: komponen `Client-Id`/`Request-Id`/`Request-Timestamp`/`Request-Target`/`Digest` (base64 SHA-256 atas raw request bytes) → HMAC-SHA256 base64 + prefix `HMACSHA256=`, dibandingkan dengan `hmac.compare_digest`; fixture test ditandatangani oleh implementasi independent (bukan helper produksi). Event identity = `Request-Id` DOKU (dokumen: unik per notifikasi) + unique index `(provider_code, provider_event_id)` pada tabel baru `commerce_payment_webhook_events` (migration `e6d2a70c9b13`, additive/reversible, tanpa production migration) — bukan key random, bukan cache in-memory. Identity gate sebelum mutasi: provider DOKU, invoice resolve tepat 1 payment, `provider_payment_id` cocok, amount cocok server-side, currency hanya bila dinyatakan → selain itu reject 4xx tanpa mutasi dan tanpa row. Status terdokumentasi saja: `SUCCESS`→PAID hanya dari INITIATED/PENDING setelah semua cek (sudah PAID → no-op; terminal → recorded only, tidak pernah di-revoke/downgrade); `PENDING`/`FAILED`/`EXPIRED`/`REFUNDED`/`VOIDED`/unknown → recorded tanpa transisi (Checkout wajib ignore FAILED per DOKU; tanpa lifecycle refund/void karangan). Ack 200 untuk accepted & duplikat (kontrak 2xx, retry 30m/6h/12h); 401/400/404/409/413/503 untuk kegagalan verifikasi/identitas. Ambiguitas didokumentasikan (bukan ditebak): body tanpa field currency resmi, tanpa jendela freshness timestamp (replay ditangani Request-Id), Expired notification Checkout punya URL terpisah + body tak terpublikasi → belum diimplementasi. **Automated local proof DONE**: focused 83 passed + regression 97 passed + full backend 1556 passed / 20 skipped / 0 collection errors; compileall PASS; **PostgreSQL gate LOCALE PROVEN** di cluster dev khusus `127.0.0.1:55432` (PostgreSQL 18.4, DB disposable `*_test`): test concurrency webhook RAN (2 passed, 4× stabil → 1 event row / 1 transisi efektif), regression commerce PG PASSED (3 passed), alembic full chain → head `e6d2a70c9b13` + downgrade/upgrade bersih (48 tabel lain tak tersentuh) + duplicate insert **DITOLAK** unique key `ux_commerce_payment_webhook_events_provider_event`; lemahnya stale-read pada locked read diperbaiki via `populate_existing` (memperketat guard, tidak melemahkan). DB disposable di-drop. **Real DOKU notification BELUM end-to-end** (butuh callback URL publik; tanpa tunnel/deploy/DNS/VPS → deferred ke deployment/live sandbox gate; simulator browser-based). Fulfillment/provisioning tetap terpisah, belum diimplementasi; payment-bot untouched; tanpa secret/raw signature tersimpan |
-| COM-010 | Purchase | PROSES | Public Checkout V1 local coded/tested: customer Telegram session required (anonymous identity intentionally unsupported); server-derived active ProductOffer price + immutable order snapshot; atomic/idempotent Order→Payment orchestration; provider selected/allowlisted only by server config (`DOKU_CHECKOUT_SANDBOX` V1); validated checkout URL persisted by additive migration `c4a91f2e7b60`; owned non-enumerable status API; return page informational only; verified webhook PAID synchronizes order through one canonical invariant; duplicate/stale events cannot downgrade; KlikQRIS/payment-bot untouched. Evidence: focused 181 + post-fix 112, full backend 1573 passed/21 skipped, PostgreSQL race 1 passed + fresh Alembic/check/downgrade-upgrade on disposable DB removed afterward, frontend lint/TS/build/public-storefront build + browser desktop/mobile security smoke PASS. No production/live money/fulfillment. |
+| COM-008 | Payment gateway adapter | PROSES | KlikQRIS tetap existing sandbox adapter (real create/status PENDING pernah terbukti). DOKU Checkout non-SNAP sandbox-only memakai signed HMAC-SHA256 create/status, server-side invoice/amount/idempotency, identity match, dan fail-closed response validation; automated local PASS. Production topology now reaches DOKU staging checkout: sandbox create works and QRIS + e-wallet are displayed. Real SUCCESS→verified PAID remains unproven; payment-bot untouched |
+| COM-009 | Webhook signature/idempotency | PROSES | Endpoint publik `POST /api/v1/commerce/webhooks/doku` tetap POST-only, hidden from OpenAPI, signed non-SNAP, bounded, fail-closed, identity-checked, and durably idempotent by DOKU `Request-Id`; no public/manual mark-paid route. Automated local proof remains DONE (focused 83, regression 97, full backend 1556/20 skipped, disposable PostgreSQL concurrency and migration proof). Production split/API now exists and DOKU staging checkout is reachable, but a real DOKU `SUCCESS` notification reaching this webhook and producing canonical `PAID` is still NOT PROVEN. COM-009 therefore remains PROSES; fulfillment and Payment Bot remain separate |
+| COM-010 | Purchase | PROSES | Public Checkout V1 is deployed on the split topology with Telegram customer session, server-derived ProductOffer price/snapshot, atomic/idempotent Order→Payment, server-selected `DOKU_CHECKOUT_SANDBOX`, persisted validated checkout URL, owned status API, and informational return page. Owner evidence: DOKU sandbox create works, staging checkout is reachable, QRIS + e-wallet are shown. Real SUCCESS→webhook→canonical PAID and fulfillment remain unproven/out of scope. Local evidence remains focused 181 + post-fix 112, full backend 1573/21 skipped, PostgreSQL race/Alembic proof, frontend lint/TS/build/browser PASS; Payment Bot untouched |
 | COM-011 | License/delivery entitlement | PLANNING | Version/support policy |
 | COM-012 | Subscription | PLANNING | Rental |
 | COM-013 | Customer Telegram login request | PLANNING | Short-lived/single-use |
@@ -377,6 +378,16 @@ Status exit criteria:
 
 # M. Current Portfolio Checkpoint
 
+**Current deployment checkpoint:** `DEPLOY-001` — environment contracts are
+reconciled to owner-provided production state at `main @ 0769c2f`, migration
+head `c4a91f2e7b60`: Netlify public storefront, VPS Nginx→FastAPI API, and PM2
+`payment-bot` / `9router` / `viralinmas-api` / dedicated
+`viralinmas-login-bot`. Customer Login Bot production runtime is operational.
+DOKU sandbox create/staging checkout with QRIS + e-wallet is proven, but real
+`SUCCESS`→webhook→canonical `PAID` is not; COM-008/COM-009 remain `PROSES`.
+DEPLOY-001 performed repository-only reconciliation—no production mutation,
+secret access, or Git mutation.
+
 **Latest portfolio checkpoint:** `P14A / PAY-023` — **DONE / MERGED / STABLE ON
 MAIN @ `0eafcd0` / LOCAL VERIFIED / NOT PRODUCTION VERIFIED**.
 Evidence PAY-023: targeted **111 passed**; full backend **1349 passed / 17 skipped**;
@@ -398,14 +409,15 @@ Final automated browser smoke **39/39 PASS** (Edge headless, harness di luar rep
 Recovery audit Payment `93281f3` ("fix(payment): repair recovery VIP group mapping"): fix `cursor` bug pada `services/recovery_service.py::_current_vip_group_ids()` milik payment-bot; WEB tidak terdampak dan tidak memerlukan source change; tidak ada Telegram recovery scan yang disalin ke WEB.
 Catatan P12 bahwa Channel/Grup Telegram-only telah disupersede PAY-023. Yang tetap
 Telegram-only adalah Test ke Saya dan premium/custom emoji capture.
-**Active P14 — PAYMENT WEB PRODUCTION READINESS PREPARATION:** Merge completed;
-  production remains NOT VERIFIED / NOT DEPLOYED. P14 local preparation merged
+**Historical P14 — PAYMENT WEB PRODUCTION READINESS PREPARATION:** Merge completed;
+  production was NOT VERIFIED / NOT DEPLOYED at that checkpoint. P14 local preparation merged
   into main @ 0eafcd0. Next production/deployment phase requires explicit owner
   authorization — do not invent P15. Portfolio items (not active): RENT-003..006
   PLANNED / PAUSED BY OWNER PRIORITY; Media/Menfess PAUSED; PUB-005 menunggu
-  keputusan owner; COM-008 PROSES (real DOKU sandbox create + status PENDING PROVEN, SUCCESS→PAID belum live) / COM-009 PROSES (V1 automated webhook proof DONE — 83 focused + full backend 1556 passed; real DOKU notification end-to-end BELUM, deferred ke deployment/live sandbox gate). Production NOT DEPLOYED /
-  NOT VERIFIED. Tidak ada NEXT coding/production batch sampai owner memberi
-  instruksi. Sebelumnya: WEB CONTROL PLANE MILESTONE CLOSEOUT (DEVELOPMENT
+  keputusan owner. The later split production deployment supersedes only the
+  old deployment-state sentence, not P14's historical test evidence. COM-008
+  and COM-009 remain PROSES because real DOKU SUCCESS→webhook→PAID is still
+  unproven. Sebelumnya: WEB CONTROL PLANE MILESTONE CLOSEOUT (DEVELOPMENT
   MILESTONE COMPLETE / MERGED / STABLE ON MAIN: aee44c0 + 8884908).
 
 **Sebelumnya:** `Monitor Bot V1 (MON-001..MON-009)` (**DONE / MERGED / STABLE ON MAIN**: `5753b9e`):
