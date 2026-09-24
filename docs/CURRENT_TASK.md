@@ -1,9 +1,46 @@
 # Current Task
 
-**Status:** DEPLOY-001 — Environment Contract Finalization (RINGAN)
+**Status:** COM-011 — License / Delivery Entitlement V1 (DONE — LOCAL)
 **Updated:** 2026-09-24
 
-## Active task: DEPLOY-001 — Environment Contract Finalization
+## Active task: COM-011 — License / Delivery Entitlement V1
+
+- Baseline: `main @ 95fdea9`; worktree clean at task start.
+- Added canonical `CommercePurchase` and `SourceDeliveryEntitlement` records
+  for SOURCE_CODE order items only after canonical order/payment `PAID`.
+- Database-enforced relational integrity uses portable composite UNIQUE targets
+  and composite foreign keys for order/customer, item/order, payment/order,
+  purchase/customer/catalog identity, and entitlement/release product-plan
+  grants. No subquery `CHECK` is used.
+- Grant runs from the provider-neutral post-payment boundary, not from browser,
+  return URL, provider adapter, or a public mutation endpoint. Order row lock +
+  unique order-item/purchase constraints make repeat/concurrent grant
+  idempotent.
+- Added versioned `SourceArtifactRelease` metadata and explicit
+  entitlement-release grants. Artifact identifiers are logical/sanitized, not
+  raw paths; ZIP bytes and credentials are not stored in PostgreSQL.
+- Customer-owned API and `/app/purchases` UI expose only public references,
+  catalog snapshots, state, timestamps, version, and optional checksum.
+  Reads revalidate the complete canonical ownership chain; cross-customer or
+  corrupt chains fail closed before storage and retired releases are excluded.
+- Storage provider remains undecided. `SourceArtifactStorage` is an interface
+  only; metadata reports unavailable and the gated download endpoint returns
+  `503` rather than inventing a ZIP or leaking a path.
+- Migration `b7e2c1a4d9f0` is additive/reversible. Disposable PostgreSQL 18 fresh
+  upgrade/check, six direct relational attacks, concurrent two-session grant,
+  downgrade to `c4a91f2e7b60`, re-upgrade, and final check PASS; the disposable
+  cluster was removed.
+- Focused backend: 28 COM-011 SQLite tests (FK enforcement enabled; six direct
+  mismatch attacks + corrupt-chain storage guard included) and 111
+  webhook/checkout/customer regression PASS; PostgreSQL relational + race 2
+  PASS. Frontend was unchanged by FIX 2; prior lint and `tsc --noEmit` remain.
+- RENTAL provisioning is untouched and remains COM-012. License terms,
+  update/support policy, artifact build process, and storage adapter remain
+  explicit future decisions.
+- No deploy, production access/migration, real DOKU call, Telegram live action,
+  Payment Bot/9Router change, secret access, or Git mutation.
+
+## Previous task: DEPLOY-001 — Environment Contract Finalization
 
 - Reconcile repository deployment contracts with the owner-supplied production
   baseline `main @ 0769c2f` and migration head `c4a91f2e7b60`.
@@ -504,9 +541,10 @@ Non SNAP`, `Signature Component from Request Header`, `Best Practice`,
   The DOKU simulator is browser-based and cannot deliver a notification to a
   local endpoint automatically, and no owner manual payment is required in
   this batch.
-- **Fulfillment/provisioning: SEPARATE and NOT implemented.** COM-009 only
-  moves `CommercePayment` INITIATED/PENDING → PAID. Order state, stock,
-  license/delivery entitlement, and any bot action remain out of scope.
+- **Historical COM-009 boundary:** COM-009 only moved `CommercePayment`
+  INITIATED/PENDING → PAID. COM-010 later added canonical order sync and
+  COM-011 adds SOURCE purchase/entitlement metadata; binary delivery, stock,
+  and bot provisioning remain out of scope.
 
 - COM-008: PROSES (tetap)
 - COM-009: **PROSES** (automated proof DONE; real notification end-to-end belum)

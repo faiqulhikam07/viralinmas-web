@@ -22,7 +22,8 @@
 
 Domain API meliputi health, auth, admin, audit, bots, dashboard, analytics,
 payment, package, membership, personal link, settings, channel, VCS, support,
-broadcast, blocklist, Telegram action, health Telegram, dan product catalog.
+broadcast, blocklist, Telegram action, health Telegram, product catalog, dan
+customer-owned source delivery entitlement.
 
 ### Payment Bot
 
@@ -62,6 +63,10 @@ memakai database foreign key; service dan migration harus diperiksa sebelum
 mengasumsikan referential cascade.
 
 ### Entitlement dan expiry
+
+Payment Bot/VIP entitlement flow di bawah berbeda dari commerce source
+delivery. Kontrak COM-011 ada di
+[`SOURCE_DELIVERY_ENTITLEMENT.md`](SOURCE_DELIVERY_ENTITLEMENT.md).
 
 ```text
 vip_packages.duration_days

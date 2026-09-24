@@ -68,6 +68,17 @@ from app.models.commerce_payment_webhook_event import (
     CommercePaymentWebhookOutcome,
 )
 
+from app.models.source_delivery import (
+    CommercePurchase,
+    CommercePurchaseStatus,
+    SourceArtifactRelease,
+    SourceArtifactReleaseStatus,
+    SourceDeliveryEntitlement,
+    SourceDeliveryEntitlementRelease,
+    SourceEntitlementStatus,
+    SourceEntitlementType,
+)
+
 from app.models.vip_package import (
     VipPackage,
 )
@@ -210,6 +221,14 @@ __all__ = [
     "CommercePaymentStatus",
     "CommercePaymentWebhookEvent",
     "CommercePaymentWebhookOutcome",
+    "CommercePurchase",
+    "CommercePurchaseStatus",
+    "SourceArtifactRelease",
+    "SourceArtifactReleaseStatus",
+    "SourceDeliveryEntitlement",
+    "SourceDeliveryEntitlementRelease",
+    "SourceEntitlementStatus",
+    "SourceEntitlementType",
     "VipPackage",
     "PaymentTransaction",
     "TransactionItem",

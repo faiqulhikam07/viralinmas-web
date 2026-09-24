@@ -10,6 +10,7 @@ from sqlalchemy import (
     Index,
     Integer,
     String,
+    UniqueConstraint,
     func,
     text,
 )
@@ -59,6 +60,11 @@ class CommercePayment(Base):
     __tablename__ = "commerce_payments"
 
     __table_args__ = (
+        UniqueConstraint(
+            "id",
+            "order_id",
+            name="uq_commerce_payments_id_order",
+        ),
         CheckConstraint(
             "amount > 0",
             name="ck_commerce_payments_amount_positive",

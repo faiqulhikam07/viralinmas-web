@@ -9,6 +9,7 @@ from sqlalchemy import (
     ForeignKey,
     Integer,
     String,
+    UniqueConstraint,
     func,
     text,
 )
@@ -42,6 +43,11 @@ class CommerceOrder(Base):
     __tablename__ = "commerce_orders"
 
     __table_args__ = (
+        UniqueConstraint(
+            "id",
+            "customer_id",
+            name="uq_commerce_orders_id_customer",
+        ),
         CheckConstraint(
             "subtotal_amount > 0",
             name="ck_commerce_orders_subtotal_positive",
@@ -110,6 +116,18 @@ class CommerceOrderItem(Base):
     __tablename__ = "commerce_order_items"
 
     __table_args__ = (
+        UniqueConstraint(
+            "id",
+            "order_id",
+            name="uq_commerce_order_items_id_order",
+        ),
+        UniqueConstraint(
+            "id",
+            "product_id",
+            "plan_id",
+            "offer_id",
+            name="uq_commerce_order_items_id_product_plan_offer",
+        ),
         CheckConstraint("quantity > 0", name="ck_commerce_order_items_qty_positive"),
         CheckConstraint(
             "quantity <= 10000", name="ck_commerce_order_items_qty_bound"

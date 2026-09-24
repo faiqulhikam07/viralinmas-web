@@ -1,7 +1,7 @@
 # WEB Chat Context
 
 **Updated:** 2026-09-24
-**Status:** DEPLOY-001 — production environment contract reconciliation
+**Status:** COM-011 — License / Delivery Entitlement V1 (local implementation)
 
 ## Purpose
 
@@ -24,6 +24,37 @@ source of truth.
 - DOKU sandbox create works and the reachable staging checkout displays QRIS
   and e-wallet. Real `SUCCESS` → webhook → canonical `PAID` remains unproven;
   COM-008 and COM-009 remain `PROSES`.
+
+## COM-011 — Source delivery entitlement V1
+
+- Baseline `main @ 95fdea9`; migration head in this local batch is
+  `b7e2c1a4d9f0` over deployed `c4a91f2e7b60`.
+- `CommercePurchase` is created per immutable SOURCE order item only when the
+  order and exactly one matching payment are canonical `PAID`.
+- `SourceDeliveryEntitlement` binds customer/order/purchase/product/plan/offer;
+  order locking plus unique constraints make retries/concurrency idempotent.
+- Portable composite UNIQUE + foreign-key constraints make wrong
+  order/customer, item/order, payment/order, entitlement/purchase, and
+  entitlement/release product-plan combinations fail at the database layer on
+  both SQLite and PostgreSQL. No subquery CHECK is used.
+- Version metadata lives in `SourceArtifactRelease`; explicit grant rows prevent
+  future versions from being silently assigned before update policy exists.
+- Artifact references are strict logical identifiers, never raw filesystem
+  paths. API omits internal reference/storage details and revalidates the full
+  customer→entitlement→purchase→order→item→grant→release chain; corrupt or
+  cross-customer chains fail closed before storage.
+- Customer read UI is `/app/purchases`. No storage provider is selected, so the
+  secure download boundary fails closed (`download_available=false`, verified
+  endpoint `503`) and no fake ZIP is produced.
+- RENTAL/COM-012, license/update/support policy, artifact sanitization build,
+  storage adapter, refund/revocation effects, and deployment remain separate.
+- Validation after relational FIX 2: COM-011 SQLite 28 PASS (FK enabled, six
+  direct mismatch attacks + defense-in-depth storage guard); related
+  webhook/checkout/customer 111 PASS; disposable PostgreSQL 18 fresh upgrade,
+  Alembic check, direct relational attacks + concurrent grant 2 PASS,
+  downgrade/re-upgrade/final check PASS. Frontend unchanged by FIX 2.
+- No production access/deploy, real DOKU call, Telegram live action, Payment
+  Bot/9Router mutation, secret read, or Git mutation.
 
 ## Latest verified local checkout checkpoint
 
@@ -363,7 +394,8 @@ continuity; refresh dynamic facts from the repo.
   deferred to the deployment/live sandbox gate. The DOKU simulator is
   browser-based and cannot push a notification to a local endpoint; no owner
   manual payment requested in this batch.
-- **Fulfillment/provisioning remains SEPARATE and not implemented** — only
-  `CommercePayment` INITIATED/PENDING → PAID happens here; order state,
-  stock, license/delivery and bot actions are untouched.
+- **Historical COM-009 boundary:** that batch stopped at canonical payment
+  PAID; COM-010 later added order synchronization and COM-011 now adds SOURCE
+  purchase/entitlement metadata. Binary delivery, stock, and bot provisioning
+  remain separate and unimplemented.
 - Payment Bot repo untouched. No Git mutation.

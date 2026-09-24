@@ -2,7 +2,14 @@ from datetime import datetime
 
 from pydantic import BaseModel, Field
 
-from app.models import CommerceOrderStatus, CommercePaymentStatus
+from app.models import (
+    CommerceOrderStatus,
+    CommercePaymentStatus,
+    CommercePurchaseStatus,
+    SourceArtifactReleaseStatus,
+    SourceEntitlementStatus,
+    SourceEntitlementType,
+)
 
 
 class CustomerOrderItemData(BaseModel):
@@ -43,3 +50,31 @@ class CustomerPaymentData(BaseModel):
     cancelled_at: datetime | None
     created_at: datetime
     updated_at: datetime
+
+
+class CustomerSourceReleaseData(BaseModel):
+    release_reference: str
+    version: str
+    status: SourceArtifactReleaseStatus
+    released_at: datetime
+    checksum_sha256: str | None
+    download_available: bool
+    download_url: str | None = None
+
+
+class CustomerSourceEntitlementData(BaseModel):
+    entitlement_reference: str
+    purchase_reference: str
+    order_reference: str
+    product_slug: str
+    product_name: str
+    plan_slug: str
+    plan_name: str
+    offer_slug: str
+    offer_name: str
+    entitlement_type: SourceEntitlementType
+    entitlement_status: SourceEntitlementStatus
+    purchase_status: CommercePurchaseStatus
+    purchased_at: datetime
+    granted_at: datetime
+    releases: list[CustomerSourceReleaseData] = Field(default_factory=list)

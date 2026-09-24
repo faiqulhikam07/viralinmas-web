@@ -6,15 +6,15 @@
 - Development web: PostgreSQL 16 melalui Docker Compose.
 - SQLAlchemy models: `backend/app/models/`.
 - Schema history: `backend/migrations/versions/`.
-- Alembic development head setelah PAY-023:
-  `2f4a6c8e0b1d` (broadcast channel/group targets), linear dari
-  `1e2f3a4b5c6d` (BOT INSTANCE METADATA).
+- Alembic source/development head setelah COM-011:
+  `b7e2c1a4d9f0` (source delivery entitlements), linear dari deployed baseline
+  `c4a91f2e7b60` (commerce payment checkout URL).
 
 Migration graph/source head BUKAN revision database production. Revision
 runtime database tetap harus diverifikasi dengan `alembic current` per
 environment; keberadaan file migration bukan bukti bahwa production sudah
-di-upgrade. Production migration verification sendiri belum pernah
-dilakukan — production saat ini NOT VERIFIED.
+di-upgrade. Owner-provided production head saat COM-011 dimulai adalah
+`c4a91f2e7b60`; migration COM-011 belum dijalankan di production.
 
 Nama database, role, host, dan credential production tidak ditetapkan di
 dokumen ini. Ambil dari restricted production environment tanpa mencetak
@@ -48,12 +48,30 @@ nilainya.
   product/plan/offer, tipe offer, quantity, `unit_amount`, `line_total`);
   FK RESTRICT ke katalog, CASCADE ke order. Validasi hierarki
   offer→plan→product ditegakkan di service, bukan dipercaya dari client.
-- `commerce_payments` (P05, migration `a41f8c2d7e90`; DONE / LOCAL VERIFIED) —
+- `commerce_payments` —
   attempt payment provider-neutral, FK tunggal RESTRICT ke `commerce_orders`;
   reference `PAY-*` + `request_id` unik; nominal integer IDR disalin dari order;
   status `INITIATED/PENDING/PAID/FAILED/CANCELLED/EXPIRED`; satu payment aktif
   (`INITIATED/PENDING`) per order. Tanpa FK ke Payment Bot `users`,
-  `transactions`, atau `transaction_items`; tanpa gateway nyata.
+  `transactions`, atau `transaction_items`; provider evidence hanya dapat
+  mengubah state melalui webhook canonical yang terverifikasi.
+- `commerce_purchases` — satu purchase `PAID` per immutable SOURCE order item;
+  terikat ke customer, order, item, canonical payment, product, plan, offer.
+- `source_delivery_entitlements` — satu customer-owned `SOURCE_CODE`
+  entitlement per purchase; tidak dipakai untuk RENTAL atau VIP membership.
+- `source_artifact_releases` — metadata versi/artifact logical identifier,
+  release timestamp, active/retired, dan optional SHA-256; tanpa ZIP/path raw.
+- `source_delivery_entitlement_releases` — explicit version grant; future
+  release tidak otomatis diwariskan tanpa policy update/support. Composite
+  foreign keys membawa product/plan identity yang sama dari entitlement dan
+  release, sehingga cross-product grant ditolak database.
+
+COM-011 menambahkan target UNIQUE komposit pada order `(id, customer_id)`,
+order item `(id, order_id)` dan identity katalog item, serta payment
+`(id, order_id)`. Purchase memakai composite FK untuk membuktikan customer,
+item, dan payment berasal dari order yang sama. Entitlement memakai composite
+FK ke purchase untuk ownership dan commerce identity. Semua portable di SQLite
+dengan `PRAGMA foreign_keys=ON` dan PostgreSQL; tidak ada subquery dalam CHECK.
 
 ### Catalog dan payment
 

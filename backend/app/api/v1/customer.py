@@ -2,6 +2,7 @@ import hashlib
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Query, Response, status
+from fastapi.responses import StreamingResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -16,6 +17,7 @@ from app.models import (
     CommercePaymentStatus,
     Customer,
     CustomerTelegramLoginRequest,
+    SourceEntitlementStatus,
 )
 from app.schemas.common import ApiResponse
 from app.schemas.customer import CustomerData
@@ -30,6 +32,8 @@ from app.schemas.customer_commerce import (
     CustomerOrderData,
     CustomerOrderItemData,
     CustomerPaymentData,
+    CustomerSourceEntitlementData,
+    CustomerSourceReleaseData,
 )
 from app.services import commerce_order_service as order_service
 from app.services import commerce_payment_service as payment_service
@@ -44,6 +48,11 @@ from app.services.customer_telegram_login_service import (
     create_customer_telegram_login_request,
     exchange_customer_telegram_login_request,
 )
+from app.services.source_artifact_storage import (
+    SourceArtifactStorage,
+    get_source_artifact_storage,
+)
+from app.services import source_delivery_service as source_delivery
 
 
 router = APIRouter(prefix="/customer", tags=["customer"])
@@ -123,6 +132,64 @@ def _customer_payment_data(
         cancelled_at=payment.cancelled_at,
         created_at=payment.created_at,
         updated_at=payment.updated_at,
+    )
+
+
+def _customer_source_entitlement_data(
+    db: Session,
+    entitlement,
+    *,
+    customer_id: int,
+    storage_available: bool,
+) -> CustomerSourceEntitlementData:
+    chain = source_delivery.get_canonical_customer_entitlement_chain(
+        db,
+        customer_id=customer_id,
+        entitlement_id=entitlement.id,
+    )
+    if chain is None:
+        raise HTTPException(status_code=503, detail="Entitlement belum tersedia.")
+    _, purchase, order, item = chain
+    releases = source_delivery.list_available_entitlement_releases(
+        db, entitlement=entitlement
+    )
+    can_download = (
+        storage_available
+        and entitlement.status is SourceEntitlementStatus.ACTIVE
+    )
+    return CustomerSourceEntitlementData(
+        entitlement_reference=entitlement.entitlement_reference,
+        purchase_reference=purchase.purchase_reference,
+        order_reference=order.order_reference,
+        product_slug=item.product_slug,
+        product_name=item.product_name,
+        plan_slug=item.plan_slug,
+        plan_name=item.plan_name,
+        offer_slug=item.offer_slug,
+        offer_name=item.offer_name,
+        entitlement_type=entitlement.entitlement_type,
+        entitlement_status=entitlement.status,
+        purchase_status=purchase.status,
+        purchased_at=purchase.purchased_at,
+        granted_at=entitlement.granted_at,
+        releases=[
+            CustomerSourceReleaseData(
+                release_reference=release.release_reference,
+                version=release.version,
+                status=release.status,
+                released_at=release.released_at,
+                checksum_sha256=release.checksum_sha256,
+                download_available=can_download,
+                download_url=(
+                    "/api/v1/customer/entitlements/"
+                    f"{entitlement.entitlement_reference}/releases/"
+                    f"{release.release_reference}/download"
+                    if can_download
+                    else None
+                ),
+            )
+            for release in releases
+        ],
     )
 
 
@@ -217,6 +284,116 @@ def get_my_payment(
             payment,
             order_reference=order.order_reference if order is not None else "",
         )
+    )
+
+
+@router.get(
+    "/entitlements",
+    response_model=ApiResponse[list[CustomerSourceEntitlementData]],
+)
+def list_my_source_entitlements(
+    db: Session = Depends(get_db),
+    current_customer: Customer = Depends(get_current_customer),
+    storage: SourceArtifactStorage | None = Depends(get_source_artifact_storage),
+) -> ApiResponse[list[CustomerSourceEntitlementData]]:
+    entitlements = source_delivery.list_customer_source_entitlements(
+        db, customer_id=current_customer.id
+    )
+    return ApiResponse(
+        data=[
+            _customer_source_entitlement_data(
+                db,
+                entitlement,
+                customer_id=current_customer.id,
+                storage_available=storage is not None,
+            )
+            for entitlement in entitlements
+        ]
+    )
+
+
+@router.get(
+    "/entitlements/{entitlement_reference}",
+    response_model=ApiResponse[CustomerSourceEntitlementData],
+)
+def get_my_source_entitlement(
+    entitlement_reference: str,
+    db: Session = Depends(get_db),
+    current_customer: Customer = Depends(get_current_customer),
+    storage: SourceArtifactStorage | None = Depends(get_source_artifact_storage),
+) -> ApiResponse[CustomerSourceEntitlementData]:
+    entitlement = source_delivery.get_customer_source_entitlement(
+        db,
+        customer_id=current_customer.id,
+        entitlement_reference=entitlement_reference,
+    )
+    if entitlement is None:
+        raise HTTPException(status_code=404, detail="Entitlement tidak ditemukan.")
+    return ApiResponse(
+        data=_customer_source_entitlement_data(
+            db,
+            entitlement,
+            customer_id=current_customer.id,
+            storage_available=storage is not None,
+        )
+    )
+
+
+@router.get(
+    "/entitlements/{entitlement_reference}/releases/{release_reference}/download",
+    response_model=None,
+)
+def download_my_source_release(
+    entitlement_reference: str,
+    release_reference: str,
+    db: Session = Depends(get_db),
+    current_customer: Customer = Depends(get_current_customer),
+    storage: SourceArtifactStorage | None = Depends(get_source_artifact_storage),
+) -> Response:
+    owned = source_delivery.get_owned_active_release(
+        db,
+        customer_id=current_customer.id,
+        entitlement_reference=entitlement_reference,
+        release_reference=release_reference,
+    )
+    if owned is None:
+        raise HTTPException(status_code=404, detail="Release tidak ditemukan.")
+    _, release = owned
+    if storage is None:
+        raise HTTPException(
+            status_code=503,
+            detail="Penyimpanan artifact belum dikonfigurasi.",
+        )
+    try:
+        download = storage.open_download(
+            artifact_reference=release.artifact_reference,
+            checksum_sha256=release.checksum_sha256,
+        )
+    except Exception as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Artifact belum dapat diunduh.",
+        ) from exc
+
+    safe_version = "".join(
+        character
+        for character in release.version
+        if character.isalnum() or character in {".", "_", "-"}
+    )
+    headers = {
+        "Cache-Control": "private, no-store",
+        "Content-Disposition": (
+            'attachment; filename="viralinmas-source-'
+            f"{safe_version or release.release_reference}.zip\""
+        ),
+        "X-Content-Type-Options": "nosniff",
+    }
+    if download.content_length is not None and download.content_length >= 0:
+        headers["Content-Length"] = str(download.content_length)
+    return StreamingResponse(
+        download.chunks,
+        media_type="application/zip",
+        headers=headers,
     )
 
 

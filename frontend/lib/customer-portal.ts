@@ -58,6 +58,34 @@ export type CustomerPayment = {
   updated_at: string;
 };
 
+export type CustomerSourceRelease = {
+  release_reference: string;
+  version: string;
+  status: "ACTIVE" | "RETIRED" | string;
+  released_at: string;
+  checksum_sha256: string | null;
+  download_available: boolean;
+  download_url: string | null;
+};
+
+export type CustomerSourceEntitlement = {
+  entitlement_reference: string;
+  purchase_reference: string;
+  order_reference: string;
+  product_slug: string;
+  product_name: string;
+  plan_slug: string;
+  plan_name: string;
+  offer_slug: string;
+  offer_name: string;
+  entitlement_type: "SOURCE_CODE" | string;
+  entitlement_status: "ACTIVE" | "REVOKED" | string;
+  purchase_status: "PAID" | string;
+  purchased_at: string;
+  granted_at: string;
+  releases: CustomerSourceRelease[];
+};
+
 export type TelegramLoginRequest = {
   challenge: string;
   start_parameter: string;
@@ -168,6 +196,23 @@ export function getCustomerPayment(reference: string) {
   );
 }
 
+export function listCustomerSourceEntitlements() {
+  return customerPortalRequest<CustomerSourceEntitlement[]>(
+    "/customer/entitlements",
+  );
+}
+
+export function getCustomerSourceEntitlement(reference: string) {
+  return customerPortalRequest<CustomerSourceEntitlement>(
+    `/customer/entitlements/${encodeURIComponent(reference)}`,
+  );
+}
+
+export function customerDownloadUrl(path: string): string {
+  const apiPath = path.startsWith("/api/v1") ? path.slice("/api/v1".length) : path;
+  return `${API_BASE_URL}${apiPath}`;
+}
+
 export function logoutCustomer() {
   return customerPortalRequest<{ message: string }>(
     "/customer/auth/logout",
@@ -204,6 +249,10 @@ export function statusLabel(status: string): string {
     INITIATED: "Diinisiasi",
     PENDING: "Menunggu",
     FAILED: "Gagal",
+    ACTIVE: "Aktif",
+    REVOKED: "Dicabut",
+    RETIRED: "Dipensiunkan",
+    SOURCE_CODE: "Source Code",
   };
   return map[status] ?? status;
 }

@@ -52,6 +52,7 @@ from app.services.commerce_order_payment_sync_service import (
     OrderPaymentSyncConflictError,
     synchronize_order_from_verified_payment,
 )
+from app.services.source_delivery_service import grant_paid_source_entitlements
 
 
 class ProviderWebhookReason(str, enum.Enum):
@@ -386,7 +387,10 @@ def process_provider_webhook(
 
     if normalized_status == NEUTRAL_PAID and payment.status is CommercePaymentStatus.PAID:
         try:
-            synchronize_order_from_verified_payment(db, payment=payment)
+            order, _ = synchronize_order_from_verified_payment(db, payment=payment)
+            # Provider-neutral post-purchase materialization only. Artifact
+            # bytes are never distributed from the webhook path.
+            grant_paid_source_entitlements(db, order=order)
         except OrderPaymentSyncConflictError:
             # A terminal/non-payable order must never be resurrected. The
             # verified event remains recorded, while the order stays intact.
