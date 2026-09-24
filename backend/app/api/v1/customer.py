@@ -32,6 +32,7 @@ from app.schemas.customer_commerce import (
     CustomerOrderData,
     CustomerOrderItemData,
     CustomerPaymentData,
+    CustomerRentalEntitlementData,
     CustomerSourceEntitlementData,
     CustomerSourceReleaseData,
 )
@@ -52,6 +53,7 @@ from app.services.source_artifact_storage import (
     SourceArtifactStorage,
     get_source_artifact_storage,
 )
+from app.services import rental_entitlement_service as rental_entitlements
 from app.services import source_delivery_service as source_delivery
 
 
@@ -90,6 +92,7 @@ def _customer_order_data(
                 plan_name=item.plan_name,
                 offer_name=item.offer_name,
                 offer_type=item.offer_type,
+                duration_days=item.duration_days,
                 quantity=item.quantity,
                 unit_amount=item.unit_amount,
                 line_total=item.line_total,
@@ -190,6 +193,41 @@ def _customer_source_entitlement_data(
             )
             for release in releases
         ],
+    )
+
+
+def _customer_rental_entitlement_data(
+    db: Session,
+    entitlement,
+    *,
+    customer_id: int,
+) -> CustomerRentalEntitlementData:
+    chain = rental_entitlements.get_canonical_customer_rental_chain(
+        db,
+        customer_id=customer_id,
+        entitlement_id=entitlement.id,
+    )
+    if chain is None:
+        raise HTTPException(
+            status_code=503,
+            detail="Rental entitlement belum tersedia.",
+        )
+    _, purchase, order, item = chain
+    return CustomerRentalEntitlementData(
+        entitlement_reference=entitlement.entitlement_reference,
+        purchase_reference=purchase.purchase_reference,
+        order_reference=order.order_reference,
+        product_slug=item.product_slug,
+        product_name=item.product_name,
+        plan_slug=item.plan_slug,
+        plan_name=item.plan_name,
+        offer_slug=item.offer_slug,
+        offer_name=item.offer_name,
+        entitlement_status=rental_entitlements.effective_rental_status(entitlement),
+        duration_days=entitlement.duration_days,
+        purchased_at=purchase.purchased_at,
+        starts_at=entitlement.starts_at,
+        expires_at=entitlement.expires_at,
     )
 
 
@@ -394,6 +432,58 @@ def download_my_source_release(
         download.chunks,
         media_type="application/zip",
         headers=headers,
+    )
+
+
+@router.get(
+    "/rentals",
+    response_model=ApiResponse[list[CustomerRentalEntitlementData]],
+)
+def list_my_rental_entitlements(
+    db: Session = Depends(get_db),
+    current_customer: Customer = Depends(get_current_customer),
+) -> ApiResponse[list[CustomerRentalEntitlementData]]:
+    entitlements = rental_entitlements.list_customer_rental_entitlements(
+        db,
+        customer_id=current_customer.id,
+    )
+    return ApiResponse(
+        data=[
+            _customer_rental_entitlement_data(
+                db,
+                entitlement,
+                customer_id=current_customer.id,
+            )
+            for entitlement in entitlements
+        ]
+    )
+
+
+@router.get(
+    "/rentals/{entitlement_reference}",
+    response_model=ApiResponse[CustomerRentalEntitlementData],
+)
+def get_my_rental_entitlement(
+    entitlement_reference: str,
+    db: Session = Depends(get_db),
+    current_customer: Customer = Depends(get_current_customer),
+) -> ApiResponse[CustomerRentalEntitlementData]:
+    entitlement = rental_entitlements.get_customer_rental_entitlement(
+        db,
+        customer_id=current_customer.id,
+        entitlement_reference=entitlement_reference,
+    )
+    if entitlement is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Rental entitlement tidak ditemukan.",
+        )
+    return ApiResponse(
+        data=_customer_rental_entitlement_data(
+            db,
+            entitlement,
+            customer_id=current_customer.id,
+        )
     )
 
 

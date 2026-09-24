@@ -52,11 +52,13 @@ from app.models import (
     CommercePaymentStatus,
     CommercePaymentWebhookEvent,
     CommercePaymentWebhookOutcome,
+    CommercePurchase,
     Customer,
     PlanCapability,
     Product,
     ProductOffer,
     ProductPlan,
+    RentalEntitlement,
 )
 from app.services import commerce_order_service as order_service
 from app.services import commerce_payment_service as payment_service
@@ -213,6 +215,8 @@ _MODELS = (
     CommerceOrderItem,
     CommercePayment,
     CommercePaymentWebhookEvent,
+    CommercePurchase,
+    RentalEntitlement,
 )
 
 

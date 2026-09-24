@@ -63,10 +63,12 @@ from app.models import (  # noqa: E402
     CommercePaymentStatus,
     CommercePaymentWebhookEvent,
     CommercePaymentWebhookOutcome,
+    CommercePurchase,
     Customer,
     Product,
     ProductOffer,
     ProductPlan,
+    RentalEntitlement,
 )
 from app.services import commerce_order_service as order_service  # noqa: E402
 from app.services import commerce_payment_service as payment_service  # noqa: E402
@@ -209,6 +211,41 @@ def _cleanup(engine) -> None:
         )
         payment_ids = [payment.id for payment in payments]
         payment_refs = [payment.payment_reference for payment in payments]
+        order_ids = [payment.order_id for payment in payments]
+        purchases = (
+            list(
+                db.scalars(
+                    select(CommercePurchase).where(
+                        CommercePurchase.order_id.in_(order_ids)
+                    )
+                ).all()
+            )
+            if order_ids
+            else []
+        )
+        purchase_ids = [purchase.id for purchase in purchases]
+        entitlements = (
+            list(
+                db.scalars(
+                    select(RentalEntitlement).where(
+                        RentalEntitlement.purchase_id.in_(purchase_ids)
+                    )
+                ).all()
+            )
+            if purchase_ids
+            else []
+        )
+        audit_resource_ids = payment_refs + [
+            purchase.purchase_reference for purchase in purchases
+        ] + [
+            entitlement.entitlement_reference for entitlement in entitlements
+        ]
+        for entitlement in entitlements:
+            db.delete(entitlement)
+        db.flush()
+        for purchase in purchases:
+            db.delete(purchase)
+        db.flush()
         if payment_ids:
             events = list(
                 db.scalars(
@@ -231,13 +268,13 @@ def _cleanup(engine) -> None:
         )
         for order in orders:
             db.delete(order)
-        if payment_refs:
+        if audit_resource_ids:
             from app.models import AuditLog
 
             audits = list(
                 db.scalars(
                     select(AuditLog).where(
-                        AuditLog.resource_id.in_(payment_refs)
+                        AuditLog.resource_id.in_(audit_resource_ids)
                     )
                 ).all()
             )

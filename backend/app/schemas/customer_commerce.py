@@ -6,6 +6,7 @@ from app.models import (
     CommerceOrderStatus,
     CommercePaymentStatus,
     CommercePurchaseStatus,
+    RentalEntitlementStatus,
     SourceArtifactReleaseStatus,
     SourceEntitlementStatus,
     SourceEntitlementType,
@@ -20,6 +21,7 @@ class CustomerOrderItemData(BaseModel):
     plan_name: str
     offer_name: str
     offer_type: str
+    duration_days: int | None
     quantity: int
     unit_amount: int
     line_total: int
@@ -78,3 +80,20 @@ class CustomerSourceEntitlementData(BaseModel):
     purchased_at: datetime
     granted_at: datetime
     releases: list[CustomerSourceReleaseData] = Field(default_factory=list)
+
+
+class CustomerRentalEntitlementData(BaseModel):
+    entitlement_reference: str
+    purchase_reference: str
+    order_reference: str
+    product_slug: str
+    product_name: str
+    plan_slug: str
+    plan_name: str
+    offer_slug: str
+    offer_name: str
+    entitlement_status: RentalEntitlementStatus
+    duration_days: int
+    purchased_at: datetime
+    starts_at: datetime
+    expires_at: datetime

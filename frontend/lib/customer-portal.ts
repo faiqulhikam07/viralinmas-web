@@ -26,6 +26,7 @@ export type CustomerOrderItem = {
   plan_name: string;
   offer_name: string;
   offer_type: string;
+  duration_days: number | null;
   quantity: number;
   unit_amount: number;
   line_total: number;
@@ -84,6 +85,23 @@ export type CustomerSourceEntitlement = {
   purchased_at: string;
   granted_at: string;
   releases: CustomerSourceRelease[];
+};
+
+export type CustomerRentalEntitlement = {
+  entitlement_reference: string;
+  purchase_reference: string;
+  order_reference: string;
+  product_slug: string;
+  product_name: string;
+  plan_slug: string;
+  plan_name: string;
+  offer_slug: string;
+  offer_name: string;
+  entitlement_status: "ACTIVE" | "EXPIRED" | string;
+  duration_days: number;
+  purchased_at: string;
+  starts_at: string;
+  expires_at: string;
 };
 
 export type TelegramLoginRequest = {
@@ -205,6 +223,18 @@ export function listCustomerSourceEntitlements() {
 export function getCustomerSourceEntitlement(reference: string) {
   return customerPortalRequest<CustomerSourceEntitlement>(
     `/customer/entitlements/${encodeURIComponent(reference)}`,
+  );
+}
+
+export function listCustomerRentalEntitlements() {
+  return customerPortalRequest<CustomerRentalEntitlement[]>(
+    "/customer/rentals",
+  );
+}
+
+export function getCustomerRentalEntitlement(reference: string) {
+  return customerPortalRequest<CustomerRentalEntitlement>(
+    `/customer/rentals/${encodeURIComponent(reference)}`,
   );
 }
 

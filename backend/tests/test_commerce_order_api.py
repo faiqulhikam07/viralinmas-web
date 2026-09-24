@@ -185,6 +185,7 @@ def test_owner_create_computes_server_totals() -> None:
             assert item["unit_amount"] == 50000
             assert item["line_total"] == 100000
             assert item["product_name"] == "order-widget"
+            assert item["duration_days"] == 30
         finally:
             teardown()
 
@@ -201,6 +202,76 @@ def test_client_totals_are_ignored() -> None:
             response = client.post("/api/v1/commerce/orders", json=payload)
             assert response.status_code == 201
             assert response.json()["data"]["order"]["total_amount"] == 100000
+        finally:
+            teardown()
+
+
+def test_client_cannot_override_rental_duration_snapshot() -> None:
+    with make_session() as db:
+        customer = seed_customer(db)
+        product, plan, offer = seed_catalog(db)
+        client = make_client(db)
+        try:
+            payload = order_payload(customer.id, product, plan, offer)
+            payload["items"][0]["duration_days"] = 3650
+            response = client.post("/api/v1/commerce/orders", json=payload)
+
+            assert response.status_code == 201
+            assert response.json()["data"]["order"]["items"][0]["duration_days"] == 30
+        finally:
+            teardown()
+
+
+def test_new_order_rejects_invalid_catalog_duration_semantics() -> None:
+    with make_session() as db:
+        customer = seed_customer(db)
+        product, plan, offer = seed_catalog(db)
+        client = make_client(db)
+        try:
+            offer.duration_days = 0
+            db.commit()
+            invalid_rental = client.post(
+                "/api/v1/commerce/orders",
+                json=order_payload(customer.id, product, plan, offer),
+            )
+            assert invalid_rental.status_code == 409
+
+            offer.offer_type = "source"
+            offer.duration_days = 30
+            db.commit()
+            invalid_source = client.post(
+                "/api/v1/commerce/orders",
+                json=order_payload(
+                    customer.id,
+                    product,
+                    plan,
+                    offer,
+                    request_id="req-invalid-source-duration",
+                ),
+            )
+            assert invalid_source.status_code == 409
+        finally:
+            teardown()
+
+
+def test_source_order_snapshot_keeps_duration_none() -> None:
+    with make_session() as db:
+        customer = seed_customer(db)
+        product, plan, offer = seed_catalog(db)
+        offer.offer_type = "source"
+        offer.duration_days = None
+        db.commit()
+        client = make_client(db)
+        try:
+            response = client.post(
+                "/api/v1/commerce/orders",
+                json=order_payload(customer.id, product, plan, offer),
+            )
+
+            assert response.status_code == 201
+            item = response.json()["data"]["order"]["items"][0]
+            assert item["offer_type"] == "source"
+            assert item["duration_days"] is None
         finally:
             teardown()
 

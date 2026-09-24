@@ -189,6 +189,7 @@ ORDER_ITEM_KEYS = {
     "plan_name",
     "offer_name",
     "offer_type",
+    "duration_days",
     "quantity",
     "unit_amount",
     "line_total",

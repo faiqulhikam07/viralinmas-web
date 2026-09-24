@@ -29,6 +29,7 @@ class PublicCheckoutItemData(BaseModel):
     plan_name: str
     offer_name: str
     offer_type: str
+    duration_days: int | None
     quantity: int
     unit_amount: int
     line_total: int
@@ -47,4 +48,3 @@ class PublicCheckoutData(BaseModel):
     paid_at: datetime | None
     item: PublicCheckoutItemData
     replayed: bool = False
-

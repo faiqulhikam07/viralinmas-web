@@ -1,9 +1,47 @@
 # Current Task
 
-**Status:** COM-011 — License / Delivery Entitlement V1 (DONE — LOCAL)
-**Updated:** 2026-09-24
+**Status:** COM-012 — Rental / Subscription Entitlement V1 (DONE — LOCAL)
+**Updated:** 2026-09-25
 
-## Active task: COM-011 — License / Delivery Entitlement V1
+## Active task: COM-012 — Rental / Subscription Entitlement V1
+
+- Baseline: `main @ d378c8a`; worktree clean at task start.
+- New orders now snapshot server-owned `ProductOffer.duration_days` into
+  nullable `CommerceOrderItem.duration_days`. RENTAL uses the existing catalog
+  validity bound of 1..3650 days;
+  SOURCE requires `NULL`; browser-supplied duration cannot control the value.
+- Historical RENTAL items with no duration snapshot fail closed. No catalog
+  lookup/backfill guesses a past commercial term.
+- Canonical PAID materialization remains provider-neutral and transaction
+  owned: SOURCE keeps its COM-011 purchase/delivery path, while RENTAL creates
+  exactly one `CommercePurchase` and one `RentalEntitlement` per order item.
+- `RentalEntitlement` uses an opaque public reference and composite foreign
+  keys to enforce purchase/customer and purchase/order/product/plan/offer
+  identity. Duration is bounded, expiry must follow start, and duplicate
+  entitlement per purchase is rejected by the database.
+- `starts_at` is canonical verified `paid_at`/`purchased_at`; `expires_at` is
+  exactly that timestamp plus the immutable duration. Customer reads report
+  effective `EXPIRED` at/after expiry even if the persisted row is still
+  `ACTIVE`; optional persistence is idempotent and no scheduler was added.
+- Owned APIs `GET /api/v1/customer/rentals[/{reference}]` and local
+  `/app/rentals` UI expose only public references, snapshots, duration,
+  timestamps, and effective status. Malformed/cross-customer access returns
+  `404`; there is no browser self-grant endpoint.
+- Migration `c8f3d2a5e1b7` is additive/reversible and chains directly from
+  `b7e2c1a4d9f0`; committed COM-011 migration is unchanged.
+- Validation PASS: 87 focused SQLite/backend tests (including COM-011
+  regression), 3 focused existing webhook retry/status tests, and 2 real
+  disposable PostgreSQL constraint/concurrency tests. Fresh PostgreSQL 18
+  upgrade, `alembic check`, downgrade to `b7e2c1a4d9f0`, schema-removal
+  inspection, re-upgrade, and final check all passed. Backend compileall,
+  frontend ESLint, and `tsc --noEmit` passed.
+- No provisioning, invite link, Telegram/Bot API call, BotInstance mutation,
+  auto-renew, extension, period merge/stack, or invented refund lifecycle.
+- COM-008/COM-009 remain `PROSES`; no real DOKU retest was needed.
+- No deploy, production access/migration, Payment Bot/9Router change, secret
+  access, or Git mutation.
+
+## Previous task: COM-011 — License / Delivery Entitlement V1
 
 - Baseline: `main @ 95fdea9`; worktree clean at task start.
 - Added canonical `CommercePurchase` and `SourceDeliveryEntitlement` records
@@ -34,7 +72,8 @@
   mismatch attacks + corrupt-chain storage guard included) and 111
   webhook/checkout/customer regression PASS; PostgreSQL relational + race 2
   PASS. Frontend was unchanged by FIX 2; prior lint and `tsc --noEmit` remain.
-- RENTAL provisioning is untouched and remains COM-012. License terms,
+- COM-011 did not implement RENTAL. COM-012 now supplies the commercial rental
+  entitlement only; real provisioning remains deferred. License terms,
   update/support policy, artifact build process, and storage adapter remain
   explicit future decisions.
 - No deploy, production access/migration, real DOKU call, Telegram live action,

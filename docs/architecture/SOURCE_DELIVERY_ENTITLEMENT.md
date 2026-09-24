@@ -14,8 +14,9 @@ Customer
   → customer-owned download boundary
 ```
 
-This domain is separate from Payment Bot `VipEntitlement`. RENTAL subscription
-and bot provisioning remain COM-012 and are not created here.
+This domain is separate from Payment Bot `VipEntitlement`. COM-012 now creates
+its own provider-neutral `RentalEntitlement`; bot provisioning remains a later
+boundary and is never performed by SOURCE delivery.
 
 ## Canonical records
 
@@ -118,4 +119,5 @@ change.
 - sanitized artifact build/release process;
 - storage provider, retention, signed/streamed delivery implementation;
 - revocation/refund effects;
-- RENTAL subscription and BotInstance provisioning (COM-012).
+- Rental provisioning and BotInstance lifecycle after the COM-012 commercial
+  entitlement boundary.

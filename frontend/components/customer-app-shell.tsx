@@ -43,6 +43,15 @@ function IconCode() {
   );
 }
 
+function IconClock() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="12" r="9" />
+      <polyline points="12 7 12 12 15 14" />
+    </svg>
+  );
+}
+
 function IconLogout() {
   return (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -71,6 +80,7 @@ export function CustomerAppShell({ user, children }: Props) {
     { href: "/app/orders", label: "Pesanan", icon: <IconPackage /> },
     { href: "/app/payments", label: "Pembayaran", icon: <IconCreditCard /> },
     { href: "/app/purchases", label: "Source Code", icon: <IconCode /> },
+    { href: "/app/rentals", label: "Rental", icon: <IconClock /> },
   ];
 
   function isActive(href: string) {

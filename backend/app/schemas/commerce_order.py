@@ -45,6 +45,7 @@ class OrderItemData(BaseModel):
     plan_name: str
     offer_name: str
     offer_type: str
+    duration_days: int | None
     quantity: int
     unit_amount: int
     line_total: int

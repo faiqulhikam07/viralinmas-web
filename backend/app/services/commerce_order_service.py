@@ -14,6 +14,7 @@ from app.models import (
     Customer,
     Product,
     ProductOffer,
+    ProductOfferType,
     ProductPlan,
 )
 
@@ -255,6 +256,30 @@ def create_order(
                     "Offer tidak termasuk dalam Plan yang dipilih."
                 )
 
+            offer_type = (
+                offer.offer_type.value
+                if hasattr(offer.offer_type, "value")
+                else str(offer.offer_type)
+            ).lower()
+            if offer_type == ProductOfferType.RENTAL.value:
+                if (
+                    not isinstance(offer.duration_days, int)
+                    or isinstance(offer.duration_days, bool)
+                    or not 1 <= offer.duration_days <= 3650
+                ):
+                    raise OrderConflictError(
+                        "Offer RENTAL tidak memiliki duration_days yang valid."
+                    )
+                duration_days = offer.duration_days
+            elif offer_type == ProductOfferType.SOURCE.value:
+                if offer.duration_days is not None:
+                    raise OrderConflictError(
+                        "Offer SOURCE tidak boleh memiliki duration_days."
+                    )
+                duration_days = None
+            else:
+                raise OrderConflictError("Tipe offer tidak didukung.")
+
             line_total = quantity * unit_amount
             if line_total > _MONEY_UPPER_BOUND:
                 raise OrderConflictError("line_total melebihi batas wajar.")
@@ -273,9 +298,8 @@ def create_order(
                     "product_name": product.name,
                     "plan_name": plan.name,
                     "offer_name": offer.name,
-                    "offer_type": offer.offer_type.value
-                    if hasattr(offer.offer_type, "value")
-                    else str(offer.offer_type),
+                    "offer_type": offer_type,
+                    "duration_days": duration_days,
                     "quantity": quantity,
                     "unit_amount": unit_amount,
                     "line_total": line_total,

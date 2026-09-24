@@ -146,6 +146,14 @@ class CommerceOrderItem(Base):
             f"line_total <= {_MONEY_UPPER_BOUND}",
             name="ck_commerce_order_items_line_bound",
         ),
+        CheckConstraint(
+            "duration_days IS NULL OR duration_days BETWEEN 1 AND 3650",
+            name="ck_commerce_order_items_duration_days",
+        ),
+        CheckConstraint(
+            "LOWER(offer_type) <> 'source' OR duration_days IS NULL",
+            name="ck_commerce_order_items_source_duration_null",
+        ),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
@@ -170,6 +178,7 @@ class CommerceOrderItem(Base):
     plan_name: Mapped[str] = mapped_column(String(120), nullable=False)
     offer_name: Mapped[str] = mapped_column(String(160), nullable=False)
     offer_type: Mapped[str] = mapped_column(String(20), nullable=False)
+    duration_days: Mapped[int | None] = mapped_column(Integer, nullable=True)
     quantity: Mapped[int] = mapped_column(Integer, nullable=False)
     unit_amount: Mapped[int] = mapped_column(BigInteger, nullable=False)
     line_total: Mapped[int] = mapped_column(BigInteger, nullable=False)

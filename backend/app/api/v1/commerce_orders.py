@@ -43,6 +43,7 @@ def _order_data(
                 plan_name=item.plan_name,
                 offer_name=item.offer_name,
                 offer_type=item.offer_type,
+                duration_days=item.duration_days,
                 quantity=item.quantity,
                 unit_amount=item.unit_amount,
                 line_total=item.line_total,

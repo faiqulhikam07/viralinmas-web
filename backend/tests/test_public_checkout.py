@@ -28,11 +28,13 @@ from app.models import (
     CommercePayment,
     CommercePaymentStatus,
     CommercePaymentWebhookEvent,
+    CommercePurchase,
     Customer,
     CustomerSession,
     Product,
     ProductOffer,
     ProductPlan,
+    RentalEntitlement,
 )
 from app.services.commerce_payment_providers import (
     PaymentProviderRequest,
@@ -88,6 +90,8 @@ def make_session() -> Session:
         CommerceOrderItem,
         CommercePayment,
         CommercePaymentWebhookEvent,
+        CommercePurchase,
+        RentalEntitlement,
     ):
         table = model.__table__.to_metadata(metadata)
         for column in table.columns:
@@ -213,6 +217,7 @@ def test_valid_checkout_is_server_priced_snapshotted_and_safe() -> None:
             "plan_name": "Pro",
             "offer_name": "Rental 30 Hari",
             "offer_type": "rental",
+            "duration_days": 30,
             "quantity": 1,
             "unit_amount": 125_000,
             "line_total": 125_000,
@@ -227,7 +232,12 @@ def test_price_and_provider_tampering_are_rejected() -> None:
     with make_session() as db:
         _, _, _, _, token = seed(db)
         client = client_for(db, FakeDOKUProvider())
-        for injected in ({"price": 1}, {"unit_amount": 1}, {"provider": "EVIL"}):
+        for injected in (
+            {"price": 1},
+            {"unit_amount": 1},
+            {"provider": "EVIL"},
+            {"duration_days": 3650},
+        ):
             response = client.post(
                 "/api/v1/checkout",
                 json=payload(**injected),

@@ -1,7 +1,7 @@
 # WEB Chat Context
 
-**Updated:** 2026-09-24
-**Status:** COM-011 — License / Delivery Entitlement V1 (local implementation)
+**Updated:** 2026-09-25
+**Status:** COM-012 — Rental / Subscription Entitlement V1 (DONE — LOCAL)
 
 ## Purpose
 
@@ -25,6 +25,42 @@ source of truth.
   and e-wallet. Real `SUCCESS` → webhook → canonical `PAID` remains unproven;
   COM-008 and COM-009 remain `PROSES`.
 
+## COM-012 — Rental entitlement V1
+
+- Baseline `main @ d378c8a`; local migration head is `c8f3d2a5e1b7`, chained
+  directly from committed COM-011 head `b7e2c1a4d9f0`.
+- New order creation copies RENTAL `duration_days` from server-owned catalog
+  data into the immutable order item. RENTAL uses the existing catalog validity
+  bound of 1..3650 days; SOURCE is
+  always `NULL`; client input cannot choose the duration.
+- Historical RENTAL rows without a snapshot fail closed and are not inferred
+  from today's catalog. Any evidence-backed backfill remains separate.
+- Provider-neutral PAID materialization now routes immutable items: SOURCE
+  keeps COM-011 behavior; RENTAL creates one existing `CommercePurchase` plus
+  one `RentalEntitlement`. The whole payment/order/purchase/entitlement flow
+  remains in the webhook transaction.
+- Rental rows bind purchase/customer/order/product/plan/offer using composite
+  database foreign keys and are unique per purchase. Order locking and unique
+  constraints make retry/concurrent webhook delivery idempotent.
+- Rental starts at verified canonical `paid_at`/`purchased_at`, expires at that
+  instant plus the snapshot duration, and is effectively EXPIRED at or after
+  expiry even without a scheduler. Optional persistence is idempotent; no
+  worker/cron/runtime was added.
+- Owned reads are `GET /api/v1/customer/rentals` and
+  `GET /api/v1/customer/rentals/{reference}`; local UI is `/app/rentals`.
+  Responses omit numeric IDs/provider/provisioning data and cross-customer or
+  malformed references fail as `404`. Public-storefront `/app` blocking is
+  unchanged.
+- No real bot/Telegram provisioning, invite link, BotInstance action,
+  auto-renew, extension, period merge/stack, or fake success was added.
+- Validation: focused backend/COM-011 regression 87 PASS; existing webhook
+  retry/status focus 3 PASS; disposable PostgreSQL 18 fresh upgrade/check,
+  direct constraint + two-session concurrency 2 PASS, downgrade/removal
+  inspection/re-upgrade/final check PASS; compileall, frontend ESLint, and
+  `tsc --noEmit` PASS.
+- COM-008/COM-009 remain PROSES. No production access/migration, deploy, real
+  DOKU call, Payment Bot/9Router mutation, secret read, or Git mutation.
+
 ## COM-011 — Source delivery entitlement V1
 
 - Baseline `main @ 95fdea9`; migration head in this local batch is
@@ -46,8 +82,9 @@ source of truth.
 - Customer read UI is `/app/purchases`. No storage provider is selected, so the
   secure download boundary fails closed (`download_available=false`, verified
   endpoint `503`) and no fake ZIP is produced.
-- RENTAL/COM-012, license/update/support policy, artifact sanitization build,
-  storage adapter, refund/revocation effects, and deployment remain separate.
+- Rental provisioning after the COM-012 commercial entitlement, license/update/
+  support policy, artifact sanitization build, storage adapter,
+  refund/revocation effects, and deployment remain separate.
 - Validation after relational FIX 2: COM-011 SQLite 28 PASS (FK enabled, six
   direct mismatch attacks + defense-in-depth storage guard); related
   webhook/checkout/customer 111 PASS; disposable PostgreSQL 18 fresh upgrade,

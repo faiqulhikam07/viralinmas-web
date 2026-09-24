@@ -79,6 +79,11 @@ from app.models.source_delivery import (
     SourceEntitlementType,
 )
 
+from app.models.rental_entitlement import (
+    RentalEntitlement,
+    RentalEntitlementStatus,
+)
+
 from app.models.vip_package import (
     VipPackage,
 )
@@ -229,6 +234,8 @@ __all__ = [
     "SourceDeliveryEntitlementRelease",
     "SourceEntitlementStatus",
     "SourceEntitlementType",
+    "RentalEntitlement",
+    "RentalEntitlementStatus",
     "VipPackage",
     "PaymentTransaction",
     "TransactionItem",
