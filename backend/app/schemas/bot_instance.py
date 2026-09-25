@@ -12,6 +12,13 @@ class BotInstanceOwnership(str, enum.Enum):
     INTERNAL = "internal"
 
 
+class BotInstanceReleaseState(str, enum.Enum):
+    UNASSIGNED = "UNASSIGNED"
+    CURRENT = "CURRENT"
+    NON_CURRENT = "NON_CURRENT"
+    INACTIVE_SELECTED = "INACTIVE_SELECTED"
+
+
 class BotInstanceCreate(BaseModel):
     instance_key: str = Field(min_length=1, max_length=100, pattern=_KEY_PATTERN)
     definition_id: int = Field(gt=0)
@@ -39,6 +46,10 @@ class BotInstanceUpdate(BaseModel):
     is_active: bool
 
 
+class BotInstanceReleaseAssign(BaseModel):
+    release_id: int = Field(gt=0)
+
+
 class BotInstanceData(BaseModel):
     id: int
     instance_key: str
@@ -46,6 +57,10 @@ class BotInstanceData(BaseModel):
     definition_key: str
     release_id: int | None
     release_version: str | None
+    selected_release_active: bool | None
+    current_release_id: int | None
+    current_release_version: str | None
+    release_state: BotInstanceReleaseState
     ownership: BotInstanceOwnership
     customer_id: int | None
     customer_telegram_user_id: int | None
@@ -66,3 +81,22 @@ class BotInstanceLifecycleData(BaseModel):
     id: int
     is_active: bool
     changed: bool
+
+
+class BotInstanceReleaseAssignmentData(BaseModel):
+    id: int
+    release_id: int
+    release_version: str
+    changed: bool
+
+
+class BotInstanceReleaseHistoryData(BaseModel):
+    id: int
+    bot_instance_id: int
+    definition_id: int
+    from_release_id: int | None
+    from_release_version: str | None
+    to_release_id: int | None
+    to_release_version: str | None
+    changed_by_admin_id: int
+    created_at: datetime

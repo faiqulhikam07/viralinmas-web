@@ -7,9 +7,14 @@ import { useRouter } from "next/navigation";
 import { AppShell } from "@/components/app-shell";
 import { AuthUser, getMe } from "@/lib/api";
 import {
+  assignBotInstanceRelease,
   BotInstance,
+  BotInstanceRelease,
+  BotInstanceReleaseHistory,
   changeBotInstanceLifecycle,
   getBotInstance,
+  listBotInstanceReleaseHistory,
+  listBotInstanceReleases,
 } from "@/lib/bot-instances";
 
 function dateTime(value: string | null): string {
@@ -26,6 +31,9 @@ export default function BotInstanceDetailPage({
   const router = useRouter();
   const [user, setUser] = useState<AuthUser | null>(null);
   const [instance, setInstance] = useState<BotInstance | null>(null);
+  const [releases, setReleases] = useState<BotInstanceRelease[]>([]);
+  const [history, setHistory] = useState<BotInstanceReleaseHistory[]>([]);
+  const [selectedReleaseId, setSelectedReleaseId] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -36,6 +44,13 @@ export default function BotInstanceDetailPage({
   const loadInstance = useCallback(async () => {
     const response = await getBotInstance(Number(id));
     setInstance(response.data);
+    setSelectedReleaseId(response.data.release_id?.toString() ?? "");
+    const [releaseResponse, historyResponse] = await Promise.all([
+      listBotInstanceReleases(response.data.definition_id),
+      listBotInstanceReleaseHistory(response.data.id),
+    ]);
+    setReleases(releaseResponse.data);
+    setHistory(historyResponse.data);
   }, [id]);
 
   useEffect(() => {
@@ -81,6 +96,38 @@ export default function BotInstanceDetailPage({
       );
     } catch (e) {
       setError(e instanceof Error ? e.message : "Gagal mengubah lifecycle.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function assignRelease() {
+    if (!instance || !isOwner || !selectedReleaseId) return;
+    const target = releases.find(
+      (release) => release.id === Number(selectedReleaseId),
+    );
+    if (!target) return;
+    if (
+      !window.confirm(
+        `Pilih release ${target.version} untuk ${instance.instance_key}? ` +
+          "Ini hanya mengubah metadata control plane dan tidak menjalankan deployment.",
+      )
+    ) {
+      return;
+    }
+    setError("");
+    setSuccess("");
+    setBusy(true);
+    try {
+      const response = await assignBotInstanceRelease(instance.id, target.id);
+      await loadInstance();
+      setSuccess(
+        response.data.changed
+          ? `Selected release diubah ke ${response.data.release_version}.`
+          : "Selected release tidak berubah.",
+      );
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Gagal memilih release.");
     } finally {
       setBusy(false);
     }
@@ -153,12 +200,30 @@ export default function BotInstanceDetailPage({
               </strong>
             </div>
             <div className="moduleRow">
-              <span>Release</span>
+              <span>Selected release</span>
               <strong>
                 {instance.release_id
                   ? `${instance.release_version ?? "Tanpa versi"} (#${instance.release_id})`
                   : "Tidak dipin ke release"}
               </strong>
+            </div>
+            <div className="moduleRow">
+              <span>Definition current release</span>
+              <strong>
+                {instance.current_release_id
+                  ? `${instance.current_release_version ?? "Tanpa versi"} (#${instance.current_release_id})`
+                  : "Belum ditetapkan"}
+              </strong>
+            </div>
+            <div className="moduleRow">
+              <span>Release alignment</span>
+              <span
+                className={`pill ${
+                  instance.release_state === "CURRENT" ? "online" : "offline"
+                }`}
+              >
+                {instance.release_state}
+              </span>
             </div>
             <div className="moduleRow">
               <span>Dibuat</span>
@@ -171,7 +236,43 @@ export default function BotInstanceDetailPage({
           </div>
 
           {isOwner ? (
-            <div className="botActions" style={{ marginTop: "12px" }}>
+            <div style={{ marginTop: "12px" }}>
+              <label className="fieldLabel" htmlFor="selected-release">
+                Pilih active release
+              </label>
+              <div className="botActions">
+                <select
+                  id="selected-release"
+                  value={selectedReleaseId}
+                  disabled={busy}
+                  onChange={(event) => setSelectedReleaseId(event.target.value)}
+                >
+                  <option value="">Pilih release</option>
+                  {releases.map((release) => (
+                    <option
+                      key={release.id}
+                      value={release.id}
+                      disabled={!release.is_active}
+                    >
+                      {release.version}
+                      {release.is_current ? " — current" : ""}
+                      {!release.is_active ? " — inactive" : ""}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  className="primaryButton"
+                  disabled={busy || !selectedReleaseId}
+                  onClick={assignRelease}
+                >
+                  {busy ? "Memproses..." : "Simpan Selected Release"}
+                </button>
+              </div>
+              <p className="muted">
+                Perubahan ini tidak menjalankan, memasang, atau men-deploy runtime bot.
+              </p>
+              <div className="botActions">
               <button
                 type="button"
                 className={instance.is_active ? "dangerButton" : "secondaryButton"}
@@ -184,12 +285,38 @@ export default function BotInstanceDetailPage({
                     ? "Nonaktifkan Instance"
                     : "Aktifkan Instance"}
               </button>
+              </div>
             </div>
           ) : (
             <p className="muted" style={{ marginTop: "12px" }}>
               ADMIN memiliki akses baca. Perubahan lifecycle hanya dapat dilakukan OWNER.
             </p>
           )}
+        </section>
+      )}
+
+      {instance && (
+        <section className="card dashboardSection">
+          <p className="eyebrow">RELEASE HISTORY</p>
+          <h2>Selected release transitions</h2>
+          {history.length === 0 ? (
+            <p className="muted">Belum ada release transition.</p>
+          ) : (
+            <div className="moduleList">
+              {history.map((event) => (
+                <div className="moduleRow" key={event.id}>
+                  <span>{dateTime(event.created_at)}</span>
+                  <strong>
+                    {event.from_release_version ?? "Unassigned"} →{" "}
+                    {event.to_release_version ?? "Unassigned"}
+                  </strong>
+                </div>
+              ))}
+            </div>
+          )}
+          <p className="muted">
+            Riwayat ini mencatat pilihan metadata control plane, bukan hasil deployment.
+          </p>
         </section>
       )}
 

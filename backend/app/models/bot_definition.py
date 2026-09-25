@@ -66,6 +66,11 @@ class BotDefinitionRelease(Base):
     __tablename__ = "bot_definition_releases"
     __table_args__ = (
         UniqueConstraint(
+            "id",
+            "definition_id",
+            name="uq_bot_definition_releases_id_definition",
+        ),
+        UniqueConstraint(
             "definition_id",
             "version",
             name="uq_bot_definition_releases_definition_version",

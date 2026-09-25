@@ -1,7 +1,7 @@
 # WEB Chat Context
 
 **Updated:** 2026-09-25
-**Status:** COM-012 — Rental / Subscription Entitlement V1 (DONE — LOCAL)
+**Status:** RENT-003 — Version / Release Tracking + Upgrade Safety V1 (DONE — LOCAL)
 
 ## Purpose
 
@@ -24,6 +24,36 @@ source of truth.
 - DOKU sandbox create works and the reachable staging checkout displays QRIS
   and e-wallet. Real `SUCCESS` → webhook → canonical `PAID` remains unproven;
   COM-008 and COM-009 remain `PROSES`.
+
+## RENT-003 — BotInstance release tracking V1
+
+- Baseline `main @ 41c894b`; local migration head `d9a4e6f1b2c3` follows
+  COM-012 `c8f3d2a5e1b7`.
+- Database composite identity proves that `BotInstance.release_id` belongs to
+  the same `definition_id`. Structured append-only release history also binds
+  instance, from-release, and to-release to that same definition.
+- OWNER can explicitly select or switch to an active same-definition release.
+  Active non-current selection remains allowed for deliberate rollback/manual
+  choice. Same-target retries make no new history/audit event; ADMIN is read
+  only. Row locking plus relational constraints protects concurrent retries.
+- Instance reads/UI distinguish selected release from definition current
+  release and report `UNASSIGNED`, `CURRENT`, `NON_CURRENT`, or
+  `INACTIVE_SELECTED`. Changing current or deactivating a selected historical
+  release never silently moves an instance.
+- These values are control-plane selections only. They do not mean deployed,
+  installed, running, or successfully upgraded. No provisioning/runtime call,
+  token/config intake, filesystem action, Telegram API action, or payment
+  webhook integration was added.
+- Validation PASS: focused SQLite BotDefinition/BotInstance 42, disposable
+  PostgreSQL constraint/concurrency 2, fresh migration/check and clean
+  downgrade/re-upgrade, compileall, focused frontend ESLint, and TypeScript.
+- RENT-004 provisioning and RENT-005 secure token intake remain `PLANNING`.
+  COM-012 remains entitlement-only and does not auto-create BotInstances.
+- Checklist COM-013/014 now reflects implemented/operational customer login
+  and session evidence. COM-015/016 reflect local implementation only because
+  public-storefront production still blocks `/app`.
+- No production access/migration, deploy, Payment Bot/9Router mutation,
+  Telegram/live mutation, secret read, or Git mutation.
 
 ## COM-012 — Rental entitlement V1
 

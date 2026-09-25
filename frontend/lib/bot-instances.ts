@@ -39,6 +39,10 @@ export type BotInstance = {
   definition_key: string;
   release_id: number | null;
   release_version: string | null;
+  selected_release_active: boolean | null;
+  current_release_id: number | null;
+  current_release_version: string | null;
+  release_state: "UNASSIGNED" | "CURRENT" | "NON_CURRENT" | "INACTIVE_SELECTED";
   ownership: BotInstanceOwnership;
   customer_id: number | null;
   customer_telegram_user_id: number | null;
@@ -60,6 +64,25 @@ export type BotInstanceLifecycle = {
   id: number;
   is_active: boolean;
   changed: boolean;
+};
+
+export type BotInstanceReleaseAssignment = {
+  id: number;
+  release_id: number;
+  release_version: string;
+  changed: boolean;
+};
+
+export type BotInstanceReleaseHistory = {
+  id: number;
+  bot_instance_id: number;
+  definition_id: number;
+  from_release_id: number | null;
+  from_release_version: string | null;
+  to_release_id: number | null;
+  to_release_version: string | null;
+  changed_by_admin_id: number;
+  created_at: string;
 };
 
 async function botInstanceRequest<T>(
@@ -103,6 +126,17 @@ export const changeBotInstanceLifecycle = (id: number, isActive: boolean) =>
     method: "POST",
     body: JSON.stringify({ is_active: isActive }),
   });
+
+export const assignBotInstanceRelease = (id: number, releaseId: number) =>
+  botInstanceRequest<BotInstanceReleaseAssignment>(`/bot-instances/${id}/release`, {
+    method: "POST",
+    body: JSON.stringify({ release_id: releaseId }),
+  });
+
+export const listBotInstanceReleaseHistory = (id: number) =>
+  botInstanceRequest<BotInstanceReleaseHistory[]>(
+    `/bot-instances/${id}/release-history`,
+  );
 
 export const listBotInstanceDefinitions = () =>
   botInstanceRequest<BotInstanceDefinition[]>("/bot-definitions");

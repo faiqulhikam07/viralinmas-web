@@ -1,9 +1,46 @@
 # Current Task
 
-**Status:** COM-012 — Rental / Subscription Entitlement V1 (DONE — LOCAL)
+**Status:** RENT-003 — Version / Release Tracking + Upgrade Safety V1 (DONE — LOCAL)
 **Updated:** 2026-09-25
 
-## Active task: COM-012 — Rental / Subscription Entitlement V1
+## Active task: RENT-003 — Version / Release Tracking + Upgrade Safety V1
+
+- Baseline: `main @ 41c894b`; worktree clean at task start. Local migration
+  head is now `d9a4e6f1b2c3`, directly after COM-012 head `c8f3d2a5e1b7`.
+- `BotDefinitionRelease` now has database identity `UNIQUE (id,
+  definition_id)`. `BotInstance (release_id, definition_id)` references that
+  composite identity, so a release from another definition is rejected by
+  SQLite and PostgreSQL even through a direct database write. `release_id`
+  remains nullable for intentionally unassigned instances.
+- Explicit `OWNER` selection can assign or switch to any active release from
+  the same definition. `ADMIN` remains read-only. Same-target retry is
+  idempotent; changing a definition's current release never moves instances.
+- `bot_instance_release_history` is an append-only structured transition log.
+  Composite foreign keys bind the instance and both from/to releases to the
+  same definition; successful create-with-release or later switch appends one
+  event, while same-target retry appends none. A normal `AuditLog` is also
+  written for a real post-create release change.
+- Instance reads expose selected release, definition current release, and
+  honest control-plane state: `UNASSIGNED`, `CURRENT`, `NON_CURRENT`, or
+  `INACTIVE_SELECTED`. No deployed/running/installed-version claim is made.
+- Admin detail UI shows the read model and deterministic history. OWNER gets
+  active same-definition choices with explicit confirmation; ADMIN can inspect
+  but cannot mutate. The UI states that this performs no runtime deployment.
+- Migration validates existing assignment rows before adding constraints and
+  fails closed on mismatch. Fresh disposable PostgreSQL 18 upgrade/check,
+  downgrade to `c8f3d2a5e1b7`, re-upgrade/check, direct composite-FK test, and
+  two-session same-target locking/idempotency test passed.
+- Validation PASS: 42 focused BotDefinition/BotInstance SQLite tests, 2
+  PostgreSQL constraint/concurrency tests, backend compileall, frontend
+  focused ESLint, and `tsc --noEmit`.
+- RENT-004 isolated provisioning and RENT-005 secure token intake remain
+  `PLANNING`. COM-012 entitlements do not create a BotInstance. No runtime,
+  Telegram, filesystem, PM2, Docker, Payment Bot, or 9Router action was added.
+- COM-008/COM-009 remain `PROSES`; no real SUCCESS→webhook→PAID proof was
+  claimed. No deploy, production access/migration, secret access, or Git
+  mutation occurred.
+
+## Previous task: COM-012 — Rental / Subscription Entitlement V1
 
 - Baseline: `main @ d378c8a`; worktree clean at task start.
 - New orders now snapshot server-owned `ProductOffer.duration_days` into

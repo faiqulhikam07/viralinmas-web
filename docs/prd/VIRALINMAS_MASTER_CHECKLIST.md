@@ -279,10 +279,10 @@ Status exit criteria:
 | COM-010 | Purchase | PROSES | Public Checkout V1 is deployed on the split topology with Telegram customer session, server-derived ProductOffer price/snapshot, atomic/idempotent Order→Payment, server-selected `DOKU_CHECKOUT_SANDBOX`, persisted validated checkout URL, owned status API, and informational return page. Owner evidence: DOKU sandbox create works, staging checkout is reachable, QRIS + e-wallet are shown. Real SUCCESS→webhook→canonical PAID and fulfillment remain unproven/out of scope. Local evidence remains focused 181 + post-fix 112, full backend 1573/21 skipped, PostgreSQL race/Alembic proof, frontend lint/TS/build/browser PASS; Payment Bot untouched |
 | COM-011 | License/delivery entitlement | DONE (LOCAL) | Canonical PAID SOURCE_CODE purchase → owned entitlement; portable composite UNIQUE/FK enforcement for order/customer/item/payment/purchase and entitlement↔release product-plan identity; defense-in-depth owned read/download chain; versioned sanitized artifact metadata + explicit grants; secure storage boundary fails closed; SQLite 28 + related regression 111 + PostgreSQL relational/race 2 + migration roundtrip/check PASS; no deploy/artifact/secret |
 | COM-012 | Subscription | DONE (LOCAL) | Canonical PAID RENTAL → existing per-item `CommercePurchase` → opaque customer-owned `RentalEntitlement`; immutable server-side `duration_days` order snapshot, exact paid-time start/expiry, effective ACTIVE/EXPIRED reads without scheduler, composite purchase/customer/commerce-identity FKs + unique purchase grant, retry/concurrency-safe provider-neutral transaction; owned API + local `/app/rentals`; focused backend 87 + webhook 3 + PostgreSQL constraint/race 2, fresh upgrade/check/downgrade/re-upgrade, frontend lint/TS PASS; no provisioning, renewal, backfill guess, deploy, or production migration |
-| COM-013 | Customer Telegram login request | PLANNING | Short-lived/single-use |
-| COM-014 | Customer session | PLANNING | HttpOnly/SameSite |
-| COM-015 | `/app` dashboard | PLANNING | Customer |
-| COM-016 | Order/payment history | PLANNING | Customer |
+| COM-013 | Customer Telegram login request | DONE | Short-lived, single-use request/proof flow implemented; dedicated customer login bot runtime is operational in production; no Payment Bot coupling |
+| COM-014 | Customer session | DONE | Hashed server session with HttpOnly/SameSite cookie implemented and used by production public checkout login; no token exposed to frontend storage |
+| COM-015 | `/app` dashboard | DONE (LOCAL) | Customer dashboard and shell implemented/tested locally; `public-storefront` deployment mode still blocks `/app`, so no production portal claim |
+| COM-016 | Order/payment history | DONE (LOCAL) | Owned order/payment list + detail API/UI implemented with cross-customer fail-closed reads; production `/app` remains blocked |
 | COM-017 | Purchase/download | PROSES | COM-011 adds customer-owned purchase/entitlement metadata UI and gated download boundary; real sanitized artifact storage/delivery remains undecided |
 | COM-018 | Subscription view | PROSES | COM-012 adds local customer-owned `/app/rentals` active/expired view; public customer-portal deployment remains a separate decision |
 | COM-019 | Customer support | PLANNING | Portal |
@@ -296,7 +296,7 @@ Status exit criteria:
 |---|---|---|---|
 | RENT-001 | BotDefinition / release model | DONE | Runtime metadata; corrected baseline: 1273 passed / 17 skipped with explicit test environment |
 | RENT-002 | BotInstance | DONE | Customer/internal control-plane metadata; immutable key; Definition + optional matching Release; active/inactive; OWNER mutation / ADMIN read; migration `1e2f3a4b5c6d`; PG proof + regression + browser QA PASS; tanpa runtime/provisioning/token/secret |
-| RENT-003 | Version/release tracking | PLANNING | Upgrade safety |
+| RENT-003 | Version/release tracking | DONE (LOCAL) | Composite DB release↔definition integrity; OWNER explicit active-release assign/switch with row lock + idempotent retry; structured same-definition transition history; selected/current drift states including inactive warning; ADMIN read-only UI/API; migration `d9a4e6f1b2c3`; SQLite 42 + PostgreSQL constraint/concurrency 2 + migration roundtrip/check + frontend lint/TS PASS; control-plane only, no provisioning/deploy/token/secret |
 | RENT-004 | Isolated instance provisioning | PLANNING | Preferred V1 |
 | RENT-005 | Secure bot-token intake | PLANNING | Tidak plaintext setelah save |
 | RENT-006 | Customer-safe configuration UI | PLANNING | Capability-driven |

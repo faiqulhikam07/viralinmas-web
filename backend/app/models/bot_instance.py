@@ -7,6 +7,7 @@ from sqlalchemy import (
     DateTime,
     Enum,
     ForeignKey,
+    ForeignKeyConstraint,
     Index,
     Integer,
     String,
@@ -27,6 +28,16 @@ class BotInstance(Base):
     __tablename__ = "bot_instances"
     __table_args__ = (
         UniqueConstraint("instance_key"),
+        UniqueConstraint("id", "definition_id", name="uq_bot_instances_id_definition"),
+        ForeignKeyConstraint(
+            ["release_id", "definition_id"],
+            [
+                "bot_definition_releases.id",
+                "bot_definition_releases.definition_id",
+            ],
+            name="fk_bot_instances_release_definition",
+            ondelete="RESTRICT",
+        ),
         Index("ix_bot_instances_instance_key", "instance_key"),
         CheckConstraint(
             "(ownership = 'customer' AND customer_id IS NOT NULL) OR "
@@ -41,7 +52,7 @@ class BotInstance(Base):
         ForeignKey("bot_definitions.id", ondelete="RESTRICT"), nullable=False, index=True
     )
     release_id: Mapped[int | None] = mapped_column(
-        ForeignKey("bot_definition_releases.id", ondelete="RESTRICT"), nullable=True, index=True
+        Integer, nullable=True, index=True
     )
     ownership: Mapped[BotInstanceOwnership] = mapped_column(
         Enum(
@@ -62,4 +73,60 @@ class BotInstance(Base):
     )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now()
+    )
+
+
+class BotInstanceReleaseHistory(Base):
+    """Append-only control-plane record of an explicit release selection."""
+
+    __tablename__ = "bot_instance_release_history"
+    __table_args__ = (
+        CheckConstraint(
+            "to_release_id IS NOT NULL",
+            name="ck_bot_instance_release_history_target",
+        ),
+        ForeignKeyConstraint(
+            ["bot_instance_id", "definition_id"],
+            ["bot_instances.id", "bot_instances.definition_id"],
+            name="fk_bot_instance_release_history_instance_definition",
+            ondelete="RESTRICT",
+        ),
+        ForeignKeyConstraint(
+            ["from_release_id", "definition_id"],
+            [
+                "bot_definition_releases.id",
+                "bot_definition_releases.definition_id",
+            ],
+            name="fk_bot_instance_release_history_from_definition",
+            ondelete="RESTRICT",
+        ),
+        ForeignKeyConstraint(
+            ["to_release_id", "definition_id"],
+            [
+                "bot_definition_releases.id",
+                "bot_definition_releases.definition_id",
+            ],
+            name="fk_bot_instance_release_history_to_definition",
+            ondelete="RESTRICT",
+        ),
+        Index(
+            "ix_bot_instance_release_history_instance_created",
+            "bot_instance_id",
+            "created_at",
+            "id",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    bot_instance_id: Mapped[int] = mapped_column(Integer, nullable=False)
+    definition_id: Mapped[int] = mapped_column(Integer, nullable=False)
+    from_release_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    to_release_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    changed_by_admin_id: Mapped[int] = mapped_column(
+        ForeignKey("admin_users.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
     )

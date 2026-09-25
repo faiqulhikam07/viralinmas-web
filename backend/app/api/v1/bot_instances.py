@@ -9,6 +9,10 @@ from app.schemas.bot_instance import (
     BotInstanceData,
     BotInstanceLifecycleData,
     BotInstanceOwnership,
+    BotInstanceReleaseAssign,
+    BotInstanceReleaseAssignmentData,
+    BotInstanceReleaseHistoryData,
+    BotInstanceReleaseState,
     BotInstanceUpdate,
 )
 from app.schemas.common import ApiResponse
@@ -21,7 +25,19 @@ router = APIRouter(prefix="/bot-instances", tags=["bot-instances"])
 def _instance_data(db: Session, instance: BotInstance) -> BotInstanceData:
     definition = db.get(BotDefinition, instance.definition_id)
     release = db.get(BotDefinitionRelease, instance.release_id) if instance.release_id else None
+    current_release = db.query(BotDefinitionRelease).filter(
+        BotDefinitionRelease.definition_id == instance.definition_id,
+        BotDefinitionRelease.is_current.is_(True),
+    ).one_or_none()
     customer = db.get(Customer, instance.customer_id) if instance.customer_id else None
+    if release is None:
+        release_state = BotInstanceReleaseState.UNASSIGNED
+    elif not release.is_active:
+        release_state = BotInstanceReleaseState.INACTIVE_SELECTED
+    elif current_release is not None and release.id == current_release.id:
+        release_state = BotInstanceReleaseState.CURRENT
+    else:
+        release_state = BotInstanceReleaseState.NON_CURRENT
     return BotInstanceData(
         id=instance.id,
         instance_key=instance.instance_key,
@@ -29,6 +45,10 @@ def _instance_data(db: Session, instance: BotInstance) -> BotInstanceData:
         definition_key=definition.key if definition else "",
         release_id=instance.release_id,
         release_version=release.version if release else None,
+        selected_release_active=release.is_active if release else None,
+        current_release_id=current_release.id if current_release else None,
+        current_release_version=current_release.version if current_release else None,
+        release_state=release_state,
         ownership=instance.ownership,
         customer_id=instance.customer_id,
         customer_telegram_user_id=customer.telegram_user_id if customer else None,
@@ -120,4 +140,89 @@ def change_instance_lifecycle_route(
             is_active=instance.is_active,
             changed=changed,
         )
+    )
+
+
+@router.post(
+    "/{instance_id}/release",
+    response_model=ApiResponse[BotInstanceReleaseAssignmentData],
+)
+def assign_instance_release_route(
+    instance_id: int,
+    payload: BotInstanceReleaseAssign,
+    db: Session = Depends(get_db),
+    current_admin: AdminUser = Depends(require_owner),
+) -> ApiResponse[BotInstanceReleaseAssignmentData]:
+    try:
+        instance, release, changed = service.assign_release(
+            db,
+            owner=current_admin,
+            instance_id=instance_id,
+            release_id=payload.release_id,
+        )
+    except (
+        service.BotInstanceNotFoundError,
+        service.BotInstanceValidationError,
+    ) as error:
+        db.rollback()
+        _raise_service_error(error)
+    return ApiResponse(
+        data=BotInstanceReleaseAssignmentData(
+            id=instance.id,
+            release_id=release.id,
+            release_version=release.version,
+            changed=changed,
+        )
+    )
+
+
+@router.get(
+    "/{instance_id}/release-history",
+    response_model=ApiResponse[list[BotInstanceReleaseHistoryData]],
+)
+def list_instance_release_history_route(
+    instance_id: int,
+    db: Session = Depends(get_db),
+    current_admin: AdminUser = Depends(require_admin_or_owner),
+) -> ApiResponse[list[BotInstanceReleaseHistoryData]]:
+    try:
+        history = service.list_release_history(db, instance_id=instance_id)
+    except service.BotInstanceNotFoundError as error:
+        _raise_service_error(error)
+
+    release_ids = {
+        release_id
+        for row in history
+        for release_id in (row.from_release_id, row.to_release_id)
+        if release_id is not None
+    }
+    releases = {
+        release.id: release
+        for release in db.query(BotDefinitionRelease)
+        .filter(BotDefinitionRelease.id.in_(release_ids))
+        .all()
+    } if release_ids else {}
+    return ApiResponse(
+        data=[
+            BotInstanceReleaseHistoryData(
+                id=row.id,
+                bot_instance_id=row.bot_instance_id,
+                definition_id=row.definition_id,
+                from_release_id=row.from_release_id,
+                from_release_version=(
+                    releases[row.from_release_id].version
+                    if row.from_release_id is not None
+                    else None
+                ),
+                to_release_id=row.to_release_id,
+                to_release_version=(
+                    releases[row.to_release_id].version
+                    if row.to_release_id is not None
+                    else None
+                ),
+                changed_by_admin_id=row.changed_by_admin_id,
+                created_at=row.created_at,
+            )
+            for row in history
+        ]
     )
