@@ -460,7 +460,7 @@ Integrasi boleh berbagi payment provider/abstraction di masa depan, tetapi state
 - Setelah submit, item dan total quote immutable; ubah quote = cancel order lama + buat order baru.
 - Uang integer IDR, dihitung server-side (`subtotal == total`; tanpa diskon/pajak/fee di V1).
 - Idempotency: `request_id` unik; replay sama → order sama; replay beda → konflik deterministik.
-- Nominal order adalah quote yang disepakati owner, bukan harga publik produk (PUB-005 tetap BLOCKED).
+- Nominal order adalah quote yang disepakati owner, bukan harga publik produk (PUB-005 public pricing DONE).
 
 ## 4.6 Commerce Payment abstraction V1 (kontrak P05)
 
@@ -469,7 +469,7 @@ Integrasi boleh berbagi payment provider/abstraction di masa depan, tetapi state
 - Reference `PAY-*` dan `request_id` unik; amount/currency disalin server-side dari order; maksimal satu payment aktif (`INITIATED`/`PENDING`) per order.
 - Provider boundary netral melalui Protocol + request/result DTO + registry. P05 tidak mengintegrasikan gateway nyata, webhook, credential, atau public checkout.
 - API P05 read-only untuk OWNER/ADMIN. Tidak ada create/retry/cancel/patch-status/Mark Paid melalui HTTP/admin; `PAID` tidak dapat dicapai dari flow P05.
-- Implementasi P05 berstatus DONE / MERGED / STABLE ON MAIN @ `d9cfd49`: PostgreSQL disposable migration/constraint/concurrency proof dan browser QA nyata PASS di disposable environment. COM-008 tetap BLOCKED; COM-009 tetap PLANNED.
+- Implementasi P05 berstatus DONE / MERGED / STABLE ON MAIN @ `d9cfd49`: PostgreSQL disposable migration/constraint/concurrency proof dan browser QA nyata PASS di disposable environment. COM-008/COM-009 PROSES (sandbox implemented; real SUCCESS → PAID unproven).
 
 ---
 
@@ -815,12 +815,12 @@ PUB-006 + PUB-007 DONE / LOCAL VERIFIED (P07): hierarchy PRODUCT → PLAN →
 OFFER diperjelas di product detail (explainer Rental vs Beli Source, selector
 berlabel opsi pembelian/akses); reuse kontrak `offer_type` rental/source dan
 `duration_days` kondisional; tanpa harga/licensing karangan, tanpa checkout,
-tanpa PUB-005 pricing comparison (tetap BLOCKED).
+tanpa PUB-005 final plan/capability comparison (public pricing sudah DONE; final plan/capability comparison tetap open decision).
 PUB-009 + PUB-010 DONE / LOCAL VERIFIED (P08): route publik `/docs` (mulai,
 katalog, Rental vs Source sebagai opsi, demo simulasi, order via Telegram)
 dan `/faq` (6 kategori; hal belum final → "dikonfirmasi admin"); nav/footer
 Docs + FAQ; tanpa harga/licensing/SLA/refund/legal karangan, tanpa admin
-API/internal endpoint/secret. PUB-011 tetap PLANNED.
+API/internal endpoint/secret. PUB-011 DONE (LEGAL-001).
 
 ## 10.3 Product catalog
 

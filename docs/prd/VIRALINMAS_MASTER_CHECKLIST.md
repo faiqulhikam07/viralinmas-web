@@ -10,28 +10,32 @@
 
 | AREA | STATUS | RINGKASAN | NEXT |
 |---|---|---|---|
-| **1. WEB / PLATFORM CORE** | DONE | Core architecture, security, auth, ops, DB migration; split production live | Maintain deployment contracts |
-| **2. PAYMENT BOT** | DONE | Payment Bot mature & stable | Lanjut maintenance |
-| **3. PAYMENT WEB CONTROL** | DONE | Web control plane untuk Payment Bot selesai (PAY-023/P14) | Production verification |
-| **4. MEDIA BOT** | PROSES | Fitur masih berubah, PRD/migration readiness belum final | Audit & finalisasi PRD |
-| **5. MEDIA → WEB INTEGRATION** | PLANNING | Integrasi Web ditunda hingga bot mature | Desain arsitektur |
-| **6. MENFESS BOT** | PROSES | Fitur masih berubah, PRD/migration readiness belum final | Finalisasi konsep & PRD |
-| **7. MENFESS → WEB INTEGRATION** | PLANNING | Integrasi Web ditunda hingga bot mature | Desain arsitektur |
-| **8. MONITORING / BOT FLEET** | DONE | Monitor Bot v1, PostgreSQL backup/recovery drill | Notifikasi cloud/off-server |
-| **9. PUBLIC WEBSITE / STORE** | DONE | Netlify storefront live; catalog, pricing, legal, checkout staging | Close real DOKU SUCCESS webhook evidence |
-| **10. CUSTOMER PORTAL** | PROSES | Shell/read APIs tersedia dan dedicated Customer Login Bot production operational | Remaining commerce/customer features |
-| **11. RENTAL BOT** | PLANNING | Konsep Starter/Pro/Max dan provisioning belum final | Penentuan model isolation |
-| **12. SOURCE CODE SALES** | PLANNING | Licensing, delivery, support model belum final | Keputusan terms |
+| **1. WEB / PLATFORM CORE** | DONE | Core architecture, security, auth baseline, ops, DB migration | Maintain deployment contracts |
+| **2. PAYMENT BOT** | PROSES | Core/business logic mature; owner sedang re-audit UX/UI owner + user di luar repo Web; jangan anggap UX final | UX/UI re-audit oleh owner |
+| **3. PAYMENT WEB CONTROL** | DONE LOCAL | Web control plane untuk Payment Bot selesai lokal (PAY-023/P14); READY FOR PRE-DEPLOY GATE, bukan production verified | Pre-deploy gate |
+| **4. MEDIA BOT** | PROSES | Bot belum siap; PRD/migration readiness belum final | Audit & finalisasi PRD |
+| **5. MEDIA → WEB INTEGRATION** | PARKED | Integrasi Web ditunda hingga bot mature | Menunggu bot ready |
+| **6. MENFESS BOT** | PROSES | Bot belum siap; PRD/migration readiness belum final | Finalisasi konsep & PRD |
+| **7. MENFESS → WEB INTEGRATION** | PARKED | Integrasi Web ditunda hingga bot mature | Menunggu bot ready |
+| **8. MONITORING / BOT FLEET** | DONE LOCAL | Monitor Bot v1 local; backup read local | Notifikasi cloud/off-server |
+| **9. PUBLIC WEBSITE / STORE** | DONE | Storefront DONE (katalog, pricing, legal, checkout staging); real DOKU SUCCESS → PAID closure PROSES | Close real payment proof |
+| **10. CUSTOMER PORTAL** | PROSES | Shell + read APIs + Telegram login ada; belum DONE | Sisa commerce/customer + hardening |
+| **11. RENTAL BOT** | PARKED | COM-012 commercial entitlement DONE LOCAL; provisioning/continuation PARKED | Menunggu instruksi owner |
+| **12. SOURCE CODE SALES** | PARKED | COM-011 purchase/delivery entitlement DONE LOCAL; storage/final continuation PARKED | Menunggu instruksi owner |
+
+**Status dipakai:** `DONE` = selesai; `DONE LOCAL` = selesai lokal, belum production verified; `PROSES` = sedang berjalan/belum penuh; `PLANNING` = belum mulai; `PARKED` = ditunda eksplisit owner.
 
 **Portfolio execution state:** P14A / PAY-023 DONE. Status `PLANNING` lain di tabel bukan active task.
 
 ## Legenda Status
 
 | Status | Arti |
-|---|---|
+|---|---|---|
 | `DONE` | Implementasi selesai dan sudah diterima sebagai bagian repo/project |
+| `DONE LOCAL` | Selesai dan terverifikasi lokal; belum production verified |
 | `PROSES` | Sedang coding, testing, review, integrasi, atau belum selesai penuh |
-| `PLANNING` | Belum mulai, paused, menunggu PRD/konsep, atau future scope |
+| `PLANNING` | Belum mulai, menunggu PRD/konsep, atau future scope |
+| `PARKED` | Ditunda eksplisit oleh owner; jangan dikerjakan sampai ada instruksi |
 
 *(Catatan teknis verifikasi seperti LOCAL, STABLE ON MAIN, MERGED tetap dipertahankan dalam narasi bila relevan sebagai bukti, tetapi tidak sebagai status utama Owner).*
 
@@ -252,7 +256,7 @@ Status exit criteria:
 | PUB-002 | Brand/home page | DONE | SaaS style, tanpa klaim unsupported; browser QA desktop+mobile PASS |
 | PUB-003 | Product catalog | DONE | Data-driven: `GET /api/v1/catalog/products` + index/detail; 7 tes baru PASS |
 | PUB-004 | Payment Bot product page | DONE | `/products/payment-bot` data-driven (plans/capabilities/offers); order via Telegram, tanpa checkout palsu |
-| PUB-005 | Plan/capability comparison | PLANNING | Final plan/capability decision |
+| PUB-005 | Public pricing (Payment Bot) | DONE | 6 harga terverifikasi via katalog; plan/capability comparison final tetap open decision |
 | PUB-006 | Rental offer presentation | DONE | Hierarchy PRODUCT → PLAN → OFFER diperjelas; explainer Rental + `duration_days` kondisional; tanpa harga karangan/checkout |
 | PUB-007 | Source purchase presentation | DONE | Explainer Beli Source sebagai opsi kepemilikan; tanpa licensing terms baru; regression 5 PASS + browser QA 23/23 |
 | PUB-008 | Demo mode | DONE | `/demo` frontend-only synthetic: stat cards + transaksi + paket dummy, filter local-UI-only; nav/footer Demo + CTA payment-bot; tanpa admin API/mutation/login/DB/Telegram/gateway/secret; regression 4 PASS + browser QA 25/25 |
@@ -279,10 +283,10 @@ Status exit criteria:
 | COM-010 | Purchase | PROSES | Public Checkout V1 is deployed on the split topology with Telegram customer session, server-derived ProductOffer price/snapshot, atomic/idempotent Order→Payment, server-selected `DOKU_CHECKOUT_SANDBOX`, persisted validated checkout URL, owned status API, and informational return page. Owner evidence: DOKU sandbox create works, staging checkout is reachable, QRIS + e-wallet are shown. Real SUCCESS→webhook→canonical PAID and fulfillment remain unproven/out of scope. Local evidence remains focused 181 + post-fix 112, full backend 1573/21 skipped, PostgreSQL race/Alembic proof, frontend lint/TS/build/browser PASS; Payment Bot untouched |
 | COM-011 | License/delivery entitlement | DONE (LOCAL) | Canonical PAID SOURCE_CODE purchase → owned entitlement; portable composite UNIQUE/FK enforcement for order/customer/item/payment/purchase and entitlement↔release product-plan identity; defense-in-depth owned read/download chain; versioned sanitized artifact metadata + explicit grants; secure storage boundary fails closed; SQLite 28 + related regression 111 + PostgreSQL relational/race 2 + migration roundtrip/check PASS; no deploy/artifact/secret |
 | COM-012 | Subscription | DONE (LOCAL) | Canonical PAID RENTAL → existing per-item `CommercePurchase` → opaque customer-owned `RentalEntitlement`; immutable server-side `duration_days` order snapshot, exact paid-time start/expiry, effective ACTIVE/EXPIRED reads without scheduler, composite purchase/customer/commerce-identity FKs + unique purchase grant, retry/concurrency-safe provider-neutral transaction; owned API + local `/app/rentals`; focused backend 87 + webhook 3 + PostgreSQL constraint/race 2, fresh upgrade/check/downgrade/re-upgrade, frontend lint/TS PASS; no provisioning, renewal, backfill guess, deploy, or production migration |
-| COM-013 | Customer Telegram login request | PLANNING | Short-lived/single-use |
-| COM-014 | Customer session | PLANNING | HttpOnly/SameSite |
-| COM-015 | `/app` dashboard | PLANNING | Customer |
-| COM-016 | Order/payment history | PLANNING | Customer |
+| COM-013 | Customer Telegram login request | DONE | Short-lived opaque challenge + start parameter |
+| COM-014 | Customer session | DONE LOCAL | HttpOnly/SameSite customer session via verified exchange; production hardening PROSES |
+| COM-015 | `/app` dashboard | PROSES | Shell + overview ada; belum DONE |
+| COM-016 | Order/payment history | PROSES | Owned read list/detail ada; belum DONE |
 | COM-017 | Purchase/download | PROSES | COM-011 adds customer-owned purchase/entitlement metadata UI and gated download boundary; real sanitized artifact storage/delivery remains undecided |
 | COM-018 | Subscription view | PROSES | COM-012 adds local customer-owned `/app/rentals` active/expired view; public customer-portal deployment remains a separate decision |
 | COM-019 | Customer support | PLANNING | Portal |
@@ -290,7 +294,7 @@ Status exit criteria:
 
 ---
 
-# H. Rental / Fleet Bot
+# H. Rental (commercial entitlement DONE LOCAL; continuation PARKED)
 
 | ID | Item | Status | Catatan |
 |---|---|---|---|
@@ -307,7 +311,7 @@ Status exit criteria:
 
 ---
 
-# I. Source Sale
+# I. Source Sale (purchase/delivery DONE LOCAL; continuation PARKED)
 
 | ID | Item | Status | Catatan |
 |---|---|---|---|
@@ -326,7 +330,7 @@ Status exit criteria:
 
 | ID | Item | Status | Catatan |
 |---|---|---|---|
-| MEDIA-001 | Audit source Media Bot | PROSES | Local workspace audit menemukan repo/source aktif, database/backups ignored, dan 4 file untracked; detailed product/integration audit masih diperlukan |
+| MEDIA-001 | Audit source Media Bot | PROSES | Bot belum siap; detailed product/integration audit masih diperlukan |
 | MEDIA-002 | PRD khusus Media Bot | PLANNING | Setelah audit |
 | MEDIA-003 | Deep-link media | PLANNING | Confirm from source |
 | MEDIA-004 | Force subscribe | PLANNING | Confirm from source |
@@ -338,15 +342,15 @@ Status exit criteria:
 | MEDIA-010 | Broadcast | PLANNING | Management |
 | MEDIA-011 | Auto-delete scheduler | PLANNING | Confirm behavior |
 | MEDIA-012 | Activity log/statistics | PLANNING | Observability |
-| MEDIA-013 | Platform commerce integration | PLANNING | Bila dikomersialkan |
+| MEDIA-013 | Platform commerce integration | PARKED | MEDIA → WEB PARKED sampai bot ready |
 
 ---
 
-# K. Menfess Bot
+# K. Menfess Bot (bot belum siap; integrasi PARKED)
 
 | ID | Item | Status | Catatan |
 |---|---|---|---|
-| MEN-001 | Dedicated Menfess PRD | PLANNING | Repo baseline M00 ada; M01A masih local WIP; PRD tetap diperlukan sebelum perluasan produk |
+| MEN-001 | Dedicated Menfess PRD | PROSES | Bot belum siap; PRD tetap diperlukan sebelum perluasan produk |
 | MEN-002 | Submission lifecycle | PLANNING | Menunggu PRD |
 | MEN-003 | Moderation | PLANNING | Menunggu PRD |
 | MEN-004 | Anti-spam/rate limit | PLANNING | Menunggu PRD |
@@ -366,7 +370,7 @@ Status exit criteria:
 - [ ] Durasi rental.
 - [ ] Source license terms.
 - [ ] Source update/support duration.
-- [ ] Payment gateway/provider (kandidat produksi: GoPay / GoPay Merchant bila akses API programmatik tersedia; kandidat sandbox/dev: KlikQRIS; final path/akses wajib diverifikasi; adapter wajib provider-neutral; integrasi dilarang sampai finalisasi).
+- [ ] Payment gateway produksi (DOKU sandbox implemented; KlikQRIS sandbox existing; final production path/akses wajib diverifikasi; integrasi produksi dilarang sampai finalisasi).
 - [ ] Refund/cancellation policy.
 - [ ] Bot token onboarding UX.
 - [ ] Model isolation rental setelah prototype pertama.
@@ -376,91 +380,15 @@ Status exit criteria:
 
 ---
 
-# M. Current Portfolio Checkpoint
+# M. Current Portfolio Checkpoint (ringkas; detail evidence di Git history / audits / CHANGELOG)
 
-**Current deployment checkpoint:** `DEPLOY-001` — environment contracts are
-reconciled to owner-provided production state at `main @ 0769c2f`, migration
-head `c4a91f2e7b60`: Netlify public storefront, VPS Nginx→FastAPI API, and PM2
-`payment-bot` / `9router` / `viralinmas-api` / dedicated
-`viralinmas-login-bot`. Customer Login Bot production runtime is operational.
-DOKU sandbox create/staging checkout with QRIS + e-wallet is proven, but real
-`SUCCESS`→webhook→canonical `PAID` is not; COM-008/COM-009 remain `PROSES`.
-DEPLOY-001 performed repository-only reconciliation—no production mutation,
-secret access, or Git mutation.
+**Deployment:** contracts reconciled to owner-reported prod `main @ 0769c2f`, DB `c4a91f2e7b60` (local head `c8f3d2a5e1b7`): Netlify storefront + VPS Nginx→FastAPI + PM2 `viralinmas-api` / `viralinmas-login-bot`. Repo-only; no prod mutation.
 
-**Latest portfolio checkpoint:** `P14A / PAY-023` — **DONE / MERGED / STABLE ON
-MAIN @ `0eafcd0` / LOCAL VERIFIED / NOT PRODUCTION VERIFIED**.
-Evidence PAY-023: targeted **111 passed**; full backend **1349 passed / 17 skipped**;
-frontend lint / `tsc --noEmit` / build PASS (38 route); disposable PostgreSQL 18.4
-port 55491 fresh/old-head/roundtrip/check PASS dan telah dihapus; browser QA
-isolated desktop + 768x1024 + 390x844 PASS, no horizontal overflow/console error.
-Production, deployment, secret, atau live Telegram tidak disentuh.
+**Commerce:** DOKU sandbox + staging checkout proven; real `SUCCESS`→webhook→`PAID` NOT PROVEN; COM-008/009/010 PROSES; COM-011/012 DONE LOCAL.
 
-**Latest completed Web checkpoint:** `P13 — PAYMENT WEB FINAL DEVELOPMENT
-CLOSEOUT` (**DONE / LOCAL VERIFIED**, implementation checkpoint `7f53ae1`;
-current documentation HEAD `310a94f`). Roadmap non-Payment tidak ditutup.
-Payment reference terbaru yang diverifikasi lokal: `payment-bot` main @
-`27fde24`, bukan commit Web.
-Evidence P13: stale-head audit — current-head assertions (`test_operations_postgres.py`, `test_monitor_bot_postgres.py`, `test_backup_postgres.py`) kini derive head dari metadata migrasi Alembic (future-head-rot-proof); referensi historis dipertahankan (`Revises:` di `1ba8446c8519`, fixture SQLite `test_monitor_bot.py`, changelog/audit historis, konstanta `B09B_REVISION`); `docs/architecture/DATABASE.md` direkonsiliasi (development head `1e2f3a4b5c6d` dengan tegasan graph/source head ≠ production database revision, production NOT VERIFIED; NEW WRITE CONTRACT `all_users`/`active_members` dipisah dari LEGACY READ COMPATIBILITY `pending`/`package` historis).
-Gated PostgreSQL suites di PG 18.4 disposable lokal (dedicated clusters :55446/:55432/:55443/:55442/:55444, tanpa Docker, cluster owner :5432 tidak disentuh, semua dihapus setelah proof): Operations **11**, B03E **9**, B04H **1**, B05 **2**, B06 **3**, B07 **15**, B03F **16**, B09B PG **27** + migration rehearsal **15**, B11 **42/43** (1 failed: assertion artifact Docker), B12 **10**, B14 **13**, Commerce PG **1**. Backup/restore pada P13 masih tercatat blocked karena harness lama memaksa `docker:CONTAINER`; P14 memperbaiki default harness agar `pg_dump`/`pg_restore` lokal dapat dipakai dengan Docker tetap opt-in, lalu membuktikan backup/restore **3 passed** pada PG 18.4 disposable. Guard tidak dilemahkan.
-Full backend **1328 passed / 17 skipped**, 0 collection error (`APP_ENV=test`, sqlite in-memory, env eksplisit); frontend lint / `tsc --noEmit` / build PASS (38 route; :3000 dicek tidak aktif, owner server :8000 dan :20128 tidak disentuh); payment final static audit **NONE** (tidak ada TODO/FIXME blocker, fake button, RBAC gap, hard-delete bypass, secret leak, migration/model drift).
-Final automated browser smoke **39/39 PASS** (Edge headless, harness di luar repo dan dihapus; stack QA isolated: backend :8001, frontend :3100, DB disposable `viralinmas_qa13_test` + seed sintetis + legacy job `pending`/`package#5`): OWNER desktop 1440x900 + mobile 390x844 dan ADMIN desktop + mobile; label `Pending (legacy)` / `Package (legacy) #5` readable; OWNER-only routes di-redirect untuk ADMIN; 0 horizontal overflow; 0 console/runtime error tidak terduga.
-**Terakhir stable di main:** `P12 / PAY-022 — PAYMENT WEB FINALIZATION / LATEST PAYMENT PARITY V2` (**DONE / MERGED / STABLE ON MAIN @ `b20f628`**). Evidence historis P12: disposable PostgreSQL 18.4 `127.0.0.1:55480` / `viralinmas_pay022_test` (cluster owner 5432 tidak disentuh, dihapus setelah proof): fresh `alembic upgrade head` → single head `1e2f3a4b5c6d`, `alembic check` clean, PAY-022 end-to-end 12 checks PASS, B09B PG **27 PASS**; tests PAY-022 **31** + broadcast parity **32** + hardening **31** + recovery **19** PASS; full backend **1328 passed / 17 skipped**; frontend lint / `tsc --noEmit` / build PASS (38 route); browser QA OWNER+ADMIN × 1440x900 / 768x1024 / 390x844 **6/6 PASS**.
-Recovery audit Payment `93281f3` ("fix(payment): repair recovery VIP group mapping"): fix `cursor` bug pada `services/recovery_service.py::_current_vip_group_ids()` milik payment-bot; WEB tidak terdampak dan tidak memerlukan source change; tidak ada Telegram recovery scan yang disalin ke WEB.
-Catatan P12 bahwa Channel/Grup Telegram-only telah disupersede PAY-023. Yang tetap
-Telegram-only adalah Test ke Saya dan premium/custom emoji capture.
-**Historical P14 — PAYMENT WEB PRODUCTION READINESS PREPARATION:** Merge completed;
-  production was NOT VERIFIED / NOT DEPLOYED at that checkpoint. P14 local preparation merged
-  into main @ 0eafcd0. Next production/deployment phase requires explicit owner
-  authorization — do not invent P15. Portfolio items (not active): RENT-003..006
-  PLANNED / PAUSED BY OWNER PRIORITY; Media/Menfess PAUSED; PUB-005 menunggu
-  keputusan owner. The later split production deployment supersedes only the
-  old deployment-state sentence, not P14's historical test evidence. COM-008
-  and COM-009 remain PROSES because real DOKU SUCCESS→webhook→PAID is still
-  unproven. Sebelumnya: WEB CONTROL PLANE MILESTONE CLOSEOUT (DEVELOPMENT
-  MILESTONE COMPLETE / MERGED / STABLE ON MAIN: aee44c0 + 8884908).
+**PARKED:** MEDIA→WEB, MENFESS→WEB, RENTAL continuation, SOURCE continuation, production deploy + migration. Payment Bot UX/UI re-audit berjalan di luar repo ini.
 
-**Sebelumnya:** `Monitor Bot V1 (MON-001..MON-009)` (**DONE / MERGED / STABLE ON MAIN**: `5753b9e`):
-MON-001 skeleton (config fail-closed, transport injectable, runner + `--once`/`--dry-run`) + MON-002..007
-read commands di atas existing services + MON-008 durable notification dedupe
-(migration `f3a7c9e1b5d2`) + MON-009 audited `/ack` + stale-mapping deny (final review); MON-010 DEFERRED.
-Evidence: targeted 69 PASS; PG proof 4 PASS (disposable `viralinmas_ops_test:55446`);
-combined ops/backup/monitor 231 PASS; PG ops+monitor 11 PASS; backup PG 3 PASS;
-full backend 1166 PASS / 16 skipped / 0 failed; `alembic check` clean;
-no Telegram live; production untouched.
-Phase 2C (`672cc50` + `d46ca8f`) tetap DONE / MERGED / STABLE ON MAIN — detail evidence ada di CHANGELOG
-(monitoring 46 PASS; combined 162 PASS; full backend 1104 PASS / 15 skips; no new migration; no Telegram live).
-
-Status ringkas batch sebelumnya (detail evidence ada di Git history / audit / CHANGELOG):
-
-- Payment Web closeout (B03–B14, termasuk B11 E2E-staging verified dan B12
-  production-snapshot rehearsal): **DONE / MERGED / STABLE ON MAIN**;
-  production verification dan deployment tetap **BELUM** (checkpoint terpisah);
-- B09 broadcast parity/lifecycle (B09B/B09C/B09D) dan B10 user control center:
-  **DONE / MERGED / STABLE ON MAIN**;
-- Phase 2A Ops Foundation: **DONE / MERGED / STABLE ON MAIN** (`36eea63`,
-  migration `a3f6c9b2d5e8`);
-- Phase 2B Backup + Restore: **DONE / MERGED / STABLE ON MAIN**
-  (`b6498f3` + `00d1afd`, migration `b7c4d1e9f2a3`); real cloud off-server
-  connector dan production scheduler/cron rollout **BELUM**;
-- WEB MILESTONE CLOSEOUT: **DEVELOPMENT MILESTONE COMPLETE / MERGED / STABLE ON MAIN**
-  (`aee44c0` + `8884908`; MON-010 tetap DEFERRED);
-- Active development focus: **P14 / Payment WEB Production Readiness
-  Preparation**; PAY-023 is **DONE / MERGED / STABLE ON MAIN @ `99fb560` /
-  LOCAL VERIFIED / NOT PRODUCTION VERIFIED**.
-- Planned portfolio work remains recorded above; it is not an active batch.
-
-**Fresh-PC local setup: LOCAL PASS**, dikonfirmasi owner 2026-09-11:
-PostgreSQL lokal + `viralinmas_dev`, Alembic head + seed DEV owner,
-backend/frontend run, DEV login berhasil. Panduan: `docs/tools-owner/START_HERE.md`.
-
-Workflow: GPT Chat menjadi Technical Lead; owner menentukan Agent/model per
-batch; commit/push tetap checkpoint owner. Final
-[audit B03F](../audits/BATCH_03F_TELEGRAM_STAGING_READINESS_AUDIT.md) mencatat
-staging happy-path E2E PASS. Production verification tetap **BELUM**.
-
-**Next checkpoint:** await owner instruction. Production verification dan
-deployment tetap checkpoint terpisah dan tidak diotorisasi oleh dokumen ini.
+**Latest:** `P14A / PAY-023` DONE / MERGED / STABLE ON MAIN @ `99fb560` (LOCAL VERIFIED, NOT PRODUCTION VERIFIED). Fresh-PC local setup LOCAL PASS 2026-09-11. Next: await owner instruction.
 
 ---
 

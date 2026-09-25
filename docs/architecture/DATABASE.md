@@ -6,8 +6,8 @@
 - Development web: PostgreSQL 16 melalui Docker Compose.
 - SQLAlchemy models: `backend/app/models/`.
 - Schema history: `backend/migrations/versions/`.
-- Alembic source/development head setelah COM-011:
-  `b7e2c1a4d9f0` (source delivery entitlements), linear dari deployed baseline
+- Alembic source/development head setelah COM-012:
+  `c8f3d2a5e1b7` (rental entitlements), linear dari deployed baseline
   `c4a91f2e7b60` (commerce payment checkout URL).
 
 Migration graph/source head BUKAN revision database production. Revision
@@ -59,6 +59,7 @@ nilainya.
   terikat ke customer, order, item, canonical payment, product, plan, offer.
 - `source_delivery_entitlements` — satu customer-owned `SOURCE_CODE`
   entitlement per purchase; tidak dipakai untuk RENTAL atau VIP membership.
+- `rental_entitlements` — satu customer-owned `RENTAL` entitlement per purchase; opaque reference `RNT-*`, composite FK ke purchase/customer/order/item, `duration_days` 1..3650 snapshot, `starts_at` = verified `paid_at`, `expires_at` exact, effective status ACTIVE/EXPIRED tanpa scheduler.
 - `source_artifact_releases` — metadata versi/artifact logical identifier,
   release timestamp, active/retired, dan optional SHA-256; tanpa ZIP/path raw.
 - `source_delivery_entitlement_releases` — explicit version grant; future

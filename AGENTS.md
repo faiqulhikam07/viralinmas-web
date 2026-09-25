@@ -66,7 +66,7 @@ Lalu baca AGENTS, CURRENT_TASK, docs yang relevan, dan source/test dalam scope.
 
 ## Validation baseline
 
-Command lengkap ada di [START_HERE bagian 8](docs/tools-owner/START_HERE.md):
+Command lengkap ada di [START_HERE #4 READY CHECK](docs/tools-owner/START_HERE.md#4-ready-check---satu-blok):
 backend `pytest -q` + `alembic check`; frontend `npm run lint` + `npm run build`.
 Jalankan targeted test dulu, regression sesuai risiko. Jangan melemahkan test
 agar perilaku salah lolos.

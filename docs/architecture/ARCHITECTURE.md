@@ -113,20 +113,21 @@ backoff 429. Recipient chat dan user memakai sender snapshot yang sama.
 
 ```text
 Internet
--> Nginx ports 80/443
-   -> Next.js 127.0.0.1:3000
-   -> FastAPI 127.0.0.1:8000
+-> Netlify (storefront)  : viralinmas.biz.id
+-> VPS Nginx (api)       : api.viralinmas.biz.id -> FastAPI 127.0.0.1:8000
 
-PM2:
-- viralinmas-web
-- viralinmas-api
-- payment-bot
+PM2 (current Web VPS):
+- viralinmas-api (FastAPI, 2 workers)
+- viralinmas-login-bot (customer Telegram auth transport)
 
-All application processes -> one PostgreSQL
+External / separate repos:
+- payment-bot (separate repo/runtime)
+- 9router (separate repo/runtime)
+
+All processes -> shared PostgreSQL
 ```
 
-Ini adalah topology yang dikodekan dalam deployment files, bukan pernyataan
-bahwa seluruh proses sedang online.
+Ini adalah topology yang dikodekan dalam deployment files (`deploy/...`), bukan pernyataan bahwa seluruh proses sedang online. Legacy full-VPS topology (`viralinmas-web` PM2 Next.js :3000) dihentikan; lihat `docs/architecture/PUBLIC_COMMERCE_SPLIT.md` dan `deploy/README.md`.
 
 ## Boundaries
 
