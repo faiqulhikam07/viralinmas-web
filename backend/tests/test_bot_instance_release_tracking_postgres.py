@@ -244,3 +244,140 @@ def test_postgres_concurrent_same_target_is_one_transition() -> None:
     finally:
         cleanup(engine)
         engine.dispose()
+
+
+def test_postgres_deactivation_committed_before_new_assignment_is_rejected() -> None:
+    """CASE A: assignment after deactivation commit must fail."""
+    from app.schemas.bot_definition import BotReleaseUpdate
+    from app.services.bot_definition_service import update_release
+
+    engine = create_engine(DATABASE_URL)
+    try:
+        with Session(engine) as db:
+            owner, definition, first, second = seed(db)
+            owner_id = owner.id
+            first_id = first.id
+            second_id = second.id
+            create_instance(
+                db,
+                owner=owner,
+                payload=BotInstanceCreate(
+                    instance_key=f"{PREFIX}-serial-case-a",
+                    definition_id=definition.id,
+                    release_id=first.id,
+                    ownership=SchemaBotInstanceOwnership.INTERNAL,
+                ),
+            )
+            instance_id = db.scalar(
+                select(BotInstance.id).where(
+                    BotInstance.instance_key == f"{PREFIX}-serial-case-a"
+                )
+            )
+
+        with Session(engine) as db:
+            owner = db.get(AdminUser, owner_id)
+            release = db.get(BotDefinitionRelease, second_id)
+            update_release(
+                db,
+                owner=owner,
+                release=release,
+                payload=BotReleaseUpdate(is_active=False),
+            )
+
+        with Session(engine) as db:
+            owner = db.get(AdminUser, owner_id)
+            with pytest.raises(Exception) as excinfo:
+                assign_release(
+                    db,
+                    owner=owner,
+                    instance_id=instance_id,
+                    release_id=second_id,
+                )
+            db.rollback()
+            assert "aktif" in str(excinfo.value).lower()
+        with Session(engine) as db:
+            assert db.get(BotInstance, instance_id).release_id == first_id
+    finally:
+        cleanup(engine)
+        engine.dispose()
+
+
+def test_postgres_assignment_holding_release_lock_serializes_deactivation() -> None:
+    """CASE B: assignment holding the lock wins; deactivation lands after commit."""
+    import time
+
+    from app.schemas.bot_definition import BotReleaseUpdate
+    from app.services.bot_definition_service import update_release
+
+    engine = create_engine(DATABASE_URL, isolation_level="READ COMMITTED")
+    try:
+        with Session(engine) as db:
+            owner, definition, first, second = seed(db)
+            owner_id = owner.id
+            instance_id = create_instance(
+                db,
+                owner=owner,
+                payload=BotInstanceCreate(
+                    instance_key=f"{PREFIX}-serial-case-b",
+                    definition_id=definition.id,
+                    release_id=first.id,
+                    ownership=SchemaBotInstanceOwnership.INTERNAL,
+                ),
+            ).id
+            second_id = second.id
+
+        ready = threading.Event()
+        results: dict[str, object] = {}
+
+        def run_assignment() -> None:
+            with Session(engine) as db:
+                owner = db.get(AdminUser, owner_id)
+                locked = db.scalar(
+                    select(BotDefinitionRelease)
+                    .where(BotDefinitionRelease.id == second_id)
+                    .with_for_update()
+                )
+                assert locked is not None and locked.is_active
+                ready.set()
+                time.sleep(1.5)
+                instance, _, changed = assign_release(
+                    db,
+                    owner=owner,
+                    instance_id=instance_id,
+                    release_id=second_id,
+                )
+                results["changed"] = changed
+                results["release_id"] = instance.release_id
+
+        def run_deactivation() -> None:
+            ready.wait(timeout=30)
+            with Session(engine) as db:
+                owner = db.get(AdminUser, owner_id)
+                release = db.get(BotDefinitionRelease, second_id)
+                update_release(
+                    db,
+                    owner=owner,
+                    release=release,
+                    payload=BotReleaseUpdate(is_active=False),
+                )
+                results["deactivated"] = True
+
+        t_assign = threading.Thread(target=run_assignment)
+        t_deact = threading.Thread(target=run_deactivation)
+        t_assign.start()
+        t_deact.start()
+        t_assign.join(timeout=30)
+        t_deact.join(timeout=30)
+
+        assert not t_assign.is_alive(), "assignment thread hung"
+        assert not t_deact.is_alive(), "deactivation thread hung"
+        assert results.get("changed") is True, results
+        assert results.get("deactivated") is True, results
+        with Session(engine) as db:
+            instance = db.get(BotInstance, instance_id)
+            assert instance.release_id == results.get("release_id") == second_id
+            release = db.get(BotDefinitionRelease, second_id)
+            assert release.is_active is False
+    finally:
+        cleanup(engine)
+        engine.dispose()

@@ -70,6 +70,29 @@ def get_instance_for_update(db: Session, instance_id: int) -> BotInstance:
     return instance
 
 
+def _get_release_locked(db: Session, *, release_id: int) -> BotDefinitionRelease:
+    release = db.scalar(
+        select(BotDefinitionRelease)
+        .where(BotDefinitionRelease.id == release_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    if release is None:
+        raise BotInstanceNotFoundError("Release tidak ditemukan.")
+    return release
+
+
+def _get_release_for_assignment(
+    db: Session, *, release_id: int, definition_id: int
+) -> BotDefinitionRelease:
+    release = _get_release_locked(db, release_id=release_id)
+    if release.definition_id != definition_id:
+        raise BotInstanceValidationError("Release tidak milik definition ini.")
+    if not release.is_active:
+        raise BotInstanceValidationError("Release tidak aktif dan tidak dapat dipilih.")
+    return release
+
+
 def list_instances(
     db: Session,
     *,
@@ -107,13 +130,11 @@ def create_instance(
 
     release = None
     if payload.release_id is not None:
-        release = db.get(BotDefinitionRelease, payload.release_id)
-        if release is None:
-            raise BotInstanceNotFoundError("Release tidak ditemukan.")
-        if release.definition_id != payload.definition_id:
-            raise BotInstanceValidationError("Release tidak milik definition ini.")
-        if not release.is_active:
-            raise BotInstanceValidationError("Release tidak aktif.")
+        release = _get_release_for_assignment(
+            db,
+            release_id=payload.release_id,
+            definition_id=payload.definition_id,
+        )
 
     if payload.ownership.value == "customer":
         customer = db.get(Customer, payload.customer_id)
@@ -178,21 +199,18 @@ def assign_release(
     instance = get_instance_for_update(db, instance_id)
 
     if instance.release_id == release_id:
-        release = db.get(BotDefinitionRelease, release_id)
-        if release is None or release.definition_id != instance.definition_id:
+        release = _get_release_locked(db, release_id=release_id)
+        if release.definition_id != instance.definition_id:
             raise BotInstanceValidationError("Selected release chain tidak valid.")
         db.commit()
         db.refresh(instance)
         return instance, release, False
 
-    release = db.get(BotDefinitionRelease, release_id)
-    if release is None:
-        raise BotInstanceNotFoundError("Release tidak ditemukan.")
-    if release.definition_id != instance.definition_id:
-        raise BotInstanceValidationError("Release tidak milik definition instance ini.")
-    if not release.is_active:
-        raise BotInstanceValidationError("Release tidak aktif dan tidak dapat dipilih.")
-
+    release = _get_release_for_assignment(
+        db,
+        release_id=release_id,
+        definition_id=instance.definition_id,
+    )
     previous_release_id = instance.release_id
     instance.release_id = release.id
     db.add(
