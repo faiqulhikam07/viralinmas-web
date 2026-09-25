@@ -32,6 +32,11 @@ from app.models.bot_instance import (
     BotInstanceReleaseHistory,
 )
 
+from app.models.bot_provisioning_job import (
+    BotProvisioningJob,
+    BotProvisioningJobState,
+)
+
 from app.models.bot_registry import (
     BotRegistry,
     BotStatus,
@@ -212,6 +217,8 @@ __all__ = [
     "BotInstance",
     "BotInstanceOwnership",
     "BotInstanceReleaseHistory",
+    "BotProvisioningJob",
+    "BotProvisioningJobState",
     "BotRegistry",
     "BotStatus",
     "BotType",

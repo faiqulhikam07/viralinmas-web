@@ -30,6 +30,14 @@ class RentalEntitlement(Base):
             "purchase_id",
             name="uq_rental_entitlements_purchase",
         ),
+        UniqueConstraint(
+            "id",
+            "customer_id",
+            "product_id",
+            "plan_id",
+            "offer_id",
+            name="uq_rental_entitlements_id_identity",
+        ),
         ForeignKeyConstraint(
             ["purchase_id", "customer_id"],
             ["commerce_purchases.id", "commerce_purchases.customer_id"],

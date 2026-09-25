@@ -1,7 +1,7 @@
 # WEB Chat Context
 
 **Updated:** 2026-09-25
-**Status:** RENT-003 — Version / Release Tracking + Upgrade Safety V1 (DONE — LOCAL)
+**Status:** RENT-004 = PROSES — RENT-004A provisioning control-plane/job contract V1 (DONE — LOCAL)
 
 ## Purpose
 
@@ -44,10 +44,14 @@ source of truth.
   installed, running, or successfully upgraded. No provisioning/runtime call,
   token/config intake, filesystem action, Telegram API action, or payment
   webhook integration was added.
-- Validation PASS: focused SQLite BotDefinition/BotInstance 42, disposable
-  PostgreSQL constraint/concurrency 2, fresh migration/check and clean
-  downgrade/re-upgrade, compileall, focused frontend ESLint, and TypeScript.
-- RENT-004 provisioning and RENT-005 secure token intake remain `PLANNING`.
+- Evidence split: VERIFIED = implementation, SQLite 42, code review, 2 new PG
+  race tests present. PENDING = execution of those 2 newest PG race tests and
+  final PG migration roundtrip after latest fix.
+- RENT-004A DONE (LOCAL): provider-neutral `BotProvisioningJob` control-plane
+  contract only, immutable snapshot, one-active-per-entitlement, PENDING +
+  cancel-PENDING, no runtime/BotInstance creation; migration `a4f1c2d3e5b6`;
+  SQLite 17 + regression 57 PASS; PG provisioning tests present but NOT run.
+  RENT-004 stays PROSES; RENT-005 secure token intake remains `PLANNING`.
   COM-012 remains entitlement-only and does not auto-create BotInstances.
 - Checklist COM-013/014 now reflects implemented/operational customer login
   and session evidence. COM-015/016 reflect local implementation only because

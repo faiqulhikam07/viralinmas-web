@@ -37,6 +37,16 @@ unassigned at creation. Migration `d9a4e6f1b2c3` validates existing non-null
 assignments before installing the composite foreign key and fails rather than
 repairing or guessing mismatched historical data.
 
+## Evidence split (honest RENT-003 record)
+
+VERIFIED on this branch: RENT-003 implementation, SQLite 42 focused tests,
+code review, and the presence of 2 newer PostgreSQL lifecycle-race tests.
+
+PENDING (not executed here): execution of those 2 newest PostgreSQL
+lifecycle-race tests and the final PostgreSQL migration roundtrip after the
+latest race fix. Earlier historical PostgreSQL evidence remains valid only
+for the state that was actually executed at that time.
+
 ## Assignment and concurrency
 
 Only OWNER may call the release assignment operation. The service locks the

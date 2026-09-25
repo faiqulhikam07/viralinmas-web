@@ -1,9 +1,51 @@
 # Current Task
 
-**Status:** RENT-003 — Version / Release Tracking + Upgrade Safety V1 (DONE — LOCAL)
+**Status:** RENT-004 = PROSES — RENT-004A provisioning control-plane/job contract V1 (DONE — LOCAL)
 **Updated:** 2026-09-25
 
-## Active task: RENT-003 — Version / Release Tracking + Upgrade Safety V1
+## Active task: RENT-004A — Provisioning Architecture + Job Contract V1
+
+- Baseline: `review/rent-003-wip @ 6ffdaab`; working tree clean at task start.
+- New `BotProvisioningJob` control-plane contract only: ACTIVE entitlement →
+  explicit OWNER request → immutable PENDING job snapshot → future trusted
+  executor → future BotInstance/runtime evidence.
+- Server derives customer/product/plan/offer from the canonical entitlement →
+  purchase → order → item chain. Browser/admin may select an allowed release
+  ID (or default to active current) but cannot override identity.
+- DB enforces job ↔ entitlement/customer/product/plan/offer, job ↔
+  definition/product, and job ↔ release/definition with portable composite
+  UNIQUE/FK targets. Partial unique index allows only one non-terminal
+  (`PENDING`/`RUNNING`) job per entitlement; repeat returns/reuses existing.
+- States: `PENDING`, `RUNNING`, `SUCCEEDED`, `FAILED`, `CANCELLED`. This batch
+  creates `PENDING`, allows OWNER cancel only while `PENDING`, and exposes no
+  manual RUNNING/SUCCEEDED path, no mark-success endpoint, no
+  bot_instance_id injection, and no runtime execution.
+- Enqueue never creates a `BotInstance`. RENT-003/COM-012 behavior unchanged.
+- Owner APIs: enqueue/list/detail/cancel-PENDING. Admin: read only. Anonymous
+  denied. Opaque `RNT-…`/`PRV-…` references externally.
+- Minimal internal UI: `/admin/provisioning` + detail. Screens state that
+  runtime provisioning is not executed there. No fake progress.
+- Migration `a4f1c2d3e5b6` chains from RENT-003 `d9a4e6f1b2c3`; additive +
+  reversible; single Alembic head preserved.
+- Validation PASS: 17 focused SQLite provisioning tests + 57 regression
+  (bot-definition/bot-instance/rental) + backend compileall + frontend
+  ESLint/tsc. Two new PG provisioning constraint tests exist as explicit
+  opt-in and were NOT executed; documented as pending.
+- RENT-004 remains PROSES because only the control-plane/job contract exists.
+  Explicit remaining: actual isolated runtime executor, RENT-005 secure token
+  intake, runtime provider choice, real BotInstance/runtime creation, and
+  production deployment.
+- No Git mutation, deploy, production/VPS access, PM2/Docker execution,
+  Telegram Bot API, Payment Bot/9Router mutation, secret access, or fake
+  provisioning success.
+
+## Previous task: RENT-003 — Version / Release Tracking + Upgrade Safety V1
+
+- RENT-003 evidence correction: VERIFIED = implementation, SQLite 42 focused
+  tests, code review, and presence of 2 newer PostgreSQL lifecycle-race
+  tests. PENDING = execution of those 2 newest race tests and final PG
+  migration roundtrip after the latest lifecycle-race fix. Earlier historical
+  evidence is retained only for the state actually executed at that time.
 
 - Baseline: `main @ 41c894b`; worktree clean at task start. Local migration
   head is now `d9a4e6f1b2c3`, directly after COM-012 head `c8f3d2a5e1b7`.
