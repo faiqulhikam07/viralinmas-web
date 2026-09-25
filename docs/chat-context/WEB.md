@@ -1,7 +1,21 @@
 # WEB Chat Context
 
 **Updated:** 2026-09-25
-**Status:** COM-012 — Rental / Subscription Entitlement V1 (DONE — LOCAL)
+**Status:** WEB-PAY-RC01 — Payment Web Local Release Candidate (DONE — LOCAL VERIFIED / READY FOR DEPLOY)
+
+## WEB-PAY-RC01 — Payment Web local release candidate
+
+- Payment Web local release candidate PASS at `main @ 41c894b`; worktree clean.
+- Backend: focused 18 PASS; payment/commerce 686 PASS / 23 skipped; full backend 1624 PASS / 23 skipped; routes 5; api routers 39; OpenAPI paths 141.
+- Frontend: TypeScript PASS; ESLint PASS; production build PASS; static pages 48/48; First Load JS 102 kB.
+- Security: production cookie HttpOnly, Secure in production, SameSite=Lax; configured CORS origin (not wildcard-with-credentials); no tracked secret-pattern files; no frontend secret exposure found.
+- Migration: single Alembic head `c8f3d2a5e1b7`; chain verified. Latest `alembic check` NOT VERIFIED (timeout); latest disposable PostgreSQL roundtrip NOT RUN.
+- Health: latest `/health` re-check NOT VERIFIED (timeout).
+- Commerce: DOKU sandbox flow exists; real SUCCESS → webhook → canonical PAID remains UNPROVEN; COM-008 / COM-009 remain PROSES; no fake/manual PAID claimed.
+- FE target Netlify/free; BE target VPS FastAPI.
+- Production deployment deferred by owner; no deploy performed.
+- Pre-deploy gates still: fresh `/health` + `alembic check` + disposable PG rehearsal.
+- Parked by owner: RENTAL continuation, SOURCE continuation, MEDIA integration, MENFESS integration; plus deferred production deploy and production migration.
 
 ## Purpose
 

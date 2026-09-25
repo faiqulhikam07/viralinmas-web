@@ -1,9 +1,23 @@
 # Current Task
 
-**Status:** COM-012 — Rental / Subscription Entitlement V1 (DONE — LOCAL)
+**Status:** WEB-PAY-RC01 — Payment Web Local Release Candidate (DONE — LOCAL VERIFIED / READY FOR DEPLOY)
 **Updated:** 2026-09-25
 
-## Active task: COM-012 — Rental / Subscription Entitlement V1
+## Active task: WEB-PAY-RC01 — Payment Web Local Release Candidate
+
+- Baseline: `main @ 41c894b`; worktree clean at task start.
+- Reconciliation of canonical docs with actual WEB-PAY-RC01 local evidence. No feature coding, deploy, production access/migration, Payment Bot/9Router change, live Telegram/payment action, or secret access.
+- Payment Web: READY FOR DEPLOY (LOCAL VERIFIED). No deploy performed in this batch or any prior local batch.
+- Backend evidence carried from RC01: focused 18 PASS; payment/commerce 686 PASS / 23 skipped; full backend 1624 PASS / 23 skipped; routes 5; api routers 39; OpenAPI paths 141.
+- Frontend evidence carried from RC01: TypeScript PASS; ESLint PASS; production build PASS; static pages 48/48; First Load JS 102 kB.
+- Security carried from RC01: production cookie HttpOnly, Secure in production, SameSite=Lax; configured CORS origin (not wildcard-with-credentials); no tracked secret-pattern files; no frontend secret exposure found.
+- Migration: single Alembic head `c8f3d2a5e1b7`; current chain verified. Latest `alembic check` NOT VERIFIED (timeout) and latest disposable PostgreSQL roundtrip NOT RUN — both deferred to the pre-deploy gate.
+- Health: latest `/health` re-check NOT VERIFIED (timeout) — deferred to the pre-deploy gate.
+- Commerce: DOKU sandbox flow exists; real SUCCESS → webhook → canonical PAID remains UNPROVEN. COM-008 / COM-009 remain PROSES. No fake/manual PAID path claimed.
+- Parked by owner (not implemented in this checkpoint): production deploy, production migration, RENTAL continuation, SOURCE continuation, MEDIA integration, MENFESS integration.
+- Valid historical COM-011/COM-012 evidence below is preserved unchanged.
+
+## Previous task: COM-012 — Rental / Subscription Entitlement V1
 
 - Baseline: `main @ d378c8a`; worktree clean at task start.
 - New orders now snapshot server-owned `ProductOffer.duration_days` into

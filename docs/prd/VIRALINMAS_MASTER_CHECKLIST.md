@@ -2,7 +2,7 @@
 
 **Versi acuan PRD:** 3.0
 **Status:** AKTIF — LIVING CHECKLIST
-**Terakhir diperbarui:** 24 September 2026
+**Terakhir diperbarui:** 25 September 2026
 
 > Checklist ini adalah sumber utama untuk **status implementasi aktual**. Master PRD menentukan arah; checklist ini menentukan apa yang sudah selesai, sedang diverifikasi, direncanakan, atau ditunda.
 
@@ -258,7 +258,7 @@ Status exit criteria:
 | PUB-008 | Demo mode | DONE | `/demo` frontend-only synthetic: stat cards + transaksi + paket dummy, filter local-UI-only; nav/footer Demo + CTA payment-bot; tanpa admin API/mutation/login/DB/Telegram/gateway/secret; regression 4 PASS + browser QA 25/25 |
 | PUB-009 | Public docs | DONE | `/docs` statis: mulai, katalog Product → Plan → Capability → Offer, Rental vs Source sebagai opsi, demo simulasi, order via Telegram; tanpa harga/licensing/internal/secret; regression + browser QA PASS |
 | PUB-010 | FAQ | DONE | `/faq` 6 kategori (Umum, Produk & Plan, Rental, Beli Source, Demo, Pemesanan); hal belum final → "dikonfirmasi admin"; tanpa refund/SLA/legal karangan; regression 8 PASS + browser QA 35/35 |
-| PUB-011 | Privacy/terms/legal | PLANNING | Sebelum public commerce |
+| PUB-011 | Privacy/terms/legal | DONE | Public `/privacy`, `/terms`, `/refund-policy`, `/contact` implemented (LEGAL-001); RC01 storefront evidence: lint/TS PASS, production build 48/48, First Load 102 kB; no deploy/production claim |
 | PUB-012 | Responsive/mobile QA | DONE | Public pages |
 
 ---
