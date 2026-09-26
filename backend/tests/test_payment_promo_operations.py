@@ -7,6 +7,7 @@ from pydantic import ValidationError
 from sqlalchemy.exc import IntegrityError
 
 from app.core.config import settings
+from app.db.session import get_db
 from app.main import app
 from app.api.v1.payment_promos import router
 from app.auth.rbac import require_owner
@@ -139,14 +140,14 @@ def test_create_schema_rejects_invalid_code_formats(code):
     [
         {
             "kode": "FIXED",
-            "kuota": None,
+            "kuota": 10,
             "harga": None,
             "persen": None,
             "type": "fixed",
         },
         {
             "kode": "PERCENT",
-            "kuota": None,
+            "kuota": 10,
             "harga": 1000,
             "persen": 10,
             "type": "percent",
@@ -156,6 +157,92 @@ def test_create_schema_rejects_invalid_code_formats(code):
 def test_schema_rejects_inconsistent_discount(values):
     with pytest.raises(ValidationError):
         PaymentPromoCreate(**values)
+
+
+@pytest.mark.parametrize(
+    "kuota",
+    [
+        None,
+        0,
+        -1,
+    ],
+)
+def test_create_schema_rejects_non_positive_quota(kuota):
+    with pytest.raises(ValidationError):
+        PaymentPromoCreate(
+            kode="HEMAT",
+            kuota=kuota,
+            harga=5000,
+            persen=None,
+            type="fixed",
+        )
+
+
+def test_create_schema_rejects_missing_quota():
+    with pytest.raises(ValidationError):
+        PaymentPromoCreate(
+            kode="HEMAT",
+            harga=5000,
+            persen=None,
+            type="fixed",
+        )
+
+
+@pytest.mark.parametrize(
+    "kuota",
+    [
+        None,
+        0,
+        -1,
+    ],
+)
+def test_update_schema_rejects_non_positive_quota(kuota):
+    with pytest.raises(ValidationError):
+        PaymentPromoUpdate(
+            kuota=kuota,
+            harga=5000,
+            persen=None,
+            type="fixed",
+        )
+
+
+def test_create_promo_persists_positive_quota():
+    payload = PaymentPromoCreate(
+        kode="HEMAT",
+        kuota=25,
+        harga=5000,
+        persen=None,
+        type="fixed",
+    )
+
+    row = create_payment_promo(
+        db=FakeDb(),
+        owner=owner(),
+        payload=payload,
+    )
+
+    assert row.kuota == 25
+
+
+def test_update_promo_persists_positive_quota():
+    row = promo()
+    db = FakeDb(row)
+    payload = PaymentPromoUpdate(
+        kuota=7,
+        harga=5000,
+        persen=None,
+        type="fixed",
+    )
+
+    updated, changed_fields = update_payment_promo(
+        db=db,
+        owner=owner(),
+        promo=row,
+        payload=payload,
+    )
+
+    assert updated.kuota == 7
+    assert changed_fields == ["kuota"]
 
 
 def test_create_promo_starts_unused_and_audited():
@@ -391,6 +478,115 @@ def test_all_promo_routes_require_owner():
             dependency.call
             for dependency in route.dependant.dependencies
         }
+
+
+def _promo_api_client(db):
+    previous_overrides = app.dependency_overrides.copy()
+    app.dependency_overrides[get_db] = lambda: db
+    app.dependency_overrides[require_owner] = lambda: owner()
+
+    def restore():
+        app.dependency_overrides = previous_overrides
+
+    return TestClient(app), restore
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {
+            "kode": "NULLQUOTA",
+            "kuota": None,
+            "harga": 5000,
+            "persen": None,
+            "type": "fixed",
+        },
+        {
+            "kode": "ZEROQUOTA",
+            "kuota": 0,
+            "harga": 5000,
+            "persen": None,
+            "type": "fixed",
+        },
+        {
+            "kode": "NOQUOTA",
+            "harga": 5000,
+            "persen": None,
+            "type": "fixed",
+        },
+    ],
+)
+def test_create_promo_route_rejects_missing_or_invalid_quota(body):
+    db = FakeDb()
+    client, restore = _promo_api_client(db)
+    try:
+        response = client.post(
+            "/api/v1/payment/promos",
+            json=body,
+        )
+    finally:
+        restore()
+
+    assert response.status_code == 422
+    assert db.added == []
+    assert db.commits == 0
+
+
+def test_create_promo_route_accepts_positive_quota():
+    db = FakeDb()
+    client, restore = _promo_api_client(db)
+    try:
+        response = client.post(
+            "/api/v1/payment/promos",
+            json={
+                "kode": "hemat",
+                "kuota": 25,
+                "harga": 5000,
+                "persen": None,
+                "type": "fixed",
+            },
+        )
+    finally:
+        restore()
+
+    assert response.status_code == 201
+    assert response.json()["data"]["kuota"] == 25
+    created = next(
+        item
+        for item in db.added
+        if isinstance(item, Promo)
+    )
+    assert created.kuota == 25
+
+
+@pytest.mark.parametrize(
+    "kuota",
+    [
+        None,
+        0,
+    ],
+)
+def test_update_promo_route_rejects_non_positive_quota(kuota):
+    row = promo()
+    db = FakeDb(row)
+    client, restore = _promo_api_client(db)
+    try:
+        response = client.put(
+            "/api/v1/payment/promos/HEMAT",
+            json={
+                "kuota": kuota,
+                "harga": 5000,
+                "persen": None,
+                "type": "fixed",
+            },
+        )
+    finally:
+        restore()
+
+    assert response.status_code == 422
+    assert row.kuota == 10
+    assert db.added == []
+    assert db.commits == 0
 
 
 @pytest.mark.parametrize(

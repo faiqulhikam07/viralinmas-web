@@ -144,6 +144,17 @@ export default function PaymentPromosPage() {
     return parsed;
   }
 
+  function parseKuota(value: string): number {
+    if (value.trim() === "") {
+      throw new Error("Kuota wajib diisi minimal 1.");
+    }
+    const parsed = Number(value);
+    if (!Number.isInteger(parsed) || parsed < 1) {
+      throw new Error("Kuota harus berupa bilangan bulat minimal 1.");
+    }
+    return parsed;
+  }
+
   function getDiscountValues() {
     if (type === "fixed") {
       const parsedHarga = parseNonNegativeInteger(harga, "Harga");
@@ -176,7 +187,7 @@ export default function PaymentPromosPage() {
         throw new Error(INVALID_PROMO_CODE_MESSAGE);
       }
       const values = getDiscountValues();
-      const parsedKuota = parseNonNegativeInteger(kuota, "Kuota");
+      const parsedKuota = parseKuota(kuota);
 
       setSaving(true);
       if (mode === "create") {
@@ -336,8 +347,8 @@ export default function PaymentPromosPage() {
             )}
 
             <label htmlFor="promo-kuota">Kuota</label>
-            <input id="promo-kuota" min="0" step="1" type="number" disabled={interactionPending} onChange={(event) => setKuota(event.target.value)} placeholder="Kosong = tidak terbatas" value={kuota} />
-            <p className="fieldHint">Kosongkan jika promo tidak memiliki batas kuota. Jangan gunakan 0 untuk menonaktifkan.</p>
+            <input id="promo-kuota" min="1" step="1" type="number" disabled={interactionPending} onChange={(event) => setKuota(event.target.value)} placeholder="10" value={kuota} />
+            <p className="fieldHint">Wajib diisi minimal 1. Promo tanpa kuota tidak dapat dipakai saat redemption.</p>
 
             <button disabled={interactionPending} type="submit">{saving ? "Menyimpan..." : mode === "edit" ? "Simpan Perubahan" : "Buat Promo"}</button>
           </form>

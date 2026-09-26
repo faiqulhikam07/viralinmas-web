@@ -17,7 +17,8 @@ export type PaymentPromo = {
 
 export type PaymentPromoCreate = {
   kode: string;
-  kuota: number | null;
+  // Kuota wajib: promo tanpa kuota tidak dapat dipakai saat redemption.
+  kuota: number;
   harga: number | null;
   persen: number | null;
   type: PaymentPromoType;

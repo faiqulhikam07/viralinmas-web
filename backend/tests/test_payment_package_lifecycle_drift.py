@@ -403,6 +403,82 @@ def test_name_change_allowed_with_pending_transaction(b08c_db):
     assert result.nama == "Renamed Package"
 
 
+def _seed_active_entitlement(
+    db: Session,
+    *,
+    package: VipPackage,
+    user_id: int = 91001,
+    expires_at: datetime | None = None,
+) -> VipEntitlement:
+    entitlement = VipEntitlement(
+        user_id=user_id,
+        package_id=int(package.id),
+        status="active",
+        expires_at=expires_at,
+    )
+    db.add(entitlement)
+    db.commit()
+    return entitlement
+
+
+def test_active_entitlement_does_not_block_static_link_change(b08c_db):
+    """B08A parity: link mutation is guarded only by in-flight transactions."""
+    db = b08c_db.db
+    owner = b08c_db.owner
+    package = create_package(db, owner, _static_package())
+    _seed_active_entitlement(db, package=package)
+
+    result = update_package(
+        db=db,
+        owner=owner,
+        package=package,
+        payload=VipPackageUpdate(link="https://t.me/+activeEntitlementLink"),
+    )
+
+    assert result.link == "https://t.me/+activeEntitlementLink"
+    assert result.group_id is None
+
+
+def test_active_entitlement_does_not_block_duration_days_change(b08c_db):
+    """B08A parity: duration_days is guarded only by in-flight transactions."""
+    db = b08c_db.db
+    owner = b08c_db.owner
+    package = create_package(
+        db,
+        owner,
+        _telegram_package(duration_days=30),
+    )
+    _seed_active_entitlement(db, package=package)
+
+    result = update_package(
+        db=db,
+        owner=owner,
+        package=package,
+        payload=VipPackageUpdate(duration_days=90),
+    )
+
+    assert result.duration_days == 90
+
+
+def test_active_entitlement_still_blocks_group_id_change(b08c_db):
+    """B08A parity: group_id remains guarded by active entitlements."""
+    db = b08c_db.db
+    owner = b08c_db.owner
+    package = create_package(db, owner, _telegram_package())
+    _seed_active_entitlement(db, package=package)
+
+    with pytest.raises(HTTPException) as exc_info:
+        update_package(
+            db=db,
+            owner=owner,
+            package=package,
+            payload=VipPackageUpdate(group_id=-100999888777),
+        )
+
+    assert exc_info.value.status_code == 409
+    assert package.group_id == -100111222333
+
+
 @pytest.mark.parametrize(
     "terminal_status",
     ["approved", "rejected"],

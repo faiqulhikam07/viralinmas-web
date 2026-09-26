@@ -12,9 +12,12 @@ PROMO_CODE_PATTERN = re.compile(r"^[A-Z0-9_-]+$")
 
 
 class PaymentPromoValues(BaseModel):
-    kuota: int | None = Field(
-        default=None,
-        ge=0,
+    # Kuota is part of the write contract: the payment bot treats a
+    # NULL quota as zero capacity, so a promo without quota would be
+    # unusable through redemption. Legacy NULL rows stay readable via
+    # PaymentPromoData, but no new write may produce one.
+    kuota: int = Field(
+        ge=1,
     )
     harga: int | None = Field(
         default=None,
@@ -26,6 +29,15 @@ class PaymentPromoValues(BaseModel):
         le=100,
     )
     type: Literal["fixed", "percent"]
+
+    @field_validator("kuota", mode="before")
+    @classmethod
+    def reject_null_kuota(cls, value: object) -> object:
+        if value is None:
+            raise ValueError(
+                "Kuota promo wajib diisi minimal 1."
+            )
+        return value
 
     @model_validator(mode="after")
     def validate_discount_value(
