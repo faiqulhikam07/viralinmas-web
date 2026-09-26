@@ -1,9 +1,32 @@
 # WEB Chat Context
 
 **Updated:** 2026-09-26
-**Status:** WEB-DOCS-01 — Documentation Reconciliation (current)
-**Baseline:** `main @ 38bedef`
+**Status:** PAYMENT-WEB-CLOSEOUT01 — WEB ↔ PAYMENT BOT LOCAL INTEGRATION DONE / HOLD
+**Baseline:** `main @ 2dc8f44`
 **Production (owner-reported):** `main @ 0769c2f`, DB head `c4a91f2e7b60`; local head `c8f3d2a5e1b7`.
+**Local test baselines:** backend 1660 passed / 23 skipped; frontend tsc+lint+build PASS; Payment Bot 425 tests PASS.
+
+Repo ini = Web/control plane VIRALINMAS: FastAPI + Next.js + shared PostgreSQL schema (authority Alembic), Telegram workers, backup, monitoring. Bukan technical source of truth — ikuti AGENTS.md bila konflik.
+
+Topology: `viralinmas.biz.id` = Netlify storefront; `api.viralinmas.biz.id` = VPS Nginx → FastAPI `127.0.0.1:8000`. PM2: `viralinmas-api` + `viralinmas-login-bot` (current); `viralinmas-web` legacy; `payment-bot`/`9router` eksternal.
+
+## DONE
+- Web Core DONE; Payment Web DONE LOCAL / READY FOR PRE-DEPLOY GATE.
+- Web ↔ Payment Bot local integration DONE: promo quota parity, package guard parity, multi-package rejoin compatibility, shared authority audit PASS (dual UI, satu baris kanonis; tanpa code fix).
+- Public Storefront DONE (katalog, pricing, legal, checkout staging).
+- Monitoring DONE LOCAL.
+- Rental entitlement DONE LOCAL; Source entitlement DONE LOCAL.
+- Manual payment Payment Bot dan DOKU payment Web adalah kanal yang sengaja terpisah.
+
+## PROSES
+- Customer Portal PROSES (bukan DONE).
+- Auth PROSES (baseline ada; production hardening belum).
+- Commerce COM-008/009/010 PROSES (sandbox DONE; real SUCCESS → PAID UNPROVEN).
+- Backup PROSES (read ada; trigger/restore + off-server belum).
+
+## Production-only verification (UNVERIFIED)
+- `PAYMENT_STORAGE_BACKEND` harus dikonfirmasi `postgres` di production; UNVERIFIED di batch ini (.env tidak dibaca).
+- Jika production memakai `sqlite`, halaman manajemen Web tidak mengendalikan runtime state Bot.
 
 Repo ini = Web/control plane VIRALINMAS: FastAPI + Next.js + shared PostgreSQL schema (authority Alembic), Telegram workers, backup, monitoring. Bukan technical source of truth — ikuti AGENTS.md bila konflik.
 
@@ -27,7 +50,8 @@ Topology: `viralinmas.biz.id` = Netlify storefront; `api.viralinmas.biz.id` = VP
 - Production deploy + migration PARKED (belum diotorisasi).
 
 ## NEXT
-- HOLD / await owner setelah Payment Bot UX/UI audit dan documentation checkpoint.
+- HOLD per owner instruction. General Web development HOLD.
+- Payment Bot UX design = NEXT PHASE (tanpa fungsionalitas baru).
 - PRE-DEPLOY-GATE diperlukan sebelum deploy di masa depan, tapi bukan active next batch kecuali owner eksplisit memilih deployment preparation.
 
 ## Boundaries

@@ -4,6 +4,27 @@ Keputusan yang sudah dikunci. File ini bukan changelog — hanya keputusan.
 
 ---
 
+## 2026-09-26 — Web ↔ Payment Bot Local Integration DONE / HOLD
+
+Keputusan/keadaan yang dikunci:
+
+- Integrasi lokal Web ↔ Payment Bot DONE: promo quota parity, package
+  guard parity, multi-package rejoin compatibility (`2dc8f44`), dan
+  shared authority audit PASS tanpa code fix.
+- Dalam mode shared PostgreSQL: `payment_settings` adalah satu baris
+  singleton kanonis (dual UI untuk `maintenance_mode`); `payment_bot_admins`
+  adalah baris bersama Bot-admin / Web-Talent; `payment_vs_configs` adalah
+  konfigurasi bersama. Dual UI bukan double source of truth.
+- Manual payment Payment Bot dan DOKU payment Web adalah kanal yang
+  sengaja terpisah.
+- General Web development HOLD per owner instruction. Payment Bot UX
+  design adalah NEXT PHASE tanpa fungsionalitas baru.
+- `PAYMENT_STORAGE_BACKEND` production UNVERIFIED di batch ini (.env
+  tidak dibaca); jika production memakai `sqlite`, halaman manajemen Web
+  tidak mengendalikan runtime state Bot.
+
+---
+
 ## 2026-09-21 — Dedicated Platform/Login Bot untuk Customer Telegram Auth
 
 Keputusan owner:

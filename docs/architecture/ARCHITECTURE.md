@@ -32,6 +32,15 @@ deployment contract mewajibkan storage PostgreSQL dan database URL yang sama
 dengan web. Bot menangani Telegram update, payment flow, provisioning/recovery,
 blocklist, dan expiry reminders.
 
+Status lokal (`main @ 2dc8f44`): Web ↔ Payment Bot LOCAL INTEGRATION DONE.
+Parity terverifikasi: promo quota, package lifecycle guards, multi-package
+rejoin, VIP shared-table, blocklist. Shared authority audit PASS:
+satu baris kanonis `payment_settings`; `payment_bot_admins` adalah baris
+bersama Bot-admin / Web-Talent; `payment_vs_configs` adalah konfigurasi
+bersama; dual UI bukan double source of truth. `PAYMENT_STORAGE_BACKEND`
+production UNVERIFIED di batch ini (.env tidak dibaca); jika production
+memakai `sqlite`, halaman manajemen Web tidak mengendalikan runtime Bot.
+
 ### Workers
 
 - `telegram_action` dan membership workers memproses tindakan Telegram yang
