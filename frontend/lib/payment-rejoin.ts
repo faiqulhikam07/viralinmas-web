@@ -3,29 +3,39 @@ import {
   ApiResponse,
 } from "@/lib/api";
 
+export type RejoinPendingData = {
+  package_id: number | null;
+  status: string;
+  reason: string | null;
+  requested_at: string | null;
+  selected_pkgs: number[];
+  owner_selected_pkgs: number[];
+  eligible_package_ids: number[];
+  request_source: string | null;
+  request_code: string | null;
+  photo_id: string | null;
+};
+
 export type RejoinPendingItem = {
   user_id: number;
-  data: {
-    package_id: number | null;
-    status: string;
-    reason: string | null;
-    requested_at: string | null;
-  };
+  data: RejoinPendingData;
   created_at: string | null;
   updated_at: string | null;
 };
 
 export type RejoinPendingDetail = {
   user_id: number;
-  data: RejoinPendingItem["data"];
+  data: RejoinPendingData;
   package_exists: boolean;
   package_name: string | null;
   package_group_id: number | null;
+  package_names: string[];
+  package_group_ids: number[];
   user_blocked: boolean;
-  current_entitlement_status: string | null;
-  current_entitlement_active: boolean;
-  has_existing_personal_invite: boolean;
-  existing_invite_valid: boolean;
+  current_entitlement_statuses: Record<number, string | null>;
+  current_entitlement_active_map: Record<number, boolean>;
+  has_existing_personal_invites: Record<number, boolean>;
+  existing_invite_valid_map: Record<number, boolean>;
   can_approve: boolean;
   can_reject: boolean;
   blockers: string[];
@@ -38,9 +48,9 @@ export type RejoinActionResult = {
   decision: "approve" | "reject";
   status: string;
   message: string;
-  personal_invite_link_id: number | null;
-  telegram_action_id: number | null;
-  link_reused: boolean;
+  personal_invite_link_ids: number[];
+  telegram_action_ids: number[];
+  link_reused_map: Record<number, boolean>;
 };
 
 async function request<T>(

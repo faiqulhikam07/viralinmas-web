@@ -1,3 +1,5 @@
+from typing import Any
+
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -40,6 +42,11 @@ def serialize_item(record: RejoinPending) -> RejoinPendingItem:
     )
 
 
+def _get_effective_status(data: dict[str, Any]) -> str:
+    """Get effective status, treating missing status as 'pending' for Bot-shaped rows."""
+    return data.get("status", "pending")
+
+
 def _filter_by_status(
     records: list[RejoinPending],
     status_filter: str | None,
@@ -48,7 +55,7 @@ def _filter_by_status(
         return records
     return [
         r for r in records
-        if (r.data or {}).get("status") == status_filter
+        if _get_effective_status(r.data or {}) == status_filter
     ]
 
 

@@ -12,6 +12,7 @@ import { AppShell } from "@/components/app-shell";
 import { Select } from "@/components/select";
 import { AuthUser, getMe } from "@/lib/api";
 import {
+  RejoinPendingData,
   RejoinPendingDetail,
   RejoinPendingItem,
   approveRejoin,
@@ -144,6 +145,34 @@ export default function RejoinManagementPage() {
     }
   }
 
+  function formatPackageList(data: RejoinPendingData): string {
+    const ownerSelected = data.owner_selected_pkgs || [];
+    const selected = data.selected_pkgs || [];
+    const eligible = data.eligible_package_ids || [];
+
+    if (ownerSelected.length > 0) {
+      return `Owner: [${ownerSelected.join(", ")}]`;
+    }
+    if (selected.length > 0) {
+      const source = data.request_source === "profile_entitlement" ? " (eligible: " + eligible.join(", ") + ")" : "";
+      return `User: [${selected.join(", ")}]${source}`;
+    }
+    if (data.package_id) {
+      return `Legacy: ${data.package_id}`;
+    }
+    return "-";
+  }
+
+  function formatPackageNames(detail: RejoinPendingDetail): string {
+    if (detail.package_names && detail.package_names.length > 0) {
+      return detail.package_names.join(", ");
+    }
+    if (detail.package_name) {
+      return detail.package_name;
+    }
+    return `Package #${detail.data.package_id ?? "-"}`;
+  }
+
   if (loading || !user) {
     return <main className="loadingPage">Memuat Rejoin Management...</main>;
   }
@@ -208,10 +237,13 @@ export default function RejoinManagementPage() {
                 <div>
                   <strong>User {item.user_id}</strong>
                   <span>
-                    Package #{item.data.package_id ?? "-"} ·{" "}
+                    {formatPackageList(item.data)} ·{" "}
                     {item.data.status}
                   </span>
                   <span>{item.data.reason ?? "-"}</span>
+                  {item.data.request_code && (
+                    <span className="muted">Code: {item.data.request_code}</span>
+                  )}
                 </div>
                 <button
                   className="secondaryButton smallButton"
@@ -238,17 +270,59 @@ export default function RejoinManagementPage() {
                   <strong>{detail.user_id}</strong>
                 </div>
                 <div className="moduleRow">
-                  <span>Package</span>
+                  <span>Package(s)</span>
+                  <strong>{formatPackageNames(detail)}</strong>
+                </div>
+                <div className="moduleRow">
+                  <span>Request Code</span>
+                  <strong>{detail.data.request_code ?? "-"}</strong>
+                </div>
+                <div className="moduleRow">
+                  <span>Source</span>
+                  <strong>{detail.data.request_source ?? "proof"}</strong>
+                </div>
+                <div className="moduleRow">
+                  <span>Selected by User</span>
                   <strong>
-                    {detail.package_name ??
-                      `Package #${detail.data.package_id}`}
+                    {detail.data.selected_pkgs.length > 0
+                      ? detail.data.selected_pkgs.join(", ")
+                      : "-"}
                   </strong>
                 </div>
                 <div className="moduleRow">
-                  <span>Entitlement</span>
+                  <span>Verified by Owner</span>
                   <strong>
-                    {detail.current_entitlement_status ?? "-"} /{" "}
-                    {detail.current_entitlement_active ? "active" : "inactive"}
+                    {detail.data.owner_selected_pkgs.length > 0
+                      ? detail.data.owner_selected_pkgs.join(", ")
+                      : "-"}
+                  </strong>
+                </div>
+                {detail.data.request_source === "profile_entitlement" && (
+                  <div className="moduleRow">
+                    <span>Eligible Packages</span>
+                    <strong>
+                      {detail.data.eligible_package_ids.length > 0
+                        ? detail.data.eligible_package_ids.join(", ")
+                        : "-"}
+                    </strong>
+                  </div>
+                )}
+                <div className="moduleRow">
+                  <span>Entitlements</span>
+                  <strong>
+                    {Object.entries(detail.current_entitlement_statuses).map(
+                      ([pkgId, status]) => {
+                        const pkgIdNum = Number(pkgId);
+                        return (
+                          <span key={pkgId}>
+                            #{pkgId}: {status ?? "none"} /{" "}
+                            {detail.current_entitlement_active_map[pkgIdNum]
+                              ? "active"
+                              : "inactive"}
+                          </span>
+                        );
+                      }
+                    )}
                   </strong>
                 </div>
                 <div className="moduleRow">
