@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AuthUser, logout } from "@/lib/api";
 
 /* ── Inline SVG Icons ────────────────────────────────────────── */
@@ -254,6 +254,8 @@ type MenuItem = {
   badgeColor?: "green" | "blue" | "amber" | "purple";
   external?: boolean;
   disabled?: boolean;
+  /** Item is only shown to OWNER (used when an owner-only item sits in a shared section). */
+  ownerOnly?: boolean;
 };
 
 type NavSection = {
@@ -267,7 +269,10 @@ type NavSection = {
 };
 
 type Props = {
-  user: AuthUser;
+  /* Nullable while page auth is still resolving. While null, the shell renders
+     a stable navigation skeleton and hides auth-gated items so no fake role
+     is ever implied. */
+  user: AuthUser | null;
   title: string;
   subtitle?: string;
   children: React.ReactNode;
@@ -278,6 +283,9 @@ type ThemeMode = "light" | "dark";
 
 const SIDEBAR_MODE_KEY = "viralinmas-sidebar-mode";
 const THEME_KEY = "viralinmas-theme-mode";
+const SIDEBAR_SCROLL_KEY = "viralinmas-sidebar-scroll";
+const SIDEBAR_SECTIONS_KEY = "viralinmas-sidebar-sections";
+const ACTIVE_ITEM_ATTR = "data-sidebar-active";
 const MOBILE_QUERY = "(max-width: 800px)";
 
 /* ── Component ─────────────────────────────────────────────────── */
@@ -296,6 +304,8 @@ export function AppShell({ user, title, subtitle, children }: Props) {
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const overlayUnmountTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const openAnimationFrame = useRef<number | null>(null);
+  const sidebarScrollRef = useRef<HTMLDivElement | null>(null);
+  const scrollSaveFrame = useRef<number | null>(null);
 
   useEffect(() => {
     const savedMode = window.localStorage.getItem(SIDEBAR_MODE_KEY);
@@ -318,6 +328,24 @@ export function AppShell({ user, title, subtitle, children }: Props) {
         : "light";
       setThemeMode(migratedTheme);
       window.localStorage.setItem(THEME_KEY, migratedTheme);
+    }
+
+    /* Section open/close state survives route navigation so the sidebar keeps
+       the same shape (and therefore the same scroll position meaning). */
+    const savedSections = window.sessionStorage.getItem(SIDEBAR_SECTIONS_KEY);
+    if (savedSections) {
+      try {
+        const parsed: unknown = JSON.parse(savedSections);
+        if (parsed && typeof parsed === "object") {
+          const normalized: Record<string, boolean> = {};
+          for (const [key, value] of Object.entries(parsed as Record<string, unknown>)) {
+            if (typeof value === "boolean") normalized[key] = value;
+          }
+          setOpenSections(normalized);
+        }
+      } catch {
+        /* ignore malformed stored preference */
+      }
     }
 
     setPreferencesLoaded(true);
@@ -389,6 +417,112 @@ export function AppShell({ user, title, subtitle, children }: Props) {
 
     window.localStorage.setItem(THEME_KEY, themeMode);
   }, [preferencesLoaded, themeMode]);
+
+  /* Persist section open/close preferences for the tab session. */
+  useEffect(() => {
+    if (!preferencesLoaded) {
+      return;
+    }
+
+    try {
+      window.sessionStorage.setItem(SIDEBAR_SECTIONS_KEY, JSON.stringify(openSections));
+    } catch {
+      /* storage unavailable — sidebar still works, just without persistence */
+    }
+  }, [openSections, preferencesLoaded]);
+
+  /* userRole is the display/visibility role only. While the identity is still
+     loading (user === null) it resolves to null and no OWNER behavior is
+     granted. Auth-dependent items render as geometry-stable placeholders at
+     their original index so surrounding menu items do not jump vertically.
+     Backend authorization is unchanged and unaffected. */
+  const userRole = user?.role ?? null;
+  const authPending = user === null;
+
+  /* The sidebar owns its own scroll container. The shell remounts on every
+     admin route change (each page renders its own AppShell), so the container
+     scrollTop is persisted per tab and restored before paint. This is what
+     keeps the active Payment menu from snapping back to the top after
+     navigation. */
+  useLayoutEffect(() => {
+    const node = sidebarScrollRef.current;
+    if (!node) {
+      return;
+    }
+
+    let savedScroll: number | null = null;
+    try {
+      const raw = window.sessionStorage.getItem(SIDEBAR_SCROLL_KEY);
+      if (raw !== null) {
+        const parsed = Number(raw);
+        if (Number.isFinite(parsed)) savedScroll = parsed;
+      }
+    } catch {
+      savedScroll = null;
+    }
+
+    if (savedScroll !== null) {
+      node.scrollTop = savedScroll;
+    }
+
+    /* Guarantee the active route is visible: after a refresh or a deep link
+       (no saved position) it is scrolled in; after a normal navigation the
+       restored position is only nudged when the active item sits outside the
+       viewport, so we never aggressively jump the sidebar. */
+    const active = node.querySelector<HTMLElement>(`[${ACTIVE_ITEM_ATTR}="true"]`);
+    if (!active) {
+      return;
+    }
+
+    const nodeRect = node.getBoundingClientRect();
+    const activeRect = active.getBoundingClientRect();
+    const overflowTop = activeRect.top - nodeRect.top;
+    const overflowBottom = activeRect.bottom - nodeRect.bottom;
+
+    if (overflowTop < 0) {
+      node.scrollTop += overflowTop - 8;
+    } else if (overflowBottom > 0) {
+      node.scrollTop += overflowBottom + 8;
+    }
+    /* userRole is a dependency because OWNER-only entries start as neutral
+       placeholders while auth is pending (user === null) and become real,
+       active-marked links only after the role resolves. Re-running on that
+       transition performs the second active-item visibility check without
+       ever forcing a scroll reset: the restored position stays authoritative
+       and the active item is only nudged when it sits outside the viewport. */
+  }, [pathname, sidebarMode, mobileNavOpen, userRole]);
+
+  /* Save the sidebar scroll position (rAF-throttled) as the owner scrolls. */
+  useEffect(() => {
+    const node = sidebarScrollRef.current;
+    if (!node) {
+      return;
+    }
+
+    const handleScroll = () => {
+      if (scrollSaveFrame.current !== null) {
+        return;
+      }
+
+      scrollSaveFrame.current = requestAnimationFrame(() => {
+        scrollSaveFrame.current = null;
+        try {
+          window.sessionStorage.setItem(SIDEBAR_SCROLL_KEY, String(node.scrollTop));
+        } catch {
+          /* storage unavailable */
+        }
+      });
+    };
+
+    node.addEventListener("scroll", handleScroll, { passive: true });
+    return () => {
+      node.removeEventListener("scroll", handleScroll);
+      if (scrollSaveFrame.current !== null) {
+        cancelAnimationFrame(scrollSaveFrame.current);
+        scrollSaveFrame.current = null;
+      }
+    };
+  }, [sidebarMode, mobileNavOpen]);
 
   useEffect(() => {
     return () => {
@@ -500,8 +634,31 @@ export function AppShell({ user, title, subtitle, children }: Props) {
     { href: "/admin/analytics", label: "Revenue Analytics", icon: <IconChart /> },
   ];
 
-  /* ── 2. Kelola Bot (Bot Engine) ── */
-  const botsMenu: MenuItem[] = [
+  /* ── 3. Operasi (payment + commerce operations) ── */
+  const operationsMenu: MenuItem[] = [
+    { href: "/admin/payment", label: "Billing & Mutasi", icon: <IconCentralPayment />, badge: "VIP", badgeColor: "blue" },
+    { href: "/admin/payment/manual-sales", label: "Manual Sale", icon: <IconPackage /> },
+    { href: "/admin/payment/manual-claims", label: "Manual Claims", icon: <IconPackage /> },
+    { href: "/admin/payment/support", label: "Support & Klaim Manual", icon: <IconSupport /> },
+    { href: "/admin/payment/membership-management", label: "Membership VIP", icon: <IconMembership /> },
+    { href: "/admin/payment/rejoin", label: "Rejoin Management", icon: <IconMembership /> },
+    { href: "/admin/orders", label: "Orders", icon: <IconCentralPayment /> },
+    { href: "/admin/payments", label: "Payments", icon: <IconCentralPayment /> },
+  ];
+
+  /* ── 4. Manajemen (catalog, packages, promo, customer, talent) ── */
+  const managementMenu: MenuItem[] = [
+    { href: "/admin/payment/package-management", label: "Paket VIP", icon: <IconPackage /> },
+    { href: "/admin/payment/promos", label: "Promo Management", icon: <IconPackage /> },
+    { href: "/admin/customers", label: "Customers", icon: <IconMembership /> },
+    { href: "/admin/payment/talents", label: "Talent Payment Bot", icon: <IconMedia />, ownerOnly: true },
+    { href: "/admin/products", label: "Products", icon: <IconStore /> },
+    { href: "/admin/plans", label: "Plans & Capabilities", icon: <IconPackage /> },
+    { href: "/admin/bot-instances", label: "Bot Instances", icon: <IconBot /> },
+  ];
+
+  /* ── 5. Bot & Telegram (bot engine) ── */
+  const botEngineMenu: MenuItem[] = [
     { href: "/admin/bots", label: "Semua Bot Terdaftar", icon: <IconBot /> },
     { href: "/admin/bots?type=media", label: "Bot Media", icon: <IconMedia />, badge: "Media", badgeColor: "blue" },
     { href: "/admin/bots?type=menfess", label: "Bot Menfess", icon: <IconMenfess />, badge: "Token", badgeColor: "purple" },
@@ -510,108 +667,105 @@ export function AppShell({ user, title, subtitle, children }: Props) {
     { href: "/admin/bot-blocklist", label: "Bot Blocklist", icon: <IconBlock /> },
   ];
 
-  /* ── 3. Payment Pusat (Central Billing Hub) ── */
-  const paymentBotMenu: MenuItem[] = [
-    { href: "/admin/payment", label: "Billing & Mutasi", icon: <IconCentralPayment />, badge: "VIP", badgeColor: "blue" },
-    { href: "/admin/payment/package-management", label: "Paket VIP", icon: <IconPackage /> },
-    { href: "/admin/payment/promos", label: "Promo Management", icon: <IconPackage /> },
-    { href: "/admin/payment/membership-management", label: "Membership VIP", icon: <IconMembership /> },
-    { href: "/admin/payment/rejoin", label: "Rejoin Management", icon: <IconMembership /> },
-    { href: "/admin/payment/manual-sales", label: "Manual Sale", icon: <IconPackage /> },
-    { href: "/admin/payment/manual-claims", label: "Manual Claims", icon: <IconPackage /> },
-    { href: "/admin/payment/support", label: "Support & Klaim Manual", icon: <IconSupport /> },
-    { href: "/admin/payment/channels", label: "Saluran Pembayaran (QRIS/E-Wallet)", icon: <IconChannel /> },
-    { href: "/admin/payment/settings", label: "Pengaturan Gateway", icon: <IconSettings /> },
+  /* ── 6. Komunikasi (broadcast) ── */
+  const communicationMenu: MenuItem[] = [
     { href: "/admin/payment/broadcast", label: "Broadcast Pembayaran", icon: <IconBroadcast /> },
     { href: "/admin/payment/broadcast-jobs", label: "Antrean Broadcast", icon: <IconBroadcast /> },
   ];
 
-  /* ── 4. Katalog & Commerce ── */
-  const catalogMenu: MenuItem[] = [
-    { href: "/admin/products", label: "Products", icon: <IconStore /> },
-    { href: "/admin/plans", label: "Plans & Capabilities", icon: <IconPackage /> },
-    { href: "/admin/bot-instances", label: "Bot Instances", icon: <IconBot /> },
-    { href: "/admin/customers", label: "Customers", icon: <IconMembership /> },
-    { href: "/admin/orders", label: "Orders", icon: <IconCentralPayment /> },
-    { href: "/admin/payments", label: "Payments", icon: <IconCentralPayment /> },
+  /* ── 7. Konfigurasi (gateway, channel, VCS, audit) ── */
+  const configurationMenu: MenuItem[] = [
+    { href: "/admin/payment/vs-config", label: "Katalog Talent VCS", icon: <IconMedia />, ownerOnly: true },
+    { href: "/admin/payment/channels", label: "Saluran Pembayaran (QRIS/E-Wallet)", icon: <IconChannel /> },
+    { href: "/admin/payment/settings", label: "Pengaturan Gateway", icon: <IconSettings /> },
+    { href: "/admin/audit-logs", label: "Audit Log Aktivitas", icon: <IconLog /> },
   ];
 
-  /* ── 5. Jual & Sewa Bot (Marketplace) ── */
-  const vcsMenu: MenuItem[] = [
-    { href: "/admin/payment/talents", label: "Talent Payment Bot", icon: <IconMedia /> },
-    { href: "/admin/payment/vs-config", label: "Katalog Talent VCS", icon: <IconMedia /> },
-  ];
-
-  /* ── 6. Multi-Project / Persiapan Project Lain ── */
+  /* ── 8. Multi-Project / Persiapan Project Lain ── */
   const otherProjectsMenu: MenuItem[] = [
     { href: "#", label: "+ Siapkan Project Baru", icon: <IconProjectFolder />, badge: "Baru", badgeColor: "blue", disabled: true },
     { href: "#", label: "Project Slot Alpha", icon: <IconStore />, badge: "Standby", badgeColor: "amber", disabled: true },
     { href: "#", label: "Project Slot Beta", icon: <IconStore />, badge: "Standby", badgeColor: "amber", disabled: true },
   ];
 
-  /* ── 7. Sistem & Owner ── */
-  const systemMenu: MenuItem[] = [
-    { href: "/admin/audit-logs", label: "Audit Log Aktivitas", icon: <IconLog /> },
-  ];
-
   /* Single source of truth for both rendering and the header breadcrumb. */
   const navSections: NavSection[] = [
     { key: "overview", items: overviewMenu },
-    { key: "bots", label: "Kelola Bot Saya", items: botsMenu, defaultOpen: true },
-    { key: "payment", label: "Payment Bot & VIP", items: paymentBotMenu, defaultOpen: true },
-    { key: "catalog", label: "Katalog & Commerce", items: catalogMenu, defaultOpen: true },
-    { key: "vcs", label: "Talent / VCS", items: vcsMenu, ownerOnly: true, defaultOpen: true },
+    { key: "operations", label: "Operasi", items: operationsMenu, defaultOpen: true },
+    { key: "management", label: "Manajemen", items: managementMenu, defaultOpen: true },
+    { key: "bots", label: "Bot & Telegram", items: botEngineMenu, defaultOpen: true },
+    { key: "communication", label: "Komunikasi", items: communicationMenu, defaultOpen: true },
+    { key: "configuration", label: "Konfigurasi", items: configurationMenu, defaultOpen: true },
     { key: "projects", label: "Proyek Lain (Ekspansi)", items: otherProjectsMenu, defaultOpen: false },
-    { key: "system", label: "Sistem", items: systemMenu, defaultOpen: true },
   ];
 
-  const visibleSections = navSections.filter(
-    (section) => !section.ownerOnly || user.role === "OWNER",
-  );
+  /* During auth resolution OWNER-only items are retained so they can render
+     as neutral placeholders at their original index. Authorization still
+     uses userRole only — placeholders carry no href, label, or action. */
+  const visibleSections = navSections
+    .filter((section) => !section.ownerOnly || userRole === "OWNER")
+    .map((section) => ({
+      ...section,
+      items: section.items.filter(
+        (item) => !item.ownerOnly || userRole === "OWNER" || authPending,
+      ),
+    }));
 
-  /* ── Active Route Matching (admin namespace) ── */
-  function isActive(href: string) {
-    if (href === "#") return false;
-    if (href === "/admin") return pathname === "/admin";
+  type DisplayEntry =
+    | { kind: "item"; item: MenuItem }
+    | { kind: "placeholder"; key: string };
 
-    if (href.startsWith("/admin/bots?")) {
-      return false; // specific subfilters
+  function displayItemsFor(section: NavSection): DisplayEntry[] {
+    const entries: DisplayEntry[] = [];
+    for (const item of section.items) {
+      if (item.ownerOnly && authPending) {
+        entries.push({ kind: "placeholder", key: `owner-pending-${section.key}-${item.href}` });
+        continue;
+      }
+      if (item.ownerOnly && userRole !== "OWNER") {
+        continue;
+      }
+      entries.push({ kind: "item", item });
     }
-
-    if (href === "/admin/bots") {
-      return pathname === "/admin/bots";
-    }
-
-    if (href === "/admin/payment") {
-      return (
-        pathname === "/admin/payment" ||
-        (pathname.startsWith("/admin/payment") &&
-          !pathname.startsWith("/admin/payment/support") &&
-          !pathname.startsWith("/admin/payment/promos") &&
-          !pathname.startsWith("/admin/payment/package-management") &&
-          !pathname.startsWith("/admin/payment/membership-management") &&
-          !pathname.startsWith("/admin/payment/vs-config") &&
-          !pathname.startsWith("/admin/payment/settings") &&
-          !pathname.startsWith("/admin/payment/channels") &&
-          !pathname.startsWith("/admin/payment/broadcast") &&
-          !pathname.startsWith("/admin/payment/broadcast-jobs"))
-      );
-    }
-
-    if (href === "/admin/payment/broadcast") {
-      return (
-        pathname === "/admin/payment/broadcast" ||
-        (pathname.startsWith("/admin/payment/broadcast") &&
-          !pathname.startsWith("/admin/payment/broadcast-jobs"))
-      );
-    }
-
-    return pathname.startsWith(href);
+    return entries;
   }
 
-  const activeNavEntry = (() => {
+  function renderOwnerPlaceholder(key: string) {
+    return (
+      <div key={key} className="navItem navSkeleton" aria-hidden="true">
+        <span className="navSkeletonBar" />
+      </div>
+    );
+  }
+
+  /* ── Active Route Matching (longest admin-prefix wins) ──
+     Longest match keeps exactly one item active when routes nest, e.g.
+     `/admin/payment/rejoin` no longer also lights up `/admin/payment`. */
+  function matchesRoute(href: string) {
+    if (href === "#" || href.includes("?")) return false;
+    return pathname === href || pathname.startsWith(`${href}/`);
+  }
+
+  const activeHref = (() => {
+    if (authPending) return null;
+    let best: string | null = null;
+
     for (const section of visibleSections) {
-      const item = section.items.find((candidate) => isActive(candidate.href));
+      for (const item of section.items) {
+        if (item.ownerOnly && userRole !== "OWNER") continue;
+        if (!matchesRoute(item.href)) continue;
+        if (!best || item.href.length > best.length) best = item.href;
+      }
+    }
+
+    return best;
+  })();
+
+  const activeNavEntry = (() => {
+    if (!activeHref) return null;
+
+    for (const section of visibleSections) {
+      const item = section.items.find((candidate) => candidate.href === activeHref);
       if (item) {
         return { sectionLabel: section.label, item };
       }
@@ -625,7 +779,7 @@ export function AppShell({ user, title, subtitle, children }: Props) {
   }
 
   function renderMenuItem(item: MenuItem) {
-    const active = isActive(item.href);
+    const active = item.href === activeHref;
 
     if (item.disabled) {
       return (
@@ -649,6 +803,7 @@ export function AppShell({ user, title, subtitle, children }: Props) {
         className={active ? "navItem active" : "navItem"}
         aria-current={active ? "page" : undefined}
         title={sidebarCollapsed ? item.label : undefined}
+        data-sidebar-active={active ? "true" : undefined}
       >
         <span className="navIcon">{item.icon}</span>
         <span className="navLabel">{item.label}</span>
@@ -660,12 +815,19 @@ export function AppShell({ user, title, subtitle, children }: Props) {
     );
   }
 
+  function renderSectionEntries(entries: DisplayEntry[]) {
+    return entries.map((entry) =>
+      entry.kind === "item" ? renderMenuItem(entry.item) : renderOwnerPlaceholder(entry.key),
+    );
+  }
+
   function renderSections(ariaLabel: string) {
     return visibleSections.map((section) => {
+      const entries = displayItemsFor(section);
       if (!section.label) {
         return (
           <nav key={section.key} className="sidebarNav" aria-label={ariaLabel}>
-            {section.items.map(renderMenuItem)}
+            {renderSectionEntries(entries)}
           </nav>
         );
       }
@@ -690,7 +852,7 @@ export function AppShell({ user, title, subtitle, children }: Props) {
           </button>
           {open && (
             <nav className="sidebarNav" aria-label={section.label}>
-              {section.items.map(renderMenuItem)}
+              {renderSectionEntries(entries)}
             </nav>
           )}
         </div>
@@ -722,13 +884,24 @@ export function AppShell({ user, title, subtitle, children }: Props) {
   }
 
   function renderFooter() {
+    const avatarLetter = user ? user.username.charAt(0).toUpperCase() : "…";
+
     return (
       <div className="sidebarFooter">
         <div className="footerUser">
-          <div className="userAvatar">{user.username.charAt(0).toUpperCase()}</div>
+          <div className="userAvatar" aria-hidden="true">{avatarLetter}</div>
           <div className="userInfo">
-            <strong>{user.username}</strong>
-            <span>{user.role}</span>
+            {user ? (
+              <>
+                <strong>{user.username}</strong>
+                <span>{user.role}</span>
+              </>
+            ) : (
+              <>
+                <strong className="userSkeleton" aria-hidden="true">Memuat…</strong>
+                <span aria-hidden="true">…</span>
+              </>
+            )}
           </div>
         </div>
         <button
@@ -749,7 +922,7 @@ export function AppShell({ user, title, subtitle, children }: Props) {
 
   return (
     <div
-      className={`${appLayoutClassName} ${resolvedTheme === "dark" ? "themeDark" : "themeLight"}`}
+      className={`${appLayoutClassName} ${resolvedTheme === "dark" ? "themeDark" : "themeLight"} appLayout--ops`}
     >
       {sidebarHidden && (
         <button
@@ -836,7 +1009,7 @@ export function AppShell({ user, title, subtitle, children }: Props) {
           className={mobileNavOpen ? "sidebar sidebarMobileOpen" : "sidebar"}
         >
           {renderBrand()}
-          <div className="sidebarScroll">{renderSections("Navigasi utama")}</div>
+          <div className="sidebarScroll" ref={sidebarScrollRef}>{renderSections("Navigasi utama")}</div>
           {renderFooter()}
 
           {/* ── Edge collapse toggle (desktop only) ── */}
@@ -920,12 +1093,24 @@ export function AppShell({ user, title, subtitle, children }: Props) {
                 <IconAppearance mode={themeMode} />
               </button>
             </div>
-            <div className="headerUser" title={`${user.username} · ${user.role}`}>
-              <span className="userAvatar">{user.username.charAt(0).toUpperCase()}</span>
-              <span className="headerUserName">
-                <strong>{user.username}</strong>
-                <small>{user.role}</small>
-              </span>
+            <div className="headerUser" title={user ? `${user.username} · ${user.role}` : "Memuat identitas..."}>
+              {user ? (
+                <>
+                  <span className="userAvatar">{user.username.charAt(0).toUpperCase()}</span>
+                  <span className="headerUserName">
+                    <strong>{user.username}</strong>
+                    <small>{user.role}</small>
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span className="userAvatar" aria-hidden="true">…</span>
+                  <span className="headerUserName" aria-hidden="true">
+                    <strong className="userSkeleton">Memuat…</strong>
+                    <small>…</small>
+                  </span>
+                </>
+              )}
             </div>
           </div>
         </header>

@@ -9,6 +9,7 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 
+import { AdminContentLoading } from "@/components/admin-content-loading";
 import { AppShell } from "@/components/app-shell";
 import { Select } from "@/components/select";
 import {
@@ -155,7 +156,15 @@ export default function ManualSalePage() {
   }
 
   if (loading || !user) {
-    return <main className="loadingPage">Memuat Manual Sale...</main>;
+    return (
+      <AppShell
+        user={user}
+        title="Manual Sale"
+        subtitle="OWNER only · backend sebagai source of truth"
+      >
+        <AdminContentLoading label="Manual Sale" rows={4} />
+      </AppShell>
+    );
   }
 
   return (

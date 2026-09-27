@@ -10,6 +10,7 @@ import {
   useRouter,
 } from "next/navigation";
 
+import { AdminContentLoading } from "@/components/admin-content-loading";
 import { AppShell } from "@/components/app-shell";
 import {
   AuthUser,
@@ -173,11 +174,23 @@ export default function TransactionDetailPage() {
 
   if (!user || !transaction) {
     return (
-      <main className="loadingPage">
-        {error
-          ? error
-          : "Memuat transaksi..."}
-      </main>
+      <AppShell
+        user={user}
+        title="Transaction Detail"
+        subtitle={
+          transaction
+            ? (transaction.transaction_code ??
+              `Transaction #${transaction.id}`)
+            : `Transaction #${transactionId}`
+        }
+      >
+        {error && (
+          <div className="errorBox">
+            {error}
+          </div>
+        )}
+        <AdminContentLoading label="Transaction Detail" rows={4} />
+      </AppShell>
     );
   }
 

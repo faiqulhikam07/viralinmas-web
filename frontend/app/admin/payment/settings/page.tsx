@@ -10,6 +10,10 @@ import {
 } from "next/navigation";
 
 import {
+  AdminContentLoading,
+} from "@/components/admin-content-loading";
+
+import {
   AppShell,
 } from "@/components/app-shell";
 
@@ -318,11 +322,21 @@ export default function PaymentSettingsPage() {
     !user
   ) {
     return (
-      <main className="loadingPage">
-        {error
-          ? error
-          : "Memuat Payment Settings..."}
-      </main>
+      <AppShell
+        user={user}
+        title="Payment Settings"
+        subtitle={
+          "Kelola setting operasional "
+          + "Payment Bot ? OWNER only"
+        }
+      >
+        {error && (
+          <div className="errorBox">
+            {error}
+          </div>
+        )}
+        <AdminContentLoading label="Payment Settings" rows={4} />
+      </AppShell>
     );
   }
 

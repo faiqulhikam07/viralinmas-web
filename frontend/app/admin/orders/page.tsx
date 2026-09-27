@@ -4,6 +4,7 @@ import Link from "next/link";
 import { FormEvent, Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
+import { AdminContentLoading } from "@/components/admin-content-loading";
 import { AppShell } from "@/components/app-shell";
 import { Select } from "@/components/select";
 import { AuthUser, getMe } from "@/lib/api";
@@ -31,7 +32,17 @@ function statusPill(status: OrderStatus): string {
 
 export default function AdminOrdersPage() {
   return (
-    <Suspense fallback={<main className="loadingPage">Memuat orders...</main>}>
+    <Suspense
+      fallback={
+        <AppShell
+          user={null}
+          title="Orders"
+          subtitle="Commerce orders VIRALINMAS (quote-based, tanpa payment gateway)"
+        >
+          <AdminContentLoading label="Orders" rows={4} />
+        </AppShell>
+      }
+    >
       <AdminOrdersContent />
     </Suspense>
   );
@@ -185,7 +196,15 @@ function AdminOrdersContent() {
   }
 
   if (loading || !user) {
-    return <main className="loadingPage">Memuat orders...</main>;
+    return (
+      <AppShell
+        user={user}
+        title="Orders"
+        subtitle="Commerce orders VIRALINMAS (quote-based, tanpa payment gateway)"
+      >
+        <AdminContentLoading label="Orders" rows={4} />
+      </AppShell>
+    );
   }
 
   return (

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { use, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
+import { AdminContentLoading } from "@/components/admin-content-loading";
 import { AppShell } from "@/components/app-shell";
 import { AuthUser, getMe } from "@/lib/api";
 import {
@@ -63,7 +64,15 @@ export default function AdminPaymentDetailPage({
   }, [router, loadPayment]);
 
   if (loading || !user) {
-    return <main className="loadingPage">Memuat payment...</main>;
+    return (
+      <AppShell
+        user={user}
+        title="Payment Detail"
+        subtitle="Detail payment commerce (read-only)"
+      >
+        <AdminContentLoading label="Payment Detail" rows={4} />
+      </AppShell>
+    );
   }
 
   return (

@@ -8,6 +8,7 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 
+import { AdminContentLoading } from "@/components/admin-content-loading";
 import { AppShell } from "@/components/app-shell";
 import { Select } from "@/components/select";
 import { AuthUser, getMe } from "@/lib/api";
@@ -174,7 +175,15 @@ export default function RejoinManagementPage() {
   }
 
   if (loading || !user) {
-    return <main className="loadingPage">Memuat Rejoin Management...</main>;
+    return (
+      <AppShell
+        user={user}
+        title="Rejoin Management"
+        subtitle="OWNER only · canonical rejoin_pending + outbox worker"
+      >
+        <AdminContentLoading label="Rejoin Management" rows={4} />
+      </AppShell>
+    );
   }
 
   return (

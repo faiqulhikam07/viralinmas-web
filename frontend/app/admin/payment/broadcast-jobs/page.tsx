@@ -11,6 +11,10 @@ import {
 } from "next/navigation";
 
 import {
+  AdminContentLoading,
+} from "@/components/admin-content-loading";
+
+import {
   AppShell,
 } from "@/components/app-shell";
 
@@ -545,11 +549,21 @@ export default function BroadcastJobsPage() {
     || !user
   ) {
     return (
-      <main className="loadingPage">
-        {error
-          ? error
-          : "Memuat Broadcast Jobs..."}
-      </main>
+      <AppShell
+        user={user}
+        title="Broadcast Jobs"
+        subtitle={
+          "Planning control plane "
+          + "/ OWNER only"
+        }
+      >
+        {error && (
+          <div className="errorBox">
+            {error}
+          </div>
+        )}
+        <AdminContentLoading label="Broadcast Jobs" rows={4} />
+      </AppShell>
     );
   }
 

@@ -9,6 +9,7 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 
+import { AdminContentLoading } from "@/components/admin-content-loading";
 import { AppShell } from "@/components/app-shell";
 import { Select } from "@/components/select";
 import {
@@ -201,7 +202,15 @@ export default function ManualClaimsPage() {
   }
 
   if (loading || !user) {
-    return <main className="loadingPage">Memuat Manual Claims...</main>;
+    return (
+      <AppShell
+        user={user}
+        title="Manual Claims"
+        subtitle="OWNER only · lifecycle backend canonical"
+      >
+        <AdminContentLoading label="Manual Claims" rows={4} />
+      </AppShell>
+    );
   }
 
   return (

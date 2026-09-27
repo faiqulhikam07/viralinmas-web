@@ -11,6 +11,10 @@ import {
 } from "next/navigation";
 
 import {
+  AdminContentLoading,
+} from "@/components/admin-content-loading";
+
+import {
   AppShell,
 } from "@/components/app-shell";
 
@@ -360,11 +364,21 @@ export default function PaymentVsConfigPage() {
     || !user
   ) {
     return (
-      <main className="loadingPage">
-        {error
-          ? error
-          : "Memuat VCS Config..."}
-      </main>
+      <AppShell
+        user={user}
+        title="VCS Config"
+        subtitle={
+          "Legacy Payment VCS config "
+          + "/ OWNER only"
+        }
+      >
+        {error && (
+          <div className="errorBox">
+            {error}
+          </div>
+        )}
+        <AdminContentLoading label="VCS Config" rows={4} />
+      </AppShell>
     );
   }
 

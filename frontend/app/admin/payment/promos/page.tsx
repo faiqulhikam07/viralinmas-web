@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
+import { AdminContentLoading } from "@/components/admin-content-loading";
 import { AppShell } from "@/components/app-shell";
 import { Select } from "@/components/select";
 import { AuthUser, getMe } from "@/lib/api";
@@ -254,9 +255,9 @@ export default function PaymentPromosPage() {
 
   if (loading || !user) {
     return (
-      <main className="loadingPage">
-        <p className="muted">Memuat Promo Management...</p>
-      </main>
+      <AppShell user={user} title="Promo Management" subtitle="Kelola promo pembayaran dan lifecycle-nya.">
+        <AdminContentLoading label="Promo Management" rows={4} />
+      </AppShell>
     );
   }
 

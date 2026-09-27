@@ -11,6 +11,10 @@ import {
 } from "next/navigation";
 
 import {
+  AdminContentLoading,
+} from "@/components/admin-content-loading";
+
+import {
   AppShell,
 } from "@/components/app-shell";
 
@@ -539,11 +543,21 @@ export default function PaymentChannelsPage() {
     || !user
   ) {
     return (
-      <main className="loadingPage">
-        {error
-          ? error
-          : "Memuat Payment Channels..."}
-      </main>
+      <AppShell
+        user={user}
+        title="Payment Channels"
+        subtitle={
+          "Registry channel/group "
+          + "Payment Bot / OWNER only"
+        }
+      >
+        {error && (
+          <div className="errorBox">
+            {error}
+          </div>
+        )}
+        <AdminContentLoading label="Payment Channels" rows={4} />
+      </AppShell>
     );
   }
 

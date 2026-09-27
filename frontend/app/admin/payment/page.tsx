@@ -8,7 +8,9 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 
+import { AdminContentLoading } from "@/components/admin-content-loading";
 import { AppShell } from "@/components/app-shell";
+import { PaymentAttentionStrip, PaymentMetricGrid, PaymentDetailList } from "@/components/payment-summary";
 import { Select } from "@/components/select";
 import {
   AuthUser,
@@ -368,15 +370,24 @@ export default function PaymentPage() {
     await runAction(() => loadClaims(1));
   }
 
-  if (!user || !summary) {
+  if (error && !user) {
     return (
-      <main className="loadingPage">
-        {error
-          ? `Gagal memuat Payment: ${error}`
-          : "Memuat Payment..."}
-      </main>
+      <AppShell
+        user={user}
+        title="Payment"
+        subtitle="Payment Bot v11 · Production-copy read-only"
+      >
+        <div className="errorBox">
+          {`Gagal memuat Payment: ${error}`}
+        </div>
+        <AdminContentLoading label="Payment" rows={4} />
+      </AppShell>
     );
   }
+
+  const isLoading =
+    !user ||
+    !summary;
 
   const txLastPage = Math.max(
     1,
@@ -433,7 +444,7 @@ export default function PaymentPage() {
     },
   ];
 
-  return (
+return (
     <AppShell
       user={user}
       title="Payment"
@@ -445,136 +456,32 @@ export default function PaymentPage() {
         </div>
       )}
 
-      <section className="statsGrid">
-        <div className="statCard">
-          <span>Total User</span>
-          <strong>{summary.users_total}</strong>
-        </div>
+      {isLoading && (
+        <AdminContentLoading label="Payment" rows={4} />
+      )}
 
-        <div className="statCard">
-          <span>Transaksi</span>
-          <strong>
-            {summary.transactions_total}
-          </strong>
-        </div>
+      {!isLoading && summary && (
+        <>
+          <PaymentAttentionStrip
+            pendingTransactions={summary.transactions_pending}
+            processingTransactions={summary.transactions_processing}
+            rejectedTotal={rejectedTotal}
+            manualClaimsPending={summary.manual_claims_pending}
+          />
 
-        <div className="statCard">
-          <span>Approved</span>
-          <strong>
-            {summary.transactions_approved}
-          </strong>
-        </div>
+          <PaymentMetricGrid summary={summary} />
 
-        <div className="statCard">
-          <span>Rejected</span>
-          <strong>{rejectedTotal}</strong>
-        </div>
+          <PaymentDetailList summary={summary} rejectedTotal={rejectedTotal} />
+        </>
+      )}
 
-        <div className="statCard">
-          <span>Pending</span>
-          <strong>
-            {summary.transactions_pending}
-          </strong>
-        </div>
+      {summary && (
+        <section className="card dashboardSection">
+          <p className="eyebrow">
+            PAYMENT DATA
+          </p>
 
-        <div className="statCard">
-          <span>Processing</span>
-          <strong>
-            {summary.transactions_processing}
-          </strong>
-        </div>
-
-        <div className="statCard">
-          <span>Paket Aktif</span>
-          <strong>
-            {summary.packages_visible}
-          </strong>
-        </div>
-
-        <div className="statCard">
-          <span>Entitlement Aktif</span>
-          <strong>
-            {summary.entitlements_active}
-          </strong>
-        </div>
-      </section>
-
-      <section className="card dashboardSection">
-        <p className="eyebrow">
-          PAYMENT OVERVIEW
-        </p>
-
-        <h2>Ringkasan Bisnis</h2>
-
-        <div className="moduleList">
-          <div className="moduleRow">
-            <div>
-              <strong>
-                Revenue Approved
-              </strong>
-              <span>
-                Total nominal transaksi approved
-              </span>
-            </div>
-
-            <strong>
-              {rupiah(
-                summary.revenue_approved
-              )}
-            </strong>
-          </div>
-
-          <div className="moduleRow">
-            <div>
-              <strong>Total Packages</strong>
-              <span>
-                Seluruh paket termasuk hidden
-              </span>
-            </div>
-
-            <strong>
-              {summary.packages_total}
-            </strong>
-          </div>
-
-          <div className="moduleRow">
-            <div>
-              <strong>
-                Active Member Links
-              </strong>
-              <span>
-                Provisioning member aktif
-              </span>
-            </div>
-
-            <strong>
-              {summary.member_links_active}
-            </strong>
-          </div>
-
-          <div className="moduleRow">
-            <div>
-              <strong>
-                Pending Manual Claims
-              </strong>
-              <span>
-                Manual sale menunggu proses
-              </span>
-            </div>
-
-            <strong>
-              {summary.manual_claims_pending}
-            </strong>
-          </div>
-        </div>
-      </section>
-
-      <section className="card dashboardSection">
-        <p className="eyebrow">
-          PAYMENT DATA
-        </p>
-
-        <h2>Data Payment</h2>
+          <h2>Data Payment</h2>
 
         <div className="segmentedWrap">
           <div className="segmented" role="tablist">
@@ -1270,8 +1177,8 @@ export default function PaymentPage() {
                           ? "online"
                           : claim.status ===
                               "pending"
-                            ? "degraded"
-                            : "unknown"
+                          ? "degraded"
+                          : "unknown"
                       }`}
                     >
                       {claim.status}
@@ -1330,7 +1237,8 @@ export default function PaymentPage() {
             </div>
           </>
         )}
-      </section>
+        </section>
+      )}
     </AppShell>
   );
 }

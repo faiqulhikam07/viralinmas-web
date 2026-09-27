@@ -10,6 +10,7 @@ import {
   useRouter,
 } from "next/navigation";
 
+import { AdminContentLoading } from "@/components/admin-content-loading";
 import { AppShell } from "@/components/app-shell";
 import {
   PersonalInviteLink,
@@ -339,11 +340,18 @@ export default function PaymentUserDetailPage() {
 
   if (!admin || !paymentUser) {
     return (
-      <main className="loadingPage">
-        {error
-          ? error
-          : "Memuat user..."}
-      </main>
+      <AppShell
+        user={admin}
+        title="Payment User"
+        subtitle={`Telegram User ID ${userId}`}
+      >
+        {error && (
+          <div className="errorBox">
+            {error}
+          </div>
+        )}
+        <AdminContentLoading label="Payment User" rows={4} />
+      </AppShell>
     );
   }
 

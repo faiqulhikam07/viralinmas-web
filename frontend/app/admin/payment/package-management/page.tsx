@@ -7,6 +7,7 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 
+import { AdminContentLoading } from "@/components/admin-content-loading";
 import { AppShell } from "@/components/app-shell";
 import {
   AuthUser,
@@ -517,11 +518,13 @@ export default function PackageManagementPage() {
     !user
   ) {
     return (
-      <main className="loadingPage">
-        {error
-          ? error
-          : "Memuat Package Management..."}
-      </main>
+      <AppShell
+        user={user}
+        title="Package Management"
+        subtitle="Kelola paket VIP Payment Bot · OWNER only"
+      >
+        <AdminContentLoading label="Package Management" rows={4} />
+      </AppShell>
     );
   }
 

@@ -3,6 +3,9 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 
+import { AdminContentLoading } from "@/components/admin-content-loading";
+import { AppShell } from "@/components/app-shell";
+
 export default function LegacyPaymentManageRedirect() {
   const router = useRouter();
 
@@ -11,8 +14,12 @@ export default function LegacyPaymentManageRedirect() {
   }, [router]);
 
   return (
-    <main className="loadingPage">
-      Mengalihkan ke Package Management...
-    </main>
+    <AppShell
+      user={null}
+      title="Package Management"
+      subtitle="Kelola paket VIP Payment Bot · OWNER only"
+    >
+      <AdminContentLoading label="Package Management" rows={4} />
+    </AppShell>
   );
 }

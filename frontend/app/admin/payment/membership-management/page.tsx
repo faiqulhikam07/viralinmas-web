@@ -9,6 +9,7 @@ import {
   useRouter,
 } from "next/navigation";
 
+import { AdminContentLoading } from "@/components/admin-content-loading";
 import { AppShell } from "@/components/app-shell";
 
 import {
@@ -781,9 +782,18 @@ export default function MembershipManagementPage() {
     !summary
   ) {
     return (
-      <main className="loadingPage">
-        Memuat Membership Management...
-      </main>
+      <AppShell
+        user={user}
+        title="Membership Management"
+        subtitle="Audit, revoke & restore akses VIP · PostgreSQL DEV"
+      >
+        {error && (
+          <div className="errorBox">
+            {error}
+          </div>
+        )}
+        <AdminContentLoading label="Membership Management" rows={4} />
+      </AppShell>
     );
   }
 

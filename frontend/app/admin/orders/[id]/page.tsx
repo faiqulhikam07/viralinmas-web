@@ -4,6 +4,7 @@ import Link from "next/link";
 import { use, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
+import { AdminContentLoading } from "@/components/admin-content-loading";
 import { AppShell } from "@/components/app-shell";
 import { AuthUser, getMe } from "@/lib/api";
 import {
@@ -98,7 +99,11 @@ export default function AdminOrderDetailPage({
   }
 
   if (loading || !user) {
-    return <main className="loadingPage">Memuat order...</main>;
+    return (
+      <AppShell user={user} title="Order Detail" subtitle="Snapshot quote commerce">
+        <AdminContentLoading label="Order Detail" rows={4} />
+      </AppShell>
+    );
   }
 
   return (

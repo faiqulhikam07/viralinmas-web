@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { AdminContentLoading } from "@/components/admin-content-loading";
 import { AppShell } from "@/components/app-shell";
 import { AuthUser, getMe } from "@/lib/api";
 import {
@@ -56,7 +57,11 @@ export default function PaymentTalentsPage() {
     catch (e) { setError(e instanceof Error ? e.message : "Gagal menghapus talent."); }
   }
 
-  if (!user) return <main className="loadingPage">Memuat Talent Payment Bot...</main>;
+  if (!user) return (
+    <AppShell user={user} title="Talent Payment Bot" subtitle="Kelola talent Telegram/VCS · berbeda dari akun ADMIN website">
+      <AdminContentLoading label="Talent Payment Bot" rows={4} />
+    </AppShell>
+  );
 
   return (
     <AppShell user={user} title="Talent Payment Bot" subtitle="Kelola talent Telegram/VCS · berbeda dari akun ADMIN website">

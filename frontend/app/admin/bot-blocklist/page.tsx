@@ -20,6 +20,10 @@ import {
 } from "@/lib/api";
 
 import {
+  AdminContentLoading,
+} from "@/components/admin-content-loading";
+
+import {
   BotBlockStatus,
   blockBotUser,
   getBotBlockStatus,
@@ -476,18 +480,6 @@ export default function BotBlocklistPage() {
   }
 
 
-  if (
-    loading ||
-    !user
-  ) {
-    return (
-      <main className="loadingPage">
-        Memuat Bot Blocklist...
-      </main>
-    );
-  }
-
-
   const record =
     blockStatus?.record ??
     null;
@@ -508,6 +500,14 @@ export default function BotBlocklistPage() {
           {error}
         </div>
       )}
+
+      {(loading || !user) && (
+        <AdminContentLoading label="Bot Blocklist" rows={4} />
+      )}
+
+      {!loading && user && (
+        <>
+
 
       {success && (
         <div
@@ -973,6 +973,8 @@ export default function BotBlocklistPage() {
             </button>
           </form>
         </section>
+      )}
+        </>
       )}
     </AppShell>
   );

@@ -11,6 +11,7 @@ import {
   useRouter,
 } from "next/navigation";
 
+import { AdminContentLoading } from "@/components/admin-content-loading";
 import { AppShell } from "@/components/app-shell";
 import {
   AuthUser,
@@ -166,11 +167,18 @@ export default function ManualClaimDetailPage() {
 
   if (!user || !claim) {
     return (
-      <main className="loadingPage">
-        {error
-          ? error
-          : "Memuat manual claim..."}
-      </main>
+      <AppShell
+        user={user}
+        title="Manual Claim"
+        subtitle={claim ? claim.claim_code : `Claim ${claimCode}`}
+      >
+        {error && (
+          <div className="errorBox">
+            {error}
+          </div>
+        )}
+        <AdminContentLoading label="Manual Claim" rows={4} />
+      </AppShell>
     );
   }
 

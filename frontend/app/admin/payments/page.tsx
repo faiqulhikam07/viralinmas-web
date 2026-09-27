@@ -4,6 +4,7 @@ import Link from "next/link";
 import { FormEvent, Suspense, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
+import { AdminContentLoading } from "@/components/admin-content-loading";
 import { AppShell } from "@/components/app-shell";
 import { Select } from "@/components/select";
 import { AuthUser, getMe } from "@/lib/api";
@@ -22,7 +23,17 @@ function statusPill(status: PaymentStatus): string {
 
 export default function AdminPaymentsPage() {
   return (
-    <Suspense fallback={<main className="loadingPage">Memuat payments...</main>}>
+    <Suspense
+      fallback={
+        <AppShell
+          user={null}
+          title="Payments"
+          subtitle="Riwayat payment commerce (read-only, tanpa mark paid manual)"
+        >
+          <AdminContentLoading label="Payments" rows={4} />
+        </AppShell>
+      }
+    >
       <AdminPaymentsContent />
     </Suspense>
   );
@@ -84,7 +95,15 @@ function AdminPaymentsContent() {
   }
 
   if (loading || !user) {
-    return <main className="loadingPage">Memuat payments...</main>;
+    return (
+      <AppShell
+        user={user}
+        title="Payments"
+        subtitle="Riwayat payment commerce (read-only, tanpa mark paid manual)"
+      >
+        <AdminContentLoading label="Payments" rows={4} />
+      </AppShell>
+    );
   }
 
   return (

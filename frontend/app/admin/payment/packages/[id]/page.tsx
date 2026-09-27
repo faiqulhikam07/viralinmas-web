@@ -10,6 +10,7 @@ import {
   useRouter,
 } from "next/navigation";
 
+import { AdminContentLoading } from "@/components/admin-content-loading";
 import { AppShell } from "@/components/app-shell";
 import {
   AuthUser,
@@ -75,11 +76,18 @@ export default function PackageDetailPage() {
 
   if (!user || !pkg) {
     return (
-      <main className="loadingPage">
-        {error
-          ? error
-          : "Memuat paket..."}
-      </main>
+      <AppShell
+        user={user}
+        title={pkg ? (pkg.nama ?? `Paket #${pkg.id}`) : "Package Detail"}
+        subtitle={pkg ? `VIP Package ID ${pkg.id}` : `VIP Package ID ${packageId}`}
+      >
+        {error && (
+          <div className="errorBox">
+            {error}
+          </div>
+        )}
+        <AdminContentLoading label="Package Detail" rows={4} />
+      </AppShell>
     );
   }
 
