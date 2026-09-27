@@ -3,6 +3,29 @@
 This changelog records stable/merged milestones only. Active work belongs in
 `docs/CURRENT_TASK.md`; portfolio status belongs in the Master Checklist.
 
+## 2026-09-27
+
+### Web — PAYMENT-UX-CLOSEOUT02 — Payment Web UX UI01–UI05 Final Closeout
+
+- Stable on main: `2bb40ea` (`feat(payment): polish communication and detail ux`).
+- Payment Web UX UI01–UI05 completed and final browser QA PASS (local, non-production):
+  - UI01: dark operations shell, sidebar persistence, deep-link active visibility, OWNER menu stability, content-only loading, Payment dashboard.
+  - UI02: Package Management, Promos, Membership Management, Rejoin.
+  - UI03: Manual Sales, Manual Claims, Transactions, Payments, Orders, Support.
+  - UI04: Broadcast, Broadcast Jobs, Channels, Settings, Talents, VS Config.
+  - UI05: User detail, Package detail, final Payment consistency cleanup.
+- Final QA baseline: **90/90 fresh-load cases**, **84 client-side navigations**, viewports **1440 / 1024 / 390**, **dark + light**, **no body horizontal overflow**, **internal table scrolling verified**, **sidebar reset: NO**, **white flash: NO**, **shell teardown: NO**, **JS exceptions: 0**, **hydration errors: 0**.
+- Coverage limitation: detail routes with no DEV records were not runtime-tested.
+- Status lock (unless owner instruction supersedes):
+  - WEB ↔ PAYMENT LOCAL INTEGRATION = DONE
+  - PAYMENT BOT = DONE LOCAL / HOLD
+  - PAYMENT WEB UX = DONE LOCAL
+  - NEW PAYMENT FEATURES = HOLD
+  - GENERAL WEB DEVELOPMENT = HOLD
+- Production verification remains separate. Do not claim production UX/runtime validation.
+- Next state: HOLD / awaiting owner-selected next domain. Technical Lead will choose next project/domain separately.
+- No live Telegram execution or production deployment/verification was performed.
+
 ## 2026-09-20
 
 ### Web — P14A / PAY-023 Broadcast Channel/Group Strict-Green Parity

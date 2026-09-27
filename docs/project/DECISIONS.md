@@ -4,6 +4,29 @@ Keputusan yang sudah dikunci. File ini bukan changelog — hanya keputusan.
 
 ---
 
+## 2026-09-27 — Payment Web UX UI01–UI05 DONE LOCAL / Final QA PASS / HOLD
+
+Keputusan/keadaan yang dikunci:
+
+- Payment Web UX UI01–UI05 selesai dan final browser QA PASS (lokal, non-production):
+  - UI01: dark operations shell, sidebar persistence, deep-link active visibility, OWNER menu stability, content-only loading, Payment dashboard.
+  - UI02: Package Management, Promos, Membership Management, Rejoin.
+  - UI03: Manual Sales, Manual Claims, Transactions, Payments, Orders, Support.
+  - UI04: Broadcast, Broadcast Jobs, Channels, Settings, Talents, VS Config.
+  - UI05: User detail, Package detail, final Payment consistency cleanup.
+- Final QA baseline: 90/90 fresh-load, 84 client-side navigations, 1440/1024/390, dark+light, no body horizontal overflow, internal table scrolling verified, sidebar reset NO, white flash NO, shell teardown NO, JS exceptions 0, hydration errors 0.
+- Coverage limitation: detail routes with no DEV records were not runtime-tested.
+- Status lock (unless owner instruction supersedes):
+  - WEB ↔ PAYMENT LOCAL INTEGRATION = DONE
+  - PAYMENT BOT = DONE LOCAL / HOLD
+  - PAYMENT WEB UX = DONE LOCAL
+  - NEW PAYMENT FEATURES = HOLD
+  - GENERAL WEB DEVELOPMENT = HOLD
+- Production verification remains separate. Do not claim production UX/runtime validation.
+- Next state: HOLD / awaiting owner-selected next domain. Technical Lead will choose next project/domain separately.
+
+---
+
 ## 2026-09-26 — Web ↔ Payment Bot Local Integration DONE / HOLD
 
 Keputusan/keadaan yang dikunci:

@@ -1,24 +1,36 @@
 # CURRENT TASK
 
 DOMAIN: WEB
-STATUS: HOLD — WEB ↔ PAYMENT BOT LOCAL INTEGRATION DONE
-TASK: PAYMENT-WEB-CLOSEOUT01
-Updated: 2026-09-26
-Baseline: `main @ 2dc8f44`, worktree clean at closeout.
+STATUS: HOLD — PAYMENT WEB UX UI01–UI05 DONE LOCAL / FINAL QA PASS
+TASK: PAYMENT-UX-CLOSEOUT02
+Updated: 2026-09-27
+Baseline: `main @ 2bb40ea`, worktree clean at closeout.
 
-WEB ↔ PAYMENT BOT LOCAL INTEGRATION = DONE.
+WEB ↔ PAYMENT LOCAL INTEGRATION = DONE
+PAYMENT BOT = DONE LOCAL / HOLD
+PAYMENT WEB UX = DONE LOCAL
+NEW PAYMENT FEATURES = HOLD
+GENERAL WEB DEVELOPMENT = HOLD
 
-## DONE — Web ↔ Payment Bot batches (merged)
+## DONE — Payment Web UX UI01–UI05 (merged)
+
+- UI01: dark operations shell, sidebar persistence, deep-link active visibility, OWNER menu stability, content-only loading, Payment dashboard.
+- UI02: Package Management, Promos, Membership Management, Rejoin.
+- UI03: Manual Sales, Manual Claims, Transactions, Payments, Orders, Support.
+- UI04: Broadcast, Broadcast Jobs, Channels, Settings, Talents, VS Config.
+- UI05: User detail, Package detail, final Payment consistency cleanup.
+
+## DONE — Web ↔ Payment Bot Local Integration (merged, previously)
 
 - Promo quota parity (`e2c342b`): promo/manual/support/rejoin memiliki Web parity.
 - Package guard parity tests (`e2c342b`): fuzzy matching dihapus dari financial/access finalization; retire/reactivate V1; hard delete disabled.
 - Multi-package rejoin compatibility (`2dc8f44`): Web mendukung Bot rejoin contract (selected/owner-selected/eligible packages, final-row semantics, idempotency).
 - Shared authority audit PASS: satu baris kanonis `payment_settings`, dual UI untuk `maintenance_mode`, `payment_bot_admins` sebagai baris bersama Bot-admin / Web-Talent, `payment_vs_configs` sebagai konfigurasi bersama. Dual UI bukan double source of truth. Tidak ada code fix.
 
-## DONE — lainnya (tidak berubah)
+## DONE — Lainnya (tidak berubah)
 
 - Web Core: arsitektur, security baseline, ops, single Alembic head `c8f3d2a5e1b7`.
-- Payment Web: DONE LOCAL / READY FOR PRE-DEPLOY GATE (bukan production verified).
+- Payment Web Control: DONE LOCAL / READY FOR PRE-DEPLOY GATE (bukan production verified).
 - Public Storefront: katalog, pricing, legal, checkout staging, split storefront contract.
 - Monitoring: DONE LOCAL (read/health/alerts; Monitor Bot v1 local).
 - Rental commercial entitlement: DONE LOCAL (`c8f3d2a5e1b7`).

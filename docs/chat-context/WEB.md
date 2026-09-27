@@ -1,8 +1,8 @@
 # WEB Chat Context
 
-**Updated:** 2026-09-26
-**Status:** PAYMENT-WEB-CLOSEOUT01 — WEB ↔ PAYMENT BOT LOCAL INTEGRATION DONE / HOLD
-**Baseline:** `main @ 2dc8f44`
+**Updated:** 2026-09-27
+**Status:** PAYMENT-UX-CLOSEOUT02 — PAYMENT WEB UX UI01–UI05 DONE LOCAL / FINAL QA PASS / HOLD
+**Baseline:** `main @ 2bb40ea`
 **Production (owner-reported):** `main @ 0769c2f`, DB head `c4a91f2e7b60`; local head `c8f3d2a5e1b7`.
 **Local test baselines:** backend 1660 passed / 23 skipped; frontend tsc+lint+build PASS; Payment Bot 425 tests PASS.
 
@@ -11,7 +11,8 @@ Repo ini = Web/control plane VIRALINMAS: FastAPI + Next.js + shared PostgreSQL s
 Topology: `viralinmas.biz.id` = Netlify storefront; `api.viralinmas.biz.id` = VPS Nginx → FastAPI `127.0.0.1:8000`. PM2: `viralinmas-api` + `viralinmas-login-bot` (current); `viralinmas-web` legacy; `payment-bot`/`9router` eksternal.
 
 ## DONE
-- Web Core DONE; Payment Web DONE LOCAL / READY FOR PRE-DEPLOY GATE.
+- Web Core DONE; Payment Web Control DONE LOCAL / READY FOR PRE-DEPLOY GATE.
+- Payment Web UX UI01–UI05 DONE LOCAL: Payment dashboard, Package/Promo/Membership/Rejoin, Manual Sales/Claims/Transactions/Payments/Orders/Support, Broadcast/Jobs/Channels/Settings/Talents/VS Config, User/Package detail + consistency cleanup.
 - Web ↔ Payment Bot local integration DONE: promo quota parity, package guard parity, multi-package rejoin compatibility, shared authority audit PASS (dual UI, satu baris kanonis; tanpa code fix).
 - Public Storefront DONE (katalog, pricing, legal, checkout staging).
 - Monitoring DONE LOCAL.
@@ -28,21 +29,21 @@ Topology: `viralinmas.biz.id` = Netlify storefront; `api.viralinmas.biz.id` = VP
 - `PAYMENT_STORAGE_BACKEND` harus dikonfirmasi `postgres` di production; UNVERIFIED di batch ini (.env tidak dibaca).
 - Jika production memakai `sqlite`, halaman manajemen Web tidak mengendalikan runtime state Bot.
 
-Repo ini = Web/control plane VIRALINMAS: FastAPI + Next.js + shared PostgreSQL schema (authority Alembic), Telegram workers, backup, monitoring. Bukan technical source of truth — ikuti AGENTS.md bila konflik.
+## Final QA Baseline (Payment Web UX)
+PASS — PAYMENT UX READY TO CLOSE
+- 90/90 fresh-load cases
+- 84 client-side navigations
+- 1440 / 1024 / 390 viewports
+- dark + light themes
+- no body horizontal overflow
+- internal table scrolling verified
+- sidebar reset: NO
+- white flash: NO
+- shell teardown: NO
+- JS exceptions: 0
+- hydration errors: 0
 
-Topology: `viralinmas.biz.id` = Netlify storefront; `api.viralinmas.biz.id` = VPS Nginx → FastAPI `127.0.0.1:8000`. PM2: `viralinmas-api` + `viralinmas-login-bot` (current); `viralinmas-web` legacy; `payment-bot`/`9router` eksternal.
-
-## DONE
-- Web Core DONE; Payment Web DONE LOCAL / READY FOR PRE-DEPLOY GATE.
-- Public Storefront DONE (katalog, pricing, legal, checkout staging).
-- Monitoring DONE LOCAL.
-- Rental entitlement DONE LOCAL; Source entitlement DONE LOCAL.
-
-## PROSES
-- Customer Portal PROSES (bukan DONE).
-- Auth PROSES (baseline ada; production hardening belum).
-- Commerce COM-008/009/010 PROSES (sandbox DONE; real SUCCESS → PAID UNPROVEN).
-- Backup PROSES (read ada; trigger/restore + off-server belum).
+Coverage limitation: detail routes with no DEV records were not runtime-tested.
 
 ## PARKED
 - MEDIA → WEB PARKED; MENFESS → WEB PARKED (bot belum siap).
@@ -53,6 +54,15 @@ Topology: `viralinmas.biz.id` = Netlify storefront; `api.viralinmas.biz.id` = VP
 - HOLD per owner instruction. General Web development HOLD.
 - Payment Bot UX design = NEXT PHASE (tanpa fungsionalitas baru).
 - PRE-DEPLOY-GATE diperlukan sebelum deploy di masa depan, tapi bukan active next batch kecuali owner eksplisit memilih deployment preparation.
+
+## Status Lock
+- WEB ↔ PAYMENT LOCAL INTEGRATION = DONE
+- PAYMENT BOT = DONE LOCAL / HOLD
+- PAYMENT WEB UX = DONE LOCAL
+- NEW PAYMENT FEATURES = HOLD
+- GENERAL WEB DEVELOPMENT = HOLD
+
+Production verification remains separate. Do not claim production UX/runtime validation.
 
 ## Boundaries
 - No deploy/VPS/SSH, no prod DB/migration, no live Telegram, no real payment, no secret read, no Git mutation, no Payment/Media/Menfess modification.

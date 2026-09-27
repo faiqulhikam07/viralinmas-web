@@ -13,19 +13,20 @@
 | **1. WEB / PLATFORM CORE** | DONE | Core architecture, security, auth baseline, ops, DB migration | Maintain deployment contracts |
 | **2. PAYMENT BOT** | PROSES | Core/business logic mature; owner sedang re-audit UX/UI owner + user di luar repo Web; jangan anggap UX final | UX/UI re-audit oleh owner |
 | **3. PAYMENT WEB CONTROL** | DONE LOCAL | Web control plane untuk Payment Bot selesai lokal (PAY-023/P14); READY FOR PRE-DEPLOY GATE, bukan production verified | Pre-deploy gate |
-| **4. MEDIA BOT** | PROSES | Bot belum siap; PRD/migration readiness belum final | Audit & finalisasi PRD |
-| **5. MEDIA → WEB INTEGRATION** | PARKED | Integrasi Web ditunda hingga bot mature | Menunggu bot ready |
-| **6. MENFESS BOT** | PROSES | Bot belum siap; PRD/migration readiness belum final | Finalisasi konsep & PRD |
-| **7. MENFESS → WEB INTEGRATION** | PARKED | Integrasi Web ditunda hingga bot mature | Menunggu bot ready |
-| **8. MONITORING / BOT FLEET** | DONE LOCAL | Monitor Bot v1 local; backup read local | Notifikasi cloud/off-server |
-| **9. PUBLIC WEBSITE / STORE** | DONE | Storefront DONE (katalog, pricing, legal, checkout staging); real DOKU SUCCESS → PAID closure PROSES | Close real payment proof |
-| **10. CUSTOMER PORTAL** | PROSES | Shell + read APIs + Telegram login ada; belum DONE | Sisa commerce/customer + hardening |
-| **11. RENTAL BOT** | PARKED | COM-012 commercial entitlement DONE LOCAL; provisioning/continuation PARKED | Menunggu instruksi owner |
-| **12. SOURCE CODE SALES** | PARKED | COM-011 purchase/delivery entitlement DONE LOCAL; storage/final continuation PARKED | Menunggu instruksi owner |
+| **4. PAYMENT WEB UX** | DONE LOCAL | Payment Web UX UI01–UI05 selesai lokal; final browser QA PASS (90/90 fresh-load, 84 navigations, 1440/1024/390, dark+light, no overflow/JS errors/hydration errors); coverage limitation: detail routes without DEV records not runtime-tested | HOLD — awaiting owner next domain |
+| **5. MEDIA BOT** | PROSES | Bot belum siap; PRD/migration readiness belum final | Audit & finalisasi PRD |
+| **6. MEDIA → WEB INTEGRATION** | PARKED | Integrasi Web ditunda hingga bot mature | Menunggu bot ready |
+| **7. MENFESS BOT** | PROSES | Bot belum siap; PRD/migration readiness belum final | Finalisasi konsep & PRD |
+| **8. MENFESS → WEB INTEGRATION** | PARKED | Integrasi Web ditunda hingga bot mature | Menunggu bot ready |
+| **9. MONITORING / BOT FLEET** | DONE LOCAL | Monitor Bot v1 local; backup read local | Notifikasi cloud/off-server |
+| **10. PUBLIC WEBSITE / STORE** | DONE | Storefront DONE (katalog, pricing, legal, checkout staging); real DOKU SUCCESS → PAID closure PROSES | Close real payment proof |
+| **11. CUSTOMER PORTAL** | PROSES | Shell + read APIs + Telegram login ada; belum DONE | Sisa commerce/customer + hardening |
+| **12. RENTAL BOT** | PARKED | COM-012 commercial entitlement DONE LOCAL; provisioning/continuation PARKED | Menunggu instruksi owner |
+| **13. SOURCE CODE SALES** | PARKED | COM-011 purchase/delivery entitlement DONE LOCAL; storage/final continuation PARKED | Menunggu instruksi owner |
 
 **Status dipakai:** `DONE` = selesai; `DONE LOCAL` = selesai lokal, belum production verified; `PROSES` = sedang berjalan/belum penuh; `PLANNING` = belum mulai; `PARKED` = ditunda eksplisit owner.
 
-**Portfolio execution state:** P14A / PAY-023 DONE. Status `PLANNING` lain di tabel bukan active task.
+**Portfolio execution state:** P14A / PAY-023 DONE. Payment Web UX UI01–UI05 DONE LOCAL. Status `PLANNING` lain di tabel bukan active task.
 
 ## Legenda Status
 
