@@ -30,10 +30,8 @@ function promoValue(promo: PaymentPromo) {
   return promo.type === "fixed" ? rupiah(promo.harga) : `${promo.persen ?? 0}%`;
 }
 
-function quotaLabel(promo: PaymentPromo) {
-  return promo.kuota === null
-    ? `${promo.terpakai} terpakai · Tidak terbatas`
-    : `${promo.terpakai}/${promo.kuota} terpakai`;
+function quotaExhausted(promo: PaymentPromo) {
+  return promo.kuota !== null && promo.terpakai >= promo.kuota;
 }
 
 function formatType(type: PaymentPromoType) {
@@ -272,51 +270,150 @@ export default function PaymentPromosPage() {
           <h1>Promo Management</h1>
           <p className="muted">Promo inactive tidak menerima reservation baru. Kuota tetap merepresentasikan kuota.</p>
         </div>
-        <button className="secondaryButton" disabled={interactionPending} onClick={resetForm} type="button">+ Buat Promo</button>
       </section>
 
-      <section className="promoSummary">
-        <div><span>Total promo</span><strong>{promos.length}</strong></div>
-        <div><span>Aktif</span><strong>{promos.filter((promo) => promo.is_active).length}</strong></div>
-        <div><span>Nonaktif</span><strong>{promos.filter((promo) => !promo.is_active).length}</strong></div>
+      <section className="inlineStats">
+        <div className="inlineStat">
+          <span>Total promo</span>
+          <strong>{promos.length}</strong>
+        </div>
+        <div className="inlineStat isSuccess">
+          <span>Aktif</span>
+          <strong>{promos.filter((promo) => promo.is_active).length}</strong>
+        </div>
+        <div className="inlineStat">
+          <span>Nonaktif</span>
+          <strong>{promos.filter((promo) => !promo.is_active).length}</strong>
+        </div>
       </section>
 
-      <section className="grid promoLayout">
-        <section className="card">
-          <div className="promoListHeader">
-            <div><p className="eyebrow">PROMO CODES</p><h2>Daftar Promo</h2></div>
-            <span className="muted">{promos.length} item</span>
+      <section className="opsLayout">
+        <section className="card cardTable">
+          <div className="tableToolbar">
+            <div className="panelHeading">
+              <div>
+                <p className="eyebrow">PROMO CODES</p>
+                <h2>Daftar Promo</h2>
+              </div>
+            </div>
+
+            <div className="tableToolbarRight">
+              <span className="panelMeta">{promos.length} item</span>
+              <button disabled={interactionPending} onClick={resetForm} type="button">+ Promo Baru</button>
+            </div>
           </div>
-          <div className="moduleList">
-            {promos.length === 0 && (
-              <div className="emptyState">
-                <strong>Belum ada promo</strong>
-                <span>Buat promo pertama untuk mulai memberi potongan pembayaran.</span>
-              </div>
-            )}
-            {promos.map((promo) => (
-              <div className={`moduleRow promoRow ${selected?.kode === promo.kode ? "promoRowSelected" : ""} ${!promo.is_active ? "promoRowInactive" : ""}`} key={promo.kode}>
-                <button className="promoSelect" disabled={interactionPending} onClick={() => selectPromo(promo)} type="button">
-                  <span className="promoCode">{promo.kode}</span>
-                  <span>{formatType(promo.type)} · {promoValue(promo)}</span>
-                  <span>{quotaLabel(promo)}</span>
-                </button>
-                <div className="botActions promoActions">
-                  <span className={`pill ${promo.is_active ? "online" : "offline"}`}>{promo.is_active ? "Aktif" : "Nonaktif"}</span>
-                  <button className="secondaryButton smallButton" disabled={interactionPending} onClick={() => selectPromo(promo)} type="button">Edit</button>
-                  <button className="secondaryButton smallButton" disabled={interactionPending} onClick={() => toggleLifecycle(promo)} type="button">
-                    {pendingLifecycle === promo.kode ? "Memproses..." : promo.is_active ? "Nonaktifkan" : "Aktifkan"}
-                  </button>
-                </div>
-              </div>
-            ))}
+
+          <div className="dataTableWrap">
+            <table className="dataTable">
+              <thead>
+                <tr>
+                  <th>Kode</th>
+                  <th>Tipe</th>
+                  <th>Nilai</th>
+                  <th>Kuota</th>
+                  <th>Terpakai</th>
+                  <th>Status</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                {promos.length === 0 && (
+                  <tr>
+                    <td colSpan={7}>
+                      <div className="emptyState">
+                        <strong>Belum ada promo</strong>
+                        <span>Buat promo pertama untuk mulai memberi potongan pembayaran.</span>
+                      </div>
+                    </td>
+                  </tr>
+                )}
+
+                {promos.map((promo) => (
+                  <tr
+                    className={
+                      selected?.kode === promo.kode
+                        ? "isSelected"
+                        : promo.is_active
+                          ? undefined
+                          : "isQuiet"
+                    }
+                    key={promo.kode}
+                  >
+                    <td>
+                      <button
+                        className="secondaryButton smallButton mono"
+                        disabled={interactionPending}
+                        onClick={() => selectPromo(promo)}
+                        title={`Edit promo ${promo.kode}`}
+                        type="button"
+                      >
+                        {promo.kode}
+                      </button>
+                    </td>
+
+                    <td className="muted">{formatType(promo.type)}</td>
+
+                    <td className="mono">{promoValue(promo)}</td>
+
+                    <td
+                      className="mono"
+                      title={
+                        promo.kuota === null
+                          ? "Kuota tidak terbatas"
+                          : undefined
+                      }
+                    >
+                      {promo.kuota === null ? "∞" : promo.kuota}
+                    </td>
+
+                    <td
+                      className={`mono ${
+                        quotaExhausted(promo) ? "cellAlert" : undefined
+                      }`}
+                    >
+                      {promo.terpakai}
+                    </td>
+
+                    <td>
+                      <span className={`pill tableBadge ${promo.is_active ? "active" : "amber"}`}>
+                        {promo.is_active ? "Aktif" : "Nonaktif"}
+                      </span>
+                    </td>
+
+                    <td>
+                      <div className="botActions">
+                        <button className="secondaryButton smallButton" disabled={interactionPending} onClick={() => selectPromo(promo)} type="button">
+                          Edit
+                        </button>
+                        <button
+                          className={`smallButton ${
+                            promo.is_active ? "dangerButton" : "secondaryButton"
+                          }`}
+                          disabled={interactionPending}
+                          onClick={() => toggleLifecycle(promo)}
+                          type="button"
+                        >
+                          {pendingLifecycle === promo.kode ? "Memproses..." : promo.is_active ? "Nonaktifkan" : "Aktifkan"}
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </section>
 
-        <section className="card">
-          <p className="eyebrow">{mode === "edit" ? "EDIT PROMO" : "CREATE PROMO"}</p>
-          <h2>{mode === "edit" ? `Edit ${selected?.kode}` : "Buat Promo Baru"}</h2>
-          <form className="adminForm" onSubmit={submit}>
+        <section className="card cardDense">
+          <div className="panelHeading">
+            <div>
+              <p className="eyebrow">{mode === "edit" ? "EDIT PROMO" : "CREATE PROMO"}</p>
+              <h2>{mode === "edit" ? `Edit ${selected?.kode}` : "Buat Promo Baru"}</h2>
+            </div>
+          </div>
+
+          <form className="adminForm adminFormDense" onSubmit={submit}>
             <label htmlFor="promo-code">Kode promo</label>
             <input id="promo-code" maxLength={100} disabled={mode === "edit" || interactionPending} onChange={(event) => setKode(event.target.value)} placeholder="Contoh: HEMAT10" value={kode} />
             {mode === "edit" && <p className="fieldHint">Kode promo tidak dapat diubah setelah dibuat.</p>}
@@ -353,7 +450,8 @@ export default function PaymentPromosPage() {
 
             <button disabled={interactionPending} type="submit">{saving ? "Menyimpan..." : mode === "edit" ? "Simpan Perubahan" : "Buat Promo"}</button>
           </form>
-          {mode === "edit" && <button className="secondaryButton promoCancel" disabled={interactionPending} onClick={resetForm} type="button">Batal Edit</button>}
+
+          {mode === "edit" && <button className="secondaryButton" disabled={interactionPending} onClick={resetForm} type="button">Batal Edit</button>}
         </section>
       </section>
     </AppShell>

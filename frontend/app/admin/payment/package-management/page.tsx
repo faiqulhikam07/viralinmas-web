@@ -529,6 +529,13 @@ export default function PackageManagementPage() {
   }
 
 
+  const visiblePackages =
+    packages.filter(
+      (pkg) =>
+        pkg.is_visible === 1
+    ).length;
+
+
   return (
     <AppShell
       user={user}
@@ -536,147 +543,240 @@ export default function PackageManagementPage() {
       subtitle="Kelola paket VIP Payment Bot · OWNER only"
     >
       {error && (
-        <div className="errorBox">
+        <div
+          className="errorBox"
+          role="alert"
+        >
           {error}
         </div>
       )}
 
       {success && (
         <div
-          style={{
-            marginBottom: "18px",
-            padding: "12px 14px",
-            border:
-              "1px solid #bbf7d0",
-            borderRadius: "10px",
-            background: "#f0fdf4",
-            color: "#166534",
-            fontSize: "13px",
-          }}
+          className="successBox"
+          role="status"
         >
           {success}
         </div>
       )}
 
-      <section className="grid">
-        <section className="card">
+
+      <section className="pageHeaderRow">
+        <div>
           <p className="eyebrow">
-            VIP PACKAGES
+            PAYMENT / PAKET
           </p>
 
-          <h2>
-            Daftar Paket
-          </h2>
+          <h1>
+            Package Management
+          </h1>
 
-          <button
-            className="secondaryButton"
-            onClick={resetForm}
-            style={{
-              marginBottom: "12px",
-            }}
-          >
-            + Tambah Paket Baru
-          </button>
+          <p className="muted">
+            Visibility hanya berubah melalui lifecycle
+            retire/reactivate, bukan lewat form.
+          </p>
+        </div>
+      </section>
 
-          <div className="moduleList">
-            {packages.length === 0 && (
-              <div className="moduleRow">
-                <span className="muted">
-                  Belum ada paket.
-                </span>
+
+      <section className="opsLayout">
+        <section className="card cardTable">
+          <div className="tableToolbar">
+            <div className="panelHeading">
+              <div>
+                <p className="eyebrow">
+                  VIP PACKAGES
+                </p>
+
+                <h2>
+                  Daftar Paket
+                </h2>
               </div>
-            )}
+            </div>
 
-            {packages.map(
-              (pkg) => (
-                <div
-                  className="moduleRow"
-                  key={pkg.id}
-                  style={
-                    selected?.id ===
-                    pkg.id
-                      ? {
-                          background:
-                            "#f8fafc",
-                        }
-                      : undefined
-                  }
-                >
-                  <div>
-                    <strong>
-                      {pkg.nama ??
-                        `Paket #${pkg.id}`}
-                    </strong>
+            <div className="tableToolbarRight">
+              <span className="panelMeta">
+                {visiblePackages} visible ·{" "}
+                {packages.length - visiblePackages} hidden
+              </span>
 
-                    <span>
-                      ID {pkg.id} ·{" "}
-                      {rupiah(
-                        pkg.harga
-                      )}
-                    </span>
-
-                    <span>
-                      Durasi:{" "}
-                      {pkg.duration_days
-                        ? `${pkg.duration_days} hari`
-                        : "Lifetime"}
-                    </span>
-
-                    <span>
-                      Group ID:{" "}
-                      {pkg.group_id ??
-                        "-"}
-                    </span>
-                  </div>
-
-                  <div className="botActions">
-                    <span
-                      className={`pill ${
-                        pkg.is_visible ===
-                        1
-                          ? "online"
-                          : "offline"
-                      }`}
-                    >
-                      {pkg.is_visible ===
-                      1
-                        ? "visible"
-                        : "hidden"}
-                    </span>
-
-                    <button
-                      className="secondaryButton smallButton"
-                      onClick={() =>
-                        selectPackage(
-                          pkg
-                        )
-                      }
-                    >
-                      Edit
-                    </button>
-                  </div>
-                </div>
-              )
-            )}
+              <button
+                onClick={resetForm}
+                type="button"
+              >
+                + Paket Baru
+              </button>
+            </div>
           </div>
+
+          <div className="dataTableWrap">
+            <table className="dataTable">
+              <thead>
+                <tr>
+                  <th>
+                    Paket
+                  </th>
+
+                  <th>
+                    Harga
+                  </th>
+
+                  <th>
+                    Durasi
+                  </th>
+
+                  <th>
+                    Group ID
+                  </th>
+
+                  <th>
+                    Status
+                  </th>
+
+                  <th>
+                    Aksi
+                  </th>
+                </tr>
+              </thead>
+
+              <tbody>
+                {packages.length === 0 && (
+                  <tr>
+                    <td colSpan={6}>
+                      <div className="emptyState">
+                        <strong>
+                          Belum ada paket.
+                        </strong>
+
+                        <span>
+                          Buat paket pertama agar
+                          pembelian VIP tersedia di
+                          Payment Bot.
+                        </span>
+                      </div>
+                    </td>
+                  </tr>
+                )}
+
+                {packages.map(
+                  (pkg) => (
+                    <tr
+                      className={
+                        selected?.id ===
+                          pkg.id
+                          ? "isSelected"
+                          : pkg.is_visible === 1
+                            ? undefined
+                            : "isQuiet"
+                      }
+                      key={pkg.id}
+                    >
+                      <td>
+                        <strong>
+                          {pkg.nama ??
+                            `Paket #${pkg.id}`}
+                        </strong>
+
+                        <small>
+                          ID {pkg.id}
+                        </small>
+                      </td>
+
+                      <td className="mono">
+                        {rupiah(
+                          pkg.harga
+                        )}
+                      </td>
+
+                      <td>
+                        {pkg.duration_days
+                          ? `${pkg.duration_days} hari`
+                          : "Lifetime"}
+                      </td>
+
+                      <td className="mono muted">
+                        {pkg.group_id ??
+                          "-"}
+                      </td>
+
+                      <td>
+                        <span
+                          className={`pill tableBadge ${
+                            pkg.is_visible ===
+                            1
+                              ? "visible"
+                              : "amber"
+                          }`}
+                        >
+                          {pkg.is_visible ===
+                          1
+                            ? "visible"
+                            : "hidden"}
+                        </span>
+                      </td>
+
+                      <td>
+                        <div className="botActions">
+                          <button
+                            className="secondaryButton smallButton"
+                            onClick={() =>
+                              void selectPackage(
+                                pkg
+                              )
+                            }
+                            type="button"
+                          >
+                            Edit
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          {selected && (
+            <div className="tableFooter">
+              <span className="paginationInfo">
+                Dipilih: Paket #
+                {selected.id} ·{" "}
+                {selected.nama ??
+                  "-"}
+              </span>
+
+              <button
+                className="secondaryButton smallButton"
+                onClick={resetForm}
+                type="button"
+              >
+                Tutup Edit
+              </button>
+            </div>
+          )}
         </section>
 
 
-        <section className="card">
-          <p className="eyebrow">
-            {mode === "edit"
-              ? "EDIT PACKAGE"
-              : "CREATE PACKAGE"}
-          </p>
+        <section className="card cardDense">
+          <div className="panelHeading">
+            <div>
+              <p className="eyebrow">
+                {mode === "edit"
+                  ? "EDIT PACKAGE"
+                  : "CREATE PACKAGE"}
+              </p>
 
-          <h2>
-            {mode === "edit"
-              ? `Edit Paket #${selected?.id}`
-              : "Tambah Paket"}
-          </h2>
+              <h2>
+                {mode === "edit"
+                  ? `Edit Paket #${selected?.id}`
+                  : "Tambah Paket"}
+              </h2>
+            </div>
+          </div>
 
           <form
-            className="adminForm"
+            className="adminForm adminFormDense"
             onSubmit={submit}
           >
             <label>
@@ -728,7 +828,7 @@ export default function PackageManagementPage() {
               placeholder="Kosong = lifetime"
             />
 
-            <p className="muted">
+            <p className="fieldHint">
               Perubahan durasi hanya berlaku untuk entitlement baru atau perpanjangan berikutnya.
             </p>
 
@@ -787,23 +887,10 @@ export default function PackageManagementPage() {
                 )
               }
               placeholder="Caption paket..."
-              rows={8}
-              style={{
-                width: "100%",
-                padding:
-                  "12px 13px",
-                border:
-                  "1px solid #e2e8f0",
-                borderRadius:
-                  "10px",
-                resize:
-                  "vertical",
-                font:
-                  "inherit",
-              }}
+              rows={6}
             />
 
-            <p className="muted">
+            <p className="fieldHint">
               Visibility hanya dikontrol via lifecycle
               retire/reactivate di bawah. Retired =
               hidden, aktif = visible.
@@ -811,6 +898,7 @@ export default function PackageManagementPage() {
 
             <button
               disabled={saving}
+              type="submit"
             >
               {saving
                 ? "Menyimpan..."
@@ -826,8 +914,8 @@ export default function PackageManagementPage() {
               onClick={resetForm}
               style={{
                 width: "100%",
-                marginTop: "10px",
               }}
+              type="button"
             >
               Batal Edit
             </button>
@@ -837,33 +925,44 @@ export default function PackageManagementPage() {
 
 
       {mode === "edit" && (
-        <section
-          className="card dashboardSection"
-          style={{
-            marginTop: "20px",
-          }}
-        >
-          <p className="eyebrow">
-            PACKAGE SAFETY
-          </p>
+        <section className="card cardDense">
+          <div className="panelHeading">
+            <div>
+              <p className="eyebrow">
+                PACKAGE SAFETY
+              </p>
 
-          <h2>
-            Dependency Check
-          </h2>
+              <h2>
+                Dependency Check
+              </h2>
+            </div>
+
+            <span className="panelMeta">
+              Paket #
+              {selected?.id}
+            </span>
+          </div>
 
           {usageLoading && (
-            <p className="muted">
-              Memeriksa pemakaian paket...
+            <p className="loadingInline">
+              <span
+                className="spinner"
+                aria-hidden="true"
+              />
+
+              Memeriksa pemakaian
+              paket...
             </p>
           )}
 
           {!usageLoading &&
             usage && (
               <>
-                <div className="statsGrid">
-                  <div className="statCard">
+                <div className="inlineStats">
+                  <div className="inlineStat isSuccess">
                     <span>
-                      Active Entitlements
+                      Active
+                      Entitlements
                     </span>
 
                     <strong>
@@ -873,9 +972,10 @@ export default function PackageManagementPage() {
                     </strong>
                   </div>
 
-                  <div className="statCard">
+                  <div className="inlineStat">
                     <span>
-                      Total Entitlements
+                      Total
+                      Entitlements
                     </span>
 
                     <strong>
@@ -885,9 +985,10 @@ export default function PackageManagementPage() {
                     </strong>
                   </div>
 
-                  <div className="statCard">
+                  <div className="inlineStat isSuccess">
                     <span>
-                      Active Member Links
+                      Active Member
+                      Links
                     </span>
 
                     <strong>
@@ -897,9 +998,10 @@ export default function PackageManagementPage() {
                     </strong>
                   </div>
 
-                  <div className="statCard">
+                  <div className="inlineStat">
                     <span>
-                      Total Member Links
+                      Total Member
+                      Links
                     </span>
 
                     <strong>
@@ -909,9 +1011,10 @@ export default function PackageManagementPage() {
                     </strong>
                   </div>
 
-                  <div className="statCard">
+                  <div className="inlineStat">
                     <span>
-                      Transaction Items
+                      Transaction
+                      Items
                     </span>
 
                     <strong>
@@ -921,24 +1024,12 @@ export default function PackageManagementPage() {
                     </strong>
                   </div>
                 </div>
-
                 <div
-                  style={{
-                    marginTop:
-                      "18px",
-                    padding:
-                      "14px 16px",
-                    borderRadius:
-                      "10px",
-                    border:
-                      usage.has_dependencies
-                        ? "1px solid #fde68a"
-                        : "1px solid #bbf7d0",
-                    background:
-                      usage.has_dependencies
-                        ? "#fffbeb"
-                        : "#f0fdf4",
-                  }}
+                  className={`noteBox ${
+                    usage.has_dependencies
+                      ? "warning"
+                      : "success"
+                  }`}
                 >
                   <strong>
                     {usage.has_dependencies
@@ -946,95 +1037,52 @@ export default function PackageManagementPage() {
                       : "Belum ada dependency langsung."}
                   </strong>
 
-                  <p
-                    style={{
-                      margin:
-                        "8px 0 0",
-                      fontSize:
-                        "13px",
-                      lineHeight:
-                        "1.6",
-                    }}
-                  >
+                  <p>
                     {usage.has_dependencies
                       ? "Perubahan nama, harga, group, atau invite link perlu dilakukan dengan hati-hati. Hide masih diperbolehkan karena tidak menghapus histori maupun entitlement."
                       : "Paket belum memiliki entitlement, member link, atau transaction item yang terhubung langsung."}
                   </p>
                 </div>
 
-                <div
-                  style={{
-                    marginTop:
-                      "12px",
-                    padding:
-                      "14px 16px",
-                    border:
-                      "1px solid #e2e8f0",
-                    borderRadius:
-                      "10px",
-                    background:
-                      "#f8fafc",
-                  }}
-                >
+                <div className="noteBox">
                   <strong>
                     Lifecycle aman
                   </strong>
 
-                  <p
-                    style={{
-                      margin:
-                        "8px 0 12px",
-                      fontSize:
-                        "13px",
-                      lineHeight:
-                        "1.6",
-                    }}
-                  >
+                  <p>
                     Retire mencegah pembelian/penggunaan baru setelah
                     retire commit, tanpa menghapus histori, entitlement,
                     atau audit. Hard delete dinonaktifkan di V1;
                     gunakan retire/inactive.
                   </p>
 
-                  <label>
-                    Alasan lifecycle / hapus
-                  </label>
+                  <div className="adminForm adminFormDense">
+                    <label>
+                      Alasan lifecycle / hapus
+                    </label>
 
-                  <textarea
-                    value={lifecycleReason}
-                    onChange={(e) =>
-                      setLifecycleReason(
-                        e.target.value
-                      )
-                    }
-                    rows={3}
-                    placeholder="Minimal 3 karakter, tanpa secret."
-                    style={{
-                      width: "100%",
-                      padding:
-                        "12px 13px",
-                      border:
-                        "1px solid #e2e8f0",
-                      borderRadius:
-                        "10px",
-                      resize:
-                        "vertical",
-                      font:
-                        "inherit",
-                    }}
-                  />
+                    <textarea
+                      value={lifecycleReason}
+                      onChange={(e) =>
+                        setLifecycleReason(
+                          e.target.value
+                        )
+                      }
+                      rows={3}
+                      placeholder="Minimal 3 karakter, tanpa secret."
+                    />
+                  </div>
 
                   <div
+                    className="botActions"
                     style={{
-                      display: "flex",
-                      gap: "10px",
-                      flexWrap: "wrap",
-                      marginTop: "12px",
+                      marginTop:
+                        "4px",
                     }}
                   >
                     <button
                       type="button"
-                      className="secondaryButton"
+                      className="smallButton dangerButton"
                       disabled={
                         lifecycleBusy ||
                         !selected
@@ -1050,7 +1098,7 @@ export default function PackageManagementPage() {
 
                     <button
                       type="button"
-                      className="secondaryButton"
+                      className="secondaryButton smallButton"
                       disabled={
                         lifecycleBusy ||
                         !selected
@@ -1065,26 +1113,18 @@ export default function PackageManagementPage() {
                     </button>
                   </div>
 
-                  <div
-                    style={{
-                      marginTop: "16px",
-                      paddingTop: "12px",
-                      borderTop:
-                        "1px solid #fecaca",
-                    }}
-                  >
-                    <p className="muted">
+                  <div className="dangerZone">
+                    <p className="fieldHint">
                       Hard delete disabled; retire package instead.
                     </p>
 
                     <button
                       type="button"
-                      className="secondaryButton"
+                      className="secondaryButton smallButton"
                       disabled
                       title="Hard delete disabled; retire package instead."
                       style={{
                         width: "100%",
-                        marginTop: "10px",
                       }}
                     >
                       Hapus Permanen (Disabled)
@@ -1092,71 +1132,27 @@ export default function PackageManagementPage() {
                   </div>
                 </div>
 
-                <div
-                  style={{
-                    marginTop:
-                      "12px",
-                    padding:
-                      "14px 16px",
-                    border:
-                      "1px solid #e2e8f0",
-                    borderRadius:
-                      "10px",
-                    background:
-                      "#f8fafc",
-                  }}
-                >
+                <div className="noteBox">
                   <strong>
                     Catatan transaksi legacy
                   </strong>
 
-                  <p
-                    className="muted"
-                    style={{
-                      margin:
-                        "8px 0 0",
-                      lineHeight:
-                        "1.6",
-                    }}
-                  >
+                  <p>
                     {
                       usage.legacy_transaction_note
                     }
                   </p>
                 </div>
+                <div className="noteBox info">
+                  <strong>
+                    Lifecycle adalah satu-satunya kontrol visibility
+                  </strong>
 
-                <div
-                  style={{
-                    marginTop:
-                      "12px",
-                    padding:
-                      "14px 16px",
-                    border:
-                      "1px solid #bbf7d0",
-                    borderRadius:
-                      "10px",
-                    background:
-                      "#f0fdf4",
-                  }}
-                >
-                    <strong>
-                      Lifecycle adalah satu-satunya kontrol visibility
-                    </strong>
-
-                    <p
-                      style={{
-                        margin:
-                          "8px 0 0",
-                        fontSize:
-                          "13px",
-                        lineHeight:
-                          "1.6",
-                      }}
-                    >
-                      Retire/reactivate resmi dengan alasan dan audit
-                      adalah satu-satunya cara mengubah visibility;
-                      histori Payment tetap aman.
-                    </p>
+                  <p>
+                    Retire/reactivate resmi dengan alasan dan audit
+                    adalah satu-satunya cara mengubah visibility;
+                    histori Payment tetap aman.
+                  </p>
                 </div>
               </>
             )}

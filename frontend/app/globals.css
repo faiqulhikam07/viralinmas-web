@@ -69,6 +69,12 @@
   --popover: oklch(0.21 0 0);
   --sidebar: oklch(0.175 0 0);
   --sidebar-accent: oklch(0.225 0 0);
+
+  /* Restrained indigo accent for selection marks inside operation tables.
+     Same hue as the active sidebar item so the control panel reads as one
+     surface language. */
+  --ops-accent: oklch(0.488 0.243 264.376);
+  --ops-accent-tint: 14%;
 }
 
 /* AdminCN light palette — applied by the shell's resolved theme */
@@ -1646,6 +1652,7 @@ fieldset {
 .emptyState {
   display: grid;
   place-items: center;
+  gap: 4px;
   min-height: 5rem;
   padding: 2rem 1rem;
   color: var(--muted-foreground);
@@ -1834,91 +1841,6 @@ fieldset {
   justify-content: flex-end;
   gap: 0.5rem;
   flex-wrap: wrap;
-}
-
-.promoLayout {
-  display: grid;
-  gap: 1rem;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-}
-
-.promoListHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding-bottom: 0.5rem;
-  color: var(--muted-foreground);
-  font-size: 0.75rem;
-}
-
-.promoRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 0.625rem 0.75rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  font-size: 0.875rem;
-  transition: background-color 120ms ease, border-color 120ms ease;
-}
-
-.promoRow:hover {
-  background: color-mix(in oklab, var(--muted) 50%, transparent);
-}
-
-.promoRowSelected {
-  border-color: var(--ring);
-  background: color-mix(in oklab, var(--muted) 60%, transparent);
-}
-
-.promoRowInactive {
-  opacity: 0.6;
-}
-
-.promoCode {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.75rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.promoActions {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.promoSelect {
-  height: 2rem;
-  border-color: var(--border);
-  background: var(--background);
-  color: var(--foreground);
-  box-shadow: var(--shadow-xs);
-}
-
-.promoSelect:hover {
-  background: var(--muted);
-}
-
-.promoCancel {
-  height: 2rem;
-  background: transparent;
-  color: var(--muted-foreground);
-}
-
-.promoCancel:hover {
-  background: var(--muted);
-  color: var(--foreground);
-}
-
-.promoSummary {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  color: var(--muted-foreground);
-  font-size: 0.75rem;
 }
 
 /* ── 13. Login ─────────────────────────────────────────────────────────── */
@@ -2646,8 +2568,7 @@ fieldset {
 
   .dashboardMainGrid,
   .dashboardSecondaryGrid,
-  .dashboardBottomGrid,
-  .promoLayout {
+  .dashboardBottomGrid {
     grid-template-columns: 1fr;
   }
 
@@ -2768,5 +2689,256 @@ fieldset {
   .tableFooter {
     flex-direction: column;
     align-items: flex-start;
+  }
+}
+
+/* ── 17. Operation panels (package / promo / membership / rejoin) ────────
+   Dense control-panel grammar for the payment operations pages: list-first
+   split layout, compact inline metrics, token-driven notices, and quiet
+   completed rows. Everything here reuses the tokens and surfaces defined
+   above; no page-specific colors.
+   ------------------------------------------------------------------------ */
+
+/* Master/detail split: operational list first, form or inspector second. */
+.opsLayout {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  align-items: start;
+}
+
+/* Equal split for paired detail panels that carry the same weight. */
+.opsSplit {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr));
+  align-items: start;
+}
+
+.opsLayout > *,
+.opsSplit > * {
+  min-width: 0;
+}
+
+@media (max-width: 1100px) {
+  .opsLayout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Denser card padding for operation panels. Never combined with .cardTable. */
+.card.cardDense {
+  gap: 0.875rem;
+  padding: 1rem;
+}
+
+/* One section-title size across dense panels and table panels, so a page
+   never mixes 18px and 15px headings. Scoped to the operation panels so the
+   dashboard panels keep their own scale. */
+.cardDense .panelHeading h1,
+.cardDense .panelHeading h2,
+.cardDense .panelHeading h3,
+.cardTable .panelHeading h1,
+.cardTable .panelHeading h2,
+.cardTable .panelHeading h3 {
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+/* Compact inline metric strip — operational counters instead of oversized
+   KPI tiles. Hairline dividers come from the container background so a
+   wrapped row still reads as a divided grid. */
+.inlineStats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+  gap: 1px;
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--border);
+  overflow: hidden;
+}
+
+.inlineStat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 0.625rem 0.75rem;
+  background: var(--card);
+}
+
+.inlineStat > span {
+  color: var(--muted-foreground);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.inlineStat > strong {
+  color: var(--card-foreground);
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.inlineStat.isInfo > strong {
+  color: var(--tone-info);
+}
+
+.inlineStat.isWarning > strong {
+  color: var(--tone-warning);
+}
+
+.inlineStat.isDanger > strong {
+  color: var(--tone-danger);
+}
+
+.inlineStat.isSuccess > strong {
+  color: var(--tone-success);
+}
+
+/* Titled notice inside a panel. The 2px leading edge carries the tone so
+   the surface stays quiet; the tint is deliberately low. */
+.noteBox {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0.75rem 0.875rem;
+  border: 1px solid var(--border);
+  border-left: 2px solid var(--tone-neutral);
+  border-radius: var(--radius-md);
+  background: color-mix(in oklab, var(--card) 72%, var(--muted));
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  line-height: 1.55;
+}
+
+.noteBox strong {
+  color: var(--foreground);
+  font-weight: 500;
+}
+
+.noteBox ul {
+  margin: 4px 0 0;
+  padding-left: 1.125rem;
+  list-style: disc;
+}
+
+.noteBox li {
+  margin-top: 2px;
+}
+
+.noteBox.success {
+  border-left-color: var(--tone-success);
+  background: color-mix(in oklab, var(--tone-success) 8%, var(--card));
+}
+
+.noteBox.warning {
+  border-left-color: var(--tone-warning);
+  background: color-mix(in oklab, var(--tone-warning) 8%, var(--card));
+}
+
+.noteBox.danger {
+  border-left-color: var(--tone-danger);
+  background: color-mix(in oklab, var(--tone-danger) 8%, var(--card));
+}
+
+.noteBox.info {
+  border-left-color: var(--tone-info);
+  background: color-mix(in oklab, var(--tone-info) 8%, var(--card));
+}
+
+/* Destructive region: hairline separated, no filled surface — visible but
+   never louder than the operational data around it. */
+.dangerZone {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid color-mix(in oklab, var(--tone-danger) 32%, transparent);
+}
+
+/* Selected row in an operation table (current edit/inspect target). */
+.appLayout--ops .dataTable tbody tr.isSelected {
+  background: color-mix(in oklab, var(--ops-accent) var(--ops-accent-tint), transparent);
+}
+
+/* Settled rows stay scannable but recede. */
+.appLayout--ops .dataTable tbody tr.isQuiet td,
+.appLayout--ops .dataTable tbody tr.isQuiet td strong {
+  color: var(--muted-foreground);
+}
+
+.appLayout--ops .dataTable tbody tr.isQuiet .pill {
+  opacity: 0.7;
+}
+
+/* Long free text (notes, reasons) is clamped so one cell cannot stretch the
+   table; the full value stays available through the title attribute. */
+.cellClamp {
+  display: block;
+  max-width: 20rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+  .cellClamp {
+    max-width: 11rem;
+  }
+}
+
+.emptyState > strong {
+  color: var(--foreground);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.emptyState > span {
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+}
+
+/* Stacked multi-value cell for a key/value row (one short value per line). */
+.valueStack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* Counter that reached its limit — the only place a table cell turns red,
+   so a real exhaustion cannot hide among the status badges. */
+.cellAlert {
+  color: var(--tone-danger);
+  font-weight: 500;
+}
+
+/* Tighter vertical rhythm for operation forms. */
+.adminForm.adminFormDense {
+  gap: 0.75rem;
+}
+
+/* Confirmation input: monospaced so the typed token is unmistakable.
+   No text-transform — the backend comparison is case sensitive, so the
+   field must show exactly what was typed. */
+.confirmInput {
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  letter-spacing: 0.06em;
+}
+
+@media (max-width: 900px) {
+  .inlineStats {
+    grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
   }
 }

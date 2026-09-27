@@ -805,217 +805,191 @@ export default function MembershipManagementPage() {
       subtitle="Audit, revoke & restore akses VIP · PostgreSQL DEV"
     >
       {error && (
-        <div className="errorBox">
+        <div
+          className="errorBox"
+          role="alert"
+        >
           {error}
         </div>
       )}
 
       {success && (
         <div
-          style={{
-            marginBottom:
-              "18px",
-            padding:
-              "13px 15px",
-            border:
-              "1px solid #bbf7d0",
-            borderRadius:
-              "10px",
-            background:
-              "#f0fdf4",
-            color:
-              "#166534",
-            fontSize:
-              "13px",
-          }}
+          className="successBox"
+          role="status"
         >
           {success}
         </div>
       )}
 
 
-      <section className="statsGrid">
-        <div className="statCard">
-          <span>
-            Active Entitlements
-          </span>
+      <section className="pageHeaderRow">
+        <div>
+          <p className="eyebrow">
+            PAYMENT / MEMBERSHIP
+          </p>
 
-          <strong>
-            {
-              summary.active_entitlements
-            }
-          </strong>
-        </div>
+          <h1>
+            Membership Management
+          </h1>
 
-        <div className="statCard">
-          <span>
-            Active Member Links
-          </span>
-
-          <strong>
-            {
-              summary.active_member_links
-            }
-          </strong>
-        </div>
-
-        <div className="statCard">
-          <span>
-            Entitlement Users
-          </span>
-
-          <strong>
-            {
-              summary.entitlement_users
-            }
-          </strong>
-        </div>
-
-        <div className="statCard">
-          <span>
-            Legacy / Orphan Users
-          </span>
-
-          <strong>
-            {
-              summary.orphan_entitlement_users
-            }
-          </strong>
-        </div>
-      </section>
-
-
-      <section className="card dashboardSection">
-        <p className="eyebrow">
-          USER LOOKUP
-        </p>
-
-        <h2>
-          Cari Membership User
-        </h2>
-
-        <form
-          className="adminForm"
-          onSubmit={
-            searchMembership
-          }
-        >
-          <label>
-            Telegram User ID
-          </label>
-
-          <input
-            type="number"
-            value={
-              userIdInput
-            }
-            onChange={(e) =>
-              setUserIdInput(
-                e.target.value
-              )
-            }
-            placeholder="Contoh: 990000001"
-          />
-
-          <button
-            disabled={
-              searching
-            }
-          >
-            {searching
-              ? "Mencari..."
-              : "Cari Membership"}
-          </button>
-        </form>
-
-        <div
-          style={{
-            marginTop:
-              "16px",
-            padding:
-              "13px 15px",
-            border:
-              "1px solid #e2e8f0",
-            borderRadius:
-              "10px",
-            background:
-              "#f8fafc",
-          }}
-        >
-          <p
-            className="muted"
-            style={{
-              margin: 0,
-              lineHeight:
-                "1.6",
-            }}
-          >
-            {
-              summary.note
-            }
+          <p className="muted">
+            Cari user, periksa akses aktif, lalu
+            revoke/restore lewat preview
+            dengan alasan tercatat.
           </p>
         </div>
       </section>
 
 
-      {membership && (
-        <>
-          <section
-            className="grid"
-            style={{
-              marginTop:
-                "20px",
-            }}
-          >
-            <section className="card">
+      <section className="inlineStats">
+        <div className="inlineStat isSuccess">
+          <span>
+            Active Entitlements
+          </span>
+
+          <strong>
+            {summary.active_entitlements}
+          </strong>
+        </div>
+
+        <div className="inlineStat isSuccess">
+          <span>
+            Active Member Links
+          </span>
+
+          <strong>
+            {summary.active_member_links}
+          </strong>
+        </div>
+
+        <div className="inlineStat">
+          <span>
+            Entitlement Users
+          </span>
+
+          <strong>
+            {summary.entitlement_users}
+          </strong>
+        </div>
+
+        <div
+          className={`inlineStat ${
+            summary.orphan_entitlement_users > 0
+              ? "isWarning"
+              : undefined
+          }`}
+        >
+          <span>
+            Legacy / Orphan Users
+          </span>
+
+          <strong>
+            {summary.orphan_entitlement_users}
+          </strong>
+        </div>
+      </section>
+
+
+      <section className="card cardTable">
+        <div className="tableToolbar">
+          <div className="panelHeading">
+            <div>
               <p className="eyebrow">
-                USER PROFILE
+                USER LOOKUP
               </p>
 
               <h2>
-                User
+                Cari Membership User
               </h2>
+            </div>
+          </div>
 
-              <div className="moduleList">
-                <div className="moduleRow">
-                  <span>
-                    User ID
-                  </span>
+          <form
+            className="toolbarForm"
+            onSubmit={searchMembership}
+          >
+            <label className="toolbarField">
+              <span>
+                Telegram User ID
+              </span>
 
-                  <strong>
-                    {
-                      membership.user.user_id
-                    }
-                  </strong>
+              <input
+                type="number"
+                value={userIdInput}
+                onChange={(e) =>
+                  setUserIdInput(
+                    e.target.value
+                  )
+                }
+                placeholder="Contoh: 990000001"
+              />
+            </label>
+
+            <button
+              disabled={searching}
+              type="submit"
+            >
+              {searching
+                ? "Mencari..."
+                : "Cari Membership"}
+            </button>
+
+            {membership && (
+              <span className="panelMeta">
+                User {membership.user.user_id}
+              </span>
+            )}
+          </form>
+        </div>
+      </section>
+
+
+      <div className="noteBox">
+        <p>
+          {summary.note}
+        </p>
+      </div>
+
+
+      {membership && (
+        <>
+          <section className="opsSplit">
+            <section className="card cardDense">
+              <div className="panelHeading">
+                <div>
+                  <p className="eyebrow">
+                    USER PROFILE
+                  </p>
+
+                  <h2>
+                    User {membership.user.user_id}
+                  </h2>
                 </div>
 
+                <span className="panelMeta">
+                  {membership.user.first_name ??
+                    "Tanpa nama"}
+                </span>
+              </div>
+
+              <div className="moduleList">
                 <div className="moduleRow">
                   <span>
                     Database User Row
                   </span>
 
                   <span
-                    className={`pill ${
+                    className={`pill tableBadge ${
                       membership.user.user_exists
-                        ? "online"
-                        : "degraded"
+                        ? "active"
+                        : "amber"
                     }`}
                   >
                     {membership.user.user_exists
                       ? "available"
                       : "legacy / missing"}
                   </span>
-                </div>
-
-                <div className="moduleRow">
-                  <span>
-                    Nama
-                  </span>
-
-                  <strong>
-                    {membership.user.first_name ??
-                      "-"}
-                  </strong>
                 </div>
 
                 <div className="moduleRow">
@@ -1060,14 +1034,18 @@ export default function MembershipManagementPage() {
             </section>
 
 
-            <section className="card">
-              <p className="eyebrow">
-                ACCESS SUMMARY
-              </p>
+            <section className="card cardDense">
+              <div className="panelHeading">
+                <div>
+                  <p className="eyebrow">
+                    ACCESS SUMMARY
+                  </p>
 
-              <h2>
-                Membership
-              </h2>
+                  <h2>
+                    Membership
+                  </h2>
+                </div>
+              </div>
 
               <div className="moduleList">
                 <div className="moduleRow">
@@ -1137,295 +1115,416 @@ export default function MembershipManagementPage() {
           </section>
 
 
-          <section className="card dashboardSection">
-            <p className="eyebrow">
-              ENTITLEMENTS
-            </p>
+          <section className="card cardTable">
+            <div className="tableToolbar">
+              <div className="panelHeading">
+                <div>
+                  <p className="eyebrow">
+                    ENTITLEMENTS
+                  </p>
 
-            <h2>
-              Hak Akses Paket
-            </h2>
-
-            <div className="moduleList">
-              {membership.entitlements.length ===
-                0 && (
-                <div className="moduleRow">
-                  <span className="muted">
-                    User tidak memiliki entitlement.
-                  </span>
+                  <h2>
+                    Hak Akses Paket
+                  </h2>
                 </div>
-              )}
+              </div>
 
-              {membership.entitlements.map(
-                (item) => (
-                  <div
-                    className="moduleRow"
-                    key={
-                      item.id
-                    }
-                  >
-                    <div>
-                      <strong>
-                        {item.package_name ??
-                          `Package #${item.package_id}`}
-                      </strong>
+              <span className="panelMeta">
+                {membership.entitlements_active}/
+                {membership.entitlements_total} aktif
+              </span>
+            </div>
 
-                      <span>
-                        Package ID{" "}
-                        {
-                          item.package_id
-                        }{" "}
-                        · Source{" "}
-                        {
-                          item.source
+            <div className="dataTableWrap">
+              <table className="dataTable">
+                <thead>
+                  <tr>
+                    <th>
+                      Paket
+                    </th>
+
+                    <th>
+                      Source
+                    </th>
+
+                    <th>
+                      Dibuat / Diperbarui
+                    </th>
+
+                    <th>
+                      Berakhir
+                    </th>
+
+                    <th>
+                      Catatan
+                    </th>
+
+                    <th>
+                      Status
+                    </th>
+
+                    <th>
+                      Aksi
+                    </th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {membership.entitlements.length ===
+                    0 && (
+                    <tr>
+                      <td colSpan={7}>
+                        <div className="emptyState">
+                          <strong>
+                            Tidak ada entitlement.
+                          </strong>
+
+                          <span>
+                            User ini belum
+                            mempunyai hak akses
+                            paket.
+                          </span>
+                        </div>
+                      </td>
+                    </tr>
+                  )}
+
+                  {membership.entitlements.map(
+                    (item) => (
+                      <tr
+                        className={
+                          item.is_active
+                            ? undefined
+                            : "isQuiet"
                         }
-                      </span>
-
-                      <span>
-                        Source Ref:{" "}
-                        {item.source_ref ??
-                          "-"}
-                      </span>
-
-                      <span>
-                        Created:{" "}
-                        {dateTime(
-                          item.created_at
-                        )}
-                      </span>
-
-                      <span>
-                        Updated:{" "}
-                        {dateTime(
-                          item.updated_at
-                        )}
-                      </span>
-
-                      <span>
-                        Berakhir:{" "}
-                        {item.expires_at
-                          ? dateTime(
-                              item.expires_at
-                            )
-                          : "Lifetime"}
-                      </span>
-
-                      {item.note && (
-                        <span>
-                          Note:{" "}
-                          {
-                            item.note
-                          }
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="botActions">
-                      <span
-                        className={`pill ${statusClass(
-                          item.is_expired
-                            ? "expired"
-                            : item.status
-                        )}`}
+                        key={item.id}
                       >
-                        {item.is_expired
-                          ? "expired"
-                          : item.status}
-                      </span>
+                        <td>
+                          <strong>
+                            {item.package_name ??
+                              `Package #${item.package_id}`}
+                          </strong>
 
-                      {(item.is_active ||
-                        membership.member_links.some(
-                          (link) =>
-                            link.package_id ===
-                              item.package_id &&
-                            link.status ===
-                              "Aktif"
-                        )) && (
-                        <button
-                          className="secondaryButton smallButton"
-                          disabled={
-                            revokePreviewLoadingPackageId ===
-                            item.package_id
-                          }
-                          onClick={() =>
-                            previewRevoke(
-                              item.package_id
-                            )
-                          }
-                        >
-                          {revokePreviewLoadingPackageId ===
-                          item.package_id
-                            ? "Loading..."
-                            : "Preview Revoke"}
-                        </button>
-                      )}
+                          <small>
+                            Package ID{" "}
+                            {item.package_id}
+                          </small>
+                        </td>
 
-                      {item.status ===
-                        "revoked" &&
-                        !item.is_expired && (
-                        <button
-                          className="secondaryButton smallButton"
-                          disabled={
-                            restorePreviewLoadingPackageId ===
-                            item.package_id
-                          }
-                          onClick={() =>
-                            previewRestore(
-                              item.package_id
-                            )
-                          }
-                        >
-                          {restorePreviewLoadingPackageId ===
-                          item.package_id
-                            ? "Loading..."
-                            : "Preview Restore"}
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                )
-              )}
+                        <td>
+                          <span>
+                            {item.source}
+                          </span>
+
+                          <small>
+                            Ref:{" "}
+                            {item.source_ref ??
+                              "-"}
+                          </small>
+                        </td>
+
+                        <td className="muted">
+                          <span>
+                            {dateTime(
+                              item.created_at
+                            )}
+                          </span>
+
+                          <small>
+                            {dateTime(
+                              item.updated_at
+                            )}
+                          </small>
+                        </td>
+
+                        <td>
+                          {item.expires_at
+                            ? dateTime(
+                                item.expires_at
+                              )
+                            : "Lifetime"}
+                        </td>
+
+                        <td>
+                          {item.note ? (
+                            <span
+                              className="cellClamp"
+                              title={item.note}
+                            >
+                              {item.note}
+                            </span>
+                          ) : (
+                            <span className="muted">
+                              -
+                            </span>
+                          )}
+                        </td>
+
+                        <td>
+                          <span
+                            className={`pill tableBadge ${statusClass(
+                              item.is_expired
+                                ? "expired"
+                                : item.status
+                            )}`}
+                          >
+                            {item.is_expired
+                              ? "expired"
+                              : item.status}
+                          </span>
+                        </td>
+
+                        <td>
+                          <div className="botActions">
+                            {(item.is_active ||
+                              membership.member_links.some(
+                                (link) =>
+                                  link.package_id ===
+                                    item.package_id &&
+                                  link.status ===
+                                    "Aktif"
+                              )) && (
+                              <button
+                                className="secondaryButton smallButton"
+                                disabled={
+                                  revokePreviewLoadingPackageId ===
+                                  item.package_id
+                                }
+                                onClick={() =>
+                                  void previewRevoke(
+                                    item.package_id
+                                  )
+                                }
+                                type="button"
+                              >
+                                {revokePreviewLoadingPackageId ===
+                                item.package_id
+                                  ? "Loading..."
+                                  : "Preview Revoke"}
+                              </button>
+                            )}
+
+                            {item.status ===
+                              "revoked" &&
+                              !item.is_expired && (
+                                <button
+                                  className="secondaryButton smallButton"
+                                  disabled={
+                                    restorePreviewLoadingPackageId ===
+                                    item.package_id
+                                  }
+                                  onClick={() =>
+                                    void previewRestore(
+                                      item.package_id
+                                    )
+                                  }
+                                  type="button"
+                                >
+                                  {restorePreviewLoadingPackageId ===
+                                  item.package_id
+                                    ? "Loading..."
+                                    : "Preview Restore"}
+                                </button>
+                              )}
+                          </div>
+                        </td>
+                      </tr>
+                    )
+                  )}
+                </tbody>
+              </table>
             </div>
           </section>
 
 
-          <section className="card dashboardSection">
-            <p className="eyebrow">
-              PROVISIONING
-            </p>
+          <section className="card cardTable">
+            <div className="tableToolbar">
+              <div className="panelHeading">
+                <div>
+                  <p className="eyebrow">
+                    PROVISIONING
+                  </p>
 
-            <h2>
-              Member Links / Group Access
-            </h2>
-
-            <div className="moduleList">
-              {membership.member_links.length ===
-                0 && (
-                <div className="moduleRow">
-                  <span className="muted">
-                    Tidak ada member link untuk user ini.
-                  </span>
+                  <h2>
+                    Member Links / Group Access
+                  </h2>
                 </div>
-              )}
+              </div>
 
-              {membership.member_links.map(
-                (item) => (
-                  <div
-                    className="moduleRow"
-                    key={
-                      item.id
-                    }
-                  >
-                    <div>
-                      <strong>
-                        {item.group_name ??
-                          item.package_name ??
-                          `Member Link #${item.id}`}
-                      </strong>
+              <span className="panelMeta">
+                {membership.member_links_active}/
+                {membership.member_links_total} aktif
+              </span>
+            </div>
 
-                      <span>
-                        {item.package_name ??
-                          "Paket tidak diketahui"}{" "}
-                        · Package ID{" "}
-                        {item.package_id ??
-                          "-"}
-                      </span>
+            <div className="dataTableWrap">
+              <table className="dataTable">
+                <thead>
+                  <tr>
+                    <th>
+                      Grup
+                    </th>
 
-                      <span>
-                        Chat ID:{" "}
-                        {item.chat_id ??
-                          "-"}
-                      </span>
+                    <th>
+                      Paket
+                    </th>
 
-                      <span>
-                        Transaction:{" "}
-                        {item.transaction_code ??
-                          "-"}
-                      </span>
+                    <th>
+                      Chat ID
+                    </th>
 
-                      <span>
-                        Join:{" "}
-                        {dateTime(
-                          item.join_date
-                        )}
-                      </span>
-                    </div>
+                    <th>
+                      Transaction
+                    </th>
 
-                    <div className="botActions">
-                      <span
-                        className={`pill ${statusClass(
-                          item.status
-                        )}`}
+                    <th>
+                      Join
+                    </th>
+
+                    <th>
+                      Status
+                    </th>
+
+                    <th>
+                      Aksi
+                    </th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {membership.member_links.length ===
+                    0 && (
+                    <tr>
+                      <td colSpan={7}>
+                        <div className="emptyState">
+                          <strong>
+                            Tidak ada member
+                            link.
+                          </strong>
+
+                          <span>
+                            User ini belum
+                            punya akses grup
+                            untuk paket mana
+                            pun.
+                          </span>
+                        </div>
+                      </td>
+                    </tr>
+                  )}
+
+                  {membership.member_links.map(
+                    (item) => (
+                      <tr
+                        className={
+                          item.status === "Aktif"
+                            ? undefined
+                            : "isQuiet"
+                        }
+                        key={item.id}
                       >
-                        {item.status ??
-                          "unknown"}
-                      </span>
+                        <td>
+                          <strong>
+                            {item.group_name ??
+                              item.package_name ??
+                              `Member Link #${item.id}`}
+                          </strong>
 
-                      {item.status ===
-                        "Dihapus" &&
-                        item.package_id !==
-                          null &&
-                        !membership.entitlements.some(
-                          (entitlement) =>
-                            entitlement.package_id ===
-                              item.package_id &&
-                            entitlement.is_expired
-                        ) && (
-                          <button
-                            className="secondaryButton smallButton"
-                            disabled={
-                              restorePreviewLoadingPackageId ===
-                              item.package_id
-                            }
-                            onClick={() =>
-                              previewRestore(
-                                item.package_id as number
-                              )
-                            }
+                          <small>
+                            Link #
+                            {item.id}
+                          </small>
+                        </td>
+
+                        <td>
+                          <span>
+                            {item.package_name ??
+                              "Paket tidak diketahui"}
+                          </span>
+
+                          <small>
+                            Package ID{" "}
+                            {item.package_id ??
+                              "-"}
+                          </small>
+                        </td>
+
+                        <td className="mono muted">
+                          {item.chat_id ??
+                            "-"}
+                        </td>
+
+                        <td className="mono">
+                          {item.transaction_code ??
+                            "-"}
+                        </td>
+
+                        <td className="muted">
+                          {dateTime(
+                            item.join_date
+                          )}
+                        </td>
+
+                        <td>
+                          <span
+                            className={`pill tableBadge ${statusClass(
+                              item.status
+                            )}`}
                           >
-                            {restorePreviewLoadingPackageId ===
-                            item.package_id
-                              ? "Loading..."
-                              : "Preview Restore"}
-                          </button>
-                        )}
-                    </div>
-                  </div>
-                )
-              )}
+                            {item.status ??
+                              "unknown"}
+                          </span>
+                        </td>
+
+                        <td>
+                          <div className="botActions">
+                            {item.status ===
+                              "Dihapus" &&
+                              item.package_id !==
+                                null &&
+                              !membership.entitlements.some(
+                                (entitlement) =>
+                                  entitlement.package_id ===
+                                    item.package_id &&
+                                  entitlement.is_expired
+                              ) && (
+                                <button
+                                  className="secondaryButton smallButton"
+                                  disabled={
+                                    restorePreviewLoadingPackageId ===
+                                    item.package_id
+                                  }
+                                  onClick={() =>
+                                    void previewRestore(
+                                      item.package_id as number
+                                    )
+                                  }
+                                  type="button"
+                                >
+                                  {restorePreviewLoadingPackageId ===
+                                  item.package_id
+                                    ? "Loading..."
+                                    : "Preview Restore"}
+                                </button>
+                              )}
+                          </div>
+                        </td>
+                      </tr>
+                    )
+                  )}
+                </tbody>
+              </table>
             </div>
           </section>
 
 
           {!membership.user.user_exists && (
-            <section
-              style={{
-                marginTop:
-                  "20px",
-                padding:
-                  "15px 17px",
-                border:
-                  "1px solid #fde68a",
-                borderRadius:
-                  "10px",
-                background:
-                  "#fffbeb",
-              }}
-            >
+            <div className="noteBox warning">
               <strong>
                 Legacy membership
               </strong>
 
-              <p
-                style={{
-                  margin:
-                    "8px 0 0",
-                  fontSize:
-                    "13px",
-                  lineHeight:
-                    "1.6",
-                }}
-              >
+              <p>
                 User ini tidak mempunyai row
                 pada tabel users, tetapi masih
                 mempunyai data akses pada
@@ -1433,55 +1532,64 @@ export default function MembershipManagementPage() {
                 Histori tersebut tidak dihapus
                 otomatis.
               </p>
-            </section>
+            </div>
           )}
 
 
           {revokePreview && (
             <section
               id="revoke-preview"
-              className="card dashboardSection"
-              style={{
-                marginTop:
-                  "20px",
-              }}
+              className="card cardDense"
             >
-              <p className="eyebrow">
-                REVOKE PREVIEW
-              </p>
+              <div className="panelHeading">
+                <div>
+                  <p className="eyebrow">
+                    REVOKE PREVIEW
+                  </p>
 
-              <h2>
-                Dampak Revoke
-              </h2>
+                  <h2>
+                    Dampak Revoke
+                  </h2>
+                </div>
 
-              <div className="statsGrid">
-                <div className="statCard">
+                <span className="panelMeta">
+                  Preview — belum
+                  ada perubahan
+                </span>
+              </div>
+
+              <div className="inlineStats">
+                <div className="inlineStat">
                   <span>
                     User ID
                   </span>
 
                   <strong>
-                    {
-                      revokePreview.user_id
-                    }
+                    {revokePreview.user_id}
                   </strong>
                 </div>
 
-                <div className="statCard">
+                <div className="inlineStat">
                   <span>
                     Package ID
                   </span>
 
                   <strong>
-                    {
-                      revokePreview.package_id
-                    }
+                    {revokePreview.package_id}
                   </strong>
                 </div>
 
-                <div className="statCard">
+                <div
+                  className={`inlineStat ${
+                    revokePreview.active_entitlements_count >
+                    0
+                      ? "isDanger"
+                      : undefined
+                  }`}
+                >
                   <span>
-                    Entitlements Terdampak
+                    Entitlements
+                    Terdampak
                   </span>
 
                   <strong>
@@ -1491,9 +1599,17 @@ export default function MembershipManagementPage() {
                   </strong>
                 </div>
 
-                <div className="statCard">
+                <div
+                  className={`inlineStat ${
+                    revokePreview.active_member_links_count >
+                    0
+                      ? "isDanger"
+                      : undefined
+                  }`}
+                >
                   <span>
-                    Member Links Terdampak
+                    Member Links
+                    Terdampak
                   </span>
 
                   <strong>
@@ -1567,22 +1683,11 @@ export default function MembershipManagementPage() {
 
 
               <div
-                style={{
-                  marginTop:
-                    "16px",
-                  padding:
-                    "15px 17px",
-                  border:
-                    revokePreview.can_revoke
-                      ? "1px solid #fde68a"
-                      : "1px solid #bbf7d0",
-                  borderRadius:
-                    "10px",
-                  background:
-                    revokePreview.can_revoke
-                      ? "#fffbeb"
-                      : "#f0fdf4",
-                }}
+                className={`noteBox ${
+                  revokePreview.can_revoke
+                    ? "warning"
+                    : "success"
+                }`}
               >
                 <strong>
                   {revokePreview.can_revoke
@@ -1590,41 +1695,16 @@ export default function MembershipManagementPage() {
                     : "Tidak ada akses aktif yang perlu direvoke"}
                 </strong>
 
-                <p
-                  style={{
-                    margin:
-                      "8px 0 0",
-                    fontSize:
-                      "13px",
-                    lineHeight:
-                      "1.6",
-                  }}
-                >
-                  {
-                    revokePreview.warning
-                  }
+                <p>
+                  {revokePreview.warning}
                 </p>
               </div>
 
 
               {revokePreview.can_revoke && (
                 <form
-                  className="adminForm"
-                  onSubmit={
-                    executeRevoke
-                  }
-                  style={{
-                    marginTop:
-                      "18px",
-                    padding:
-                      "16px",
-                    border:
-                      "1px solid #fecaca",
-                    borderRadius:
-                      "10px",
-                    background:
-                      "#fef2f2",
-                  }}
+                  className="adminForm adminFormDense dangerZone"
+                  onSubmit={executeRevoke}
                 >
                   <strong>
                     Konfirmasi Revoke
@@ -1635,30 +1715,14 @@ export default function MembershipManagementPage() {
                   </label>
 
                   <textarea
-                    value={
-                      revokeReason
-                    }
+                    value={revokeReason}
                     onChange={(e) =>
                       setRevokeReason(
                         e.target.value
                       )
                     }
                     placeholder="Contoh: Testing revoke membership DEV"
-                    rows={4}
-                    style={{
-                      width:
-                        "100%",
-                      padding:
-                        "12px 13px",
-                      border:
-                        "1px solid #e2e8f0",
-                      borderRadius:
-                        "10px",
-                      resize:
-                        "vertical",
-                      font:
-                        "inherit",
-                    }}
+                    rows={3}
                   />
 
                   <label>
@@ -1666,9 +1730,8 @@ export default function MembershipManagementPage() {
                   </label>
 
                   <input
-                    value={
-                      revokeConfirmation
-                    }
+                    className="confirmInput"
+                    value={revokeConfirmation}
                     onChange={(e) =>
                       setRevokeConfirmation(
                         e.target.value
@@ -1679,6 +1742,7 @@ export default function MembershipManagementPage() {
                   />
 
                   <button
+                    className="dangerButton"
                     type="submit"
                     disabled={
                       revoking ||
@@ -1687,23 +1751,13 @@ export default function MembershipManagementPage() {
                       revokeReason.trim().length <
                         3
                     }
-                    style={{
-                      background:
-                        "#b91c1c",
-                    }}
                   >
                     {revoking
                       ? "Memproses Revoke..."
                       : "Revoke Membership"}
                   </button>
 
-                  <p
-                    style={{
-                      margin: 0,
-                      fontSize:
-                        "12px",
-                    }}
-                  >
+                  <p className="fieldHint">
                     Tidak ada kick/remove Telegram.
                   </p>
                 </form>
@@ -1711,13 +1765,8 @@ export default function MembershipManagementPage() {
 
               <button
                 className="secondaryButton"
-                style={{
-                  marginTop:
-                    "14px",
-                }}
-                onClick={
-                  clearRevoke
-                }
+                onClick={clearRevoke}
+                type="button"
               >
                 Tutup Preview
               </button>
@@ -1728,48 +1777,57 @@ export default function MembershipManagementPage() {
           {restorePreview && (
             <section
               id="restore-preview"
-              className="card dashboardSection"
-              style={{
-                marginTop:
-                  "20px",
-              }}
+              className="card cardDense"
             >
-              <p className="eyebrow">
-                RESTORE PREVIEW
-              </p>
+              <div className="panelHeading">
+                <div>
+                  <p className="eyebrow">
+                    RESTORE PREVIEW
+                  </p>
 
-              <h2>
-                Dampak Restore
-              </h2>
+                  <h2>
+                    Dampak Restore
+                  </h2>
+                </div>
 
-              <div className="statsGrid">
-                <div className="statCard">
+                <span className="panelMeta">
+                  Preview — belum
+                  ada perubahan
+                </span>
+              </div>
+
+              <div className="inlineStats">
+                <div className="inlineStat">
                   <span>
                     User ID
                   </span>
 
                   <strong>
-                    {
-                      restorePreview.user_id
-                    }
+                    {restorePreview.user_id}
                   </strong>
                 </div>
 
-                <div className="statCard">
+                <div className="inlineStat">
                   <span>
                     Package ID
                   </span>
 
                   <strong>
-                    {
-                      restorePreview.package_id
-                    }
+                    {restorePreview.package_id}
                   </strong>
                 </div>
 
-                <div className="statCard">
+                <div
+                  className={`inlineStat ${
+                    restorePreview.revoked_entitlements_count >
+                    0
+                      ? "isSuccess"
+                      : undefined
+                  }`}
+                >
                   <span>
-                    Entitlements Restore
+                    Entitlements
+                    Restore
                   </span>
 
                   <strong>
@@ -1779,9 +1837,17 @@ export default function MembershipManagementPage() {
                   </strong>
                 </div>
 
-                <div className="statCard">
+                <div
+                  className={`inlineStat ${
+                    restorePreview.inactive_member_links_count >
+                    0
+                      ? "isSuccess"
+                      : undefined
+                  }`}
+                >
                   <span>
-                    Member Links Restore
+                    Member Links
+                    Restore
                   </span>
 
                   <strong>
@@ -1791,9 +1857,17 @@ export default function MembershipManagementPage() {
                   </strong>
                 </div>
 
-                <div className="statCard">
+                <div
+                  className={`inlineStat ${
+                    restorePreview.expired_entitlements_count >
+                    0
+                      ? "isWarning"
+                      : undefined
+                  }`}
+                >
                   <span>
-                    Entitlements Kedaluwarsa
+                    Entitlements
+                    Kedaluwarsa
                   </span>
 
                   <strong>
@@ -1805,13 +1879,7 @@ export default function MembershipManagementPage() {
               </div>
 
 
-              <div
-                className="moduleList"
-                style={{
-                  marginTop:
-                    "18px",
-                }}
-              >
+              <div className="moduleList">
                 <div className="moduleRow">
                   <span>
                     Package
@@ -1921,22 +1989,11 @@ export default function MembershipManagementPage() {
 
 
               <div
-                style={{
-                  marginTop:
-                    "16px",
-                  padding:
-                    "15px 17px",
-                  border:
-                    restorePreview.can_restore
-                      ? "1px solid #bbf7d0"
-                      : "1px solid #fecaca",
-                  borderRadius:
-                    "10px",
-                  background:
-                    restorePreview.can_restore
-                      ? "#f0fdf4"
-                      : "#fef2f2",
-                }}
+                className={`noteBox ${
+                  restorePreview.can_restore
+                    ? "success"
+                    : "danger"
+                }`}
               >
                 <strong>
                   {restorePreview.can_restore
@@ -1944,41 +2001,16 @@ export default function MembershipManagementPage() {
                     : "Restore diblokir"}
                 </strong>
 
-                <p
-                  style={{
-                    margin:
-                      "8px 0 0",
-                    fontSize:
-                      "13px",
-                    lineHeight:
-                      "1.6",
-                  }}
-                >
-                  {
-                    restorePreview.warning
-                  }
+                <p>
+                  {restorePreview.warning}
                 </p>
               </div>
 
 
               {restorePreview.can_restore && (
                 <form
-                  className="adminForm"
-                  onSubmit={
-                    executeRestore
-                  }
-                  style={{
-                    marginTop:
-                      "18px",
-                    padding:
-                      "16px",
-                    border:
-                      "1px solid #bbf7d0",
-                    borderRadius:
-                      "10px",
-                    background:
-                      "#f0fdf4",
-                  }}
+                  className="adminForm adminFormDense"
+                  onSubmit={executeRestore}
                 >
                   <strong>
                     Konfirmasi Restore
@@ -1989,30 +2021,14 @@ export default function MembershipManagementPage() {
                   </label>
 
                   <textarea
-                    value={
-                      restoreReason
-                    }
+                    value={restoreReason}
                     onChange={(e) =>
                       setRestoreReason(
                         e.target.value
                       )
                     }
                     placeholder="Contoh: Testing restore membership DEV"
-                    rows={4}
-                    style={{
-                      width:
-                        "100%",
-                      padding:
-                        "12px 13px",
-                      border:
-                        "1px solid #e2e8f0",
-                      borderRadius:
-                        "10px",
-                      resize:
-                        "vertical",
-                      font:
-                        "inherit",
-                    }}
+                    rows={3}
                   />
 
                   <label>
@@ -2020,9 +2036,8 @@ export default function MembershipManagementPage() {
                   </label>
 
                   <input
-                    value={
-                      restoreConfirmation
-                    }
+                    className="confirmInput"
+                    value={restoreConfirmation}
                     onChange={(e) =>
                       setRestoreConfirmation(
                         e.target.value
@@ -2047,13 +2062,7 @@ export default function MembershipManagementPage() {
                       : "Restore Membership"}
                   </button>
 
-                  <p
-                    style={{
-                      margin: 0,
-                      fontSize:
-                        "12px",
-                    }}
-                  >
+                  <p className="fieldHint">
                     Belum ada invite/add user ke Telegram.
                   </p>
                 </form>
@@ -2061,13 +2070,8 @@ export default function MembershipManagementPage() {
 
               <button
                 className="secondaryButton"
-                style={{
-                  marginTop:
-                    "14px",
-                }}
-                onClick={
-                  clearRestore
-                }
+                onClick={clearRestore}
+                type="button"
               >
                 Tutup Preview
               </button>
@@ -2078,36 +2082,36 @@ export default function MembershipManagementPage() {
           {revokeResult && (
             <section
               id="revoke-result"
-              className="card dashboardSection"
-              style={{
-                marginTop:
-                  "20px",
-              }}
+              className="card cardDense"
             >
-              <p className="eyebrow">
-                REVOKE RESULT
-              </p>
+              <div className="panelHeading">
+                <div>
+                  <p className="eyebrow">
+                    REVOKE RESULT
+                  </p>
 
-              <h2>
-                Revoke Berhasil
-              </h2>
+                  <h2>
+                    Revoke Berhasil
+                  </h2>
+                </div>
+              </div>
 
-              <div className="statsGrid">
-                <div className="statCard">
+              <div className="inlineStats">
+                <div className="inlineStat">
                   <span>
-                    Entitlements Revoked
+                    Entitlements
+                    Revoked
                   </span>
 
                   <strong>
-                    {
-                      revokeResult.entitlements_revoked
-                    }
+                    {revokeResult.entitlements_revoked}
                   </strong>
                 </div>
 
-                <div className="statCard">
+                <div className="inlineStat">
                   <span>
-                    Member Links Deactivated
+                    Member Links
+                    Deactivated
                   </span>
 
                   <strong>
@@ -2117,7 +2121,7 @@ export default function MembershipManagementPage() {
                   </strong>
                 </div>
 
-                <div className="statCard">
+                <div className="inlineStat">
                   <span>
                     Telegram Action
                   </span>
@@ -2130,23 +2134,8 @@ export default function MembershipManagementPage() {
                 </div>
               </div>
 
-              <div
-                style={{
-                  marginTop:
-                    "14px",
-                  padding:
-                    "14px 16px",
-                  border:
-                    "1px solid #bbf7d0",
-                  borderRadius:
-                    "10px",
-                  background:
-                    "#f0fdf4",
-                }}
-              >
-                {
-                  revokeResult.message
-                }
+              <div className="noteBox success">
+                {revokeResult.message}
               </div>
             </section>
           )}
@@ -2155,24 +2144,25 @@ export default function MembershipManagementPage() {
           {restoreResult && (
             <section
               id="restore-result"
-              className="card dashboardSection"
-              style={{
-                marginTop:
-                  "20px",
-              }}
+              className="card cardDense"
             >
-              <p className="eyebrow">
-                RESTORE RESULT
-              </p>
+              <div className="panelHeading">
+                <div>
+                  <p className="eyebrow">
+                    RESTORE RESULT
+                  </p>
 
-              <h2>
-                Restore Berhasil
-              </h2>
+                  <h2>
+                    Restore Berhasil
+                  </h2>
+                </div>
+              </div>
 
-              <div className="statsGrid">
-                <div className="statCard">
+              <div className="inlineStats">
+                <div className="inlineStat">
                   <span>
-                    Entitlements Restored
+                    Entitlements
+                    Restored
                   </span>
 
                   <strong>
@@ -2182,9 +2172,10 @@ export default function MembershipManagementPage() {
                   </strong>
                 </div>
 
-                <div className="statCard">
+                <div className="inlineStat">
                   <span>
-                    Member Links Restored
+                    Member Links
+                    Restored
                   </span>
 
                   <strong>
@@ -2194,7 +2185,7 @@ export default function MembershipManagementPage() {
                   </strong>
                 </div>
 
-                <div className="statCard">
+                <div className="inlineStat">
                   <span>
                     Telegram Action
                   </span>
@@ -2207,23 +2198,8 @@ export default function MembershipManagementPage() {
                 </div>
               </div>
 
-              <div
-                style={{
-                  marginTop:
-                    "14px",
-                  padding:
-                    "14px 16px",
-                  border:
-                    "1px solid #bbf7d0",
-                  borderRadius:
-                    "10px",
-                  background:
-                    "#f0fdf4",
-                }}
-              >
-                {
-                  restoreResult.message
-                }
+              <div className="noteBox success">
+                {restoreResult.message}
               </div>
             </section>
           )}

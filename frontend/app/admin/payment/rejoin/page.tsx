@@ -23,6 +23,20 @@ import {
   rejectRejoin,
 } from "@/lib/payment-rejoin";
 
+function dateTime(value: string | null) {
+  if (!value) return "-";
+
+  return new Date(value).toLocaleString("id-ID");
+}
+
+function statusPill(status: string | null) {
+  if (status === "pending") return "pending";
+  if (status === "approved") return "approved";
+  if (status === "rejected") return "rejected";
+
+  return "neutral";
+}
+
 export default function RejoinManagementPage() {
   const router = useRouter();
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -192,92 +206,172 @@ export default function RejoinManagementPage() {
       title="Rejoin Management"
       subtitle="OWNER only · canonical rejoin_pending + outbox worker"
     >
-      {error && <div className="errorBox">{error}</div>}
-      {success && (
-        <div
-          style={{
-            marginBottom: "18px",
-            padding: "12px 14px",
-            border: "1px solid #bbf7d0",
-            borderRadius: "10px",
-            background: "#f0fdf4",
-            color: "#166534",
-            fontSize: "13px",
-          }}
-        >
-          {success}
-        </div>
-      )}
+      {error && <div className="errorBox" role="alert">{error}</div>}
+      {success && <div className="successBox" role="status">{success}</div>}
 
-      <section className="card dashboardSection">
-        <p className="eyebrow">FILTER</p>
-        <h2>Pending / History</h2>
-        <form className="adminForm" onSubmit={applyFilter}>
-          <label>Status</label>
-          <Select
-            value={statusFilter}
-            onChange={setStatusFilter}
-            options={[
-              { value: "pending", label: "Pending" },
-              { value: "", label: "Semua" },
-              { value: "approved", label: "Approved" },
-              { value: "rejected", label: "Rejected" },
-            ]}
-          />
-          <button>Terapkan</button>
-        </form>
-        <p className="muted" style={{ marginTop: "10px" }}>
-          Total: {total}
-        </p>
+      <section className="pageHeaderRow">
+        <div>
+          <p className="eyebrow">PAYMENT / REJOIN</p>
+          <h1>Rejoin Management</h1>
+          <p className="muted">
+            Filter bawaan Pending. Approve dan reject sama-sama
+            membutuhkan token konfirmasi.
+          </p>
+        </div>
       </section>
 
-      <section className="grid">
-        <section className="card">
-          <p className="eyebrow">REQUESTS</p>
-          <h2>Daftar Rejoin</h2>
-          <div className="moduleList">
-            {items.length === 0 && (
-              <div className="moduleRow">
-                <span className="muted">Tidak ada request.</span>
+      <section className="card cardTable">
+        <div className="tableToolbar">
+          <div className="panelHeading">
+            <div>
+              <p className="eyebrow">FILTER</p>
+              <h2>Pending / History</h2>
+            </div>
+
+            <span className="panelMeta">{total} request</span>
+          </div>
+
+          <form className="toolbarForm" onSubmit={applyFilter}>
+            <label className="toolbarField">
+              <span>Status</span>
+              <Select
+                value={statusFilter}
+                onChange={setStatusFilter}
+                options={[
+                  { value: "pending", label: "Pending" },
+                  { value: "", label: "Semua" },
+                  { value: "approved", label: "Approved" },
+                  { value: "rejected", label: "Rejected" },
+                ]}
+              />
+            </label>
+
+            <button type="submit">Terapkan</button>
+          </form>
+        </div>
+      </section>
+
+      <section className="opsLayout">
+        <section className="card cardTable">
+          <div className="tableToolbar">
+            <div className="panelHeading">
+              <div>
+                <p className="eyebrow">REQUESTS</p>
+                <h2>Daftar Rejoin</h2>
               </div>
-            )}
-            {items.map((item) => (
-              <div className="moduleRow" key={item.user_id}>
-                <div>
-                  <strong>User {item.user_id}</strong>
-                  <span>
-                    {formatPackageList(item.data)} ·{" "}
-                    {item.data.status}
-                  </span>
-                  <span>{item.data.reason ?? "-"}</span>
-                  {item.data.request_code && (
-                    <span className="muted">Code: {item.data.request_code}</span>
-                  )}
-                </div>
-                <button
-                  className="secondaryButton smallButton"
-                  disabled={busy === "load"}
-                  onClick={() => openDetail(item.user_id)}
-                >
-                  Buka
-                </button>
-              </div>
-            ))}
+            </div>
+
+            <span className="panelMeta">
+              {items.length} dari {total}
+            </span>
+          </div>
+
+          <div className="dataTableWrap">
+            <table className="dataTable">
+              <thead>
+                <tr>
+                  <th>User</th>
+                  <th>Paket</th>
+                  <th>Status</th>
+                  <th>Alasan</th>
+                  <th>Request Code</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                {items.length === 0 && (
+                  <tr>
+                    <td colSpan={6}>
+                      <div className="emptyState">
+                        <strong>Tidak ada request.</strong>
+                        <span>
+                          {statusFilter === "pending"
+                            ? "Semua request rejoin sudah diproses."
+                            : "Coba filter status lain."}
+                        </span>
+                      </div>
+                    </td>
+                  </tr>
+                )}
+
+                {items.map((item) => (
+                  <tr
+                    className={
+                      item.data.status === "pending"
+                        ? undefined
+                        : "isQuiet"
+                    }
+                    key={item.user_id}
+                  >
+                    <td>
+                      <strong>User {item.user_id}</strong>
+                      <small>
+                        {item.created_at
+                          ? dateTime(item.created_at)
+                          : "-"}
+                      </small>
+                    </td>
+
+                    <td className="muted">
+                      {formatPackageList(item.data)}
+                    </td>
+
+                    <td>
+                      <span className={`pill tableBadge ${statusPill(item.data.status)}`}>
+                        {item.data.status}
+                      </span>
+                    </td>
+
+                    <td>
+                      {item.data.reason ? (
+                        <span className="cellClamp" title={item.data.reason}>
+                          {item.data.reason}
+                        </span>
+                      ) : (
+                        <span className="muted">-</span>
+                      )}
+                    </td>
+
+                    <td className="mono muted">
+                      {item.data.request_code ?? "-"}
+                    </td>
+
+                    <td>
+                      <div className="botActions">
+                        <button
+                          className="secondaryButton smallButton"
+                          disabled={busy === "load"}
+                          onClick={() => openDetail(item.user_id)}
+                          type="button"
+                        >
+                          {busy === "load" ? "Memuat..." : "Buka"}
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </section>
 
-        <section className="card">
-          <p className="eyebrow">DETAIL</p>
-          <h2>Rejoin Detail</h2>
+        <section className="card cardDense">
+          <div className="panelHeading">
+            <div>
+              <p className="eyebrow">DETAIL</p>
+              <h2>{detail ? `Rejoin User ${detail.user_id}` : "Rejoin Detail"}</h2>
+            </div>
+          </div>
+
           {!detail ? (
-            <p className="muted">Pilih request dari daftar.</p>
+            <div className="emptyState">
+              <strong>Pilih request dari daftar.</strong>
+              <span>Detail paket, entitlement, dan blocker akan muncul di sini.</span>
+            </div>
           ) : (
             <>
               <div className="moduleList">
-                <div className="moduleRow">
-                  <span>User</span>
-                  <strong>{detail.user_id}</strong>
-                </div>
                 <div className="moduleRow">
                   <span>Package(s)</span>
                   <strong>{formatPackageNames(detail)}</strong>
@@ -289,6 +383,12 @@ export default function RejoinManagementPage() {
                 <div className="moduleRow">
                   <span>Source</span>
                   <strong>{detail.data.request_source ?? "proof"}</strong>
+                </div>
+                <div className="moduleRow">
+                  <span>Status</span>
+                  <span className={`pill tableBadge ${statusPill(detail.data.status)}`}>
+                    {detail.data.status}
+                  </span>
                 </div>
                 <div className="moduleRow">
                   <span>Selected by User</span>
@@ -318,7 +418,7 @@ export default function RejoinManagementPage() {
                 )}
                 <div className="moduleRow">
                   <span>Entitlements</span>
-                  <strong>
+                  <strong className="valueStack">
                     {Object.entries(detail.current_entitlement_statuses).map(
                       ([pkgId, status]) => {
                         const pkgIdNum = Number(pkgId);
@@ -335,32 +435,29 @@ export default function RejoinManagementPage() {
                   </strong>
                 </div>
                 <div className="moduleRow">
-                  <span>Blocked</span>
-                  <strong>{detail.user_blocked ? "YES" : "NO"}</strong>
+                  <span>User Blocked</span>
+                  <strong>
+                    {detail.user_blocked ? "YES" : "NO"}
+                  </strong>
                 </div>
                 <div className="moduleRow">
-                  <span>Can approve</span>
-                  <strong>{detail.can_approve ? "YES" : "NO"}</strong>
+                  <span>Can Approve</span>
+                  <span className={`pill tableBadge ${detail.can_approve ? "active" : "amber"}`}>
+                    {detail.can_approve ? "YES" : "NO"}
+                  </span>
                 </div>
                 <div className="moduleRow">
-                  <span>Can reject</span>
-                  <strong>{detail.can_reject ? "YES" : "NO"}</strong>
+                  <span>Can Reject</span>
+                  <span className={`pill tableBadge ${detail.can_reject ? "active" : "amber"}`}>
+                    {detail.can_reject ? "YES" : "NO"}
+                  </span>
                 </div>
               </div>
 
               {detail.blockers.length > 0 && (
-                <div
-                  style={{
-                    marginTop: "12px",
-                    padding: "12px 14px",
-                    border: "1px solid #fecaca",
-                    borderRadius: "10px",
-                    background: "#fef2f2",
-                    fontSize: "13px",
-                  }}
-                >
+                <div className="noteBox danger">
                   <strong>Mengapa approve disabled:</strong>
-                  <ul style={{ margin: "8px 0 0", paddingLeft: "18px" }}>
+                  <ul>
                     {detail.blockers.map((b) => (
                       <li key={b}>{b}</li>
                     ))}
@@ -369,12 +466,12 @@ export default function RejoinManagementPage() {
               )}
 
               <form
-                className="adminForm"
+                className="adminForm adminFormDense"
                 onSubmit={submitApprove}
-                style={{ marginTop: "14px" }}
               >
                 <label>Ketik APPROVE untuk konfirmasi</label>
                 <input
+                  className="confirmInput"
                   value={approveConfirm}
                   onChange={(e) => setApproveConfirm(e.target.value)}
                   placeholder="APPROVE"
@@ -386,27 +483,22 @@ export default function RejoinManagementPage() {
                     busy !== null ||
                     approveConfirm !== "APPROVE"
                   }
+                  type="submit"
                 >
                   {busy === "approve" ? "Memproses..." : "Approve Rejoin"}
                 </button>
               </form>
-              <div
-                style={{
-                  display: "flex",
-                  gap: "10px",
-                  marginTop: "14px",
-                  flexWrap: "wrap",
-                }}
-              >
+
+              <div className="botActions">
                 <Link
                   href={`/admin/payment/users/${detail.user_id}`}
-                  className="secondaryButton"
+                  className="secondaryButton smallButton"
                 >
                   Buka User Detail
                 </Link>
                 <Link
                   href={`/admin/payment/membership-management?user_id=${detail.user_id}`}
-                  className="secondaryButton"
+                  className="secondaryButton smallButton"
                 >
                   Membership
                 </Link>
@@ -414,9 +506,8 @@ export default function RejoinManagementPage() {
 
               {detail.can_reject && (
                 <form
-                  className="adminForm"
+                  className="adminForm adminFormDense dangerZone"
                   onSubmit={submitReject}
-                  style={{ marginTop: "14px" }}
                 >
                   <label>Alasan Reject</label>
                   <input
@@ -426,14 +517,16 @@ export default function RejoinManagementPage() {
                   />
                   <label>Ketik REJECT untuk konfirmasi</label>
                   <input
+                    className="confirmInput"
                     value={rejectConfirm}
                     onChange={(e) => setRejectConfirm(e.target.value)}
                     placeholder="REJECT"
                     autoComplete="off"
                   />
                   <button
+                    className="dangerButton"
                     disabled={busy !== null || rejectConfirm !== "REJECT"}
-                    className="secondaryButton"
+                    type="submit"
                   >
                     {busy === "reject" ? "Memproses..." : "Reject Rejoin"}
                   </button>
