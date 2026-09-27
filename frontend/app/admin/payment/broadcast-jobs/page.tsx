@@ -68,6 +68,43 @@ const PLAN_AUDIENCE_OPTIONS: {
 
 const CHAT_PAGE_SIZE = 5;
 
+const PAGE_SUBTITLE =
+  "Planning control plane / OWNER only";
+
+
+// Status pill tone. `planned` dan `processing` adalah kondisi yang sedang
+// berjalan, `failed`/`cancelled` adalah masalah — keduanya harus lebih
+// menonjol daripada job selesai.
+function statusTone(
+  status: BroadcastJob["status"]
+) {
+  if (
+    status === "completed"
+  ) {
+    return "active";
+  }
+
+  if (
+    status === "failed"
+    || status === "cancelled"
+  ) {
+    return "red";
+  }
+
+  return "amber";
+}
+
+
+// Job yang sudah selesai tetap bisa dibaca, tetapi barisnya meredup
+// supaya antrean aktif lebih mudah dipindai.
+function isQuietJob(
+  job: BroadcastJob
+) {
+  return (
+    job.status === "completed"
+  );
+}
+
 
 function isPlanAudience(
   value: string
@@ -75,6 +112,21 @@ function isPlanAudience(
   return PLAN_AUDIENCE_OPTIONS.some(
     (option) =>
       option.value === value
+  );
+}
+
+
+function dateTime(
+  value: string | null
+) {
+  if (!value) {
+    return "-";
+  }
+
+  return new Date(
+    value
+  ).toLocaleString(
+    "id-ID"
   );
 }
 
@@ -236,7 +288,8 @@ export default function BroadcastJobsPage() {
         }
 
         if (
-          me.data.role !== "OWNER"
+          me.data.role !==
+          "OWNER"
         ) {
           router.replace(
             "/admin/payment"
@@ -552,13 +605,13 @@ export default function BroadcastJobsPage() {
       <AppShell
         user={user}
         title="Broadcast Jobs"
-        subtitle={
-          "Planning control plane "
-          + "/ OWNER only"
-        }
+        subtitle={PAGE_SUBTITLE}
       >
         {error && (
-          <div className="errorBox">
+          <div
+            className="errorBox"
+            role="alert"
+          >
             {error}
           </div>
         )}
@@ -568,65 +621,457 @@ export default function BroadcastJobsPage() {
   }
 
 
+  const plannedCount =
+    jobs.filter(
+      (job) => job.status === "planned"
+    ).length;
+
+  const runningCount =
+    jobs.filter(
+      (job) => job.status === "processing"
+    ).length;
+
+  const problemCount =
+    jobs.filter(
+      (job) =>
+        job.status === "failed"
+        || job.status === "cancelled"
+    ).length;
+
+  const completedCount =
+    jobs.filter(
+      (job) => job.status === "completed"
+    ).length;
+
+
   return (
     <AppShell
       user={user}
       title="Broadcast Jobs"
-      subtitle={
-        "Planning control plane "
-        + "/ OWNER only"
-      }
+      subtitle={PAGE_SUBTITLE}
     >
-      <section
-        className="card dashboardSection"
-      >
-        <p className="eyebrow">
-          SAFE DISPATCH CONTROL PLANE
-        </p>
-
-        <h2>
-          Plan Broadcast
-        </h2>
-
-        <p className="muted">
-          Membuat job menyimpan snapshot template dan snapshot
-          recipient di PostgreSQL DEV (status: PLANNED).
-        </p>
-
-        <p className="muted">
-          Pengiriman ke execution worker memerlukan aksi dispatch eksplisit
-          dengan konfirmasi &quot;SEND&quot;.
-        </p>
-      </section>
-
       {error && (
-        <div className="errorBox">
+        <div
+          className="errorBox"
+          role="alert"
+        >
           {error}
         </div>
       )}
 
       {success && (
-        <section
-          className="card dashboardSection"
+        <div
+          className="successBox"
+          role="status"
         >
-          <strong>
-            {success}
-          </strong>
-        </section>
+          {success}
+        </div>
       )}
 
-      <section className="grid">
-        <section className="card">
+
+      <section className="pageHeaderRow">
+        <div>
           <p className="eyebrow">
-            NEW PLAN
+            PAYMENT / BROADCAST JOBS
           </p>
 
-          <h2>
-            Buat Broadcast Job
-          </h2>
+          <h1>
+            Broadcast Jobs
+          </h1>
+
+          <p className="muted">
+            Planning control plane. Plan menyimpan snapshot
+            template dan snapshot recipient; dispatch ke worker
+            tetap memerlukan aksi OWNER eksplisit.
+          </p>
+        </div>
+      </section>
+
+
+      <section className="inlineStats">
+        <div className="inlineStat">
+          <span>
+            Total Job
+          </span>
+
+          <strong>
+            {jobs.length}
+          </strong>
+        </div>
+
+        <div className="inlineStat isWarning">
+          <span>
+            Planned
+          </span>
+
+          <strong>
+            {plannedCount}
+          </strong>
+        </div>
+
+        <div
+          className={`inlineStat ${
+            runningCount > 0
+              ? "isInfo"
+              : undefined
+          }`}
+        >
+          <span>
+            Processing
+          </span>
+
+          <strong>
+            {runningCount}
+          </strong>
+        </div>
+
+        <div
+          className={`inlineStat ${
+            problemCount > 0
+              ? "isDanger"
+              : undefined
+          }`}
+        >
+          <span>
+            Failed / Cancelled
+          </span>
+
+          <strong>
+            {problemCount}
+          </strong>
+        </div>
+
+        <div className="inlineStat isSuccess">
+          <span>
+            Completed
+          </span>
+
+          <strong>
+            {completedCount}
+          </strong>
+        </div>
+      </section>
+
+
+      <div className="noteBox warning">
+        <strong>
+          Plan tidak mengirim apa pun
+        </strong>
+
+        <p>
+          Membuat job hanya menyimpan snapshot di PostgreSQL DEV
+          dengan status PLANNED. Pengiriman ke execution worker
+          memerlukan aksi dispatch eksplisit dengan konfirmasi
+          &quot;SEND&quot;.
+        </p>
+      </div>
+
+
+      <section className="opsLayout">
+        <section className="card cardTable">
+          <div className="tableToolbar">
+            <div className="panelHeading">
+              <div>
+                <p className="eyebrow">
+                  JOB QUEUE
+                </p>
+
+                <h2>
+                  Daftar Job
+                </h2>
+              </div>
+            </div>
+
+            <div className="tableToolbarRight">
+              <span className="panelMeta">
+                {jobs.length} job
+              </span>
+            </div>
+          </div>
+
+          <div className="dataTableWrap">
+            <table className="dataTable">
+              <thead>
+                <tr>
+                  <th>
+                    Job
+                  </th>
+
+                  <th>
+                    Status
+                  </th>
+
+                  <th>
+                    Audience
+                  </th>
+
+                  <th data-align="right">
+                    Progres
+                  </th>
+
+                  <th>
+                    Timeline
+                  </th>
+
+                  <th>
+                    Aksi
+                  </th>
+                </tr>
+              </thead>
+
+              <tbody>
+                {jobs.length === 0 && (
+                  <tr>
+                    <td colSpan={6}>
+                      <div className="emptyState">
+                        <strong>
+                          Belum ada broadcast job.
+                        </strong>
+
+                        <span>
+                          Gunakan panel Plan Broadcast di
+                          samping untuk membuat job
+                          pertama.
+                        </span>
+                      </div>
+                    </td>
+                  </tr>
+                )}
+
+                {jobs.map(
+                  (job) => {
+                    const canDispatch =
+                      job.status === "planned"
+                      && !job.execution_requested_at
+                      && job.audience !== "pending"
+                      && job.audience !== "package";
+
+                    const canCancel =
+                      job.status === "planned";
+
+                    const delivered =
+                      job.sent_count
+                      + job.failed_count
+                      + job.skipped_count;
+
+                    const meterWidth =
+                      job.target_count > 0
+                        ? (delivered / job.target_count) * 100
+                        : 0;
+
+                    return (
+                      <tr
+                        className={
+                          isQuietJob(job)
+                            ? "isQuiet"
+                            : undefined
+                        }
+                        key={job.id}
+                      >
+                        <td>
+                          <strong>
+                            Job #{job.id}
+                          </strong>
+
+                          <small className="cellClamp" title={job.template_name}>
+                            {job.template_name}
+                          </small>
+                        </td>
+
+                        <td>
+                          <div
+                            className="valueStack isStart"
+                          >
+                            <span
+                              className={`pill tableBadge ${
+                                statusTone(
+                                  job.status
+                                )
+                              }`}
+                            >
+                              {job.status}
+                            </span>
+
+                            {job.execution_requested_at && (
+                              <span
+                                className="pill tableBadge info"
+                              >
+                                dispatched
+                              </span>
+                            )}
+                          </div>
+                        </td>
+
+                        <td>
+                          <span className="breakable">
+                            {jobAudienceLabel(job)}
+                          </span>
+                        </td>
+
+                        <td data-align="right">
+                          <div
+                            className="valueStack"
+                          >
+                            <span>
+                              {delivered} /{" "}
+                              {job.target_count}
+                            </span>
+
+                            {job.target_count > 0 && (
+                              <span
+                                className="meter"
+                              >
+                                <span
+                                  className="meterSeg sent"
+                                  style={{
+                                    width: `${
+                                      (job.sent_count /
+                                        job.target_count) *
+                                      100
+                                    }%`,
+                                  }}
+                                />
+                                <span
+                                  className="meterSeg failed"
+                                  style={{
+                                    width: `${
+                                      (job.failed_count /
+                                        job.target_count) *
+                                      100
+                                    }%`,
+                                  }}
+                                />
+                                <span
+                                  className="meterSeg skipped"
+                                  style={{
+                                    width: `${
+                                      (job.skipped_count /
+                                        job.target_count) *
+                                      100
+                                    }%`,
+                                  }}
+                                />
+                                <span
+                                  style={{
+                                    width: `${
+                                      100 - meterWidth
+                                    }%`,
+                                  }}
+                                />
+                              </span>
+                            )}
+                          </div>
+                        </td>
+
+                        <td>
+                          <span className="valueStack isStart">
+                            <small>
+                              {dateTime(
+                                job.created_at
+                              )}
+                            </small>
+
+                            {job.execution_requested_at && (
+                              <small>
+                                dispatch{" "}
+                                {dateTime(
+                                  job.execution_requested_at
+                                )}
+                              </small>
+                            )}
+
+                            {job.completed_at && (
+                              <small>
+                                selesai{" "}
+                                {dateTime(
+                                  job.completed_at
+                                )}
+                              </small>
+                            )}
+
+                            {job.cancelled_at && (
+                              <small>
+                                batal{" "}
+                                {dateTime(
+                                  job.cancelled_at
+                                )}
+                              </small>
+                            )}
+                          </span>
+                        </td>
+
+                        <td>
+                          <div className="botActions">
+                            {canDispatch && (
+                              <button
+                                className="smallButton"
+                                onClick={() =>
+                                  dispatchJob(job)
+                                }
+                                type="button"
+                              >
+                                Dispatch
+                              </button>
+                            )}
+
+                            {canCancel && (
+                              <button
+                                className="secondaryButton smallButton"
+                                onClick={() =>
+                                  cancelJob(job)
+                                }
+                                type="button"
+                              >
+                                Cancel
+                              </button>
+                            )}
+
+                            {!canDispatch
+                              && !canCancel && (
+                              <span className="muted">
+                                -
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  }
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="tableFooter">
+            <span className="paginationInfo">
+              {plannedCount} planned ·{" "}
+              {runningCount} processing ·{" "}
+              {completedCount} completed ·{" "}
+              {problemCount} bermasalah
+            </span>
+
+            <span className="paginationInfo">
+              Bar progres: hijau sent · merah failed · kuning skipped
+            </span>
+          </div>
+        </section>
+
+
+        <section className="card cardDense">
+          <div className="panelHeading">
+            <div>
+              <p className="eyebrow">
+                NEW PLAN
+              </p>
+
+              <h2>
+                Plan Broadcast Job
+              </h2>
+            </div>
+          </div>
 
           <form
-            className="adminForm"
+            className="adminForm adminFormDense"
             onSubmit={submit}
           >
             <label>
@@ -652,52 +1097,45 @@ export default function BroadcastJobsPage() {
               options={PLAN_AUDIENCE_OPTIONS}
             />
 
-            <p className="muted">
-              Untuk NEW broadcast WEB,
-              audience dibatasi ke
-              Semua User Bot dan
-              Semua User / Member VIP,
-              atau Channel / Grup yang
-              lulus verifikasi strict-green.
-              Audience Pending dan
-              Package tidak lagi
-              ditawarkan.
-            </p>
-
-            <p className="muted">
-              Broadcast job historis
-              dengan audience Pending
-              atau Package tetap dapat
-              dibaca. Job legacy fresh
-              yang belum pernah di-dispatch
-              tidak dapat dikirim dari Web.
-            </p>
-            <p className="muted">
-              User yang sedang berada
-              di Bot Blocklist otomatis
-              tidak dimasukkan.
+            <p className="fieldHint">
+              Untuk NEW broadcast WEB, audience dibatasi ke
+              Semua User Bot dan Semua User / Member VIP,
+              atau Channel / Grup yang lulus verifikasi
+              strict-green. Audience Pending dan Package tidak
+              lagi ditawarkan; job historis dengan audience
+              tersebut tetap dapat dibaca. User yang sedang
+              berada di Bot Blocklist otomatis tidak
+              dimasukkan.
             </p>
 
             {audience === "channel_group" && (
-              <section className="card" style={{ marginTop: 12 }}>
-                <div className="botActions" style={{ justifyContent: "space-between" }}>
+              <section className="adminForm adminFormDense">
+                <div className="panelHeading">
                   <div>
-                    <strong>Pilih Channel / Grup</strong>
-                    <p className="muted" style={{ marginBottom: 0 }}>
-                      Backend memverifikasi ulang akses bot. Hanya target hijau yang dapat dipilih.
+                    <strong>
+                      Pilih Channel / Grup
+                    </strong>
+
+                    <p className="fieldHint">
+                      Backend memverifikasi ulang
+                      akses bot. Hanya target hijau
+                      yang dapat dipilih.
                     </p>
                   </div>
+
                   <button
                     type="button"
                     className="secondaryButton smallButton"
                     disabled={loadingTargets}
                     onClick={() => void reloadChatTargets()}
                   >
-                    {loadingTargets ? "Memeriksa..." : "Periksa ulang"}
+                    {loadingTargets
+                      ? "Memeriksa..."
+                      : "Periksa ulang"}
                   </button>
                 </div>
 
-                <div className="botActions" style={{ marginTop: 12 }}>
+                <div className="formActions">
                   <button
                     type="button"
                     className="secondaryButton smallButton"
@@ -711,6 +1149,7 @@ export default function BroadcastJobsPage() {
                   >
                     Pilih semua eligible
                   </button>
+
                   <button
                     type="button"
                     className="secondaryButton smallButton"
@@ -719,20 +1158,36 @@ export default function BroadcastJobsPage() {
                   >
                     Bersihkan
                   </button>
+
+                  <span className="panelMeta">
+                    {selectedChatIds.length} dipilih
+                  </span>
                 </div>
 
-                <div className="moduleList" style={{ marginTop: 12 }}>
-                  {!loadingTargets && visibleChatTargets.length === 0 && (
-                    <div className="moduleRow">
-                      <span className="muted">Tidak ada target registry yang dapat ditampilkan.</span>
+                <div className="checkList">
+                  {loadingTargets
+                    && visibleChatTargets.length === 0 && (
+                    <div className="checkRow">
+                      <span className="muted">
+                        Memverifikasi channel/grup...
+                      </span>
                     </div>
                   )}
+
+                  {!loadingTargets && visibleChatTargets.length === 0 && (
+                    <div className="checkRow">
+                      <span className="muted">
+                        Tidak ada target registry yang dapat ditampilkan.
+                      </span>
+                    </div>
+                  )}
+
                   {visibleChatTargets.map((target, index) => {
                     const chatId = target.chat_id;
                     const checked = chatId !== null && selectedChatIds.includes(chatId);
                     return (
                       <label
-                        className="moduleRow"
+                        className="checkRow"
                         key={`${chatId ?? "invalid"}-${index}`}
                         style={{ cursor: target.eligible ? "pointer" : "not-allowed" }}
                       >
@@ -742,28 +1197,38 @@ export default function BroadcastJobsPage() {
                           disabled={!target.eligible || chatId === null}
                           onChange={() => chatId !== null && toggleChatTarget(chatId)}
                         />
-                        <div>
-                          <strong>{target.eligible ? "🟢" : "⚪"} {target.title}</strong>
-                          <span>{target.chat_type} / {chatId ?? "chat_id belum valid"}</span>
-                          <span className="muted">
+                        <span>
+                          <strong>
+                            {target.title}
+                          </strong>
+
+                          <small className="mono">
+                            {target.chat_type} /{" "}
+                            {chatId ?? "chat_id belum valid"}
+                          </small>
+
+                          <small>
                             {target.eligible
                               ? `Admin + invite + promote${target.chat_type === "channel" ? " + post" : ""}`
                               : `${target.reason_code}: ${target.reason}`}
-                          </span>
-                        </div>
+                          </small>
+                        </span>
                       </label>
                     );
                   })}
                 </div>
 
                 {chatTargets.length > CHAT_PAGE_SIZE && (
-                  <div className="botActions" style={{ marginTop: 12 }}>
+                  <div className="formActions">
                     <button type="button" className="secondaryButton smallButton"
                       disabled={chatPage === 0}
                       onClick={() => setChatPage((page) => Math.max(0, page - 1))}>
                       Sebelumnya
                     </button>
-                    <span className="muted">Halaman {chatPage + 1} / {maxChatPage + 1}</span>
+                    <span className="panelMeta">
+                      Halaman {chatPage + 1} /{" "}
+                      {maxChatPage + 1}
+                    </span>
                     <button type="button" className="secondaryButton smallButton"
                       disabled={chatPage >= maxChatPage}
                       onClick={() => setChatPage((page) => Math.min(maxChatPage, page + 1))}>
@@ -772,26 +1237,39 @@ export default function BroadcastJobsPage() {
                   </div>
                 )}
 
-                <div style={{ marginTop: 12 }}>
-                  <strong>Review sebelum PLAN</strong>
-                  <p className="muted" style={{ marginBottom: 4 }}>
-                    Template: {selectedTemplate?.name ?? "Belum dipilih"}
-                    {" • "}Media: {selectedTemplate?.media_type ?? "-"}
+                <div className="noteBox">
+                  <strong>
+                    Review sebelum PLAN
+                  </strong>
+
+                  <p>
+                    Template:{" "}
+                    {selectedTemplate?.name ?? "Belum dipilih"}
+                    {" · "}Media:{" "}
+                    {selectedTemplate?.media_type ?? "-"}
                   </p>
-                  <p className="muted" style={{ marginBottom: 4 }}>
-                    Pesan: {selectedTemplate?.caption
+
+                  <p>
+                    Pesan:{" "}
+                    {selectedTemplate?.caption
                       ? selectedTemplate.caption.slice(0, 120)
                       : "(kosong)"}
                   </p>
-                  <p className="muted" style={{ marginBottom: 8 }}>
-                    Button: {selectedTemplate?.button_text
+
+                  <p>
+                    Button:{" "}
+                    {selectedTemplate?.button_text
                       ? `${selectedTemplate.button_text} — ${selectedTemplate.button_url ?? "URL kosong"}`
                       : "Tidak ada"}
-                    {" • "}Audience: Channel / Grup
-                    {" • "}Target: {selectedChatTargets.length}
+                    {" · "}Audience: Channel / Grup
+                    {" · "}Target:{" "}
+                    {selectedChatTargets.length}
                   </p>
+
                   {selectedChatTargets.length === 0 ? (
-                    <p className="muted">Belum ada channel/grup dipilih.</p>
+                    <p>
+                      Belum ada channel/grup dipilih.
+                    </p>
                   ) : (
                     <ul>
                       {selectedChatTargets.map((target) => (
@@ -822,121 +1300,22 @@ export default function BroadcastJobsPage() {
                 "Contoh: reminder VIP. "
                 + "Jangan isi token/secret."
               }
-              style={{
-                width: "100%",
-                padding: "12px 13px",
-                border:
-                  "1px solid #e2e8f0",
-                borderRadius: "10px",
-                resize: "vertical",
-                font: "inherit",
-              }}
             />
 
-            <button
-              disabled={
-                saving
-                || templates.length === 0
-              }
-            >
-              {saving
-                ? "Planning..."
-                : "Plan Broadcast Job"}
-            </button>
+            <div className="formActions">
+              <button
+                disabled={
+                  saving
+                  || templates.length === 0
+                }
+                type="submit"
+              >
+                {saving
+                  ? "Planning..."
+                  : "Plan Broadcast Job"}
+              </button>
+            </div>
           </form>
-        </section>
-
-        <section className="card">
-          <p className="eyebrow">
-            JOB QUEUE
-          </p>
-
-          <h2>
-            Broadcast Jobs
-          </h2>
-
-          <div className="moduleList">
-            {jobs.length === 0 && (
-              <div className="moduleRow">
-                <span className="muted">
-                  Belum ada broadcast job.
-                </span>
-              </div>
-            )}
-
-            {jobs.map(
-              (job) => (
-                <div
-                  className="moduleRow"
-                  key={job.id}
-                >
-                  <div>
-                    <strong>
-                      Job #{job.id}
-                      {" - "}
-                      {job.template_name}
-                    </strong>
-
-                    <span>
-                      {jobAudienceLabel(job)}
-                      {" / "}
-                      {job.status.toUpperCase()}
-                      {job.execution_requested_at && (
-                        <>
-                          {" • "}
-                          <span style={{ color: "#0284c7", fontWeight: 700 }}>
-                            DISPATCHED
-                          </span>
-                        </>
-                      )}
-                    </span>
-
-                    <span>
-                      Target:{" "}
-                      {job.target_count}
-                    </span>
-
-                    <span>
-                      Sent:{" "}
-                      {job.sent_count}
-                      {" / Failed: "}
-                      {job.failed_count}
-                      {" / Skipped: "}
-                      {job.skipped_count}
-                    </span>
-                  </div>
-
-                  <div className="botActions">
-                    {job.status === "planned"
-                      && !job.execution_requested_at
-                      && job.audience !== "pending"
-                      && job.audience !== "package" && (
-                      <button
-                        className="smallButton"
-                        onClick={() => dispatchJob(job)}
-                      >
-                        Dispatch (SEND)
-                      </button>
-                    )}
-
-                    {job.status === "planned" && (
-                      <button
-                        className={
-                          "secondaryButton "
-                          + "smallButton"
-                        }
-                        onClick={() =>
-                          cancelJob(job)
-                        }
-                      >
-                        Cancel Plan
-                      </button>
-                    )}
-                  </div>
-                </div>
-              )
-            )}
-          </div>
         </section>
       </section>
     </AppShell>

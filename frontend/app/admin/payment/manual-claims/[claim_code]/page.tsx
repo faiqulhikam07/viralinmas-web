@@ -334,7 +334,12 @@ export default function ManualClaimDetailPage() {
             <p>{claim.customer_note}</p>
           </div>
         ) : (
-          <p className="muted">Tidak ada catatan.</p>
+          <div className="emptyState">
+            <strong>Tidak ada catatan.</strong>
+            <span>
+              Claim ini dibuat tanpa catatan customer.
+            </span>
+          </div>
         )}
       </section>
 

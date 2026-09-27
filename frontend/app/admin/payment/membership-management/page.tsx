@@ -1621,13 +1621,7 @@ export default function MembershipManagementPage() {
               </div>
 
 
-              <div
-                className="moduleList"
-                style={{
-                  marginTop:
-                    "18px",
-                }}
-              >
+              <div className="moduleList">
                 <div className="moduleRow">
                   <span>
                     Package

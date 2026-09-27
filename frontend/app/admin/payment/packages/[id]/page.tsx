@@ -29,6 +29,14 @@ function rupiah(value: number | null) {
   }).format(value);
 }
 
+function visibilityClass(
+  isVisible: number | null
+) {
+  return isVisible === 1
+    ? "visible"
+    : "amber";
+}
+
 export default function PackageDetailPage() {
   const params = useParams();
   const router = useRouter();
@@ -91,56 +99,210 @@ export default function PackageDetailPage() {
     );
   }
 
+  const displayName =
+    pkg.nama ?? `Paket #${pkg.id}`;
+
+  const durationLabel =
+    pkg.duration_days != null
+      ? `${pkg.duration_days} hari`
+      : "Lifetime";
+
   return (
     <AppShell
       user={user}
-      title={pkg.nama ?? `Paket #${pkg.id}`}
+      title={displayName}
       subtitle={`VIP Package ID ${pkg.id}`}
     >
-      <section className="grid">
-        <section className="card">
+      {error && (
+        <div
+          className="errorBox"
+          role="alert"
+        >
+          {error}
+        </div>
+      )}
+
+
+      <section className="pageHeaderRow">
+        <div>
           <p className="eyebrow">
-            PACKAGE
+            PAYMENT / PACKAGE
           </p>
 
-          <h2>Informasi Paket</h2>
+          <h1 className="breakable">
+            {displayName}
+          </h1>
+
+          <p className="muted">
+            {rupiah(pkg.harga)} ·{" "}
+            {durationLabel} · Package{" "}
+            <span className="mono">
+              {pkg.id}
+            </span>
+          </p>
+        </div>
+
+        <div className="pageHeaderActions">
+          <Link
+            href="/admin/payment"
+            className="secondaryButton smallButton"
+          >
+            Kembali ke Payment
+          </Link>
+        </div>
+      </section>
+
+
+      <section className="inlineStats">
+        <div className="inlineStat isSuccess">
+          <span>
+            Harga
+          </span>
+
+          <strong>
+            {rupiah(pkg.harga)}
+          </strong>
+        </div>
+
+        <div className="inlineStat">
+          <span>
+            Durasi
+          </span>
+
+          <strong>
+            {durationLabel}
+          </strong>
+        </div>
+
+        <div
+          className={
+            pkg.is_visible === 1
+              ? "inlineStat isSuccess"
+              : "inlineStat isWarning"
+          }
+        >
+          <span>
+            Visibility
+          </span>
+
+          <strong>
+            {pkg.is_visible === 1
+              ? "visible"
+              : "hidden"}
+          </strong>
+        </div>
+
+        <div className="inlineStat">
+          <span>
+            Group ID
+          </span>
+
+          <strong className={
+            pkg.group_id == null
+              ? "isTimestamp"
+              : undefined
+          }>
+            {pkg.group_id ?? "-"}
+          </strong>
+        </div>
+      </section>
+
+
+      <section className="opsSplit">
+        <section className="card cardDense">
+          <div className="panelHeading">
+            <div>
+              <p className="eyebrow">
+                PACKAGE
+              </p>
+
+              <h2>
+                Informasi Paket
+              </h2>
+            </div>
+
+            <span
+              className={
+                `pill tableBadge ${visibilityClass(
+                  pkg.is_visible
+                )}`
+              }
+            >
+              {pkg.is_visible === 1
+                ? "visible"
+                : "hidden"}
+            </span>
+          </div>
 
           <div className="moduleList">
             <div className="moduleRow">
-              <span>ID</span>
-              <strong>{pkg.id}</strong>
+              <span>
+                ID
+              </span>
+
+              <strong className="mono">
+                {pkg.id}
+              </strong>
             </div>
 
             <div className="moduleRow">
-              <span>Nama</span>
-              <strong>
+              <span>
+                Nama
+              </span>
+
+              <strong className="breakable">
                 {pkg.nama ?? "-"}
               </strong>
             </div>
 
             <div className="moduleRow">
-              <span>Harga</span>
-              <strong>
+              <span>
+                Harga
+              </span>
+
+              <strong className="mono">
                 {rupiah(pkg.harga)}
               </strong>
             </div>
 
             <div className="moduleRow">
-              <span>Group ID</span>
+              <span>
+                Durasi
+              </span>
+
               <strong>
-                {pkg.group_id ?? "-"}
+                {durationLabel}
               </strong>
             </div>
 
             <div className="moduleRow">
-              <span>Visibility</span>
+              <span>
+                Group ID
+              </span>
+
+              {pkg.group_id !=
+              null ? (
+                <strong className="mono">
+                  {pkg.group_id}
+                </strong>
+              ) : (
+                <span className="muted">
+                  -
+                </span>
+              )}
+            </div>
+
+            <div className="moduleRow">
+              <span>
+                Visibility
+              </span>
 
               <span
-                className={`pill ${
-                  pkg.is_visible === 1
-                    ? "online"
-                    : "offline"
-                }`}
+                className={
+                  `pill tableBadge ${visibilityClass(
+                    pkg.is_visible
+                  )}`
+                }
               >
                 {pkg.is_visible === 1
                   ? "visible"
@@ -150,12 +312,19 @@ export default function PackageDetailPage() {
           </div>
         </section>
 
-        <section className="card">
-          <p className="eyebrow">
-            TELEGRAM CONTENT
-          </p>
 
-          <h2>Media & Caption</h2>
+        <section className="card cardDense">
+          <div className="panelHeading">
+            <div>
+              <p className="eyebrow">
+                TELEGRAM CONTENT
+              </p>
+
+              <h2>
+                Media &amp; Caption
+              </h2>
+            </div>
+          </div>
 
           <div className="moduleList">
             <div className="moduleRow">
@@ -164,7 +333,7 @@ export default function PackageDetailPage() {
                   Banner File ID
                 </strong>
 
-                <span>
+                <span className="mono breakable">
                   {pkg.banner_file_id ??
                     "Tidak ada banner"}
                 </span>
@@ -173,9 +342,12 @@ export default function PackageDetailPage() {
 
             <div className="moduleRow">
               <div>
-                <strong>Caption</strong>
+                <strong>
+                  Caption
+                </strong>
 
                 <span
+                  className="breakable"
                   style={{
                     whiteSpace: "pre-wrap",
                   }}
@@ -189,10 +361,26 @@ export default function PackageDetailPage() {
         </section>
       </section>
 
-      <div style={{ marginTop: "20px" }}>
+
+      <div className="noteBox info">
+        <strong>
+          Halaman baca saja
+        </strong>
+
+        <p>
+          Halaman ini hanya menampilkan state paket.
+          Perubahan harga, durasi, visibility, dan
+          lifecycle retire/reactivate dilakukan di
+          Package Management, yang mewajibkan alasan
+          perubahan dan audit.
+        </p>
+      </div>
+
+
+      <div className="formActions">
         <Link
           href="/admin/payment"
-          className="secondaryButton"
+          className="secondaryButton smallButton"
         >
           Kembali ke Payment
         </Link>

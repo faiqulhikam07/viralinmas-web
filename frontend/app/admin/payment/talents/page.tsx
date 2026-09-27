@@ -9,6 +9,10 @@ import {
   PaymentTalent, createPaymentTalent, deletePaymentTalent, getPaymentTalents, updatePaymentTalent,
 } from "@/lib/payment-talents";
 
+const PAGE_SUBTITLE =
+  "Kelola talent Telegram/VCS · berbeda dari akun ADMIN website";
+
+
 export default function PaymentTalentsPage() {
   const router = useRouter();
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -58,43 +62,236 @@ export default function PaymentTalentsPage() {
   }
 
   if (!user) return (
-    <AppShell user={user} title="Talent Payment Bot" subtitle="Kelola talent Telegram/VCS · berbeda dari akun ADMIN website">
+    <AppShell user={user} title="Talent Payment Bot" subtitle={PAGE_SUBTITLE}>
       <AdminContentLoading label="Talent Payment Bot" rows={4} />
     </AppShell>
   );
 
+  const vsActiveCount =
+    talents.filter((talent) => talent.vs_enabled).length;
+
   return (
-    <AppShell user={user} title="Talent Payment Bot" subtitle="Kelola talent Telegram/VCS · berbeda dari akun ADMIN website">
-      {error && <div className="errorBox">{error}</div>}
-      <section className="grid">
-        <section className="card">
-          <p className="eyebrow">CREATE TALENT</p><h2>Tambah Talent</h2>
-          <form className="adminForm" onSubmit={submit}>
-            <label>Telegram User ID</label>
-            <input inputMode="numeric" value={telegramId} onChange={(e) => setTelegramId(e.target.value)} required />
-            <label>Nama Talent</label>
-            <input value={nama} onChange={(e) => setNama(e.target.value)} required />
-            <label style={{ display: "flex", gap: 8, alignItems: "center" }}>
-              <input type="checkbox" checked={vsEnabled} onChange={(e) => setVsEnabled(e.target.checked)} style={{ width: "auto" }} />
-              VCS enabled
-            </label>
-            <button disabled={saving}>{saving ? "Menyimpan..." : "Tambah Talent"}</button>
-          </form>
-        </section>
-        <section className="card">
-          <p className="eyebrow">PAYMENT BOT TALENTS</p><h2>Daftar Talent</h2>
-          <div className="moduleList">
-            {talents.map((talent) => (
-              <div className="moduleRow" key={talent.id}>
-                <div><strong>{talent.nama}</strong><span>{talent.id} · {talent.vs_enabled ? "VCS aktif" : "VCS nonaktif"}</span></div>
-                <div style={{ display: "flex", gap: 8 }}>
-                  <button className="secondaryButton smallButton" onClick={() => toggle(talent)}>{talent.vs_enabled ? "Nonaktifkan" : "Aktifkan"}</button>
-                  <button className="secondaryButton smallButton" onClick={() => remove(talent)}>Hapus</button>
-                </div>
+    <AppShell user={user} title="Talent Payment Bot" subtitle={PAGE_SUBTITLE}>
+      {error && (
+        <div className="errorBox" role="alert">
+          {error}
+        </div>
+      )}
+
+      <section className="pageHeaderRow">
+        <div>
+          <p className="eyebrow">
+            PAYMENT / TALENTS
+          </p>
+
+          <h1>
+            Talent Payment Bot
+          </h1>
+
+          <p className="muted">
+            Registry talent Telegram/VCS yang dikenal
+            Payment Bot. Berbeda dari akun ADMIN
+            website.
+          </p>
+        </div>
+      </section>
+
+      <section className="inlineStats">
+        <div className="inlineStat">
+          <span>Total Talent</span>
+          <strong>{talents.length}</strong>
+        </div>
+
+        <div className="inlineStat isSuccess">
+          <span>VCS Aktif</span>
+          <strong>{vsActiveCount}</strong>
+        </div>
+
+        <div className="inlineStat isWarning">
+          <span>VCS Nonaktif</span>
+          <strong>{talents.length - vsActiveCount}</strong>
+        </div>
+      </section>
+
+      <div className="noteBox info">
+        <strong>
+          OWNER only
+        </strong>
+
+        <p>
+          Talent adalah entitas Payment Bot, bukan
+          akun admin web. Menghapus talent tidak
+          menghapus histori transaksi atau
+          entitlement user.
+        </p>
+      </div>
+
+      <section className="opsLayout">
+        <section className="card cardTable">
+          <div className="tableToolbar">
+            <div className="panelHeading">
+              <div>
+                <p className="eyebrow">PAYMENT BOT TALENTS</p>
+                <h2>Daftar Talent</h2>
               </div>
-            ))}
-            {talents.length === 0 && <p className="muted">Belum ada Talent Payment Bot.</p>}
+            </div>
+
+            <span className="panelMeta">
+              {talents.length} talent
+            </span>
           </div>
+
+          <div className="dataTableWrap">
+            <table className="dataTable">
+              <thead>
+                <tr>
+                  <th>Talent</th>
+                  <th>Telegram ID</th>
+                  <th>VCS</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                {talents.length === 0 && (
+                  <tr>
+                    <td colSpan={4}>
+                      <div className="emptyState">
+                        <strong>
+                          Belum ada Talent Payment Bot.
+                        </strong>
+
+                        <span>
+                          Tambahkan talent pertama
+                          di panel Tambah Talent.
+                        </span>
+                      </div>
+                    </td>
+                  </tr>
+                )}
+
+                {talents.map((talent) => (
+                  <tr
+                    className={
+                      talent.vs_enabled
+                        ? undefined
+                        : "isQuiet"
+                    }
+                    key={talent.id}
+                  >
+                    <td>
+                      <strong>
+                        {talent.nama}
+                      </strong>
+                    </td>
+
+                    <td className="mono">
+                      {talent.id}
+                    </td>
+
+                    <td>
+                      <span
+                        className={`pill tableBadge ${
+                          talent.vs_enabled
+                            ? "active"
+                            : "offline"
+                        }`}
+                      >
+                        {talent.vs_enabled
+                          ? "aktif"
+                          : "nonaktif"}
+                      </span>
+                    </td>
+
+                    <td>
+                      <div className="botActions">
+                        <button
+                          className="secondaryButton smallButton"
+                          onClick={() => toggle(talent)}
+                          type="button"
+                        >
+                          {talent.vs_enabled
+                            ? "Nonaktifkan"
+                            : "Aktifkan"}
+                        </button>
+
+                        <button
+                          className="dangerButton smallButton"
+                          onClick={() => remove(talent)}
+                          type="button"
+                        >
+                          Hapus
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section className="card cardDense">
+          <div className="panelHeading">
+            <div>
+              <p className="eyebrow">CREATE TALENT</p>
+              <h2>Tambah Talent</h2>
+            </div>
+          </div>
+
+          <form className="adminForm adminFormDense" onSubmit={submit}>
+            <label>Telegram User ID</label>
+            <input
+              className="monoField"
+              inputMode="numeric"
+              value={telegramId}
+              onChange={(e) => setTelegramId(e.target.value)}
+              placeholder="123456789"
+              required
+            />
+
+            <label>Nama Talent</label>
+            <input
+              value={nama}
+              onChange={(e) => setNama(e.target.value)}
+              required
+            />
+
+            <div className="switchRow">
+              <label>
+                <input
+                  type="checkbox"
+                  checked={vsEnabled}
+                  onChange={(e) => setVsEnabled(e.target.checked)}
+                />
+
+                <span>VCS enabled</span>
+              </label>
+
+              <span
+                className={`pill tableBadge ${
+                  vsEnabled ? "active" : "offline"
+                }`}
+              >
+                {vsEnabled ? "aktif" : "nonaktif"}
+              </span>
+            </div>
+
+            <p className="fieldHint">
+              Telegram user ID harus berupa angka
+              positif dan tidak boleh sudah
+              terdaftar.
+            </p>
+
+            <div className="formActions">
+              <button
+                disabled={saving}
+                type="submit"
+              >
+                {saving ? "Menyimpan..." : "Tambah Talent"}
+              </button>
+            </div>
+          </form>
         </section>
       </section>
     </AppShell>

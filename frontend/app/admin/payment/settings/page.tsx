@@ -29,6 +29,10 @@ import {
 } from "@/lib/payment-settings";
 
 
+const PAGE_SUBTITLE =
+  "Kelola setting operasional Payment Bot - OWNER only";
+
+
 function dateTime(
   value: string | null
 ) {
@@ -325,13 +329,13 @@ export default function PaymentSettingsPage() {
       <AppShell
         user={user}
         title="Payment Settings"
-        subtitle={
-          "Kelola setting operasional "
-          + "Payment Bot ? OWNER only"
-        }
+        subtitle={PAGE_SUBTITLE}
       >
         {error && (
-          <div className="errorBox">
+          <div
+            className="errorBox"
+            role="alert"
+          >
             {error}
           </div>
         )}
@@ -345,233 +349,380 @@ export default function PaymentSettingsPage() {
     <AppShell
       user={user}
       title="Payment Settings"
-      subtitle={
-        "Kelola setting operasional "
-        + "Payment Bot ? OWNER only"
-      }
+      subtitle={PAGE_SUBTITLE}
     >
-      <section
-        className="card dashboardSection"
-      >
-        <p className="eyebrow">
-          DEV CONTROL PLANE
-        </p>
-
-        <h2>
-          Production Safety
-        </h2>
-
-        <p className="muted">
-          Halaman ini saat ini hanya
-          mengubah PostgreSQL DEV Web.
-          Perubahan belum mengubah
-          Payment Bot production SQLite
-          atau konfigurasi VPS.
-        </p>
-
-        <p className="muted">
-          OWNER_IDS production tidak
-          dikelola dari halaman ini.
-        </p>
-      </section>
-
       {error && (
-        <div className="errorBox">
+        <div
+          className="errorBox"
+          role="alert"
+        >
           {error}
         </div>
       )}
 
       {success && (
-        <section
-          className="card dashboardSection"
+        <div
+          className="successBox"
+          role="status"
         >
-          <p className="eyebrow">
-            SAVED
-          </p>
-
-          <strong>
-            {success}
-          </strong>
-        </section>
+          {success}
+        </div>
       )}
 
-      {!settings ? (
-        <section
-          className="card dashboardSection"
-        >
-          <h2>
-            Settings tidak tersedia
-          </h2>
+
+      <section className="pageHeaderRow">
+        <div>
+          <p className="eyebrow">
+            PAYMENT / SETTINGS
+          </p>
+
+          <h1>
+            Payment Settings
+          </h1>
 
           <p className="muted">
-            Form dinonaktifkan agar
-            tidak membuat konfigurasi
-            baru secara tidak sengaja.
+            Konfigurasi operasional Payment Bot di
+            PostgreSQL DEV. Semua perubahan memerlukan
+            alasan dan disimpan lewat satu aksi Simpan.
           </p>
+        </div>
+      </section>
+
+
+      {!settings ? (
+        <section className="card cardDense">
+          <div className="emptyState">
+            <strong>
+              Settings tidak tersedia
+            </strong>
+
+            <span>
+              Form dinonaktifkan agar tidak membuat
+              konfigurasi baru secara tidak sengaja.
+            </span>
+          </div>
         </section>
       ) : (
-        <section
-          className="card dashboardSection"
-        >
-          <p className="eyebrow">
-            PAYMENT SETTINGS
-          </p>
-
-          <h2>
-            Konfigurasi Operasional
-          </h2>
-
-          <p className="muted">
-            Terakhir diperbarui:{" "}
-            {dateTime(
-              settings.updated_at
-            )}
-          </p>
-
-          <form
-            className="adminForm"
-            onSubmit={submit}
-          >
-            <label
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "10px",
-              }}
+        <>
+          <section className="inlineStats">
+            <div
+              className={`inlineStat ${
+                settings.maintenance_mode
+                  ? "isDanger"
+                  : "isSuccess"
+              }`}
             >
-              <input
-                type="checkbox"
-                checked={
+              <span>
+                Maintenance Mode
+              </span>
+
+              <strong>
+                {settings.maintenance_mode
+                  ? "ON"
+                  : "OFF"}
+              </strong>
+            </div>
+
+            <div className="inlineStat">
+              <span>
+                DANA Number
+              </span>
+
+              <strong>
+                {settings.dana_number
+                  ? "set"
+                  : "-"}
+              </strong>
+            </div>
+
+            <div className="inlineStat">
+              <span>
+                QRIS File
+              </span>
+
+              <strong>
+                {settings.qris_file_id
+                  ? "set"
+                  : "-"}
+              </strong>
+            </div>
+
+            <div className="inlineStat">
+              <span>
+                Banner File
+              </span>
+
+              <strong>
+                {settings.banner_file_id
+                  ? "set"
+                  : "-"}
+              </strong>
+            </div>
+
+            <div className="inlineStat">
+              <span>
+                Diperbarui
+              </span>
+
+              <strong className="isTimestamp">
+                {dateTime(
+                  settings.updated_at
+                )}
+              </strong>
+            </div>
+          </section>
+
+
+          <div className="noteBox info">
+            <strong>
+              DEV control plane
+            </strong>
+
+            <p>
+              Halaman ini hanya mengubah PostgreSQL
+              DEV Web. Perubahan belum mengubah
+              Payment Bot production SQLite atau
+              konfigurasi VPS, dan OWNER_IDS
+              production tidak dikelola dari sini.
+            </p>
+          </div>
+
+
+          <section className="opsLayout">
+            <section className="card cardDense">
+              <div className="panelHeading">
+                <div>
+                  <p className="eyebrow">
+                    BOT CONTENT
+                  </p>
+
+                  <h2>
+                    Konten Payment Bot
+                  </h2>
+                </div>
+              </div>
+
+              <div className="adminForm adminFormDense">
+                <label>
+                  Main Caption Bot
+                </label>
+
+                <textarea
+                  value={mainCaption}
+                  onChange={(e) =>
+                    setMainCaption(
+                      e.target.value
+                    )
+                  }
+                  rows={10}
+                  maxLength={4096}
+                  placeholder={
+                    "Caption utama yang "
+                    + "ditampilkan Payment Bot"
+                  }
+                />
+
+                <p className="fieldHint">
+                  Dikosongkan untuk menghapus caption
+                  tersimpan. Maksimal 4096 karakter.
+                </p>
+              </div>
+            </section>
+
+
+            <section className="card cardDense">
+              <div className="panelHeading">
+                <div>
+                  <p className="eyebrow">
+                    PAYMENT IDENTIFIERS
+                  </p>
+
+                  <h2>
+                    Identitas Pembayaran
+                  </h2>
+                </div>
+              </div>
+
+              <div className="adminForm adminFormDense">
+                <label>
+                  DANA Number
+                </label>
+
+                <input
+                  className="monoField"
+                  value={danaNumber}
+                  onChange={(e) =>
+                    setDanaNumber(
+                      e.target.value
+                    )
+                  }
+                  placeholder={
+                    "Kosongkan untuk "
+                    + "menghapus"
+                  }
+                />
+
+                <label>
+                  QRIS Telegram File ID
+                </label>
+
+                <input
+                  className="monoField"
+                  value={qrisFileId}
+                  onChange={(e) =>
+                    setQrisFileId(
+                      e.target.value
+                    )
+                  }
+                  placeholder={
+                    "Telegram file_id"
+                  }
+                />
+
+                <label>
+                  Banner Telegram File ID
+                </label>
+
+                <input
+                  className="monoField"
+                  value={bannerFileId}
+                  onChange={(e) =>
+                    setBannerFileId(
+                      e.target.value
+                    )
+                  }
+                  placeholder={
+                    "Telegram file_id"
+                  }
+                />
+
+                <p className="fieldHint">
+                  Field kosong akan dikirim sebagai
+                  null dan menghapus nilai tersimpan.
+                </p>
+              </div>
+            </section>
+          </section>
+
+
+          <section className="card cardDense">
+            <div className="panelHeading">
+              <div>
+                <p className="eyebrow">
+                  MAINTENANCE
+                </p>
+
+                <h2>
+                  Mode Operasional
+                </h2>
+              </div>
+
+              <span className="panelMeta">
+                Berpisah dari konten dan
+                identitas pembayaran
+              </span>
+            </div>
+
+            <div className="noteBox danger">
+              <strong>
+                Maintenance mode
+              </strong>
+
+              <p>
+                Menghentikan alur pembayaran
+                Payment Bot untuk seluruh user.
+                Gunakan hanya saat benar-benar
+                diperlukan dan cantumkan alasan.
+              </p>
+            </div>
+
+            <div className="switchRow">
+              <label>
+                <input
+                  type="checkbox"
+                  checked={maintenanceMode}
+                  onChange={(e) =>
+                    setMaintenanceMode(
+                      e.target.checked
+                    )
+                  }
+                />
+
+                <span>
+                  Maintenance Mode
+                </span>
+              </label>
+
+              <span
+                className={`pill tableBadge ${
                   maintenanceMode
-                }
+                    ? "red"
+                    : "active"
+                }`}
+              >
+                {maintenanceMode
+                  ? "ON"
+                  : "OFF"}
+              </span>
+            </div>
+          </section>
+
+
+          <section className="card cardDense">
+            <div className="panelHeading">
+              <div>
+                <p className="eyebrow">
+                  SAVE
+                </p>
+
+                <h2>
+                  Simpan Perubahan
+                </h2>
+              </div>
+
+              <span className="panelMeta">
+                Semua field dikirim
+                bersama dalam satu PUT
+              </span>
+            </div>
+
+            <form
+              className="adminForm adminFormDense"
+              onSubmit={submit}
+            >
+              <label>
+                Alasan perubahan
+              </label>
+
+              <textarea
+                value={reason}
                 onChange={(e) =>
-                  setMaintenanceMode(
-                    e.target.checked
+                  setReason(
+                    e.target.value
                   )
                 }
-                style={{
-                  width: "auto",
-                }}
+                rows={3}
+                placeholder={
+                  "Contoh: update QRIS. "
+                  + "Jangan masukkan token "
+                  + "atau secret."
+                }
+                required
               />
 
-              Maintenance Mode
-            </label>
-
-            <label>
-              DANA Number
-            </label>
-
-            <input
-              value={danaNumber}
-              onChange={(e) =>
-                setDanaNumber(
-                  e.target.value
-                )
-              }
-              placeholder={
-                "Kosongkan untuk "
-                + "menghapus"
-              }
-            />
-
-            <label>
-              QRIS Telegram File ID
-            </label>
-
-            <input
-              value={qrisFileId}
-              onChange={(e) =>
-                setQrisFileId(
-                  e.target.value
-                )
-              }
-              placeholder={
-                "Telegram file_id"
-              }
-            />
-
-            <label>
-              Banner Telegram File ID
-            </label>
-
-            <input
-              value={bannerFileId}
-              onChange={(e) =>
-                setBannerFileId(
-                  e.target.value
-                )
-              }
-              placeholder={
-                "Telegram file_id"
-              }
-            />
-
-            <label>
-              Main Caption Bot
-            </label>
-
-            <textarea
-              value={mainCaption}
-              onChange={(e) =>
-                setMainCaption(
-                  e.target.value
-                )
-              }
-              rows={8}
-              maxLength={4096}
-              placeholder={
-                "Caption utama yang "
-                + "ditampilkan Payment Bot"
-              }
-              style={{
-                width: "100%",
-                padding: "12px 13px",
-                border:
-                  "1px solid #e2e8f0",
-                borderRadius: "10px",
-                resize: "vertical",
-                font: "inherit",
-              }}
-            />
-
-            <label>
-              Alasan perubahan
-            </label>
-
-            <textarea
-              value={reason}
-              onChange={(e) =>
-                setReason(
-                  e.target.value
-                )
-              }
-              rows={3}
-              placeholder={
-                "Contoh: update QRIS. "
-                + "Jangan masukkan token "
-                + "atau secret."
-              }
-              style={{
-                width: "100%",
-                padding: "12px 13px",
-                border:
-                  "1px solid #e2e8f0",
-                borderRadius: "10px",
-                resize: "vertical",
-                font: "inherit",
-              }}
-              required
-            />
-
-            <button
-              disabled={saving}
-            >
-              {saving
-                ? "Menyimpan..."
-                : "Simpan Settings"}
-            </button>
-          </form>
-        </section>
+              <div className="formActions">
+                <button
+                  disabled={saving}
+                  type="submit"
+                >
+                  {saving
+                    ? "Menyimpan..."
+                    : "Simpan Settings"}
+                </button>
+              </div>
+            </form>
+          </section>
+        </>
       )}
     </AppShell>
   );

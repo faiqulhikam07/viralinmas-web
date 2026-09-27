@@ -757,13 +757,6 @@ button svg,
   font-size: 0.75rem;
 }
 
-.metricRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
 /* Attention strip — compact operational signals */
 .attentionStrip {
   display: flex;
@@ -1233,7 +1226,6 @@ button svg,
   border-bottom: 1px solid var(--border);
 }
 
-.tableToolbarLeft,
 .tableToolbarRight {
   display: flex;
   align-items: center;
@@ -1618,7 +1610,6 @@ fieldset {
 
 .errorBox,
 .successBox,
-.warningBox,
 .infoBox {
   display: flex;
   align-items: flex-start;
@@ -1635,12 +1626,6 @@ fieldset {
   border-color: color-mix(in oklab, var(--tone-success) 30%, transparent);
   background: color-mix(in oklab, var(--tone-success) var(--tone-tint), transparent);
   color: var(--tone-success);
-}
-
-.warningBox {
-  border-color: color-mix(in oklab, var(--tone-warning) 30%, transparent);
-  background: color-mix(in oklab, var(--tone-warning) var(--tone-tint), transparent);
-  color: var(--tone-warning);
 }
 
 .infoBox {
@@ -2787,6 +2772,14 @@ fieldset {
   overflow-wrap: anywhere;
 }
 
+/* Timestamp value inside a stat cell: the label stays the loud part, the
+   date reads as supporting metadata. */
+.inlineStat > strong.isTimestamp {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--muted-foreground);
+}
+
 .inlineStat.isInfo > strong {
   color: var(--tone-info);
 }
@@ -2917,6 +2910,13 @@ fieldset {
   overflow-wrap: anywhere;
 }
 
+/* Same stack, left aligned — for cells that carry status instead of
+   numbers, so they stay flush with the rest of the table. */
+.valueStack.isStart {
+  align-items: flex-start;
+  text-align: left;
+}
+
 /* Counter that reached its limit — the only place a table cell turns red,
    so a real exhaustion cannot hide among the status badges. */
 .cellAlert {
@@ -2941,4 +2941,158 @@ fieldset {
   .inlineStats {
     grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
   }
+}
+
+/* ── 18. Configuration panels (broadcast / channels / settings / talents /
+      VS config) ───────────────────────────────────────────────────────
+      Same dark-operations grammar as section 17: dense panels, hairline
+      borders, semantic tone only where a state has to be read fast. These
+      classes are layout and font treatment only — no state, no data, no
+      behaviour. ───────────────────────────────────────────────────────── */
+
+/* Boolean field row: the switch sits left, the resulting state reads as a
+   badge on the right. Used wherever a form field is a flag, not a value. */
+.switchRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: color-mix(in oklab, var(--card) 72%, var(--muted));
+}
+
+.switchRow > label {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 1 1 12rem;
+  min-width: 0;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.switchRow input[type="checkbox"] {
+  flex-shrink: 0;
+}
+
+/* Form action row: primary first, secondary beside it, wrapping instead of
+   overflowing on narrow viewports. */
+.formActions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.formActions > button {
+  flex-shrink: 0;
+}
+
+/* Bounded checklist (channel/group recipient picker). The height cap keeps a
+   long registry from pushing the compose form and the job queue off-screen;
+   the list itself scrolls instead of the page. */
+.checkList {
+  display: flex;
+  flex-direction: column;
+  max-height: 17rem;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.checkRow {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 0.625rem;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+/* `.adminForm label` (0,1,1) stacks its children and outranks the bare
+   `.checkRow` class, so a checklist nested inside a form has to restate the
+   direction at higher specificity. */
+.adminForm .checkRow {
+  flex-direction: row;
+}
+
+.checkRow:last-child {
+  border-bottom: 0;
+}
+
+.checkRow:hover {
+  background: color-mix(in oklab, var(--muted) 50%, transparent);
+}
+
+.checkRow > input[type="checkbox"] {
+  flex-shrink: 0;
+  margin-top: 0.3125rem;
+}
+
+.checkRow > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.checkRow strong {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.checkRow small {
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+/* Delivery meter: one hairline bar splitting target count into
+   sent / failed / skipped, so a stuck job is visible without adding three
+   more table columns. */
+.meter {
+  display: flex;
+  width: 7rem;
+  height: 0.375rem;
+  border-radius: var(--radius-pill);
+  background: var(--muted);
+  overflow: hidden;
+}
+
+.meterSeg {
+  height: 100%;
+}
+
+.meterSeg.sent {
+  background: var(--tone-success);
+}
+
+.meterSeg.failed {
+  background: var(--tone-danger);
+}
+
+.meterSeg.skipped {
+  background: var(--tone-warning);
+}
+
+/* Wrapping identifier: chat ids, usernames, invite links and Telegram file
+   ids break inside their cell instead of widening the table. */
+.breakable {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* Monospace field modifier for raw operator-supplied payloads (JSON config,
+   file ids). Font only — the control keeps the shared input height. */
+.monoField {
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 0.8125rem;
+  letter-spacing: 0;
 }

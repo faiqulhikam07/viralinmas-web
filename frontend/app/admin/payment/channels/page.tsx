@@ -38,6 +38,10 @@ import {
 } from "@/lib/payment-channels";
 
 
+const PAGE_SUBTITLE =
+  "Registry channel/group Payment Bot / OWNER only";
+
+
 function dateTime(
   value: string | null
 ) {
@@ -546,13 +550,13 @@ export default function PaymentChannelsPage() {
       <AppShell
         user={user}
         title="Payment Channels"
-        subtitle={
-          "Registry channel/group "
-          + "Payment Bot / OWNER only"
-        }
+        subtitle={PAGE_SUBTITLE}
       >
         {error && (
-          <div className="errorBox">
+          <div
+            className="errorBox"
+            role="alert"
+          >
             {error}
           </div>
         )}
@@ -562,181 +566,370 @@ export default function PaymentChannelsPage() {
   }
 
 
+  const activeCount =
+    channels.filter(
+      (channel) =>
+        channel.status === "active"
+    ).length;
+
+  const inactiveCount =
+    channels.filter(
+      (channel) =>
+        channel.status === "inactive"
+    ).length;
+
+  const unknownCount =
+    channels.length
+    - activeCount
+    - inactiveCount;
+
+  const publicCount =
+    channels.filter(
+      (channel) =>
+        channel.access_type === "public"
+    ).length;
+
+
   return (
     <AppShell
       user={user}
       title="Payment Channels"
-      subtitle={
-        "Registry channel/group "
-        + "Payment Bot / OWNER only"
-      }
+      subtitle={PAGE_SUBTITLE}
     >
-      <section
-        className="card dashboardSection"
-      >
-        <p className="eyebrow">
-          SAFE REGISTRY
-        </p>
-
-        <h2>
-          Telegram Channel Registry
-        </h2>
-
-        <p className="muted">
-          Perubahan di halaman ini
-          hanya mengubah registry
-          PostgreSQL DEV.
-        </p>
-
-        <p className="muted">
-          Tidak ada Telegram API call,
-          transfer ownership,
-          penghapusan OWNER_IDS,
-          atau perubahan VPS production.
-        </p>
-      </section>
-
       {error && (
-        <div className="errorBox">
+        <div
+          className="errorBox"
+          role="alert"
+        >
           {error}
         </div>
       )}
 
       {success && (
-        <section
-          className="card dashboardSection"
+        <div
+          className="successBox"
+          role="status"
         >
-          <strong>
-            {success}
-          </strong>
-        </section>
+          {success}
+        </div>
       )}
 
-      <section className="grid">
-        <section className="card">
+
+      <section className="pageHeaderRow">
+        <div>
           <p className="eyebrow">
-            CHANNEL REGISTRY
+            PAYMENT / CHANNELS
           </p>
 
-          <h2>
-            Daftar Channel
-          </h2>
+          <h1>
+            Telegram Channel Registry
+          </h1>
 
-          <button
-            className="secondaryButton"
-            onClick={resetForm}
-            style={{
-              marginBottom: "14px",
-            }}
-          >
-            + Tambah Channel
-          </button>
+          <p className="muted">
+            Registry channel/group untuk Payment Bot. Status
+            verifikasi dibaca dari backend; mengubah identifier
+            Telegram akan mengembalikan status menjadi unknown.
+          </p>
+        </div>
+      </section>
 
-          <div className="moduleList">
-            {channels.length === 0 && (
-              <div className="moduleRow">
-                <span className="muted">
-                  Belum ada channel.
-                </span>
+
+      <section className="inlineStats">
+        <div className="inlineStat">
+          <span>
+            Total Channel
+          </span>
+
+          <strong>
+            {channels.length}
+          </strong>
+        </div>
+
+        <div className="inlineStat isSuccess">
+          <span>
+            Active
+          </span>
+
+          <strong>
+            {activeCount}
+          </strong>
+        </div>
+
+        <div className="inlineStat isWarning">
+          <span>
+            Inactive
+          </span>
+
+          <strong>
+            {inactiveCount}
+          </strong>
+        </div>
+
+        <div className="inlineStat">
+          <span>
+            Unknown
+          </span>
+
+          <strong>
+            {unknownCount}
+          </strong>
+        </div>
+
+        <div className="inlineStat">
+          <span>
+            Public
+          </span>
+
+          <strong>
+            {publicCount}
+          </strong>
+        </div>
+      </section>
+
+
+      <div className="noteBox info">
+        <strong>
+          Registry saja
+        </strong>
+
+        <p>
+          Perubahan di halaman ini hanya mengubah registry
+          PostgreSQL DEV. Tidak ada Telegram API call, transfer
+          ownership, penghapusan OWNER_IDS, atau perubahan VPS
+          production.
+        </p>
+      </div>
+
+
+      <section className="opsLayout">
+        <section className="card cardTable">
+          <div className="tableToolbar">
+            <div className="panelHeading">
+              <div>
+                <p className="eyebrow">
+                  CHANNEL REGISTRY
+                </p>
+
+                <h2>
+                  Daftar Channel
+                </h2>
               </div>
-            )}
+            </div>
 
-            {channels.map(
-              (channel) => (
-                <div
-                  className="moduleRow"
-                  key={channel.id}
-                >
-                  <div>
-                    <strong>
-                      {channel.name}
-                    </strong>
+            <div className="tableToolbarRight">
+              <span className="panelMeta">
+                {channels.length} channel
+              </span>
 
-                    <span>
-                      {channel.purpose}
-                      {" / "}
-                      {channel.access_type}
-                    </span>
-
-                    <span>
-                      Chat ID:{" "}
-                      {channel.chat_id
-                        ?? "-"}
-                    </span>
-
-                    <span>
-                      Username:{" "}
-                      {channel.username
-                        ? (
-                            channel.username.startsWith("@")
-                              ? channel.username
-                              : `@${channel.username}`
-                          )
-                        : "-"}
-                    </span>
-
-                    <span>
-                      Last checked:{" "}
-                      {dateTime(
-                        channel.last_checked_at
-                      )}
-                    </span>
-                  </div>
-
-                  <div className="botActions">
-                    <span
-                      className={`pill ${statusClass(
-                        channel.status
-                      )}`}
-                    >
-                      {channel.status}
-                    </span>
-
-                    <button
-                      className={
-                        "secondaryButton "
-                        + "smallButton"
-                      }
-                      onClick={() =>
-                        selectChannel(
-                          channel
-                        )
-                      }
-                    >
-                      Edit
-                    </button>
-                  </div>
-                </div>
-              )
-            )}
+              <button
+                onClick={resetForm}
+                type="button"
+              >
+                + Channel Baru
+              </button>
+            </div>
           </div>
-        </section>
 
-        <section className="card">
-          <p className="eyebrow">
-            {mode === "edit"
-              ? "EDIT CHANNEL"
-              : "CREATE CHANNEL"}
-          </p>
+          <div className="dataTableWrap">
+            <table className="dataTable">
+              <thead>
+                <tr>
+                  <th>
+                    Channel
+                  </th>
 
-          <h2>
-            {mode === "edit"
-              ? `Edit Channel #${selected?.id}`
-              : "Tambah Channel"}
-          </h2>
+                  <th>
+                    Purpose
+                  </th>
+
+                  <th>
+                    Access
+                  </th>
+
+                  <th>
+                    Chat ID
+                  </th>
+
+                  <th>
+                    Username
+                  </th>
+
+                  <th>
+                    Status
+                  </th>
+
+                  <th>
+                    Aksi
+                  </th>
+                </tr>
+              </thead>
+
+              <tbody>
+                {channels.length === 0 && (
+                  <tr>
+                    <td colSpan={7}>
+                      <div className="emptyState">
+                        <strong>
+                          Belum ada channel.
+                        </strong>
+
+                        <span>
+                          Daftarkan channel/group Telegram
+                          agar bisa dipakai sebagai target
+                          broadcast dan tujuan materi.
+                        </span>
+                      </div>
+                    </td>
+                  </tr>
+                )}
+
+                {channels.map(
+                  (channel) => (
+                    <tr
+                      className={
+                        selected?.id ===
+                          channel.id
+                          ? "isSelected"
+                          : channel.status ===
+                              "inactive"
+                            ? "isQuiet"
+                            : undefined
+                      }
+                      key={channel.id}
+                    >
+                      <td>
+                        <strong>
+                          {channel.name}
+                        </strong>
+
+                        <small>
+                          ID {channel.id} ·{" "}
+                          {dateTime(
+                            channel.last_checked_at
+                          )}
+                        </small>
+                      </td>
+
+                      <td>
+                        <span className="pill tableBadge">
+                          {channel.purpose}
+                        </span>
+                      </td>
+
+                      <td>
+                        <span className="breakable">
+                          {channel.access_type}
+                        </span>
+                      </td>
+
+                      <td className="mono">
+                        {channel.chat_id
+                          ?? "-"}
+                      </td>
+
+                      <td>
+                        {channel.username
+                          ? (
+                              <span className="mono breakable">
+                                {channel.username.startsWith("@")
+                                  ? channel.username
+                                  : `@${channel.username}`}
+                              </span>
+                            )
+                          : (
+                              <span className="muted">
+                                -
+                              </span>
+                            )}
+                      </td>
+
+                      <td>
+                        <span
+                          className={`pill tableBadge ${
+                            statusClass(
+                              channel.status
+                            )
+                          }`}
+                        >
+                          {channel.status}
+                        </span>
+                      </td>
+
+                      <td>
+                        <div className="botActions">
+                          <button
+                            className="secondaryButton smallButton"
+                            onClick={() =>
+                              selectChannel(
+                                channel
+                              )
+                            }
+                            type="button"
+                          >
+                            Edit
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                )}
+              </tbody>
+            </table>
+          </div>
 
           {selected && (
-            <p className="muted">
-              Status verifikasi saat ini:{" "}
-              {selected.status}.
-              Mengubah identifier Telegram
-              akan mengembalikan status
-              menjadi UNKNOWN.
-            </p>
+            <div className="tableFooter">
+              <span className="paginationInfo">
+                Dipilih: Channel #
+                {selected.id} ·{" "}
+                {selected.name}
+              </span>
+
+              <button
+                className="secondaryButton smallButton"
+                onClick={resetForm}
+                type="button"
+              >
+                Tutup Edit
+              </button>
+            </div>
+          )}
+        </section>
+
+
+        <section className="card cardDense">
+          <div className="panelHeading">
+            <div>
+              <p className="eyebrow">
+                {mode === "edit"
+                  ? "EDIT CHANNEL"
+                  : "CREATE CHANNEL"}
+              </p>
+
+              <h2>
+                {mode === "edit"
+                  ? `Edit Channel #${selected?.id}`
+                  : "Tambah Channel"}
+              </h2>
+            </div>
+          </div>
+
+          {selected && (
+            <div className="noteBox warning">
+              <strong>
+                Status verifikasi saat ini:{" "}
+                {selected.status}
+              </strong>
+
+              <p>
+                Mengubah identifier Telegram akan
+                mengembalikan status menjadi unknown.
+              </p>
+            </div>
           )}
 
           <form
-            className="adminForm"
+            className="adminForm adminFormDense"
             onSubmit={submit}
           >
             <label>
@@ -750,6 +943,7 @@ export default function PaymentChannelsPage() {
                   e.target.value
                 )
               }
+              placeholder="Contoh: Channel Testimoni"
               required
             />
 
@@ -787,11 +981,17 @@ export default function PaymentChannelsPage() {
               ]}
             />
 
+            <p className="fieldHint">
+              Public: disarankan username + link. Private:
+              disarankan chat ID + invite link.
+            </p>
+
             <label>
               Telegram Chat ID
             </label>
 
             <input
+              className="monoField"
               type="number"
               value={chatId}
               onChange={(e) =>
@@ -799,9 +999,7 @@ export default function PaymentChannelsPage() {
                   e.target.value
                 )
               }
-              placeholder={
-                "-1001234567890"
-              }
+              placeholder="-1001234567890"
             />
 
             <label>
@@ -809,15 +1007,14 @@ export default function PaymentChannelsPage() {
             </label>
 
             <input
+              className="monoField"
               value={username}
               onChange={(e) =>
                 setUsername(
                   e.target.value
                 )
               }
-              placeholder={
-                "tanpa @ juga boleh"
-              }
+              placeholder="tanpa @ juga boleh"
             />
 
             <label>
@@ -825,23 +1022,15 @@ export default function PaymentChannelsPage() {
             </label>
 
             <input
+              className="monoField"
               value={link}
               onChange={(e) =>
                 setLink(
                   e.target.value
                 )
               }
-              placeholder={
-                "https://t.me/..."
-              }
+              placeholder="https://t.me/..."
             />
-
-            <p className="muted">
-              Public: disarankan
-              username + link.
-              Private: disarankan
-              chat ID + invite link.
-            </p>
 
             <label>
               Alasan perubahan
@@ -860,66 +1049,41 @@ export default function PaymentChannelsPage() {
                 "Jangan masukkan token "
                 + "atau secret."
               }
-              style={{
-                width: "100%",
-                padding: "12px 13px",
-                border:
-                  "1px solid #e2e8f0",
-                borderRadius: "10px",
-                resize: "vertical",
-                font: "inherit",
-              }}
             />
 
-            <button
-              disabled={saving}
-            >
-              {saving
-                ? "Menyimpan..."
-                : mode === "edit"
-                  ? "Simpan Perubahan"
-                  : "Tambah Channel"}
-            </button>
+            <div className="formActions">
+              <button
+                disabled={saving}
+                type="submit"
+              >
+                {saving
+                  ? "Menyimpan..."
+                  : mode === "edit"
+                    ? "Simpan Perubahan"
+                    : "Tambah Channel"}
+              </button>
+
+              {mode === "edit" && (
+                <button
+                  className="secondaryButton"
+                  onClick={resetForm}
+                  type="button"
+                >
+                  Batal Edit
+                </button>
+              )}
+            </div>
           </form>
 
-          {mode === "edit" && (
-            <button
-              className="secondaryButton"
-              onClick={resetForm}
-              style={{
-                marginTop: "10px",
-                width: "100%",
-              }}
-            >
-              Batal Edit
-            </button>
-          )}
-
           {mode === "edit" && selected && (
-            <section
-              style={{
-                marginTop: "18px",
-                padding: "14px 16px",
-                border:
-                  "1px solid #e2e8f0",
-                borderRadius: "10px",
-                background: "#f8fafc",
-              }}
-            >
-              <p className="eyebrow">
-                CHANNEL LIFECYCLE
-              </p>
-
-              <p className="muted">
-                Status saat ini:{" "}
-                {selected.status}.
-                Retire membutuhkan channel tidak
-                terikat paket/runtime aktif.
-                Channel inactive tidak dapat diikat
-                ulang atau diubah identitasnya
-                sebelum reactivate/reverify.
-                Retire tidak otomatis mengeluarkan
-                user Telegram yang sudah terikat.
+            <div className="dangerZone">
+              <p className="fieldHint">
+                Retire membutuhkan channel tidak terikat
+                paket/runtime aktif. Channel inactive tidak
+                dapat diikat ulang atau diubah identitasnya
+                sebelum reactivate/reverify. Retire tidak
+                otomatis mengeluarkan user Telegram yang
+                sudah terikat.
               </p>
 
               <label>
@@ -938,28 +1102,12 @@ export default function PaymentChannelsPage() {
                   "Minimal 3 karakter, "
                   + "tanpa token/secret."
                 }
-                style={{
-                  width: "100%",
-                  padding: "12px 13px",
-                  border:
-                    "1px solid #e2e8f0",
-                  borderRadius: "10px",
-                  resize: "vertical",
-                  font: "inherit",
-                }}
               />
 
-              <div
-                style={{
-                  display: "flex",
-                  gap: "10px",
-                  flexWrap: "wrap",
-                  marginTop: "12px",
-                }}
-              >
+              <div className="formActions">
                 <button
                   type="button"
-                  className="secondaryButton"
+                  className="dangerButton smallButton"
                   disabled={lifecycleBusy}
                   onClick={() =>
                     void changeLifecycle(
@@ -974,7 +1122,7 @@ export default function PaymentChannelsPage() {
 
                 <button
                   type="button"
-                  className="secondaryButton"
+                  className="secondaryButton smallButton"
                   disabled={lifecycleBusy}
                   onClick={() =>
                     void changeLifecycle(
@@ -988,32 +1136,18 @@ export default function PaymentChannelsPage() {
                 </button>
               </div>
 
-              <div
+              <button
+                type="button"
+                className="secondaryButton smallButton"
+                disabled
+                title="Hard delete disabled; retire channel instead."
                 style={{
-                  marginTop: "16px",
-                  paddingTop: "12px",
-                  borderTop:
-                    "1px solid #fecaca",
+                  width: "100%",
                 }}
               >
-                <p className="muted">
-                  Hard delete disabled; retire channel instead.
-                </p>
-
-                <button
-                  type="button"
-                  className="secondaryButton"
-                  disabled
-                  title="Hard delete disabled; retire channel instead."
-                  style={{
-                    width: "100%",
-                    marginTop: "10px",
-                  }}
-                >
-                  Hapus Permanen (Disabled)
-                </button>
-              </div>
-            </section>
+                Hapus Permanen (Disabled)
+              </button>
+            </div>
           )}
         </section>
       </section>

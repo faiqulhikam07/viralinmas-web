@@ -462,6 +462,23 @@ return (
 
       {!isLoading && summary && (
         <>
+          <section className="pageHeaderRow">
+            <div>
+              <p className="eyebrow">
+                PAYMENT / OVERVIEW
+              </p>
+
+              <h1>Payment</h1>
+
+              <p className="muted">
+                Ringkasan operasional Payment Bot
+                v11. Halaman ini read-only; setiap
+                perubahan harus dilakukan pada
+                modul Payment terkait.
+              </p>
+            </div>
+          </section>
+
           <PaymentAttentionStrip
             pendingTransactions={summary.transactions_pending}
             processingTransactions={summary.transactions_processing}
@@ -476,12 +493,18 @@ return (
       )}
 
       {summary && (
-        <section className="card dashboardSection">
-          <p className="eyebrow">
-            PAYMENT DATA
-          </p>
+        <section className="card cardDense">
+          <div className="panelHeading">
+            <div>
+              <p className="eyebrow">
+                PAYMENT DATA
+              </p>
 
-          <h2>Data Payment</h2>
+              <h2>
+                Data Payment
+              </h2>
+            </div>
+          </div>
 
         <div className="segmentedWrap">
           <div className="segmented" role="tablist">
@@ -725,11 +748,7 @@ return (
             </div>
 
             <div
-              className="botActions"
-              style={{
-                marginTop: "18px",
-                justifyContent: "space-between",
-              }}
+              className="tableFooter"
             >
               <button
                 className="secondaryButton smallButton"
@@ -924,11 +943,7 @@ return (
             </div>
 
             <div
-              className="botActions"
-              style={{
-                marginTop: "18px",
-                justifyContent: "space-between",
-              }}
+              className="tableFooter"
             >
               <button
                 className="secondaryButton smallButton"
@@ -1065,11 +1080,7 @@ return (
             </div>
 
             <div
-              className="botActions"
-              style={{
-                marginTop: "18px",
-                justifyContent: "space-between",
-              }}
+              className="tableFooter"
             >
               <button
                 className="secondaryButton smallButton"
@@ -1198,11 +1209,7 @@ return (
             </div>
 
             <div
-              className="botActions"
-              style={{
-                marginTop: "18px",
-                justifyContent: "space-between",
-              }}
+              className="tableFooter"
             >
               <button
                 className="secondaryButton smallButton"

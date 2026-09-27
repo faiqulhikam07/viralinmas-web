@@ -1,31 +1,16 @@
 "use client";
 
-import {
-  FormEvent,
-  useEffect,
-  useState,
-} from "react";
+import { FormEvent, useEffect, useState } from "react";
 
-import {
-  useRouter,
-} from "next/navigation";
+import { useRouter } from "next/navigation";
 
-import {
-  AdminContentLoading,
-} from "@/components/admin-content-loading";
+import { AdminContentLoading } from "@/components/admin-content-loading";
 
-import {
-  AppShell,
-} from "@/components/app-shell";
+import { AppShell } from "@/components/app-shell";
 
-import {
-  Select,
-} from "@/components/select";
+import { Select } from "@/components/select";
 
-import {
-  AuthUser,
-  getMe,
-} from "@/lib/api";
+import { AuthUser, getMe } from "@/lib/api";
 
 import {
   BroadcastMediaType,
@@ -34,6 +19,10 @@ import {
   getBroadcastTemplates,
   updateBroadcastTemplate,
 } from "@/lib/broadcast-templates";
+
+
+const PAGE_SUBTITLE =
+  "Payment Broadcast Templates / OWNER only";
 
 
 export default function BroadcastPage() {
@@ -428,13 +417,13 @@ export default function BroadcastPage() {
       <AppShell
         user={user}
         title="Broadcast"
-        subtitle={
-          "Payment Broadcast Templates "
-          + "/ OWNER only"
-        }
+        subtitle={PAGE_SUBTITLE}
       >
         {error && (
-          <div className="errorBox">
+          <div
+            className="errorBox"
+            role="alert"
+          >
             {error}
           </div>
         )}
@@ -444,156 +433,346 @@ export default function BroadcastPage() {
   }
 
 
+  const textCount =
+    templates.filter(
+      (template) =>
+        template.media_type === "text"
+    ).length;
+
+  const photoCount =
+    templates.filter(
+      (template) =>
+        template.media_type === "photo"
+    ).length;
+
+  const videoCount =
+    templates.filter(
+      (template) =>
+        template.media_type === "video"
+    ).length;
+
+
   return (
     <AppShell
       user={user}
       title="Broadcast"
-      subtitle={
-        "Payment Broadcast Templates "
-        + "/ OWNER only"
-      }
+      subtitle={PAGE_SUBTITLE}
     >
-      <section
-        className="card dashboardSection"
-      >
-        <p className="eyebrow">
-          TEMPLATE CONTROL PLANE
-        </p>
-
-        <h2>
-          Broadcast Templates
-        </h2>
-
-        <p className="muted">
-          Halaman ini hanya mengelola
-          template di PostgreSQL DEV.
-        </p>
-
-        <p className="muted">
-          Belum ada pengiriman broadcast,
-          Telegram API call, atau perubahan
-          ke bot/VPS production.
-        </p>
-      </section>
-
       {error && (
-        <div className="errorBox">
+        <div
+          className="errorBox"
+          role="alert"
+        >
           {error}
         </div>
       )}
 
       {success && (
-        <section
-          className="card dashboardSection"
+        <div
+          className="successBox"
+          role="status"
         >
-          <strong>
-            {success}
-          </strong>
-        </section>
+          {success}
+        </div>
       )}
 
-      <section className="grid">
-        <section className="card">
+
+      <section className="pageHeaderRow">
+        <div>
           <p className="eyebrow">
-            TEMPLATE LIBRARY
+            PAYMENT / BROADCAST
           </p>
 
-          <h2>
-            Daftar Template
-          </h2>
+          <h1>
+            Broadcast Templates
+          </h1>
 
-          <button
-            className="secondaryButton"
-            onClick={resetForm}
-            style={{
-              marginBottom: "14px",
-            }}
-          >
-            + Tambah Template
-          </button>
+          <p className="muted">
+            Registry template pesan di PostgreSQL DEV. Pengiriman
+            dijalankan dari halaman Broadcast Jobs, bukan dari sini.
+          </p>
+        </div>
+      </section>
 
-          <div className="moduleList">
-            {templates.length === 0 && (
-              <div className="moduleRow">
-                <span className="muted">
-                  Belum ada template.
-                </span>
+
+      <section className="inlineStats">
+        <div className="inlineStat">
+          <span>
+            Total Template
+          </span>
+
+          <strong>
+            {templates.length}
+          </strong>
+        </div>
+
+        <div className="inlineStat">
+          <span>
+            Text
+          </span>
+
+          <strong>
+            {textCount}
+          </strong>
+        </div>
+
+        <div className="inlineStat">
+          <span>
+            Photo
+          </span>
+
+          <strong>
+            {photoCount}
+          </strong>
+        </div>
+
+        <div className="inlineStat">
+          <span>
+            Video
+          </span>
+
+          <strong>
+            {videoCount}
+          </strong>
+        </div>
+      </section>
+
+
+      <div className="noteBox info">
+        <strong>
+          Template saja, bukan pengiriman
+        </strong>
+
+        <p>
+          Halaman ini hanya mengelola template di PostgreSQL DEV.
+          Belum ada pengiriman broadcast, Telegram API call, atau
+          perubahan ke bot/VPS production. Job pengiriman dan aksi
+          dispatch dikendalikan di Broadcast Jobs.
+        </p>
+      </div>
+
+
+      <section className="opsLayout">
+        <section className="card cardTable">
+          <div className="tableToolbar">
+            <div className="panelHeading">
+              <div>
+                <p className="eyebrow">
+                  TEMPLATE LIBRARY
+                </p>
+
+                <h2>
+                  Daftar Template
+                </h2>
               </div>
-            )}
+            </div>
 
-            {templates.map(
-              (template) => (
-                <div
-                  className="moduleRow"
-                  key={template.id}
-                >
-                  <div>
-                    <strong>
-                      {template.name}
-                    </strong>
+            <div className="tableToolbarRight">
+              <span className="panelMeta">
+                {templates.length} template
+              </span>
 
-                    <span>
-                      {template.media_type}
-                    </span>
-
-                    <span>
-                      Media File:{" "}
-                      {template.file_id
-                        ? "configured"
-                        : "-"}
-                    </span>
-
-                    <span>
-                      Button:{" "}
-                      {template.button_text
-                        && template.button_url
-                        ? "configured"
-                        : "-"}
-                    </span>
-
-                    <span>
-                      Legacy creator:{" "}
-                      {template.legacy_created_by
-                        ?? "-"}
-                    </span>
-                  </div>
-
-                  <div className="botActions">
-                    <button
-                      className={
-                        "secondaryButton "
-                        + "smallButton"
-                      }
-                      onClick={() =>
-                        selectTemplate(
-                          template
-                        )
-                      }
-                    >
-                      Edit
-                    </button>
-                  </div>
-                </div>
-              )
-            )}
+              <button
+                onClick={resetForm}
+                type="button"
+              >
+                + Template Baru
+              </button>
+            </div>
           </div>
+
+          <div className="dataTableWrap">
+            <table className="dataTable">
+              <thead>
+                <tr>
+                  <th>
+                    Template
+                  </th>
+
+                  <th>
+                    Media
+                  </th>
+
+                  <th>
+                    File ID
+                  </th>
+
+                  <th>
+                    Button
+                  </th>
+
+                  <th>
+                    Legacy
+                  </th>
+
+                  <th>
+                    Aksi
+                  </th>
+                </tr>
+              </thead>
+
+              <tbody>
+                {templates.length === 0 && (
+                  <tr>
+                    <td colSpan={6}>
+                      <div className="emptyState">
+                        <strong>
+                          Belum ada template.
+                        </strong>
+
+                        <span>
+                          Buat template pertama di panel compose
+                          agar bisa dipilih saat planning broadcast
+                          job.
+                        </span>
+                      </div>
+                    </td>
+                  </tr>
+                )}
+
+                {templates.map(
+                  (template) => (
+                    <tr
+                      className={
+                        selected?.id ===
+                          template.id
+                          ? "isSelected"
+                          : undefined
+                      }
+                      key={template.id}
+                    >
+                      <td>
+                        <strong>
+                          {template.name}
+                        </strong>
+
+                        <small>
+                          ID {template.id}
+                        </small>
+                      </td>
+
+                      <td>
+                        <span
+                          className="pill tableBadge"
+                        >
+                          {template.media_type}
+                        </span>
+                      </td>
+
+                      <td>
+                        {template.file_id
+                          ? (
+                              <span
+                                className="mono breakable"
+                              >
+                                {template.file_id}
+                              </span>
+                            )
+                          : (
+                              <span className="muted">
+                                -
+                              </span>
+                            )}
+                      </td>
+
+                      <td>
+                        {template.button_text
+                          && template.button_url
+                          ? (
+                              <span
+                                className="breakable"
+                              >
+                                {template.button_text}
+                              </span>
+                            )
+                          : (
+                              <span className="muted">
+                                -
+                              </span>
+                            )}
+                      </td>
+
+                      <td className="mono muted">
+                        {template.legacy_created_by
+                          ?? "-"}
+                      </td>
+
+                      <td>
+                        <div className="botActions">
+                          <button
+                            className="secondaryButton smallButton"
+                            onClick={() =>
+                              selectTemplate(
+                                template
+                              )
+                            }
+                            type="button"
+                          >
+                            Edit
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          {selected && (
+            <div className="tableFooter">
+              <span className="paginationInfo">
+                Dipilih: Template #
+                {selected.id} ·{" "}
+                {selected.name}
+              </span>
+
+              <button
+                className="secondaryButton smallButton"
+                onClick={resetForm}
+                type="button"
+              >
+                Tutup Edit
+              </button>
+            </div>
+          )}
         </section>
 
-        <section className="card">
-          <p className="eyebrow">
-            {mode === "edit"
-              ? "EDIT TEMPLATE"
-              : "CREATE TEMPLATE"}
-          </p>
 
-          <h2>
-            {mode === "edit"
-              ? `Edit Template #${selected?.id}`
-              : "Tambah Template"}
-          </h2>
+        <section className="card cardDense">
+          <div className="panelHeading">
+            <div>
+              <p className="eyebrow">
+                {mode === "edit"
+                  ? "EDIT TEMPLATE"
+                  : "CREATE TEMPLATE"}
+              </p>
+
+              <h2>
+                {mode === "edit"
+                  ? `Edit Template #${selected?.id}`
+                  : "Tambah Template"}
+              </h2>
+            </div>
+          </div>
+
+          {selected && (
+            <div className="noteBox">
+              <strong>
+                Edit mode aktif
+              </strong>
+
+              <p>
+                Perubahan akan menulis ulang
+                template #{selected.id} di
+                registry DEV. Semua field
+                wajib diisi ulang.
+              </p>
+            </div>
+          )}
 
           <form
-            className="adminForm"
+            className="adminForm adminFormDense"
             onSubmit={submit}
           >
             <label>
@@ -607,6 +786,7 @@ export default function BroadcastPage() {
                   e.target.value
                 )
               }
+              placeholder="Contoh: Reminder VIP"
               required
             />
 
@@ -635,15 +815,14 @@ export default function BroadcastPage() {
                 </label>
 
                 <input
+                  className="monoField"
                   value={fileId}
                   onChange={(e) =>
                     setFileId(
                       e.target.value
                     )
                   }
-                  placeholder={
-                    "Telegram file_id"
-                  }
+                  placeholder="Telegram file_id"
                   required
                 />
               </>
@@ -662,16 +841,13 @@ export default function BroadcastPage() {
               }
               rows={8}
               required
-              style={{
-                width: "100%",
-                padding: "12px 13px",
-                border:
-                  "1px solid #e2e8f0",
-                borderRadius: "10px",
-                resize: "vertical",
-                font: "inherit",
-              }}
             />
+
+            <p className="fieldHint">
+              Caption disimpan apa adanya di
+              template dan disalin ke setiap
+              job yang memakainya.
+            </p>
 
             <label>
               Button Text
@@ -684,9 +860,7 @@ export default function BroadcastPage() {
                   e.target.value
                 )
               }
-              placeholder={
-                "Opsional"
-              }
+              placeholder="Opsional"
             />
 
             <label>
@@ -723,40 +897,31 @@ export default function BroadcastPage() {
                 "Jangan masukkan token "
                 + "atau secret."
               }
-              style={{
-                width: "100%",
-                padding: "12px 13px",
-                border:
-                  "1px solid #e2e8f0",
-                borderRadius: "10px",
-                resize: "vertical",
-                font: "inherit",
-              }}
             />
 
-            <button
-              disabled={saving}
-            >
-              {saving
-                ? "Menyimpan..."
-                : mode === "edit"
-                  ? "Simpan Perubahan"
-                  : "Tambah Template"}
-            </button>
-          </form>
+            <div className="formActions">
+              <button
+                disabled={saving}
+                type="submit"
+              >
+                {saving
+                  ? "Menyimpan..."
+                  : mode === "edit"
+                    ? "Simpan Perubahan"
+                    : "Tambah Template"}
+              </button>
 
-          {mode === "edit" && (
-            <button
-              className="secondaryButton"
-              onClick={resetForm}
-              style={{
-                marginTop: "10px",
-                width: "100%",
-              }}
-            >
-              Batal Edit
-            </button>
-          )}
+              {mode === "edit" && (
+                <button
+                  className="secondaryButton"
+                  onClick={resetForm}
+                  type="button"
+                >
+                  Batal Edit
+                </button>
+              )}
+            </div>
+          </form>
         </section>
       </section>
     </AppShell>

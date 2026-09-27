@@ -172,7 +172,7 @@ export function PaymentDetailList({ summary, rejectedTotal }: { summary: Payment
   ];
 
   return (
-    <section className="card dashboardSection">
+    <section className="card cardDense">
       <div className="panelHeading">
         <div>
           <p className="eyebrow">DETAIL RINGKASAN</p>

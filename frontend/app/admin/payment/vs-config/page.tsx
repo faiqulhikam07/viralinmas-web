@@ -30,6 +30,10 @@ import {
 } from "@/lib/payment-vs-config";
 
 
+const PAGE_SUBTITLE =
+  "Legacy Payment VCS config / OWNER only";
+
+
 function prettyJson(
   value: unknown[]
 ) {
@@ -201,7 +205,8 @@ export default function PaymentVsConfigPage() {
         }
 
         if (
-          me.data.role !== "OWNER"
+          me.data.role !==
+          "OWNER"
         ) {
           router.replace(
             "/admin/payment"
@@ -367,13 +372,13 @@ export default function PaymentVsConfigPage() {
       <AppShell
         user={user}
         title="VCS Config"
-        subtitle={
-          "Legacy Payment VCS config "
-          + "/ OWNER only"
-        }
+        subtitle={PAGE_SUBTITLE}
       >
         {error && (
-          <div className="errorBox">
+          <div
+            className="errorBox"
+            role="alert"
+          >
             {error}
           </div>
         )}
@@ -387,150 +392,272 @@ export default function PaymentVsConfigPage() {
     <AppShell
       user={user}
       title="VCS Config"
-      subtitle={
-        "Legacy Payment VCS config "
-        + "/ OWNER only"
-      }
+      subtitle={PAGE_SUBTITLE}
     >
-      <section
-        className="card dashboardSection"
-      >
-        <p className="eyebrow">
-          SAFE LEGACY CONTROL PLANE
-        </p>
-
-        <h2>
-          Payment VCS Config
-        </h2>
-
-        <p className="muted">
-          Mengelola konfigurasi VCS
-          legacy yang sudah dimigrasikan
-          ke PostgreSQL DEV.
-        </p>
-
-        <p className="muted">
-          Legacy Admin ID adalah referensi
-          historis bot lama dan tidak
-          dipetakan ke Web Admin/Owner.
-        </p>
-
-        <p className="muted">
-          Tidak ada Telegram API call,
-          perubahan OWNER_IDS, atau
-          perubahan VPS production.
-        </p>
-      </section>
-
       {error && (
-        <div className="errorBox">
+        <div
+          className="errorBox"
+          role="alert"
+        >
           {error}
         </div>
       )}
 
       {success && (
-        <section
-          className="card dashboardSection"
+        <div
+          className="successBox"
+          role="status"
         >
-          <strong>
-            {success}
-          </strong>
-        </section>
+          {success}
+        </div>
       )}
 
-      <section className="grid">
-        <section className="card">
+
+      <section className="pageHeaderRow">
+        <div>
           <p className="eyebrow">
-            CONFIG REGISTRY
+            PAYMENT / VCS CONFIG
           </p>
 
-          <h2>
-            Daftar Config
-          </h2>
+          <h1>
+            VCS Config
+          </h1>
 
-          <div className="moduleList">
-            {configs.length === 0 && (
-              <div className="moduleRow">
-                <span className="muted">
-                  VCS Config tidak ditemukan.
-                </span>
+          <p className="muted">
+            Konfigurasi VCS legacy yang sudah
+            dimigrasikan ke PostgreSQL DEV. Legacy
+            Admin ID adalah referensi historis bot
+            lama dan tidak dipetakan ke Web
+            Admin/Owner.
+          </p>
+        </div>
+      </section>
+
+
+      <div className="noteBox info">
+        <strong>
+          Safe legacy control plane
+        </strong>
+
+        <p>
+          Tidak ada Telegram API call, perubahan
+          OWNER_IDS, atau perubahan VPS
+          production dari halaman ini.
+        </p>
+      </div>
+
+
+      <section className="opsLayout">
+        <section className="card cardTable">
+          <div className="tableToolbar">
+            <div className="panelHeading">
+              <div>
+                <p className="eyebrow">
+                  CONFIG REGISTRY
+                </p>
+
+                <h2>
+                  Daftar Config
+                </h2>
               </div>
-            )}
+            </div>
 
-            {configs.map(
-              (config) => (
-                <div
-                  className="moduleRow"
-                  key={
-                    config.legacy_admin_id
-                  }
-                >
-                  <div>
-                    <strong>
-                      Legacy Admin ID:{" "}
-                      {config.legacy_admin_id}
-                    </strong>
+            <span className="panelMeta">
+              {configs.length} config
+            </span>
+          </div>
 
-                    <span>
-                      Price entries:{" "}
-                      {config.prices.length}
-                    </span>
+          <div className="dataTableWrap">
+            <table className="dataTable">
+              <thead>
+                <tr>
+                  <th>
+                    Legacy Admin
+                  </th>
 
-                    <span>
-                      Image:{" "}
-                      {config.image_file_id
-                        ? "configured"
-                        : "-"}
-                    </span>
+                  <th>
+                    Price Entries
+                  </th>
 
-                    <span>
-                      Legacy updated:{" "}
-                      {dateTime(
-                        config
-                          .legacy_updated_at
-                      )}
-                    </span>
-                  </div>
+                  <th>
+                    Image
+                  </th>
 
-                  <div className="botActions">
-                    <button
+                  <th>
+                    Legacy Updated
+                  </th>
+
+                  <th>
+                    Aksi
+                  </th>
+                </tr>
+              </thead>
+
+              <tbody>
+                {configs.length === 0 && (
+                  <tr>
+                    <td colSpan={5}>
+                      <div className="emptyState">
+                        <strong>
+                          VCS Config tidak ditemukan.
+                        </strong>
+
+                        <span>
+                          Tidak ada konfigurasi
+                          legacy yang bisa diedit dari
+                          halaman ini.
+                        </span>
+                      </div>
+                    </td>
+                  </tr>
+                )}
+
+                {configs.map(
+                  (config) => (
+                    <tr
                       className={
-                        "secondaryButton "
-                        + "smallButton"
+                        selected?.legacy_admin_id ===
+                          config.legacy_admin_id
+                          ? "isSelected"
+                          : undefined
                       }
-                      onClick={() =>
-                        fillForm(
-                          config
-                        )
+                      key={
+                        config.legacy_admin_id
                       }
                     >
-                      Edit
-                    </button>
-                  </div>
-                </div>
-              )
-            )}
+                      <td>
+                        <strong>
+                          Legacy Admin #
+                          {config.legacy_admin_id}
+                        </strong>
+                      </td>
+
+                      <td data-align="right">
+                        {config.prices.length}
+                      </td>
+
+                      <td>
+                        {config.image_file_id
+                          ? (
+                              <span
+                                className="mono breakable"
+                              >
+                                {config.image_file_id}
+                              </span>
+                            )
+                          : (
+                              <span className="muted">
+                                -
+                              </span>
+                            )}
+                      </td>
+
+                      <td>
+                        {dateTime(
+                          config.legacy_updated_at
+                        )}
+                      </td>
+
+                      <td>
+                        <div className="botActions">
+                          <button
+                            className="secondaryButton smallButton"
+                            onClick={() =>
+                              fillForm(
+                                config
+                              )
+                            }
+                            type="button"
+                          >
+                            Edit
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                )}
+              </tbody>
+            </table>
           </div>
         </section>
 
-        <section className="card">
-          <p className="eyebrow">
-            EDIT CONFIG
-          </p>
+
+        <section className="card cardDense">
+          <div className="panelHeading">
+            <div>
+              <p className="eyebrow">
+                EDIT CONFIG
+              </p>
+
+              <h2>
+                {selected
+                  ? `Legacy Admin #${selected.legacy_admin_id}`
+                  : "Legacy Admin"}
+              </h2>
+            </div>
+          </div>
 
           {!selected ? (
-            <p className="muted">
-              Pilih VCS Config.
-            </p>
+            <div className="emptyState">
+              <strong>
+                Pilih VCS Config.
+              </strong>
+
+              <span>
+                Daftar config di samping dapat
+                dipilih untuk diedit.
+              </span>
+            </div>
           ) : (
             <>
-              <h2>
-                Legacy Admin{" "}
-                #{selected.legacy_admin_id}
-              </h2>
+              <div className="moduleList">
+                <div className="moduleRow">
+                  <span>
+                    Legacy Admin ID
+                  </span>
+
+                  <strong className="mono">
+                    {selected.legacy_admin_id}
+                  </strong>
+                </div>
+
+                <div className="moduleRow">
+                  <span>
+                    Price Entries
+                  </span>
+
+                  <strong>
+                    {selected.prices.length}
+                  </strong>
+                </div>
+
+                <div className="moduleRow">
+                  <span>
+                    Legacy Updated
+                  </span>
+
+                  <strong>
+                    {dateTime(
+                      selected.legacy_updated_at
+                    )}
+                  </strong>
+                </div>
+
+                <div className="moduleRow">
+                  <span>
+                    Web Updated
+                  </span>
+
+                  <strong>
+                    {dateTime(
+                      selected.updated_at
+                    )}
+                  </strong>
+                </div>
+              </div>
 
               <form
-                className="adminForm"
+                className="adminForm adminFormDense"
                 onSubmit={submit}
               >
                 <label>
@@ -544,16 +671,7 @@ export default function PaymentVsConfigPage() {
                       e.target.value
                     )
                   }
-                  rows={8}
-                  style={{
-                    width: "100%",
-                    padding: "12px 13px",
-                    border:
-                      "1px solid #e2e8f0",
-                    borderRadius: "10px",
-                    resize: "vertical",
-                    font: "inherit",
-                  }}
+                  rows={6}
                 />
 
                 <label>
@@ -561,6 +679,7 @@ export default function PaymentVsConfigPage() {
                 </label>
 
                 <input
+                  className="monoField"
                   value={imageFileId}
                   onChange={(e) =>
                     setImageFileId(
@@ -577,6 +696,7 @@ export default function PaymentVsConfigPage() {
                 </label>
 
                 <textarea
+                  className="monoField"
                   value={pricesJson}
                   onChange={(e) =>
                     setPricesJson(
@@ -584,25 +704,20 @@ export default function PaymentVsConfigPage() {
                     )
                   }
                   rows={14}
-                  style={{
-                    width: "100%",
-                    padding: "12px 13px",
-                    border:
-                      "1px solid #e2e8f0",
-                    borderRadius: "10px",
-                    resize: "vertical",
-                    fontFamily:
-                      "monospace",
-                  }}
                 />
 
-                <p className="muted">
-                  Struktur legacy dipertahankan.
-                  Root JSON wajib berupa array.
-                  Jangan mengubah bentuk entry
-                  jika belum memahami fungsi
-                  config lama tersebut.
-                </p>
+                <div className="noteBox">
+                  <strong>
+                    Struktur legacy dipertahankan
+                  </strong>
+
+                  <p>
+                    Root JSON wajib berupa array.
+                    Jangan mengubah bentuk entry
+                    jika belum memahami fungsi
+                    config lama tersebut.
+                  </p>
+                </div>
 
                 <label>
                   Alasan perubahan
@@ -621,24 +736,18 @@ export default function PaymentVsConfigPage() {
                     "Jangan masukkan token "
                     + "atau secret."
                   }
-                  style={{
-                    width: "100%",
-                    padding: "12px 13px",
-                    border:
-                      "1px solid #e2e8f0",
-                    borderRadius: "10px",
-                    resize: "vertical",
-                    font: "inherit",
-                  }}
                 />
 
-                <button
-                  disabled={saving}
-                >
-                  {saving
-                    ? "Menyimpan..."
-                    : "Simpan VCS Config"}
-                </button>
+                <div className="formActions">
+                  <button
+                    disabled={saving}
+                    type="submit"
+                  >
+                    {saving
+                      ? "Menyimpan..."
+                      : "Simpan VCS Config"}
+                  </button>
+                </div>
               </form>
             </>
           )}
