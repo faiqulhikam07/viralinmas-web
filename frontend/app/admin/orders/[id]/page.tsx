@@ -9,6 +9,7 @@ import { AppShell } from "@/components/app-shell";
 import { AuthUser, getMe } from "@/lib/api";
 import {
   CommerceOrder,
+  OrderStatus,
   cancelOrder,
   getOrder,
   rupiah,
@@ -22,6 +23,18 @@ import {
 function dateTime(value: string | null) {
   if (!value) return "-";
   return new Date(value).toLocaleString("id-ID");
+}
+
+function statusPill(status: OrderStatus): string {
+  if (status === "PAID") return "online";
+  if (status === "DRAFT" || status === "AWAITING_PAYMENT") return "pending";
+  return "offline";
+}
+
+function paymentStatusPill(status: CommercePayment["status"]): string {
+  if (status === "PAID") return "online";
+  if (status === "INITIATED" || status === "PENDING") return "pending";
+  return "offline";
 }
 
 export default function AdminOrderDetailPage({
@@ -110,149 +123,320 @@ export default function AdminOrderDetailPage({
     <AppShell user={user} title="Order Detail" subtitle="Snapshot quote commerce">
       {error && (
         <div className="errorBox" role="alert">
-          {error}{" "}
-          <Link href="/admin/orders" className="secondaryButton smallButton">
-            Kembali
-          </Link>
+          {error}
         </div>
       )}
-      {success && <div className="successBox">{success}</div>}
+      {success && (
+        <div className="successBox" role="status">
+          {success}
+        </div>
+      )}
 
       {order && (
         <>
-          <section className="card dashboardSection">
-            <p className="eyebrow">ORDER {order.order_reference}</p>
-            <h2>
-              {order.status} · {rupiah(order.total_amount)}
-            </h2>
-            <div className="moduleList">
-              <div className="moduleRow">
-                <span>Reference</span>
-                <strong>{order.order_reference}</strong>
+          <section className="pageHeaderRow">
+            <div>
+              <p className="eyebrow">COMMERCE / ORDER</p>
+              <h1 className="mono">{order.order_reference}</h1>
+              <p className="muted">
+                {order.status} · {rupiah(order.total_amount)}
+              </p>
+            </div>
+          </section>
+
+          <section className="inlineStats">
+            <div className="inlineStat">
+              <span>Status</span>
+              <strong>{order.status}</strong>
+            </div>
+            <div className="inlineStat">
+              <span>Subtotal</span>
+              <strong>{rupiah(order.subtotal_amount)}</strong>
+            </div>
+            <div className="inlineStat isSuccess">
+              <span>Total</span>
+              <strong>{rupiah(order.total_amount)}</strong>
+            </div>
+            <div className="inlineStat">
+              <span>Dibuat</span>
+              <strong>{dateTime(order.created_at)}</strong>
+            </div>
+          </section>
+
+          <section className="opsSplit">
+            <section className="card cardDense">
+              <div className="panelHeading">
+                <div>
+                  <p className="eyebrow">ORDER</p>
+                  <h2>Identitas Order</h2>
+                </div>
+                <span
+                  className={`pill tableBadge ${statusPill(order.status)}`}
+                >
+                  {order.status}
+                </span>
               </div>
-              <div className="moduleRow">
-                <span>Customer</span>
-                <strong>
+
+              <div className="moduleList">
+                <div className="moduleRow">
+                  <span>Reference</span>
+                  <strong className="mono">{order.order_reference}</strong>
+                </div>
+                <div className="moduleRow">
+                  <span>Status</span>
+                  <span
+                    className={`pill tableBadge ${statusPill(order.status)}`}
+                  >
+                    {order.status}
+                  </span>
+                </div>
+                <div className="moduleRow">
+                  <span>Customer</span>
                   <Link
                     href={`/admin/customers/${order.customer.id}`}
+                    className="secondaryButton smallButton"
                   >
                     #{order.customer.id} ·{" "}
                     {order.customer.telegram_username
                       ? `@${order.customer.telegram_username}`
                       : `Telegram ${order.customer.telegram_user_id}`}
                   </Link>
-                </strong>
-              </div>
-              <div className="moduleRow">
-                <span>Status</span>
-                <strong>{order.status}</strong>
-              </div>
-              <div className="moduleRow">
-                <span>Subtotal / Total ({order.currency})</span>
-                <strong>
-                  {rupiah(order.subtotal_amount)} / {rupiah(order.total_amount)}
-                </strong>
-              </div>
-              <div className="moduleRow">
-                <span>Dibuat</span>
-                <strong>{dateTime(order.created_at)}</strong>
-              </div>
-              <div className="moduleRow">
-                <span>Disubmit</span>
-                <strong>{dateTime(order.submitted_at)}</strong>
-              </div>
-              <div className="moduleRow">
-                <span>Dibatalkan</span>
-                <strong>{dateTime(order.cancelled_at)}</strong>
-              </div>
-            </div>
-
-            {isOwner && order.status === "DRAFT" && (
-              <div className="botActions" style={{ marginTop: "12px" }}>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => runTransition(submitOrder, "Order disubmit ke AWAITING_PAYMENT.")}
-                >
-                  Submit ke Pembayaran
-                </button>
-                <button
-                  type="button"
-                  className="secondaryButton"
-                  disabled={busy}
-                  onClick={() => runTransition(cancelOrder, "Order dibatalkan.")}
-                >
-                  Batalkan Order
-                </button>
-              </div>
-            )}
-            {isOwner && order.status === "AWAITING_PAYMENT" && (
-              <div className="botActions" style={{ marginTop: "12px" }}>
-                <button
-                  type="button"
-                  className="secondaryButton"
-                  disabled={busy}
-                  onClick={() => runTransition(cancelOrder, "Order dibatalkan.")}
-                >
-                  Batalkan Order
-                </button>
-              </div>
-            )}
-          </section>
-
-          <section className="card dashboardSection">
-            <p className="eyebrow">ITEM SNAPSHOT (IMMUTABLE)</p>
-            <h2>Items ({order.items.length})</h2>
-            <div className="moduleList">
-              {order.items.map((item) => (
-                <div className="moduleRow" key={item.id}>
-                  <div>
-                    <strong>
-                      {item.product_name} / {item.plan_name} / {item.offer_name}
-                    </strong>
-                    <span>
-                      /{item.product_slug} /{item.plan_slug} /{item.offer_slug} ·{" "}
-                      {item.offer_type} · {item.quantity} × {rupiah(item.unit_amount)}
-                    </span>
-                  </div>
-                  <strong>{rupiah(item.line_total)}</strong>
                 </div>
-              ))}
-            </div>
-          </section>
-
-          <section className="card dashboardSection">
-            <p className="eyebrow">PAYMENT HISTORY (READ-ONLY)</p>
-            <h2>Payments ({payments.length})</h2>
-            <div className="moduleList">
-              {payments.length === 0 && (
                 <div className="moduleRow">
-                  <span className="muted">Belum ada payment untuk order ini.</span>
+                  <span>Currency</span>
+                  <strong className="mono">{order.currency}</strong>
                 </div>
-              )}
-              {payments.map((payment) => (
-                <div className="moduleRow" key={payment.id}>
+                <div className="moduleRow">
+                  <span>Subtotal / Total</span>
+                  <strong className="mono">
+                    {rupiah(order.subtotal_amount)} / {rupiah(order.total_amount)}
+                  </strong>
+                </div>
+              </div>
+            </section>
+
+            <section className="card cardDense">
+              <div className="panelHeading">
+                <div>
+                  <p className="eyebrow">TIMELINE</p>
+                  <h2>Waktu Order</h2>
+                </div>
+              </div>
+
+              <div className="moduleList">
+                <div className="moduleRow">
+                  <span>Dibuat</span>
+                  <strong className="muted">{dateTime(order.created_at)}</strong>
+                </div>
+                <div className="moduleRow">
+                  <span>Disubmit</span>
+                  <strong className="muted">
+                    {dateTime(order.submitted_at)}
+                  </strong>
+                </div>
+                <div className="moduleRow">
+                  <span>Dibatalkan</span>
+                  <strong className="muted">
+                    {dateTime(order.cancelled_at)}
+                  </strong>
+                </div>
+              </div>
+            </section>
+          </section>
+
+          {isOwner &&
+            (order.status === "DRAFT" ||
+              order.status === "AWAITING_PAYMENT") && (
+              <section className="card cardDense">
+                <div className="panelHeading">
                   <div>
-                    <strong>{payment.payment_reference}</strong>
-                    <span>
-                      {payment.status} · {payment.provider_code} ·{" "}
-                      {rupiah(payment.amount)} · {dateTime(payment.created_at)}
-                    </span>
+                    <p className="eyebrow">AKSI ORDER</p>
+                    <h2>Transisi Status</h2>
                   </div>
-                  <Link
-                    href={`/admin/payments/${encodeURIComponent(payment.payment_reference)}`}
-                    className="secondaryButton smallButton"
-                  >
-                    Detail
-                  </Link>
+                  <span className="panelMeta">OWNER only</span>
                 </div>
-              ))}
+
+                {order.status === "DRAFT" && (
+                  <div className="botActions">
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() =>
+                        runTransition(
+                          submitOrder,
+                          "Order disubmit ke AWAITING_PAYMENT."
+                        )
+                      }
+                    >
+                      Submit ke Pembayaran
+                    </button>
+                  </div>
+                )}
+
+                <div className="adminForm adminFormDense dangerZone">
+                  <label>Batalkan Order</label>
+                  <p className="fieldHint">
+                    Order yang dibatalkan tidak dapat dilanjutkan kembali.
+                  </p>
+                  <button
+                    type="button"
+                    className="dangerButton"
+                    disabled={busy}
+                    onClick={() =>
+                      runTransition(cancelOrder, "Order dibatalkan.")
+                    }
+                  >
+                    {busy ? "Memproses..." : "Batalkan Order"}
+                  </button>
+                </div>
+              </section>
+            )}
+
+          <section className="card cardTable">
+            <div className="tableToolbar">
+              <div className="panelHeading">
+                <div>
+                  <p className="eyebrow">ITEM SNAPSHOT (IMMUTABLE)</p>
+                  <h2>Items</h2>
+                </div>
+                <span className="panelMeta">{order.items.length} item</span>
+              </div>
+            </div>
+
+            <div className="dataTableWrap">
+              <table className="dataTable">
+                <thead>
+                  <tr>
+                    <th>Product</th>
+                    <th>Plan</th>
+                    <th>Offer</th>
+                    <th data-align="right">Qty</th>
+                    <th data-align="right">Unit</th>
+                    <th data-align="right">Line Total</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {order.items.length === 0 && (
+                    <tr>
+                      <td colSpan={6}>
+                        <div className="emptyState">
+                          <strong>Belum ada item.</strong>
+                          <span>Order ini belum memiliki item snapshot.</span>
+                        </div>
+                      </td>
+                    </tr>
+                  )}
+
+                  {order.items.map((item) => (
+                    <tr key={item.id}>
+                      <td>
+                        <strong>{item.product_name}</strong>
+                        <small className="mono">/{item.product_slug}</small>
+                      </td>
+                      <td>
+                        <strong>{item.plan_name}</strong>
+                        <small className="mono">/{item.plan_slug}</small>
+                      </td>
+                      <td>
+                        <strong>{item.offer_name}</strong>
+                        <small>
+                          {item.offer_type} · <span className="mono">/{item.offer_slug}</span>
+                        </small>
+                      </td>
+                      <td data-align="right" className="mono">
+                        {item.quantity}
+                      </td>
+                      <td data-align="right" className="mono">
+                        {rupiah(item.unit_amount)}
+                      </td>
+                      <td data-align="right" className="mono">
+                        {rupiah(item.line_total)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           </section>
 
-          <Link href="/admin/orders" className="secondaryButton">
-            Kembali ke Orders
-          </Link>
+          <section className="card cardTable">
+            <div className="tableToolbar">
+              <div className="panelHeading">
+                <div>
+                  <p className="eyebrow">PAYMENT HISTORY (READ-ONLY)</p>
+                  <h2>Payments</h2>
+                </div>
+                <span className="panelMeta">{payments.length} item</span>
+              </div>
+            </div>
+
+            <div className="dataTableWrap">
+              <table className="dataTable">
+                <thead>
+                  <tr>
+                    <th>Reference</th>
+                    <th>Provider</th>
+                    <th data-align="right">Amount</th>
+                    <th>Status</th>
+                    <th>Dibuat</th>
+                    <th>Aksi</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {payments.length === 0 && (
+                    <tr>
+                      <td colSpan={6}>
+                        <div className="emptyState">
+                          <strong>Belum ada payment.</strong>
+                          <span>Belum ada payment untuk order ini.</span>
+                        </div>
+                      </td>
+                    </tr>
+                  )}
+
+                  {payments.map((payment) => (
+                    <tr key={payment.id}>
+                      <td>
+                        <strong className="mono">
+                          {payment.payment_reference}
+                        </strong>
+                      </td>
+                      <td className="muted">{payment.provider_code}</td>
+                      <td data-align="right" className="mono">
+                        {rupiah(payment.amount)}
+                      </td>
+                      <td>
+                        <span
+                          className={`pill tableBadge ${paymentStatusPill(payment.status)}`}
+                        >
+                          {payment.status}
+                        </span>
+                      </td>
+                      <td className="muted">{dateTime(payment.created_at)}</td>
+                      <td>
+                        <div className="botActions">
+                          <Link
+                            href={`/admin/payments/${encodeURIComponent(payment.payment_reference)}`}
+                            className="secondaryButton smallButton"
+                          >
+                            Detail
+                          </Link>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <div className="botActions">
+            <Link href="/admin/orders" className="secondaryButton">
+              Kembali ke Orders
+            </Link>
+          </div>
         </>
       )}
     </AppShell>

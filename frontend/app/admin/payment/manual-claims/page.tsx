@@ -36,6 +36,18 @@ function rupiah(value: number) {
   }).format(value);
 }
 
+function claimStatusClass(status: string) {
+  if (status === "completed") return "completed";
+  if (status === "pending") return "pending";
+  if (status === "processing") return "processing";
+  if (status === "cancelled") return "cancelled";
+  return "neutral";
+}
+
+function claimIsQuiet(status: string) {
+  return status === "completed" || status === "cancelled";
+}
+
 export default function ManualClaimsPage() {
   const router = useRouter();
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -213,36 +225,184 @@ export default function ManualClaimsPage() {
     );
   }
 
+  const pendingCount = claims.filter((c) => c.status === "pending").length;
+  const processingCount = claims.filter((c) => c.status === "processing").length;
+  const completedCount = claims.filter((c) => c.status === "completed").length;
+
   return (
     <AppShell
       user={user}
       title="Manual Claims"
       subtitle="OWNER only · lifecycle backend canonical"
     >
-      {error && <div className="errorBox">{error}</div>}
+      {error && (
+        <div className="errorBox" role="alert">
+          {error}
+        </div>
+      )}
       {success && (
-        <div
-          style={{
-            marginBottom: "18px",
-            padding: "12px 14px",
-            border: "1px solid #bbf7d0",
-            borderRadius: "10px",
-            background: "#f0fdf4",
-            color: "#166534",
-            fontSize: "13px",
-          }}
-        >
+        <div className="successBox" role="status">
           {success}
         </div>
       )}
 
-      <section className="grid">
-        <section className="card">
-          <p className="eyebrow">CREATE CLAIM</p>
-          <h2>Buat Manual Claim</h2>
-          <form className="adminForm" onSubmit={submitCreate}>
-            <label>Package</label>
+      <section className="pageHeaderRow">
+        <div>
+          <p className="eyebrow">PAYMENT / MANUAL CLAIMS</p>
+          <h1>Manual Claims</h1>
+          <p className="muted">
+            Klaim manual untuk atribusi pembayaran. Lifecycle dikanonikan oleh
+            backend; frontend hanya membuat dan meredeem.
+          </p>
+        </div>
+      </section>
+
+      <section className="inlineStats">
+        <div className="inlineStat">
+          <span>Total</span>
+          <strong>{claims.length}</strong>
+        </div>
+        <div className="inlineStat isWarning">
+          <span>Pending</span>
+          <strong>{pendingCount}</strong>
+        </div>
+        <div className="inlineStat isWarning">
+          <span>Processing</span>
+          <strong>{processingCount}</strong>
+        </div>
+        <div className="inlineStat isSuccess">
+          <span>Completed</span>
+          <strong>{completedCount}</strong>
+        </div>
+      </section>
+
+      <section className="card cardTable">
+        <div className="tableToolbar">
+          <div className="panelHeading">
+            <div>
+              <p className="eyebrow">CLAIMS</p>
+              <h2>Daftar Claim</h2>
+            </div>
+            <span className="panelMeta">{claims.length} item</span>
+          </div>
+
+          <form className="toolbarForm" onSubmit={applyFilter}>
+            <label className="toolbarField">
+              <span>Search</span>
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Claim code, paket, transaction..."
+              />
+            </label>
+            <label className="toolbarField">
+              <span>Status</span>
+              <Select
+                value={statusFilter}
+                onChange={setStatusFilter}
+                options={[
+                  { value: "", label: "Semua" },
+                  { value: "pending", label: "Pending" },
+                  { value: "processing", label: "Processing" },
+                  { value: "completed", label: "Completed" },
+                  { value: "cancelled", label: "Cancelled" },
+                ]}
+              />
+            </label>
+            <button type="submit">Terapkan Filter</button>
+          </form>
+        </div>
+
+        <div className="dataTableWrap">
+          <table className="dataTable">
+            <thead>
+              <tr>
+                <th>Claim Code</th>
+                <th>Paket</th>
+                <th data-align="right">Amount</th>
+                <th>User</th>
+                <th>Transaction</th>
+                <th>Status</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              {claims.length === 0 && (
+                <tr>
+                  <td colSpan={7}>
+                    <div className="emptyState">
+                      <strong>Claim tidak ditemukan.</strong>
+                      <span>
+                        Buat claim baru atau ubah filter untuk melihat claim
+                        lain.
+                      </span>
+                    </div>
+                  </td>
+                </tr>
+              )}
+
+              {claims.map((claim) => (
+                <tr
+                  className={claimIsQuiet(claim.status) ? "isQuiet" : undefined}
+                  key={claim.claim_code}
+                >
+                  <td>
+                    <strong className="mono">{claim.claim_code}</strong>
+                  </td>
+
+                  <td className="muted">{claim.package_name_snapshot}</td>
+
+                  <td data-align="right" className="mono">
+                    {rupiah(claim.amount)}
+                  </td>
+
+                  <td className="mono muted">
+                    {claim.claimed_user_id ?? "-"}
+                  </td>
+
+                  <td className="mono muted">
+                    {claim.transaction_code ?? "-"}
+                  </td>
+
+                  <td>
+                    <span
+                      className={`pill tableBadge ${claimStatusClass(claim.status)}`}
+                    >
+                      {claim.status}
+                    </span>
+                  </td>
+
+                  <td>
+                    <div className="botActions">
+                      <Link
+                        href={`/admin/payment/manual-claims/${encodeURIComponent(claim.claim_code)}`}
+                        className="secondaryButton smallButton"
+                      >
+                        Detail / Redeem
+                      </Link>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="opsSplit">
+        <section className="card cardDense">
+          <div className="panelHeading">
+            <div>
+              <p className="eyebrow">CREATE CLAIM</p>
+              <h2>Buat Manual Claim</h2>
+            </div>
+          </div>
+
+          <form className="adminForm adminFormDense" onSubmit={submitCreate}>
+            <label htmlFor="manual-claim-package">Package</label>
             <Select
+              id="manual-claim-package"
               value={pkgId}
               onChange={setPkgId}
               options={[
@@ -253,149 +413,118 @@ export default function ManualClaimsPage() {
                 })),
               ]}
             />
-            <label>Amount (IDR)</label>
+
+            <label htmlFor="manual-claim-amount">Amount (IDR)</label>
             <input
+              id="manual-claim-amount"
               type="number"
               min="0"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
             />
-            <label>Customer Note (opsional)</label>
+
+            <label htmlFor="manual-claim-note">Customer Note (opsional)</label>
             <input
+              id="manual-claim-note"
               value={note}
               onChange={(e) => setNote(e.target.value)}
               maxLength={500}
             />
-            <button disabled={busy}>
+
+            <button type="submit" disabled={busy}>
               {busy ? "Memproses..." : "Buat Claim"}
             </button>
           </form>
+
           {created && (
-            <div className="moduleList" style={{ marginTop: "12px" }}>
+            <div className="moduleList">
               <div className="moduleRow">
                 <span>Claim Code</span>
-                <strong>{created.claim.claim_code}</strong>
+                <strong className="mono">{created.claim.claim_code}</strong>
               </div>
               <div className="moduleRow">
                 <span>Status</span>
-                <strong>{created.claim.status}</strong>
+                <span
+                  className={`pill tableBadge ${claimStatusClass(created.claim.status)}`}
+                >
+                  {created.claim.status}
+                </span>
               </div>
             </div>
           )}
         </section>
 
-        <section className="card">
-          <p className="eyebrow">REDEEM CLAIM</p>
-          <h2>Redeem ke User</h2>
-          <form className="adminForm" onSubmit={submitRedeem}>
-            <label>Claim Code</label>
+        <section className="card cardDense">
+          <div className="panelHeading">
+            <div>
+              <p className="eyebrow">REDEEM CLAIM</p>
+              <h2>Redeem ke User</h2>
+            </div>
+          </div>
+
+          <form className="adminForm adminFormDense" onSubmit={submitRedeem}>
+            <label htmlFor="redeem-code">Claim Code</label>
             <input
+              id="redeem-code"
+              className="mono"
               value={redeemCode}
               onChange={(e) => setRedeemCode(e.target.value)}
               placeholder="WCL-..."
             />
-            <label>Target User ID</label>
+
+            <label htmlFor="redeem-user">Target User ID</label>
             <input
+              id="redeem-user"
               type="number"
               value={redeemUser}
               onChange={(e) => setRedeemUser(e.target.value)}
             />
-            <label>Ketik REDEEM untuk konfirmasi</label>
+
+            <label htmlFor="redeem-confirm">Ketik REDEEM untuk konfirmasi</label>
             <input
+              id="redeem-confirm"
+              className="confirmInput"
               value={redeemConfirm}
               onChange={(e) => setRedeemConfirm(e.target.value)}
               placeholder="REDEEM"
               autoComplete="off"
             />
-            <button disabled={redeemBusy || redeemConfirm !== "REDEEM"}>
+
+            <button type="submit" disabled={redeemBusy || redeemConfirm !== "REDEEM"}>
               {redeemBusy ? "Memproses..." : "Redeem Claim"}
             </button>
           </form>
-          {redeemed && (
-            <div className="moduleList" style={{ marginTop: "12px" }}>
-              <div className="moduleRow">
-                <span>Transaction</span>
-                <strong>
-                  {redeemed.transaction.transaction_code ??
-                    `#${redeemed.transaction.id}`}
-                </strong>
-              </div>
-              <div className="moduleRow">
-                <span>Action</span>
-                <strong>
-                  {redeemed.action.action_type} /{" "}
-                  {redeemed.action.action_status}
-                </strong>
-              </div>
-              <Link
-                href={`/admin/payment/transactions/${redeemed.transaction.id}`}
-                className="secondaryButton smallButton"
-              >
-                Buka Transaksi
-              </Link>
-            </div>
-          )}
-        </section>
-      </section>
 
-      <section className="card dashboardSection">
-        <p className="eyebrow">PENDING / REDEEMABLE</p>
-        <h2>Daftar Claim</h2>
-        <form className="adminForm" onSubmit={applyFilter}>
-          <label>Search</label>
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Claim code, paket, transaction..."
-          />
-          <label>Status</label>
-          <Select
-            value={statusFilter}
-            onChange={setStatusFilter}
-            options={[
-              { value: "", label: "Semua" },
-              { value: "pending", label: "Pending" },
-              { value: "processing", label: "Processing" },
-              { value: "completed", label: "Completed" },
-              { value: "cancelled", label: "Cancelled" },
-            ]}
-          />
-          <button>Terapkan Filter</button>
-        </form>
-        <div className="moduleList" style={{ marginTop: "14px" }}>
-          {claims.length === 0 && (
-            <div className="moduleRow">
-              <span className="muted">Claim tidak ditemukan.</span>
-            </div>
-          )}
-          {claims.map((claim) => (
-            <div className="moduleRow" key={claim.claim_code}>
-              <div>
-                <strong>{claim.claim_code}</strong>
-                <span>
-                  {claim.package_name_snapshot} · {rupiah(claim.amount)}
-                </span>
-                <span>
-                  User: {claim.claimed_user_id ?? "-"} · Tx:{" "}
-                  {claim.transaction_code ?? "-"}
-                </span>
+          {redeemed && (
+            <>
+              <div className="moduleList">
+                <div className="moduleRow">
+                  <span>Transaction</span>
+                  <strong className="mono">
+                    {redeemed.transaction.transaction_code ??
+                      `#${redeemed.transaction.id}`}
+                  </strong>
+                </div>
+                <div className="moduleRow">
+                  <span>Action</span>
+                  <strong>
+                    {redeemed.action.action_type} /{" "}
+                    {redeemed.action.action_status}
+                  </strong>
+                </div>
               </div>
+
               <div className="botActions">
-                <span
-                  className={`pill ${claim.status === "completed" ? "online" : claim.status === "pending" ? "degraded" : "unknown"}`}
-                >
-                  {claim.status}
-                </span>
                 <Link
-                  href={`/admin/payment/manual-claims/${encodeURIComponent(claim.claim_code)}`}
+                  href={`/admin/payment/transactions/${redeemed.transaction.id}`}
                   className="secondaryButton smallButton"
                 >
-                  Detail / Redeem
+                  Buka Transaksi
                 </Link>
               </div>
-            </div>
-          ))}
-        </div>
+            </>
+          )}
+        </section>
       </section>
     </AppShell>
   );

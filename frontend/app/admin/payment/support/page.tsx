@@ -71,7 +71,7 @@ function statusClass(
     return "online";
   }
 
-  return "offline";
+  return "neutral";
 }
 
 
@@ -593,7 +593,7 @@ export default function SupportInboxPage() {
         }
       >
         {error && (
-          <div className="errorBox">
+          <div className="errorBox" role="alert">
             {error}
           </div>
         )}
@@ -601,6 +601,17 @@ export default function SupportInboxPage() {
       </AppShell>
     );
   }
+
+
+  const openCount = tickets.filter(
+    (ticket) => ticket.status === "open"
+  ).length;
+  const repliedCount = tickets.filter(
+    (ticket) => ticket.status === "replied"
+  ).length;
+  const closedCount = tickets.filter(
+    (ticket) => ticket.status === "closed"
+  ).length;
 
 
   return (
@@ -612,205 +623,208 @@ export default function SupportInboxPage() {
         + "/ OWNER + ADMIN"
       }
     >
-      <section
-        className="card dashboardSection"
-      >
-        <p className="eyebrow">
-          OWNER OPERATIONS
-        </p>
-
-        <h2>
-          Payment Support Inbox
-        </h2>
-
-        <p className="muted">
-          OWNER dapat reply / close /
-          reopen. Mutasi diantrikan
-          sebagai Telegram action
-          (planned), bukan pengiriman
-          langsung dari browser.
-        </p>
-
-        <p className="muted">
-          Status queued berbeda dengan
-          delivered. Lihat Telegram
-          Actions untuk status eksekusi
-          worker.
-        </p>
-      </section>
-
       {error && (
-        <div className="errorBox">
+        <div className="errorBox" role="alert">
           {error}
         </div>
       )}
 
-      <section
-        className="card dashboardSection"
-      >
-        <form
-          className="adminForm"
-          onSubmit={applyFilters}
-        >
-          <label>
-            Search
-          </label>
-
-          <input
-            value={searchInput}
-            onChange={(e) =>
-              setSearchInput(
-                e.target.value
-              )
-            }
-            placeholder={
-              "User ID, nama, username, "
-              + "topic, atau message"
-            }
-          />
-
-          <label>
-            Status
-          </label>
-
-          <Select
-            value={statusFilter}
-            onChange={(v) =>
-              setStatusFilter(
-                v === "open" ? "open" : v === "replied" ? "replied" : v === "closed" ? "closed" : ""
-              )
-            }
-            options={[
-              { value: "", label: "Semua Status" },
-              { value: "open", label: "Open" },
-              { value: "replied", label: "Replied" },
-              { value: "closed", label: "Closed" },
-            ]}
-          />
-
-          <button>
-            Terapkan Filter
-          </button>
-        </form>
-
-        <button
-          className="secondaryButton"
-          onClick={resetFilters}
-          style={{
-            marginTop: "10px",
-          }}
-        >
-          Reset Filter
-        </button>
-
-        <p
-          className="muted"
-          style={{
-            marginTop: "12px",
-          }}
-        >
-          Total: {total}
-          {activeSearch
-            ? ` / search: "${activeSearch}"`
-            : ""}
-        </p>
+      <section className="pageHeaderRow">
+        <div>
+          <p className="eyebrow">PAYMENT / SUPPORT</p>
+          <h1>Support Inbox</h1>
+          <p className="muted">
+            Triage tiket support pembayaran. OWNER dapat reply / close / reopen;
+            mutasi diantrikan sebagai Telegram action (planned).
+          </p>
+        </div>
       </section>
 
-      <section className="grid">
-        <section className="card">
-          <p className="eyebrow">
-            INBOX
-          </p>
+      <section className="inlineStats">
+        <div className="inlineStat">
+          <span>Total</span>
+          <strong>{total}</strong>
+        </div>
+        <div className="inlineStat isWarning">
+          <span>Open</span>
+          <strong>{openCount}</strong>
+        </div>
+        <div className="inlineStat isSuccess">
+          <span>Replied</span>
+          <strong>{repliedCount}</strong>
+        </div>
+        <div className="inlineStat">
+          <span>Closed</span>
+          <strong>{closedCount}</strong>
+        </div>
+      </section>
 
-          <h2>
-            Daftar Ticket
-          </h2>
+      <div className="noteBox info">
+        Status <strong>queued</strong> berbeda dengan <strong>delivered</strong>.
+        Balasan disimpan sebagai Telegram action (planned), bukan pengiriman
+        langsung dari browser. Lihat Telegram Actions untuk status eksekusi
+        worker.
+      </div>
 
-          <div className="moduleList">
-            {tickets.length === 0 && (
-              <div className="moduleRow">
-                <span className="muted">
-                  Ticket tidak ditemukan.
-                </span>
+      <section className="opsLayout">
+        <section className="card cardTable">
+          <div className="tableToolbar">
+            <div className="panelHeading">
+              <div>
+                <p className="eyebrow">INBOX</p>
+                <h2>Daftar Ticket</h2>
               </div>
-            )}
+              <span className="panelMeta">{total} ticket</span>
+            </div>
 
-            {tickets.map(
-              (ticket) => (
-                <div
-                  className="moduleRow"
-                  key={ticket.id}
-                >
-                  <div>
-                    <strong>
-                      #{ticket.id}
-                      {" - "}
-                      {ticket.topic}
-                    </strong>
+            <form className="toolbarForm" onSubmit={applyFilters}>
+              <label className="toolbarField">
+                <span>Search</span>
+                <input
+                  value={searchInput}
+                  onChange={(e) =>
+                    setSearchInput(
+                      e.target.value
+                    )
+                  }
+                  placeholder={
+                    "User ID, nama, username, "
+                    + "topic, atau message"
+                  }
+                />
+              </label>
 
-                    <span>
-                      {ticket.first_name}
-                      {ticket.username
-                        ? (
-                            ` / @${ticket.username
-                              .replace(
-                                /^@/,
-                                ""
-                              )}`
-                          )
-                        : ""}
-                    </span>
+              <label className="toolbarField">
+                <span>Status</span>
+                <Select
+                  value={statusFilter}
+                  onChange={(v) =>
+                    setStatusFilter(
+                      v === "open" ? "open" : v === "replied" ? "replied" : v === "closed" ? "closed" : ""
+                    )
+                  }
+                  options={[
+                    { value: "", label: "Semua Status" },
+                    { value: "open", label: "Open" },
+                    { value: "replied", label: "Replied" },
+                    { value: "closed", label: "Closed" },
+                  ]}
+                />
+              </label>
 
-                    <span>
-                      User ID:{" "}
-                      {ticket.user_id}
-                    </span>
+              <button type="submit">
+                Terapkan Filter
+              </button>
 
-                    <span>
-                      {dateTime(
-                        ticket.created_at
-                      )}
-                    </span>
-                  </div>
-
-                  <div className="botActions">
-                    <span
-                      className={`pill ${statusClass(
-                        ticket.status
-                      )}`}
-                    >
-                      {ticket.status}
-                    </span>
-
-                    <button
-                      className={
-                        "secondaryButton "
-                        + "smallButton"
-                      }
-                      onClick={() =>
-                        selectTicket(
-                          ticket
-                        )
-                      }
-                    >
-                      Buka
-                    </button>
-                  </div>
-                </div>
-              )
-            )}
+              <button
+                type="button"
+                className="secondaryButton"
+                onClick={resetFilters}
+              >
+                Reset
+              </button>
+            </form>
           </div>
 
-          <div
-            style={{
-              display: "flex",
-              gap: "10px",
-              marginTop: "14px",
-              alignItems: "center",
-            }}
-          >
+          <div className="dataTableWrap">
+            <table className="dataTable">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Topic</th>
+                  <th>User</th>
+                  <th>Dibuat</th>
+                  <th>Status</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                {tickets.length === 0 && (
+                  <tr>
+                    <td colSpan={6}>
+                      <div className="emptyState">
+                        <strong>Ticket tidak ditemukan.</strong>
+                        <span>
+                          {activeSearch
+                            ? `Tidak ada hasil untuk "${activeSearch}".`
+                            : "Belum ada ticket pada filter ini."}
+                        </span>
+                      </div>
+                    </td>
+                  </tr>
+                )}
+
+                {tickets.map(
+                  (ticket) => (
+                    <tr
+                      className={
+                        selected?.id === ticket.id
+                          ? "isSelected"
+                          : ticket.status === "closed"
+                            ? "isQuiet"
+                            : undefined
+                      }
+                      key={ticket.id}
+                    >
+                      <td className="mono muted">
+                        #{ticket.id}
+                      </td>
+
+                      <td>
+                        <strong>{ticket.topic}</strong>
+                      </td>
+
+                      <td>
+                        <strong>
+                          {ticket.first_name ?? "-"}
+                        </strong>
+                        <small>
+                          {ticket.username
+                            ? `@${ticket.username.replace(/^@/, "")}`
+                            : `User ID: ${ticket.user_id}`}
+                        </small>
+                      </td>
+
+                      <td className="muted">
+                        {dateTime(ticket.created_at)}
+                      </td>
+
+                      <td>
+                        <span
+                          className={`pill tableBadge ${statusClass(
+                            ticket.status
+                          )}`}
+                        >
+                          {ticket.status}
+                        </span>
+                      </td>
+
+                      <td>
+                        <div className="botActions">
+                          <button
+                            className="secondaryButton smallButton"
+                            onClick={() =>
+                              selectTicket(
+                                ticket
+                              )
+                            }
+                            type="button"
+                          >
+                            Buka
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="tableFooter">
             <button
-              className="secondaryButton"
+              className="secondaryButton smallButton"
               disabled={offset === 0}
               onClick={() =>
                 changePage(
@@ -824,7 +838,7 @@ export default function SupportInboxPage() {
               Sebelumnya
             </button>
 
-            <span className="muted">
+            <span>
               {total === 0
                 ? "0 ticket"
                 : `${offset + 1}-${Math.min(
@@ -834,7 +848,7 @@ export default function SupportInboxPage() {
             </span>
 
             <button
-              className="secondaryButton"
+              className="secondaryButton smallButton"
               disabled={
                 offset + PAGE_SIZE >= total
               }
@@ -849,76 +863,58 @@ export default function SupportInboxPage() {
           </div>
         </section>
 
-        <section className="card">
-          <p className="eyebrow">
-            TICKET DETAIL
-          </p>
+        <section className="card cardDense">
+          <div className="panelHeading">
+            <div>
+              <p className="eyebrow">TICKET DETAIL</p>
+              <h2>
+                {selected ? `Ticket #${selected.id}` : "Ticket Detail"}
+              </h2>
+            </div>
+            {selected && (
+              <span
+                className={`pill tableBadge ${statusClass(
+                  selected.status
+                )}`}
+              >
+                {selected.status}
+              </span>
+            )}
+          </div>
 
           {!selected ? (
-            <p className="muted">
-              Pilih ticket dari inbox.
-            </p>
+            <div className="emptyState">
+              <strong>Pilih ticket dari inbox.</strong>
+              <span>Detail pesan dan aksi akan muncul di sini.</span>
+            </div>
           ) : (
             <>
-              <h2>
-                Ticket #{selected.id}
-              </h2>
-
               <div className="moduleList">
                 <div className="moduleRow">
                   <div>
-                    <strong>
-                      User
-                    </strong>
-
-                    <span>
-                      {selected.first_name}
-                    </span>
-
+                    <strong>User</strong>
+                    <span>{selected.first_name ?? "-"}</span>
                     <span>
                       Username:{" "}
                       {selected.username
-                        ? (
-                            `@${selected.username
-                              .replace(
-                                /^@/,
-                                ""
-                              )}`
-                          )
+                        ? `@${selected.username.replace(/^@/, "")}`
                         : "-"}
                     </span>
-
-                    <span>
-                      User ID:{" "}
-                      {selected.user_id}
-                    </span>
+                    <span>User ID: {selected.user_id}</span>
                   </div>
                 </div>
 
                 <div className="moduleRow">
                   <div>
-                    <strong>
-                      Topic
-                    </strong>
-
-                    <span>
-                      {selected.topic}
-                    </span>
+                    <strong>Topic</strong>
+                    <span>{selected.topic}</span>
                   </div>
                 </div>
 
                 <div className="moduleRow">
                   <div>
-                    <strong>
-                      Message
-                    </strong>
-
-                    <span
-                      style={{
-                        whiteSpace:
-                          "pre-wrap",
-                      }}
-                    >
+                    <strong>Message</strong>
+                    <span style={{ whiteSpace: "pre-wrap" }}>
                       {selected.message}
                     </span>
                   </div>
@@ -926,346 +922,151 @@ export default function SupportInboxPage() {
 
                 <div className="moduleRow">
                   <div>
-                    <strong>
-                      Status
-                    </strong>
-
-                    <span>
-                      {selected.status}
-                    </span>
-
-                    <span>
-                      Created:{" "}
-                      {dateTime(
-                        selected.created_at
-                      )}
-                    </span>
-
-                    <span>
-                      Replied:{" "}
-                      {dateTime(
-                        selected.replied_at
-                      )}
-                    </span>
-
+                    <strong>Status</strong>
+                    <span>{selected.status}</span>
+                    <span>Created: {dateTime(selected.created_at)}</span>
+                    <span>Replied: {dateTime(selected.replied_at)}</span>
                     <span>
                       Legacy owner message refs:{" "}
-                      {
-                        selected
-                          .legacy_owner_message_count
-                      }
+                      {selected.legacy_owner_message_count}
                     </span>
                   </div>
                 </div>
               </div>
 
               {actionError && (
-                <div
-                  className="errorBox"
-                  style={{
-                    marginTop:
-                      "12px",
-                  }}
-                >
+                <div className="errorBox" role="alert">
                   {actionError}
                 </div>
               )}
 
               {lastAction && (
-                <div
-                  className="moduleList"
-                  style={{
-                    marginTop:
-                      "12px",
-                  }}
-                >
-                  <div className="moduleRow">
-                    <span>
-                      Hasil aksi
-                    </span>
-
-                    <strong>
-                      {lastAction.replayed
-                        ? "replay (sudah ada)"
-                        : "queued"}
-                    </strong>
-                  </div>
-
-                  {lastAction.action && (
-                    <div className="moduleRow">
-                      <span>
-                        Telegram action
-                      </span>
-
-                      <strong>
-                        #
-                        {
-                          lastAction
-                            .action.id
-                        }{" "}
-                        /{" "}
-                        {
-                          lastAction
-                            .action
-                            .status
-                        }
-                      </strong>
-                    </div>
-                  )}
-
-                  {!lastAction.action && (
-                    <div className="moduleRow">
-                      <span>
-                        Telegram action
-                      </span>
-
-                      <strong>
-                        tanpa outbox
-                        (reopen lokal)
-                      </strong>
-                    </div>
-                  )}
+                <div className="noteBox success">
+                  <strong>
+                    {lastAction.replayed
+                      ? "Replay (sudah ada)"
+                      : "Aksi diantrikan (queued)"}
+                  </strong>
+                  {lastAction.action
+                    ? ` Telegram action #${lastAction.action.id} / ${lastAction.action.status}.`
+                    : " Tanpa outbox (reopen lokal)."}
                 </div>
               )}
 
-              {user &&
-                user.role ===
-                  "OWNER" && (
-                  <>
-                    <form
-                      className="adminForm"
-                      onSubmit={
-                        submitReply
+              {user.role === "OWNER" && (
+                <>
+                  <form
+                    className="adminForm adminFormDense"
+                    onSubmit={submitReply}
+                  >
+                    <label htmlFor="support-reply">Balas Ticket (OWNER)</label>
+                    <textarea
+                      id="support-reply"
+                      value={replyMessage}
+                      onChange={(e) =>
+                        setReplyMessage(e.target.value)
                       }
-                      style={{
-                        marginTop:
-                          "14px",
+                      placeholder="Tulis balasan owner..."
+                      rows={4}
+                      maxLength={3900}
+                    />
+                    <button
+                      type="submit"
+                      disabled={
+                        actionBusy !== null ||
+                        !replyMessage.trim()
+                      }
+                    >
+                      {actionBusy === "reply"
+                        ? "Mengantrikan..."
+                        : "Kirim Balasan"}
+                    </button>
+                    <p className="fieldHint">
+                      Balasan diantrikan sebagai planned Telegram action. Bukan
+                      bukti delivered.
+                    </p>
+                  </form>
+
+                  {selected.status !== "closed" ? (
+                    <form
+                      className="adminForm adminFormDense dangerZone"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        void submitClose();
                       }}
                     >
-                      <label>
-                        Balas Ticket
-                        (OWNER)
+                      <label htmlFor="support-close">
+                        Ketik CLOSE untuk konfirmasi
                       </label>
-
-                      <textarea
-                        value={
-                          replyMessage
+                      <input
+                        id="support-close"
+                        className="confirmInput"
+                        value={closeConfirm}
+                        onChange={(e) =>
+                          setCloseConfirm(e.target.value)
                         }
-                        onChange={(
-                          e
-                        ) =>
-                          setReplyMessage(
-                            e.target
-                              .value
-                          )
-                        }
-                        placeholder="Tulis balasan owner..."
-                        rows={4}
-                        maxLength={
-                          3900
-                        }
-                        style={{
-                          width:
-                            "100%",
-                          padding:
-                            "12px 13px",
-                          border:
-                            "1px solid #e2e8f0",
-                          borderRadius:
-                            "10px",
-                          resize:
-                            "vertical",
-                          font:
-                            "inherit",
-                        }}
+                        placeholder="CLOSE"
+                        autoComplete="off"
                       />
-
                       <button
+                        type="submit"
+                        className="dangerButton"
                         disabled={
-                          actionBusy !==
-                            null ||
-                          !replyMessage.trim()
+                          actionBusy !== null ||
+                          closeConfirm !== "CLOSE"
                         }
                       >
-                        {actionBusy ===
-                        "reply"
-                          ? "Mengantrikan..."
-                          : "Kirim Balasan"}
+                        {actionBusy === "close"
+                          ? "Memproses..."
+                          : "Close Ticket"}
                       </button>
-
-                      <p
-                        className="muted"
-                        style={{
-                          margin: 0,
-                        }}
-                      >
-                        Balasan diantrikan
-                        sebagai planned
-                        Telegram action.
-                        Bukan bukti
-                        delivered.
-                      </p>
                     </form>
-
-                    {selected.status !==
-                      "closed" && (
-                      <div
-                        style={{
-                          marginTop:
-                            "14px",
-                          padding:
-                            "14px",
-                          border:
-                            "1px solid #fecaca",
-                          borderRadius:
-                            "10px",
-                          background:
-                            "#fef2f2",
-                        }}
+                  ) : (
+                    <form
+                      className="adminForm adminFormDense"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        void submitReopen();
+                      }}
+                    >
+                      <label htmlFor="support-reopen">
+                        Ketik REOPEN untuk konfirmasi
+                      </label>
+                      <input
+                        id="support-reopen"
+                        className="confirmInput"
+                        value={reopenConfirm}
+                        onChange={(e) =>
+                          setReopenConfirm(e.target.value)
+                        }
+                        placeholder="REOPEN"
+                        autoComplete="off"
+                      />
+                      <button
+                        type="submit"
+                        className="secondaryButton"
+                        disabled={
+                          actionBusy !== null ||
+                          reopenConfirm !== "REOPEN"
+                        }
                       >
-                        <strong>
-                          Close Ticket
-                        </strong>
+                        {actionBusy === "reopen"
+                          ? "Memproses..."
+                          : "Reopen Ticket"}
+                      </button>
+                    </form>
+                  )}
+                </>
+              )}
 
-                        <input
-                          value={
-                            closeConfirm
-                          }
-                          onChange={(
-                            e
-                          ) =>
-                            setCloseConfirm(
-                              e.target
-                                .value
-                            )
-                          }
-                          placeholder="CLOSE"
-                          autoComplete="off"
-                          style={{
-                            marginTop:
-                              "10px",
-                            width:
-                              "100%",
-                            padding:
-                              "10px 12px",
-                            border:
-                              "1px solid #e2e8f0",
-                            borderRadius:
-                              "8px",
-                          }}
-                        />
-
-                        <button
-                          className="secondaryButton"
-                          disabled={
-                            actionBusy !==
-                              null ||
-                            closeConfirm !==
-                              "CLOSE"
-                          }
-                          onClick={
-                            submitClose
-                          }
-                          style={{
-                            marginTop:
-                              "10px",
-                          }}
-                        >
-                          {actionBusy ===
-                          "close"
-                            ? "Memproses..."
-                            : "Close Ticket"}
-                        </button>
-                      </div>
-                    )}
-
-                    {selected.status ===
-                      "closed" && (
-                      <div
-                        style={{
-                          marginTop:
-                            "14px",
-                          padding:
-                            "14px",
-                          border:
-                            "1px solid #bbf7d0",
-                          borderRadius:
-                            "10px",
-                          background:
-                            "#f0fdf4",
-                        }}
-                      >
-                        <strong>
-                          Reopen Ticket
-                        </strong>
-
-                        <input
-                          value={
-                            reopenConfirm
-                          }
-                          onChange={(
-                            e
-                          ) =>
-                            setReopenConfirm(
-                              e.target
-                                .value
-                            )
-                          }
-                          placeholder="REOPEN"
-                          autoComplete="off"
-                          style={{
-                            marginTop:
-                              "10px",
-                            width:
-                              "100%",
-                            padding:
-                              "10px 12px",
-                            border:
-                              "1px solid #e2e8f0",
-                            borderRadius:
-                              "8px",
-                          }}
-                        />
-
-                        <button
-                          className="secondaryButton"
-                          disabled={
-                            actionBusy !==
-                              null ||
-                            reopenConfirm !==
-                              "REOPEN"
-                          }
-                          onClick={
-                            submitReopen
-                          }
-                          style={{
-                            marginTop:
-                              "10px",
-                          }}
-                        >
-                          {actionBusy ===
-                          "reopen"
-                            ? "Memproses..."
-                            : "Reopen Ticket"}
-                        </button>
-                      </div>
-                    )}
-                  </>
-                )}
-
-              <Link
-                className="secondaryButton"
-                href={
-                  `/admin/payment/users/${selected.user_id}`
-                }
-                style={{
-                  display:
-                    "inline-block",
-                  marginTop: "14px",
-                }}
-              >
-                Buka User Detail
-              </Link>
+              <div className="botActions">
+                <Link
+                  className="secondaryButton smallButton"
+                  href={`/admin/payment/users/${selected.user_id}`}
+                >
+                  Buka User Detail
+                </Link>
+              </div>
             </>
           )}
         </section>

@@ -173,166 +173,219 @@ export default function ManualSalePage() {
       title="Manual Sale"
       subtitle="OWNER only · backend sebagai source of truth"
     >
-      {error && <div className="errorBox">{error}</div>}
+      {error && (
+        <div className="errorBox" role="alert">
+          {error}
+        </div>
+      )}
 
-      <section className="card dashboardSection">
-        <p className="eyebrow">OWNER WORKFLOW</p>
-        <h2>Buat Manual Sale</h2>
-        <p className="muted">
-          Harga/finalisasi dihitung backend. Frontend hanya mengirim user,
-          package, dan amount.
-        </p>
-        <form className="adminForm" onSubmit={submit}>
-          <label>Target User ID (Telegram)</label>
-          <div style={{ display: "flex", gap: "10px" }}>
-            <input
-              type="number"
-              value={userIdInput}
-              onChange={(e) => setUserIdInput(e.target.value)}
-              placeholder="Contoh: 990000001"
-            />
-            <button
-              type="button"
-              className="secondaryButton"
-              onClick={checkUser}
-            >
-              Cek User
-            </button>
-          </div>
-          {userCheck && <p className="muted">{userCheck}</p>}
-
-          <label>Package (pilih dari daftar)</label>
-          <Select
-            value={packageId}
-            onChange={(v) => {
-              setPackageId(v);
-              const pkg = packages.find(
-                (p) => String(p.id) === v
-              );
-              if (pkg && pkg.harga !== null) setAmount(String(pkg.harga));
-            }}
-            options={[
-              { value: "", label: "-- Pilih package --" },
-              ...packages.map((pkg) => ({
-                value: String(pkg.id),
-                label: `#${pkg.id} · ${pkg.nama ?? "Tanpa nama"} · ${rupiah(pkg.harga)}`,
-              })),
-            ]}
-          />
-
-          <label>Amount (IDR)</label>
-          <input
-            type="number"
-            min="0"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            placeholder="50000"
-          />
-
-          <label>Owner Note (opsional)</label>
-          <input
-            value={ownerNote}
-            onChange={(e) => setOwnerNote(e.target.value)}
-            placeholder="Catatan owner"
-            maxLength={500}
-          />
-
-          <label>Proof File ID (opsional)</label>
-          <input
-            value={proofFileId}
-            onChange={(e) => setProofFileId(e.target.value)}
-            placeholder="Telegram file_id bukti"
-            maxLength={500}
-          />
-
-          {selectedPkg && (
-            <div className="moduleList" style={{ marginTop: "12px" }}>
-              <div className="moduleRow">
-                <span>Target</span>
-                <strong>{userIdInput || "-"}</strong>
-              </div>
-              <div className="moduleRow">
-                <span>Package</span>
-                <strong>
-                  {selectedPkg.nama} (#{selectedPkg.id})
-                </strong>
-              </div>
-              <div className="moduleRow">
-                <span>Harga paket</span>
-                <strong>{rupiah(selectedPkg.harga)}</strong>
-              </div>
-              <div className="moduleRow">
-                <span>Amount dikirim</span>
-                <strong>{amount ? rupiah(Number(amount)) : "-"}</strong>
-              </div>
-            </div>
-          )}
-
-          <label
-            style={{ display: "flex", alignItems: "center", gap: "10px" }}
-          >
-            <input
-              type="checkbox"
-              checked={confirmed}
-              onChange={(e) => setConfirmed(e.target.checked)}
-              style={{ width: "auto" }}
-            />
-            Saya OWNER dan menyetujui penjualan manual ini.
-          </label>
-
-          <button disabled={busy || !confirmed}>
-            {busy ? "Memproses..." : "Submit Manual Sale"}
-          </button>
-        </form>
+      <section className="pageHeaderRow">
+        <div>
+          <p className="eyebrow">PAYMENT / MANUAL SALES</p>
+          <h1>Manual Sale</h1>
+          <p className="muted">
+            Harga/finalisasi dihitung backend. Frontend hanya mengirim user,
+            package, dan amount.
+          </p>
+        </div>
       </section>
 
-      {result && (
-        <section className="card dashboardSection">
-          <p className="eyebrow">RESULT</p>
-          <h2>
-            {result.replayed ? "Replay (sudah ada)" : "Manual Sale Berhasil"}
-          </h2>
-          <div className="moduleList">
-            <div className="moduleRow">
-              <span>Request ID</span>
-              <strong>{result.request_id}</strong>
+      <section className="inlineStats">
+        <div className="inlineStat">
+          <span>Target user</span>
+          <strong>{userIdInput || "-"}</strong>
+        </div>
+        <div className="inlineStat">
+          <span>Package</span>
+          <strong>{selectedPkg ? `#${selectedPkg.id}` : "-"}</strong>
+        </div>
+        <div className="inlineStat">
+          <span>Harga paket</span>
+          <strong>{selectedPkg ? rupiah(selectedPkg.harga) : "-"}</strong>
+        </div>
+        <div className="inlineStat isSuccess">
+          <span>Amount dikirim</span>
+          <strong>{amount ? rupiah(Number(amount)) : "-"}</strong>
+        </div>
+      </section>
+
+      <section className="opsLayout">
+        <section className="card cardDense">
+          <div className="panelHeading">
+            <div>
+              <p className="eyebrow">OWNER WORKFLOW</p>
+              <h2>Buat Manual Sale</h2>
             </div>
-            <div className="moduleRow">
-              <span>Transaction</span>
-              <strong>
-                {result.transaction.transaction_code ??
-                  `#${result.transaction.id}`}
-              </strong>
-            </div>
-            <div className="moduleRow">
-              <span>Status transaksi</span>
-              <strong>{result.transaction.status ?? "-"}</strong>
-            </div>
-            <div className="moduleRow">
-              <span>Action</span>
-              <strong>
-                {result.action.action_type} / {result.action.action_status}
-              </strong>
-            </div>
+            <span className="panelMeta">OWNER only</span>
           </div>
-          <div style={{ marginTop: "14px", display: "flex", gap: "10px" }}>
-            <Link
-              href={`/admin/payment/transactions/${result.transaction.id}`}
-              className="secondaryButton"
-            >
-              Buka Transaksi
-            </Link>
-            {result.transaction.user_id && (
-              <Link
-                href={`/admin/payment/users/${result.transaction.user_id}`}
+
+          <div className="noteBox info">
+            <strong>Backend adalah source of truth.</strong>
+            Harga dan finalisasi dihitung backend; frontend hanya mengirim user,
+            package, dan amount.
+          </div>
+
+          <form className="adminForm adminFormDense" onSubmit={submit}>
+            <label htmlFor="manual-sale-user">Target User ID (Telegram)</label>
+            <div className="inputSuffix">
+              <input
+                id="manual-sale-user"
+                type="number"
+                value={userIdInput}
+                onChange={(e) => setUserIdInput(e.target.value)}
+                placeholder="Contoh: 990000001"
+              />
+              <button
+                type="button"
                 className="secondaryButton"
+                onClick={checkUser}
               >
-                Buka User
-              </Link>
-            )}
-          </div>
+                Cek User
+              </button>
+            </div>
+            {userCheck && <p className="fieldHint">{userCheck}</p>}
+
+            <label htmlFor="manual-sale-package">
+              Package (pilih dari daftar)
+            </label>
+            <Select
+              id="manual-sale-package"
+              value={packageId}
+              onChange={(v) => {
+                setPackageId(v);
+                const pkg = packages.find(
+                  (p) => String(p.id) === v
+                );
+                if (pkg && pkg.harga !== null) setAmount(String(pkg.harga));
+              }}
+              options={[
+                { value: "", label: "-- Pilih package --" },
+                ...packages.map((pkg) => ({
+                  value: String(pkg.id),
+                  label: `#${pkg.id} · ${pkg.nama ?? "Tanpa nama"} · ${rupiah(pkg.harga)}`,
+                })),
+              ]}
+            />
+
+            <label htmlFor="manual-sale-amount">Amount (IDR)</label>
+            <input
+              id="manual-sale-amount"
+              type="number"
+              min="0"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              placeholder="50000"
+            />
+
+            <label htmlFor="manual-sale-note">Owner Note (opsional)</label>
+            <input
+              id="manual-sale-note"
+              value={ownerNote}
+              onChange={(e) => setOwnerNote(e.target.value)}
+              placeholder="Catatan owner"
+              maxLength={500}
+            />
+
+            <label htmlFor="manual-sale-proof">Proof File ID (opsional)</label>
+            <input
+              id="manual-sale-proof"
+              value={proofFileId}
+              onChange={(e) => setProofFileId(e.target.value)}
+              placeholder="Telegram file_id bukti"
+              maxLength={500}
+            />
+
+            <label
+              style={{ display: "flex", alignItems: "center", gap: "10px" }}
+            >
+              <input
+                type="checkbox"
+                checked={confirmed}
+                onChange={(e) => setConfirmed(e.target.checked)}
+                style={{ width: "auto" }}
+              />
+              <span>
+                Saya OWNER dan menyetujui penjualan manual ini.
+              </span>
+            </label>
+
+            <button type="submit" disabled={busy || !confirmed}>
+              {busy ? "Memproses..." : "Submit Manual Sale"}
+            </button>
+          </form>
         </section>
-      )}
+
+        <section className="card cardDense">
+          <div className="panelHeading">
+            <div>
+              <p className="eyebrow">RESULT</p>
+              <h2>Hasil Manual Sale</h2>
+            </div>
+            {result && <span className="panelMeta">Transaction</span>}
+          </div>
+
+          {!result ? (
+            <div className="emptyState">
+              <strong>Belum ada hasil.</strong>
+              <span>
+                Submit form untuk melihat transaction dan action yang dibuat.
+              </span>
+            </div>
+          ) : (
+            <>
+              <div className={`noteBox ${result.replayed ? "info" : "success"}`}>
+                <strong>
+                  {result.replayed ? "Replay (sudah ada)" : "Manual Sale Berhasil"}
+                </strong>
+                {result.replayed
+                  ? " Operasi dengan request_id yang sama sudah ada."
+                  : " Transaction dan action berhasil dibuat."}
+              </div>
+
+              <div className="moduleList">
+                <div className="moduleRow">
+                  <span>Request ID</span>
+                  <strong className="mono">{result.request_id}</strong>
+                </div>
+                <div className="moduleRow">
+                  <span>Transaction</span>
+                  <strong className="mono">
+                    {result.transaction.transaction_code ??
+                      `#${result.transaction.id}`}
+                  </strong>
+                </div>
+                <div className="moduleRow">
+                  <span>Status transaksi</span>
+                  <strong>{result.transaction.status ?? "-"}</strong>
+                </div>
+                <div className="moduleRow">
+                  <span>Action</span>
+                  <strong>
+                    {result.action.action_type} / {result.action.action_status}
+                  </strong>
+                </div>
+              </div>
+
+              <div className="botActions">
+                <Link
+                  href={`/admin/payment/transactions/${result.transaction.id}`}
+                  className="secondaryButton smallButton"
+                >
+                  Buka Transaksi
+                </Link>
+                {result.transaction.user_id && (
+                  <Link
+                    href={`/admin/payment/users/${result.transaction.user_id}`}
+                    className="secondaryButton smallButton"
+                  >
+                    Buka User
+                  </Link>
+                )}
+              </div>
+            </>
+          )}
+        </section>
+      </section>
     </AppShell>
   );
 }

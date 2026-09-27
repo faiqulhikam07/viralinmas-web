@@ -207,6 +207,12 @@ function AdminOrdersContent() {
     );
   }
 
+  const draftCount = orders.filter((o) => o.status === "DRAFT").length;
+  const awaitingCount = orders.filter(
+    (o) => o.status === "AWAITING_PAYMENT"
+  ).length;
+  const paidCount = orders.filter((o) => o.status === "PAID").length;
+
   return (
     <AppShell
       user={user}
@@ -218,86 +224,171 @@ function AdminOrdersContent() {
           {error}
         </div>
       )}
-      {success && <div className="successBox">{success}</div>}
+      {success && (
+        <div className="successBox" role="status">
+          {success}
+        </div>
+      )}
 
-      <section className="card dashboardSection">
-        <p className="eyebrow">FILTER</p>
-        <form className="toolbarForm" onSubmit={applyFilter}>
-          <label className="toolbarField">
-            <span>Status</span>
-            <Select
-              value={statusFilter}
-              onChange={setStatusFilter}
-              options={[
-                { value: "", label: "Semua status" },
-                { value: "DRAFT", label: "Draft" },
-                { value: "AWAITING_PAYMENT", label: "Menunggu pembayaran" },
-                { value: "PAID", label: "Lunas" },
-                { value: "CANCELLED", label: "Dibatalkan" },
-                { value: "EXPIRED", label: "Kedaluwarsa" },
-              ]}
-            />
-          </label>
-          <label className="toolbarField">
-            <span>Customer ID</span>
-            <input
-              type="number"
-              min="1"
-              value={customerFilter}
-              onChange={(e) => setCustomerFilter(e.target.value)}
-              placeholder="Opsional"
-            />
-          </label>
-          <button type="submit">Terapkan Filter</button>
-        </form>
+      <section className="pageHeaderRow">
+        <div>
+          <p className="eyebrow">COMMERCE / ORDERS</p>
+          <h1>Orders</h1>
+          <p className="muted">
+            Commerce orders VIRALINMAS berbasis quote. Nominal adalah quote yang
+            disepakati dengan customer.
+          </p>
+        </div>
       </section>
 
-      <section className="card dashboardSection">
-        <p className="eyebrow">ORDER LIST</p>
-        <h2>Semua Order ({orders.length})</h2>
-        <div className="moduleList">
-          {orders.length === 0 && (
-            <div className="moduleRow">
-              <span className="muted">Belum ada order.</span>
+      <section className="inlineStats">
+        <div className="inlineStat">
+          <span>Total</span>
+          <strong>{orders.length}</strong>
+        </div>
+        <div className="inlineStat">
+          <span>Draft</span>
+          <strong>{draftCount}</strong>
+        </div>
+        <div className="inlineStat isWarning">
+          <span>Menunggu bayar</span>
+          <strong>{awaitingCount}</strong>
+        </div>
+        <div className="inlineStat isSuccess">
+          <span>Lunas</span>
+          <strong>{paidCount}</strong>
+        </div>
+      </section>
+
+      <section className="card cardTable">
+        <div className="tableToolbar">
+          <div className="panelHeading">
+            <div>
+              <p className="eyebrow">ORDER LIST</p>
+              <h2>Semua Order</h2>
             </div>
-          )}
-          {orders.map((order) => (
-            <div className="moduleRow" key={order.id}>
-              <div>
-                <strong>{order.order_reference}</strong>
-                <span>
-                  Customer #{order.customer.id} ·{" "}
-                  {order.customer.telegram_username
-                    ? `@${order.customer.telegram_username}`
-                    : `Telegram ${order.customer.telegram_user_id}`}{" "}
-                  · {rupiah(order.total_amount)}
-                </span>
-              </div>
-              <div className="botActions">
-                <span className={`pill ${statusPill(order.status)}`}>
-                  {order.status}
-                </span>
-                <Link
-                  href={`/admin/orders/${order.id}`}
-                  className="secondaryButton smallButton"
+            <span className="panelMeta">{orders.length} item</span>
+          </div>
+
+          <form className="toolbarForm" onSubmit={applyFilter}>
+            <label className="toolbarField">
+              <span>Status</span>
+              <Select
+                value={statusFilter}
+                onChange={setStatusFilter}
+                options={[
+                  { value: "", label: "Semua status" },
+                  { value: "DRAFT", label: "Draft" },
+                  { value: "AWAITING_PAYMENT", label: "Menunggu pembayaran" },
+                  { value: "PAID", label: "Lunas" },
+                  { value: "CANCELLED", label: "Dibatalkan" },
+                  { value: "EXPIRED", label: "Kedaluwarsa" },
+                ]}
+              />
+            </label>
+            <label className="toolbarField">
+              <span>Customer ID</span>
+              <input
+                type="number"
+                min="1"
+                value={customerFilter}
+                onChange={(e) => setCustomerFilter(e.target.value)}
+                placeholder="Opsional"
+              />
+            </label>
+            <button type="submit">Terapkan Filter</button>
+          </form>
+        </div>
+
+        <div className="dataTableWrap">
+          <table className="dataTable">
+            <thead>
+              <tr>
+                <th>Reference</th>
+                <th>Customer</th>
+                <th data-align="right">Total</th>
+                <th>Status</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              {orders.length === 0 && (
+                <tr>
+                  <td colSpan={5}>
+                    <div className="emptyState">
+                      <strong>Belum ada order.</strong>
+                      <span>
+                        Order baru akan muncul di sini setelah dibuat.
+                      </span>
+                    </div>
+                  </td>
+                </tr>
+              )}
+
+              {orders.map((order) => (
+                <tr
+                  className={order.status === "PAID" ? "isQuiet" : undefined}
+                  key={order.id}
                 >
-                  Detail
-                </Link>
-              </div>
-            </div>
-          ))}
+                  <td>
+                    <strong className="mono">{order.order_reference}</strong>
+                  </td>
+
+                  <td>
+                    <strong>#{order.customer.id}</strong>
+                    <small>
+                      {order.customer.telegram_username
+                        ? `@${order.customer.telegram_username}`
+                        : `Telegram ${order.customer.telegram_user_id}`}
+                    </small>
+                  </td>
+
+                  <td data-align="right" className="mono">
+                    {rupiah(order.total_amount)}
+                  </td>
+
+                  <td>
+                    <span
+                      className={`pill tableBadge ${statusPill(order.status)}`}
+                    >
+                      {order.status}
+                    </span>
+                  </td>
+
+                  <td>
+                    <div className="botActions">
+                      <Link
+                        href={`/admin/orders/${order.id}`}
+                        className="secondaryButton smallButton"
+                      >
+                        Detail
+                      </Link>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </section>
 
       {isOwner && (
-        <section className="card dashboardSection">
-          <p className="eyebrow">CREATE ORDER</p>
-          <h2>Order Baru (Quote)</h2>
-          <p className="fieldHint">
+        <section className="card cardDense">
+          <div className="panelHeading">
+            <div>
+              <p className="eyebrow">CREATE ORDER</p>
+              <h2>Order Baru (Quote)</h2>
+            </div>
+            <span className="panelMeta">OWNER only</span>
+          </div>
+
+          <div className="noteBox info">
             Nominal adalah <strong>nominal quote/order</strong> yang disepakati
             dengan customer — bukan harga publik produk (belum diputuskan).
-          </p>
-          <form className="adminForm" onSubmit={submitCreate}>
+          </div>
+
+          <form className="adminForm adminFormDense" onSubmit={submitCreate}>
             <label>
               Customer
               <Select

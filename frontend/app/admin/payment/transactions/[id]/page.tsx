@@ -44,6 +44,44 @@ function dateTime(value: string | null) {
   );
 }
 
+function transactionStatusClass(status: string | null) {
+  const value = (status ?? "").toLowerCase();
+  if (
+    ["success", "settled", "paid", "completed", "approved", "active"].includes(
+      value
+    )
+  ) {
+    return "completed";
+  }
+  if (
+    [
+      "pending",
+      "processing",
+      "awaiting",
+      "initiated",
+      "queued",
+      "draft",
+      "planned",
+    ].includes(value)
+  ) {
+    return "pending";
+  }
+  if (
+    [
+      "failed",
+      "rejected",
+      "cancelled",
+      "canceled",
+      "expired",
+      "error",
+      "blocked",
+    ].includes(value)
+  ) {
+    return "cancelled";
+  }
+  return "neutral";
+}
+
 export default function TransactionDetailPage() {
   const params = useParams();
   const router = useRouter();
@@ -185,7 +223,7 @@ export default function TransactionDetailPage() {
         }
       >
         {error && (
-          <div className="errorBox">
+          <div className="errorBox" role="alert">
             {error}
           </div>
         )}
@@ -203,72 +241,105 @@ export default function TransactionDetailPage() {
         `Transaction #${transaction.id}`
       }
     >
-      <section className="grid">
-        <section className="card">
-          <p className="eyebrow">
-            TRANSACTION
-          </p>
+      {error && (
+        <div className="errorBox" role="alert">
+          {error}
+        </div>
+      )}
 
-          <h2>Informasi Transaksi</h2>
+      <section className="pageHeaderRow">
+        <div>
+          <p className="eyebrow">PAYMENT / TRANSACTION</p>
+          <h1 className="mono">
+            {transaction.transaction_code ?? `#${transaction.id}`}
+          </h1>
+          <p className="muted">
+            {transaction.status ?? "-"} · {rupiah(transaction.harga_bayar)}
+          </p>
+        </div>
+      </section>
+
+      <section className="inlineStats">
+        <div className="inlineStat">
+          <span>Status</span>
+          <strong>{transaction.status ?? "-"}</strong>
+        </div>
+        <div className="inlineStat isSuccess">
+          <span>Nominal</span>
+          <strong>{rupiah(transaction.harga_bayar)}</strong>
+        </div>
+        <div className="inlineStat">
+          <span>Source</span>
+          <strong>{transaction.source ?? "-"}</strong>
+        </div>
+        <div className="inlineStat">
+          <span>Created</span>
+          <strong>{dateTime(transaction.created_at)}</strong>
+        </div>
+      </section>
+
+      <section className="opsSplit">
+        <section className="card cardDense">
+          <div className="panelHeading">
+            <div>
+              <p className="eyebrow">TRANSACTION</p>
+              <h2>Informasi Transaksi</h2>
+            </div>
+            <span
+              className={`pill tableBadge ${transactionStatusClass(transaction.status)}`}
+            >
+              {transaction.status ?? "-"}
+            </span>
+          </div>
 
           <div className="moduleList">
             <div className="moduleRow">
               <span>ID</span>
-              <strong>
-                {transaction.id}
-              </strong>
+              <strong className="mono">{transaction.id}</strong>
             </div>
 
             <div className="moduleRow">
               <span>Transaction Code</span>
-              <strong>
-                {transaction.transaction_code ??
-                  "-"}
+              <strong className="mono">
+                {transaction.transaction_code ?? "-"}
               </strong>
             </div>
 
             <div className="moduleRow">
               <span>Status</span>
-              <strong>
-                {transaction.status ??
-                  "-"}
-              </strong>
+              <span
+                className={`pill tableBadge ${transactionStatusClass(transaction.status)}`}
+              >
+                {transaction.status ?? "-"}
+              </span>
             </div>
 
             <div className="moduleRow">
               <span>Nominal</span>
-              <strong>
-                {rupiah(
-                  transaction.harga_bayar
-                )}
+              <strong className="mono">
+                {rupiah(transaction.harga_bayar)}
               </strong>
             </div>
 
             <div className="moduleRow">
               <span>Source</span>
-              <strong>
-                {transaction.source ??
-                  "-"}
-              </strong>
+              <strong>{transaction.source ?? "-"}</strong>
             </div>
 
             <div className="moduleRow">
               <span>Created</span>
-              <strong>
-                {dateTime(
-                  transaction.created_at
-                )}
-              </strong>
+              <strong>{dateTime(transaction.created_at)}</strong>
             </div>
           </div>
         </section>
 
-        <section className="card">
-          <p className="eyebrow">
-            CUSTOMER
-          </p>
-
-          <h2>User & Paket</h2>
+        <section className="card cardDense">
+          <div className="panelHeading">
+            <div>
+              <p className="eyebrow">CUSTOMER</p>
+              <h2>User &amp; Paket</h2>
+            </div>
+          </div>
 
           <div className="moduleList">
             <div className="moduleRow">
@@ -277,7 +348,7 @@ export default function TransactionDetailPage() {
               {transaction.user_id ? (
                 <Link
                   href={`/admin/payment/users/${transaction.user_id}`}
-                  className="secondaryButton smallButton"
+                  className="secondaryButton smallButton mono"
                 >
                   {transaction.user_id}
                 </Link>
@@ -288,138 +359,130 @@ export default function TransactionDetailPage() {
 
             <div className="moduleRow">
               <span>Package Type</span>
-              <strong>
-                {transaction.package_type ??
-                  "-"}
-              </strong>
+              <strong>{transaction.package_type ?? "-"}</strong>
             </div>
 
             <div className="moduleRow">
               <span>Package Label</span>
-              <strong>
-                {transaction.package_label ??
-                  "-"}
-              </strong>
+              <strong>{transaction.package_label ?? "-"}</strong>
             </div>
 
             <div className="moduleRow">
               <span>Promo</span>
-              <strong>
-                {transaction.promo_used ??
-                  "-"}
-              </strong>
+              <strong>{transaction.promo_used ?? "-"}</strong>
             </div>
 
             <div className="moduleRow">
               <span>Created By</span>
-              <strong>
-                {transaction.created_by ??
-                  "-"}
-              </strong>
+              <strong>{transaction.created_by ?? "-"}</strong>
             </div>
           </div>
         </section>
       </section>
 
-      <section className="card dashboardSection">
-        <p className="eyebrow">
-          TRANSACTION ITEMS
-        </p>
-
-        <h2>Snapshot Paket</h2>
-
-        <div className="moduleList">
-          {transaction.items.length ===
-            0 && (
-            <div className="moduleRow">
-              <span className="muted">
-                Tidak ada transaction_items.
-              </span>
+      <section className="card cardTable">
+        <div className="tableToolbar">
+          <div className="panelHeading">
+            <div>
+              <p className="eyebrow">TRANSACTION ITEMS</p>
+              <h2>Snapshot Paket</h2>
             </div>
-          )}
+            <span className="panelMeta">
+              {transaction.items.length} item
+            </span>
+          </div>
+        </div>
 
-          {transaction.items.map(
-            (item) => (
-              <div
-                className="moduleRow"
-                key={item.id}
-              >
-                <div>
-                  <strong>
-                    {
-                      item.package_name_snapshot
-                    }
-                  </strong>
+        <div className="dataTableWrap">
+          <table className="dataTable">
+            <thead>
+              <tr>
+                <th>Package ID</th>
+                <th>Package Name</th>
+                <th data-align="right">Harga Snapshot</th>
+              </tr>
+            </thead>
 
-                  <span>
-                    Package ID{" "}
-                    {item.package_id}
-                  </span>
+            <tbody>
+              {transaction.items.length === 0 && (
+                <tr>
+                  <td colSpan={3}>
+                    <div className="emptyState">
+                      <strong>Tidak ada transaction_items.</strong>
+                      <span>
+                        Transaksi ini belum memiliki snapshot paket.
+                      </span>
+                    </div>
+                  </td>
+                </tr>
+              )}
 
-                  <span>
-                    Snapshot{" "}
-                    {rupiah(
-                      item.package_price_snapshot
-                    )}
-                  </span>
-                </div>
-              </div>
-            )
-          )}
+              {transaction.items.map((item) => (
+                <tr key={item.id}>
+                  <td className="mono muted">{item.package_id}</td>
+                  <td>
+                    <strong>{item.package_name_snapshot}</strong>
+                  </td>
+                  <td data-align="right" className="mono">
+                    {rupiah(item.package_price_snapshot)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </section>
 
-      <section className="card dashboardSection">
-        <p className="eyebrow">
-          OWNER DECISION
-        </p>
+      <section className="card cardDense">
+        <div className="panelHeading">
+          <div>
+            <p className="eyebrow">OWNER DECISION</p>
+            <h2>Approve / Reject dari Web</h2>
+          </div>
+        </div>
 
-        <h2>Approve / Reject dari Web</h2>
-
-        <p className="muted">
-          Keputusan diproses melalui <strong>transaction worker</strong>. Di development,
-          live execution tetap terkunci sehingga action hanya masuk antrean untuk
-          inspeksi. Production membutuhkan gate Telegram dan transaction execution
-          yang eksplisit sebelum worker boleh mengubah transaksi atau menghubungi Telegram.
-        </p>
+        <div className="noteBox info">
+          Keputusan diproses melalui <strong>transaction worker</strong>. Di
+          development, live execution tetap terkunci sehingga action hanya masuk
+          antrean untuk inspeksi. Production membutuhkan gate Telegram dan
+          transaction execution yang eksplisit sebelum worker boleh mengubah
+          transaksi atau menghubungi Telegram.
+        </div>
 
         {decisionError && (
-          <div className="errorBox">
+          <div className="errorBox" role="alert">
             {decisionError}
           </div>
         )}
 
         {decisionAction && (
-          <div className="moduleRow">
-            <div>
-              <strong>Action berhasil diantrikan</strong>
-              <span>
-                {decisionAction.decision} · {decisionAction.action_status}
-              </span>
+          <div className="noteBox success">
+            <strong>Action berhasil diantrekan</strong>
+            {decisionAction.decision} · {decisionAction.action_status}
+            <div className="botActions">
+              <Link
+                className="secondaryButton smallButton"
+                href={`/admin/telegram-actions/${decisionAction.action_id}`}
+              >
+                Action #{decisionAction.action_id}
+              </Link>
             </div>
-            <Link
-              className="secondaryButton smallButton"
-              href={`/admin/telegram-actions/${decisionAction.action_id}`}
-            >
-              Action #{decisionAction.action_id}
-            </Link>
           </div>
         )}
 
         {decisionReadiness?.active_action_id && !decisionAction && (
-          <div className="moduleRow">
-            <div>
-              <strong>Decision action sudah ada</strong>
-              <span>
-                {decisionReadiness.active_action_decision} · {decisionReadiness.active_action_status}
-              </span>
+          <div className="noteBox info">
+            <strong>Decision action sudah ada</strong>
+            {decisionReadiness.active_action_decision} ·{" "}
+            {decisionReadiness.active_action_status}
+            <div className="botActions">
+              <Link
+                className="secondaryButton smallButton"
+                href={`/admin/telegram-actions/${decisionReadiness.active_action_id}`}
+              >
+                Action #{decisionReadiness.active_action_id}
+              </Link>
             </div>
-            <Link
-              className="secondaryButton smallButton"
-              href={`/admin/telegram-actions/${decisionReadiness.active_action_id}`}
-            >
-              Action #{decisionReadiness.active_action_id}
-            </Link>
           </div>
         )}
 
@@ -428,9 +491,9 @@ export default function TransactionDetailPage() {
             ADMIN hanya dapat melihat transaksi. Approve/reject web khusus OWNER.
           </p>
         ) : (
-          <section className="grid" style={{ marginTop: "16px" }}>
+          <section className="opsSplit">
             <form
-              className="adminForm"
+              className="adminForm adminFormDense"
               onSubmit={(event) => {
                 event.preventDefault();
                 void queueApprove();
@@ -445,9 +508,11 @@ export default function TransactionDetailPage() {
               <label htmlFor="approve-confirmation">Konfirmasi</label>
               <input
                 id="approve-confirmation"
+                className="confirmInput"
                 value={approveConfirmation}
                 onChange={(event) => setApproveConfirmation(event.target.value)}
                 placeholder='Ketik "APPROVE"'
+                autoComplete="off"
                 disabled={decisionBusy || !decisionReadiness?.can_approve}
               />
               <button
@@ -463,7 +528,7 @@ export default function TransactionDetailPage() {
             </form>
 
             <form
-              className="adminForm"
+              className="adminForm adminFormDense dangerZone"
               onSubmit={(event) => {
                 event.preventDefault();
                 void queueReject();
@@ -486,13 +551,16 @@ export default function TransactionDetailPage() {
               <label htmlFor="reject-confirmation">Konfirmasi</label>
               <input
                 id="reject-confirmation"
+                className="confirmInput"
                 value={rejectConfirmation}
                 onChange={(event) => setRejectConfirmation(event.target.value)}
                 placeholder='Ketik "REJECT"'
+                autoComplete="off"
                 disabled={decisionBusy || !decisionReadiness?.can_reject}
               />
               <button
                 type="submit"
+                className="dangerButton"
                 disabled={
                   decisionBusy ||
                   !decisionReadiness?.can_reject ||
@@ -507,7 +575,7 @@ export default function TransactionDetailPage() {
         )}
       </section>
 
-      <div style={{ marginTop: "20px" }}>
+      <div className="botActions">
         <Link
           href="/admin/payment"
           className="secondaryButton"

@@ -106,6 +106,17 @@ function AdminPaymentsContent() {
     );
   }
 
+  const paidCount = payments.filter((p) => p.status === "PAID").length;
+  const pendingCount = payments.filter(
+    (p) => p.status === "INITIATED" || p.status === "PENDING"
+  ).length;
+  const failedCount = payments.filter(
+    (p) =>
+      p.status === "FAILED" ||
+      p.status === "CANCELLED" ||
+      p.status === "EXPIRED"
+  ).length;
+
   return (
     <AppShell
       user={user}
@@ -118,70 +129,146 @@ function AdminPaymentsContent() {
         </div>
       )}
 
-      <section className="card dashboardSection">
-        <p className="eyebrow">FILTER</p>
-        <form className="toolbarForm" onSubmit={applyFilter}>
-          <label className="toolbarField">
-            <span>Status</span>
-            <Select
-              value={statusFilter}
-              onChange={setStatusFilter}
-              options={[
-                { value: "", label: "Semua status" },
-                { value: "INITIATED", label: "Initiated" },
-                { value: "PENDING", label: "Pending" },
-                { value: "PAID", label: "Lunas" },
-                { value: "FAILED", label: "Gagal" },
-                { value: "CANCELLED", label: "Dibatalkan" },
-                { value: "EXPIRED", label: "Kedaluwarsa" },
-              ]}
-            />
-          </label>
-          <label className="toolbarField">
-            <span>Order ID</span>
-            <input
-              type="number"
-              min="1"
-              value={orderFilter}
-              onChange={(e) => setOrderFilter(e.target.value)}
-              placeholder="Opsional"
-            />
-          </label>
-          <button type="submit">Terapkan Filter</button>
-        </form>
+      <section className="pageHeaderRow">
+        <div>
+          <p className="eyebrow">PAYMENT / PAYMENTS</p>
+          <h1>Payments</h1>
+          <p className="muted">
+            Riwayat payment commerce. Read-only — tidak ada mark paid manual dari
+            web.
+          </p>
+        </div>
       </section>
 
-      <section className="card dashboardSection">
-        <p className="eyebrow">PAYMENT LIST</p>
-        <h2>Semua Payment ({payments.length})</h2>
-        <div className="moduleList">
-          {payments.length === 0 && (
-            <div className="moduleRow">
-              <span className="muted">Belum ada payment.</span>
+      <section className="inlineStats">
+        <div className="inlineStat">
+          <span>Total</span>
+          <strong>{payments.length}</strong>
+        </div>
+        <div className="inlineStat isSuccess">
+          <span>Lunas</span>
+          <strong>{paidCount}</strong>
+        </div>
+        <div className="inlineStat isWarning">
+          <span>Menunggu</span>
+          <strong>{pendingCount}</strong>
+        </div>
+        <div className={`inlineStat ${failedCount > 0 ? "isDanger" : undefined}`}>
+          <span>Gagal / Batal</span>
+          <strong>{failedCount}</strong>
+        </div>
+      </section>
+
+      <section className="card cardTable">
+        <div className="tableToolbar">
+          <div className="panelHeading">
+            <div>
+              <p className="eyebrow">PAYMENT LIST</p>
+              <h2>Semua Payment</h2>
             </div>
-          )}
-          {payments.map((payment) => (
-            <div className="moduleRow" key={payment.id}>
-              <div>
-                <strong>{payment.payment_reference}</strong>
-                <span>
-                  Order {payment.order_reference} · {payment.provider_code} ·{" "}
-                  {rupiah(payment.amount)}
-                </span>
-              </div>
-              <div className="botActions">
-                <span className={`pill ${statusPill(payment.status)}`}>
-                  {payment.status}
-                </span>
-                <Link
-                  href={`/admin/payments/${encodeURIComponent(payment.payment_reference)}`}
-                  className="secondaryButton smallButton"
+            <span className="panelMeta">{payments.length} item</span>
+          </div>
+
+          <form className="toolbarForm" onSubmit={applyFilter}>
+            <label className="toolbarField">
+              <span>Status</span>
+              <Select
+                value={statusFilter}
+                onChange={setStatusFilter}
+                options={[
+                  { value: "", label: "Semua status" },
+                  { value: "INITIATED", label: "Initiated" },
+                  { value: "PENDING", label: "Pending" },
+                  { value: "PAID", label: "Lunas" },
+                  { value: "FAILED", label: "Gagal" },
+                  { value: "CANCELLED", label: "Dibatalkan" },
+                  { value: "EXPIRED", label: "Kedaluwarsa" },
+                ]}
+              />
+            </label>
+            <label className="toolbarField">
+              <span>Order ID</span>
+              <input
+                type="number"
+                min="1"
+                value={orderFilter}
+                onChange={(e) => setOrderFilter(e.target.value)}
+                placeholder="Opsional"
+              />
+            </label>
+            <button type="submit">Terapkan Filter</button>
+          </form>
+        </div>
+
+        <div className="dataTableWrap">
+          <table className="dataTable">
+            <thead>
+              <tr>
+                <th>Reference</th>
+                <th>Order</th>
+                <th>Provider</th>
+                <th data-align="right">Amount</th>
+                <th>Status</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              {payments.length === 0 && (
+                <tr>
+                  <td colSpan={6}>
+                    <div className="emptyState">
+                      <strong>Belum ada payment.</strong>
+                      <span>
+                        Payment akan muncul di sini setelah order membuat
+                        transaksi pembayaran.
+                      </span>
+                    </div>
+                  </td>
+                </tr>
+              )}
+
+              {payments.map((payment) => (
+                <tr
+                  className={payment.status === "PAID" ? "isQuiet" : undefined}
+                  key={payment.id}
                 >
-                  Detail
-                </Link>
-              </div>
-            </div>
-          ))}
+                  <td>
+                    <strong className="mono">
+                      {payment.payment_reference}
+                    </strong>
+                  </td>
+
+                  <td className="mono muted">{payment.order_reference}</td>
+
+                  <td className="muted">{payment.provider_code}</td>
+
+                  <td data-align="right" className="mono">
+                    {rupiah(payment.amount)}
+                  </td>
+
+                  <td>
+                    <span
+                      className={`pill tableBadge ${statusPill(payment.status)}`}
+                    >
+                      {payment.status}
+                    </span>
+                  </td>
+
+                  <td>
+                    <div className="botActions">
+                      <Link
+                        href={`/admin/payments/${encodeURIComponent(payment.payment_reference)}`}
+                        className="secondaryButton smallButton"
+                      >
+                        Detail
+                      </Link>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </section>
     </AppShell>
