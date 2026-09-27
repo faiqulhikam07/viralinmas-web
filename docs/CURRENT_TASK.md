@@ -1,16 +1,80 @@
 # CURRENT TASK
 
 DOMAIN: WEB
-STATUS: HOLD — PAYMENT WEB UX UI01–UI05 DONE LOCAL / FINAL QA PASS
-TASK: PAYMENT-UX-CLOSEOUT02
+STATUS: DONE — RENTAL-WEB-R02 DONE LOCAL incl. real PostgreSQL gate
+TASK: RENTAL-WEB-R02GATE
 Updated: 2026-09-27
-Baseline: `main @ 2bb40ea`, worktree clean at closeout.
+Baseline: `main @ 2ec3472`, R02/R02R WIP present uncommitted, nothing staged.
 
 WEB ↔ PAYMENT LOCAL INTEGRATION = DONE
 PAYMENT BOT = DONE LOCAL / HOLD
 PAYMENT WEB UX = DONE LOCAL
+RENTAL-WEB-R02 = DONE LOCAL (real PostgreSQL gate PASS)
+RENT-004 Isolated Instance Provisioning = PLANNING
 NEW PAYMENT FEATURES = HOLD
 GENERAL WEB DEVELOPMENT = HOLD
+
+## DONE LOCAL — RENTAL-WEB-R02 (RentalEntitlement → BotInstance identity link)
+
+Meaning: canonical zero-or-one `BotInstance` identity/control-plane link per
+`RentalEntitlement`. **This is not provisioning.**
+
+Verified locally (SQLite/service level):
+
+- DB-model entitlement/customer identity (single FK + composite
+  entitlement/customer FK + ownership/customer CHECK, migration
+  `e8d7c6b5a4f3`, parent `c8f3d2a5e1b7`);
+- idempotent rental-backed BotInstance creation;
+- fail-closed conflicting retry (`RentalEntitlementInstanceError`), never a
+  silent second identity;
+- deterministic entitlement → instance lookup;
+- effective-expiry lookup (status + `expires_at`, no scheduler);
+- OWNER Web visibility of the linkage;
+- one `rental.bot_instance.link_entitlement` audit event per linkage;
+- backend regression PASS: full suite `1686 passed / 24 skipped`.
+
+### REAL POSTGRESQL GATE — PASS
+
+Environment blocker is resolved: the owner supplied a disposable loopback
+database, so the previously SKIPPED suites **actually ran** against PostgreSQL
+18.6 on `127.0.0.1:5432`, database `viralinmas_r02_test`, with
+`APP_ENV=test`, `RENTAL_LINK_POSTGRES_TEST=1`,
+`RENTAL_ENTITLEMENT_POSTGRES_TEST=1`. `viralinmas_dev`, production, the VPS,
+PostgreSQL service/config, `pg_hba.conf`, Docker, and `.env` were not touched.
+
+- `tests/test_bot_instance_rental_link_postgres.py` and
+  `tests/test_rental_entitlement_postgres.py`: **3 passed / 0 skipped**, run
+  twice (before and after the migration roundtrip).
+- Concurrency: two sessions released from a barrier both inserted; exactly one
+  insert survived and the other hit SQLSTATE `23505` on
+  `uq_bot_instances_rental_entitlement`. Both callers got the same canonical
+  instance, neither raised, and the losing session remained usable (no aborted
+  transaction, further read + independent `commit()` OK).
+- Exactly-once state: 1 linked `bot_instances` row, 1 distinct
+  `rental_entitlement_id`, 1 matching instance-key row, exactly 1
+  `rental.bot_instance.link_entitlement` audit row, no duplicates, no partial
+  transaction state.
+- Migration roundtrip on `viralinmas_r02_test` only: `upgrade head` →
+  `downgrade c8f3d2a5e1b7` → `upgrade e8d7c6b5a4f3` → `downgrade -1` →
+  `upgrade head` → `alembic check` = `No new upgrade operations detected.`
+  Every intermediate state was verified to contain/omit the column, index, and
+  all four R02 constraints correctly.
+- DB constraint enforcement, live probes with the rejecting constraint named:
+  duplicate linkage → `23505 uq_bot_instances_rental_entitlement`; cross-customer
+  pair → `23503 fk_bot_instances_rental_entitlement_customer`; rental link with
+  `ownership='internal'` → `23514 ck_bot_instances_rental_requires_customer`;
+  unknown `rental_entitlement_id` → `23503 fk_bot_instances_rental_entitlement`.
+  Two valid independent linkages were accepted.
+- Focused R02 with the PostgreSQL gates enabled: **65 passed / 0 skipped**.
+- No code defect was exposed, so **no source change was required**.
+- `viralinmas_r02_test` was dropped after the evidence above was captured.
+
+NOT completed — must not be implied anywhere:
+
+- runtime provisioning, token/config intake, start/stop process,
+  container/process creation, Telegram network calls, automatic expiry
+  enforcement, scheduler/worker;
+- production verification of any kind (local PostgreSQL only).
 
 ## DONE — Payment Web UX UI01–UI05 (merged)
 
@@ -29,7 +93,7 @@ GENERAL WEB DEVELOPMENT = HOLD
 
 ## DONE — Lainnya (tidak berubah)
 
-- Web Core: arsitektur, security baseline, ops, single Alembic head `c8f3d2a5e1b7`.
+- Web Core: arsitektur, security baseline, ops, single Alembic head `e8d7c6b5a4f3` (R02 adds `rental_entitlement_id` on top of `c8f3d2a5e1b7`).
 - Payment Web Control: DONE LOCAL / READY FOR PRE-DEPLOY GATE (bukan production verified).
 - Public Storefront: katalog, pricing, legal, checkout staging, split storefront contract.
 - Monitoring: DONE LOCAL (read/health/alerts; Monitor Bot v1 local).
@@ -38,9 +102,13 @@ GENERAL WEB DEVELOPMENT = HOLD
 
 ## Verified local baselines (latest)
 
-- Backend: **1660 passed, 23 skipped** (`python -m pytest -q`).
-- Frontend: **tsc PASS, lint PASS, build PASS**.
+- Backend: **1686 passed, 24 skipped** (`python -m pytest -q`; unchanged from the pre-gate baseline — R02 introduced no regression).
+- Backend focused R02 with PostgreSQL gates enabled: **65 passed, 0 skipped**.
+- Frontend: **tsc PASS, lint PASS, build PASS** (R02R frontend source unchanged by this gate).
 - Payment Bot: **425 tests PASS**.
+- Real PostgreSQL gate: **PASS** — 3 passed / 0 skipped, plus a successful
+  `c8f3d2a5e1b7` → `e8d7c6b5a4f3` → downgrade → re-upgrade → `alembic check`
+  roundtrip and live constraint-enforcement probes.
 
 ## Payment channel contract
 
@@ -63,7 +131,7 @@ GENERAL WEB DEVELOPMENT = HOLD
 
 - MEDIA → WEB integration PARKED (bot belum siap).
 - MENFESS → WEB integration PARKED (bot belum siap).
-- RENTAL continuation/provisioning PARKED.
+- RENTAL continuation/provisioning PARKED. RENT-004 Isolated Instance Provisioning = PLANNING; R02 identity link is not provisioning.
 - SOURCE continuation/storage implementation PARKED.
 - Production deploy PARKED (belum diotorisasi).
 - Production migration PARKED (belum diotorisasi; local `c8f3d2a5e1b7` vs reported prod `c4a91f2e7b60`).
@@ -71,6 +139,10 @@ GENERAL WEB DEVELOPMENT = HOLD
 
 ## NEXT
 
-- HOLD per owner instruction. General Web development HOLD.
-- Payment Bot UX design = NEXT PHASE (tanpa fungsionalitas baru): menu hierarchy, purchase flow clarity, payment instructions, proof submission flow, status/feedback messages, membership/access/rejoin presentation untuk user; owner dashboard/menu hierarchy, orders/inbox, package/settings/admin-Talent-VCS presentation, information density, wording/confirmation patterns untuk owner.
+- RENTAL-WEB-R02GATE is complete: real PostgreSQL concurrency proof, migration
+  roundtrip, and DB constraint enforcement all PASS. No source fix was needed.
+- The next technical boundary is R03 = runtime provisioning design/implementation.
+  **Do not start R03 yet.**
+- HOLD per owner instruction. General Web development HOLD. Payment Web remains
+  HOLD.
 - PRE-DEPLOY-GATE diperlukan sebelum deploy di masa depan, tapi bukan active next batch kecuali owner eksplisit memilih deployment preparation.

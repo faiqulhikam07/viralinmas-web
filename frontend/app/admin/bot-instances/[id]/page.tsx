@@ -111,7 +111,7 @@ export default function BotInstanceDetailPage({
         proses runtime, token, secret, health, maupun status deployment.
       </div>
 
-      {instance && (
+          {instance && (
         <section className="card dashboardSection">
           <p className="eyebrow">INSTANCE #{instance.id}</p>
           <h2>{instance.instance_key}</h2>
@@ -126,6 +126,40 @@ export default function BotInstanceDetailPage({
               <span>Ownership</span>
               <strong>{instance.ownership === "customer" ? "Customer" : "Internal"}</strong>
             </div>
+            {instance.rental_entitlement_id && (
+              <>
+                <div className="moduleRow">
+                  <span>Type</span>
+                  <strong>Rental-backed</strong>
+                </div>
+                <div className="moduleRow">
+                  <span>RentalEntitlement</span>
+                  <strong>
+                    {instance.rental_entitlement_reference ?? `#${instance.rental_entitlement_id}`}
+                  </strong>
+                </div>
+                <div className="moduleRow">
+                  <span>Entitlement Starts</span>
+                  <strong>{dateTime(instance.rental_entitlement_starts_at)}</strong>
+                </div>
+                <div className="moduleRow">
+                  <span>Entitlement Expires</span>
+                  <strong>{dateTime(instance.rental_entitlement_expires_at)}</strong>
+                </div>
+                <div className="moduleRow">
+                  <span>Effective Status</span>
+                  <strong>
+                    {instance.rental_entitlement_effective_status ?? "-"}
+                  </strong>
+                </div>
+              </>
+            )}
+            {!instance.rental_entitlement_id && (
+              <div className="moduleRow">
+                <span>Type</span>
+                <strong>Standalone/Internal</strong>
+              </div>
+            )}
             <div className="moduleRow">
               <span>Customer</span>
               <strong>

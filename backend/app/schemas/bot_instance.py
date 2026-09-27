@@ -46,13 +46,30 @@ class BotInstanceData(BaseModel):
     definition_key: str
     release_id: int | None
     release_version: str | None
+    rental_entitlement_id: int | None
+    rental_entitlement_reference: str | None
+    rental_entitlement_starts_at: datetime | None
+    rental_entitlement_expires_at: datetime | None
+    rental_entitlement_effective_status: str | None
+    is_active: bool
     ownership: BotInstanceOwnership
     customer_id: int | None
     customer_telegram_user_id: int | None
     customer_telegram_username: str | None
-    is_active: bool
     created_at: datetime
     updated_at: datetime
+
+
+class BotInstanceRentalCreate(BaseModel):
+    rental_entitlement_id: int = Field(gt=0)
+    definition_id: int = Field(gt=0)
+    release_id: int | None = Field(default=None, gt=0)
+    instance_key: str = Field(min_length=1, max_length=100, pattern=_KEY_PATTERN)
+
+    @field_validator("instance_key")
+    @classmethod
+    def _strip_instance_key(cls, value: str) -> str:
+        return value.strip()
 
 
 class BotInstanceListFilter(BaseModel):

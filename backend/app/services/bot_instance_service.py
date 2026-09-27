@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -8,12 +9,16 @@ from app.models import (
     BotDefinition,
     BotDefinitionRelease,
     BotInstance,
+    BotInstanceOwnership,
     Customer,
+    RentalEntitlement,
+    RentalEntitlementStatus,
 )
 from app.schemas.bot_instance import (
     BotInstanceCreate,
     BotInstanceUpdate,
 )
+from app.services import rental_entitlement_service as rental_entitlements
 
 
 class BotInstanceNotFoundError(Exception):
@@ -116,11 +121,13 @@ def create_instance(
         ownership=payload.ownership,
         customer_id=payload.customer_id,
     )
-    db.add(instance)
+    sp = db.begin_nested()
     try:
+        db.add(instance)
         db.flush()
+        sp.commit()
     except IntegrityError:
-        db.rollback()
+        sp.rollback()
         raise BotInstanceConflictError(f"Instance key '{payload.instance_key}' sudah digunakan.")
 
     _audit(
@@ -177,3 +184,164 @@ def update_instance(
     db.commit()
     db.refresh(instance)
     return instance, changed
+
+
+class RentalEntitlementInstanceError(Exception):
+    pass
+
+
+def get_instance_for_rental_entitlement(
+    db: Session,
+    rental_entitlement_id: int,
+) -> BotInstance | None:
+    return db.scalar(
+        select(BotInstance).where(BotInstance.rental_entitlement_id == rental_entitlement_id)
+    )
+
+
+def list_instances_for_expired_entitlements(
+    db: Session,
+    *,
+    now: datetime | None = None,
+) -> list[BotInstance]:
+    current = now or datetime.now(timezone.utc)
+    expired_entitlement_ids = list(
+        db.scalars(
+            select(RentalEntitlement.id).where(
+                RentalEntitlement.status == RentalEntitlementStatus.EXPIRED,
+            )
+        ).all()
+    )
+    not_yet_expired_ids = list(
+        db.scalars(
+            select(RentalEntitlement.id).where(
+                RentalEntitlement.status == RentalEntitlementStatus.ACTIVE,
+                RentalEntitlement.expires_at <= current,
+            )
+        ).all()
+    )
+    all_expired_ids = expired_entitlement_ids + not_yet_expired_ids
+    if not all_expired_ids:
+        return []
+    return list(
+        db.scalars(
+            select(BotInstance).where(BotInstance.rental_entitlement_id.in_(all_expired_ids))
+        ).all()
+    )
+
+
+def _check_intent_conflict(
+    existing: BotInstance,
+    definition_id: int,
+    release_id: int | None,
+    instance_key: str,
+) -> None:
+    if existing.definition_id != definition_id:
+        raise RentalEntitlementInstanceError(
+            f"Conflict: instance already linked to definition {existing.definition_id}, "
+            f"request has definition {definition_id}."
+        )
+    if existing.release_id != release_id:
+        raise RentalEntitlementInstanceError(
+            f"Conflict: instance already linked to release {existing.release_id}, "
+            f"request has release {release_id}."
+        )
+    if existing.instance_key != instance_key:
+        raise RentalEntitlementInstanceError(
+            f"Conflict: instance already has key '{existing.instance_key}', "
+            f"request has key '{instance_key}'."
+        )
+
+
+def ensure_instance_for_rental_entitlement(
+    db: Session,
+    *,
+    owner: AdminUser,
+    rental_entitlement_id: int,
+    definition_id: int,
+    release_id: int | None,
+    instance_key: str,
+) -> BotInstance:
+    existing = get_instance_for_rental_entitlement(db, rental_entitlement_id)
+    if existing:
+        _check_intent_conflict(existing, definition_id, release_id, instance_key)
+        return existing
+
+    entitlement = db.get(RentalEntitlement, rental_entitlement_id)
+    if entitlement is None:
+        raise RentalEntitlementInstanceError("RentalEntitlement tidak ditemukan.")
+
+    effective_status = rental_entitlements.effective_rental_status(entitlement)
+    if effective_status is RentalEntitlementStatus.EXPIRED:
+        raise RentalEntitlementInstanceError("RentalEntitlement sudah kedaluwarsa (expired).")
+
+    if entitlement.status is not RentalEntitlementStatus.ACTIVE:
+        raise RentalEntitlementInstanceError("RentalEntitlement tidak aktif.")
+
+    customer = db.get(Customer, entitlement.customer_id)
+    if customer is None or not customer.is_active:
+        raise RentalEntitlementInstanceError("Customer tidak aktif atau tidak ditemukan.")
+
+    definition = db.get(BotDefinition, definition_id)
+    if definition is None or not definition.is_active:
+        raise RentalEntitlementInstanceError("BotDefinition tidak aktif atau tidak ditemukan.")
+
+    if release_id is not None:
+        release = db.get(BotDefinitionRelease, release_id)
+        if release is None:
+            raise RentalEntitlementInstanceError("Release tidak ditemukan.")
+        if release.definition_id != definition_id:
+            raise RentalEntitlementInstanceError("Release tidak milik definition ini.")
+        if not release.is_active:
+            raise RentalEntitlementInstanceError("Release tidak aktif.")
+    else:
+        release = None
+
+    if db.scalar(select(BotInstance.id).where(BotInstance.instance_key == instance_key)):
+        raise RentalEntitlementInstanceError(f"Instance key '{instance_key}' sudah digunakan.")
+
+    if db.scalar(select(BotInstance.id).where(BotInstance.instance_key == instance_key)):
+        raise RentalEntitlementInstanceError(f"Instance key '{instance_key}' sudah digunakan.")
+
+    sp = db.begin_nested()
+    try:
+        instance = BotInstance(
+            instance_key=instance_key,
+            definition_id=definition_id,
+            release_id=release_id,
+            rental_entitlement_id=rental_entitlement_id,
+            ownership=BotInstanceOwnership.CUSTOMER,
+            customer_id=entitlement.customer_id,
+        )
+        db.add(instance)
+        db.flush()
+        sp.commit()
+    except IntegrityError:
+        sp.rollback()
+        existing = get_instance_for_rental_entitlement(db, rental_entitlement_id)
+        if existing:
+            _check_intent_conflict(existing, definition_id, release_id, instance_key)
+            return existing
+        raise RentalEntitlementInstanceError(f"Instance key '{instance_key}' sudah digunakan.")
+
+    _audit(
+        db,
+        owner=owner,
+        action="rental.bot_instance.link_entitlement",
+        resource_type="bot_instance",
+        resource_id=instance.id,
+        description=f"BotInstance dibuat dan ditautkan ke RentalEntitlement: {instance.instance_key}",
+        details={
+            "instance_id": instance.id,
+            "instance_key": instance.instance_key,
+            "definition_id": instance.definition_id,
+            "release_id": instance.release_id,
+            "rental_entitlement_id": instance.rental_entitlement_id,
+            "entitlement_reference": entitlement.entitlement_reference,
+            "ownership": instance.ownership.value,
+            "customer_id": instance.customer_id,
+        },
+    )
+    db.commit()
+    db.refresh(instance)
+    return instance

@@ -3,12 +3,13 @@ from sqlalchemy.orm import Session
 
 from app.auth.rbac import require_admin_or_owner, require_owner
 from app.db.session import get_db
-from app.models import AdminUser, BotDefinition, BotDefinitionRelease, BotInstance, Customer
+from app.models import AdminUser, BotDefinition, BotDefinitionRelease, BotInstance, Customer, RentalEntitlement
 from app.schemas.bot_instance import (
     BotInstanceCreate,
     BotInstanceData,
     BotInstanceLifecycleData,
     BotInstanceOwnership,
+    BotInstanceRentalCreate,
     BotInstanceUpdate,
 )
 from app.schemas.common import ApiResponse
@@ -22,6 +23,15 @@ def _instance_data(db: Session, instance: BotInstance) -> BotInstanceData:
     definition = db.get(BotDefinition, instance.definition_id)
     release = db.get(BotDefinitionRelease, instance.release_id) if instance.release_id else None
     customer = db.get(Customer, instance.customer_id) if instance.customer_id else None
+    entitlement = db.get(RentalEntitlement, instance.rental_entitlement_id) if instance.rental_entitlement_id else None
+    rental_starts_at = None
+    rental_expires_at = None
+    rental_effective_status = None
+    if entitlement:
+        rental_starts_at = entitlement.starts_at
+        rental_expires_at = entitlement.expires_at
+        from app.services.rental_entitlement_service import effective_rental_status
+        rental_effective_status = effective_rental_status(entitlement).value
     return BotInstanceData(
         id=instance.id,
         instance_key=instance.instance_key,
@@ -29,6 +39,11 @@ def _instance_data(db: Session, instance: BotInstance) -> BotInstanceData:
         definition_key=definition.key if definition else "",
         release_id=instance.release_id,
         release_version=release.version if release else None,
+        rental_entitlement_id=instance.rental_entitlement_id,
+        rental_entitlement_reference=entitlement.entitlement_reference if entitlement else None,
+        rental_entitlement_starts_at=rental_starts_at,
+        rental_entitlement_expires_at=rental_expires_at,
+        rental_entitlement_effective_status=rental_effective_status,
         ownership=instance.ownership,
         customer_id=instance.customer_id,
         customer_telegram_user_id=customer.telegram_user_id if customer else None,
@@ -44,6 +59,8 @@ def _raise_service_error(error: Exception) -> None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error))
     if isinstance(error, service.BotInstanceConflictError):
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(error))
+    if isinstance(error, service.RentalEntitlementInstanceError):
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(error))
     raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(error))
 
 
@@ -79,6 +96,27 @@ def create_instance_route(
         service.BotInstanceConflictError,
         service.BotInstanceValidationError,
     ) as error:
+        db.rollback()
+        _raise_service_error(error)
+    return ApiResponse(data=_instance_data(db, instance))
+
+
+@router.post("/rental", response_model=ApiResponse[BotInstanceData], status_code=status.HTTP_201_CREATED)
+def create_rental_instance_route(
+    payload: BotInstanceRentalCreate,
+    db: Session = Depends(get_db),
+    current_admin: AdminUser = Depends(require_owner),
+) -> ApiResponse[BotInstanceData]:
+    try:
+        instance = service.ensure_instance_for_rental_entitlement(
+            db,
+            owner=current_admin,
+            rental_entitlement_id=payload.rental_entitlement_id,
+            definition_id=payload.definition_id,
+            release_id=payload.release_id,
+            instance_key=payload.instance_key,
+        )
+    except service.RentalEntitlementInstanceError as error:
         db.rollback()
         _raise_service_error(error)
     return ApiResponse(data=_instance_data(db, instance))

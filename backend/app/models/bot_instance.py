@@ -7,6 +7,7 @@ from sqlalchemy import (
     DateTime,
     Enum,
     ForeignKey,
+    ForeignKeyConstraint,
     Index,
     Integer,
     String,
@@ -27,11 +28,22 @@ class BotInstance(Base):
     __tablename__ = "bot_instances"
     __table_args__ = (
         UniqueConstraint("instance_key"),
+        UniqueConstraint("rental_entitlement_id", name="uq_bot_instances_rental_entitlement"),
         Index("ix_bot_instances_instance_key", "instance_key"),
         CheckConstraint(
             "(ownership = 'customer' AND customer_id IS NOT NULL) OR "
             "(ownership = 'internal' AND customer_id IS NULL)",
             name="ck_bot_instances_ownership_customer",
+        ),
+        CheckConstraint(
+            "(rental_entitlement_id IS NULL) OR (ownership = 'customer' AND customer_id IS NOT NULL)",
+            name="ck_bot_instances_rental_requires_customer",
+        ),
+        ForeignKeyConstraint(
+            ["rental_entitlement_id", "customer_id"],
+            ["rental_entitlements.id", "rental_entitlements.customer_id"],
+            name="fk_bot_instances_rental_entitlement_customer",
+            ondelete="RESTRICT",
         ),
     )
 
@@ -42,6 +54,9 @@ class BotInstance(Base):
     )
     release_id: Mapped[int | None] = mapped_column(
         ForeignKey("bot_definition_releases.id", ondelete="RESTRICT"), nullable=True, index=True
+    )
+    rental_entitlement_id: Mapped[int | None] = mapped_column(
+        ForeignKey("rental_entitlements.id", ondelete="RESTRICT"), nullable=True, index=True
     )
     ownership: Mapped[BotInstanceOwnership] = mapped_column(
         Enum(

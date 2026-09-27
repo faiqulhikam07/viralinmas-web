@@ -4,7 +4,7 @@ os.environ.setdefault("APP_ENV", "test")
 os.environ.setdefault("DATABASE_URL", "sqlite+pysqlite:///:memory:")
 
 from datetime import datetime
-from sqlalchemy import JSON, MetaData, create_engine
+from sqlalchemy import JSON, MetaData, create_engine, event
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 from sqlalchemy.dialects.postgresql import JSONB
@@ -22,6 +22,17 @@ from app.models import (
     BotInstanceOwnership,
     Customer,
     Product,
+    ProductPlan,
+    ProductOffer,
+    ProductOfferType,
+    CommerceOrder,
+    CommerceOrderItem,
+    CommerceOrderStatus,
+    CommercePayment,
+    CommercePaymentStatus,
+    CommercePurchase,
+    RentalEntitlement,
+    RentalEntitlementStatus,
 )
 from app.schemas.bot_instance import (
     BotInstanceCreate,
@@ -38,15 +49,28 @@ def make_session() -> Session:
         poolclass=StaticPool,
     )
 
+    @event.listens_for(engine, "connect")
+    def enable_sqlite_foreign_keys(dbapi_connection, _connection_record) -> None:
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.close()
+
     metadata = MetaData()
     for model in (
         Product,
+        ProductPlan,
+        ProductOffer,
+        CommerceOrder,
+        CommerceOrderItem,
+        CommercePayment,
+        CommercePurchase,
         BotDefinition,
         BotDefinitionRelease,
         Customer,
         BotInstance,
         AdminUser,
         AuditLog,
+        RentalEntitlement,
     ):
         table = model.__table__.to_metadata(metadata)
         for column in table.columns:

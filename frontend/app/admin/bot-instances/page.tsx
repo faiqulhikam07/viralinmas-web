@@ -195,42 +195,46 @@ export default function BotInstancesPage() {
               <span className="muted">Belum ada bot instance.</span>
             </div>
           )}
-          {instances.map((inst) => (
-            <div className="moduleRow" key={inst.id}>
-              <div>
-                <strong>
-                  {inst.instance_key} · {inst.definition_key}
-                  {inst.release_version && ` @ ${inst.release_version}`}
-                </strong>
-                <span>
-                  {inst.ownership === "customer"
-                    ? inst.customer_telegram_username
-                      ? `@${inst.customer_telegram_username}`
-                      : `Telegram ${inst.customer_telegram_user_id}`
-                    : "Internal (tanpa customer)"}
-                </span>
-                <span className="muted">
-                  Dibuat: {formatDate(inst.created_at)} · Diupdate: {formatDate(inst.updated_at)}
-                </span>
+            {instances.map((inst) => (
+              <div className="moduleRow" key={inst.id}>
+                <div>
+                  <strong>
+                    {inst.instance_key} · {inst.definition_key}
+                    {inst.release_version && ` @ ${inst.release_version}`}
+                  </strong>
+                  <span>
+                    {inst.ownership === "customer"
+                      ? inst.customer_telegram_username
+                        ? `@${inst.customer_telegram_username}`
+                        : `Telegram ${inst.customer_telegram_user_id}`
+                      : "Internal (tanpa customer)"}
+                  </span>
+                  <span className="muted">
+                    {inst.rental_entitlement_reference
+                      ? `Rental: ${inst.rental_entitlement_reference}`
+                      : "Standalone"}
+                    {" · "}
+                    Dibuat: {formatDate(inst.created_at)} · Diupdate: {formatDate(inst.updated_at)}
+                  </span>
+                </div>
+                <div className="botActions">
+                  <span className={`pill ${inst.is_active ? "online" : "offline"}`}>
+                    {inst.is_active ? "Aktif" : "Nonaktif"}
+                  </span>
+                  <span
+                    className={`menuBadge ${getOwnershipBadge(inst.ownership)}`}
+                  >
+                    {getOwnershipLabel(inst.ownership)}
+                  </span>
+                  <Link
+                    href={`/admin/bot-instances/${inst.id}`}
+                    className="secondaryButton smallButton"
+                  >
+                    Detail
+                  </Link>
+                </div>
               </div>
-              <div className="botActions">
-                <span className={`pill ${inst.is_active ? "online" : "offline"}`}>
-                  {inst.is_active ? "Aktif" : "Nonaktif"}
-                </span>
-                <span
-                  className={`menuBadge ${getOwnershipBadge(inst.ownership)}`}
-                >
-                  {getOwnershipLabel(inst.ownership)}
-                </span>
-                <Link
-                  href={`/admin/bot-instances/${inst.id}`}
-                  className="secondaryButton smallButton"
-                >
-                  Detail
-                </Link>
-              </div>
-            </div>
-          ))}
+            ))}
         </div>
       </section>
 

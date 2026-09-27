@@ -21,7 +21,7 @@
 | **9. MONITORING / BOT FLEET** | DONE LOCAL | Monitor Bot v1 local; backup read local | Notifikasi cloud/off-server |
 | **10. PUBLIC WEBSITE / STORE** | DONE | Storefront DONE (katalog, pricing, legal, checkout staging); real DOKU SUCCESS → PAID closure PROSES | Close real payment proof |
 | **11. CUSTOMER PORTAL** | PROSES | Shell + read APIs + Telegram login ada; belum DONE | Sisa commerce/customer + hardening |
-| **12. RENTAL BOT** | PARKED | COM-012 commercial entitlement DONE LOCAL; provisioning/continuation PARKED | Menunggu instruksi owner |
+| **12. RENTAL BOT** | PARKED | COM-012 commercial entitlement DONE LOCAL; RENT-002A (R02) identity-link DONE LOCAL incl. real PostgreSQL gate; provisioning/continuation PARKED | Menunggu instruksi owner untuk R03/RENT-004 |
 | **13. SOURCE CODE SALES** | PARKED | COM-011 purchase/delivery entitlement DONE LOCAL; storage/final continuation PARKED | Menunggu instruksi owner |
 
 **Status dipakai:** `DONE` = selesai; `DONE LOCAL` = selesai lokal, belum production verified; `PROSES` = sedang berjalan/belum penuh; `PLANNING` = belum mulai; `PARKED` = ditunda eksplisit owner.
@@ -295,12 +295,13 @@ Status exit criteria:
 
 ---
 
-# H. Rental (commercial entitlement DONE LOCAL; continuation PARKED)
+# H. Rental (commercial entitlement DONE LOCAL; RENT-002A DONE LOCAL; continuation PARKED)
 
 | ID | Item | Status | Catatan |
 |---|---|---|---|
 | RENT-001 | BotDefinition / release model | DONE | Runtime metadata; corrected baseline: 1273 passed / 17 skipped with explicit test environment |
 | RENT-002 | BotInstance | DONE | Customer/internal control-plane metadata; immutable key; Definition + optional matching Release; active/inactive; OWNER mutation / ADMIN read; migration `1e2f3a4b5c6d`; PG proof + regression + browser QA PASS; tanpa runtime/provisioning/token/secret |
+| RENT-002A | RentalEntitlement → BotInstance identity link | DONE LOCAL | RENTAL-WEB-R02: canonical zero-or-one `BotInstance` per `RentalEntitlement`; nullable `rental_entitlement_id` + index + UNIQUE + single FK + composite entitlement/customer FK + ownership CHECK; idempotent create, fail-closed conflicting retry, deterministic/effective-expiry lookup, OWNER Web visibility; migration `e8d7c6b5a4f3` (parent `c8f3d2a5e1b7`). **Real PostgreSQL gate PASS** (PostgreSQL 18.6 loopback, disposable `viralinmas_r02_test`): 3 passed / 0 skipped, two-barrier concurrency race → exactly one canonical instance + one linkage + one `rental.bot_instance.link_entitlement` audit, losing session still usable, no duplicates/partial state; roundtrip `c8f3d2a5e1b7` → `e8d7c6b5a4f3` → `downgrade -1` → `upgrade head` → `alembic check` clean; live constraint enforcement proven by SQLSTATE + constraint name. Focused R02 65 passed / 0 skipped; full backend 1686 passed / 24 skipped. Test DB dropped after evidence capture. **Bukan provisioning** dan **bukan** production verification |
 | RENT-003 | Version/release tracking | PLANNING | Upgrade safety |
 | RENT-004 | Isolated instance provisioning | PLANNING | Preferred V1 |
 | RENT-005 | Secure bot-token intake | PLANNING | Tidak plaintext setelah save |

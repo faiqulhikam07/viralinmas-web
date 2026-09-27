@@ -39,6 +39,11 @@ export type BotInstance = {
   definition_key: string;
   release_id: number | null;
   release_version: string | null;
+  rental_entitlement_id: number | null;
+  rental_entitlement_reference: string | null;
+  rental_entitlement_starts_at: string | null;
+  rental_entitlement_expires_at: string | null;
+  rental_entitlement_effective_status: string | null;
   ownership: BotInstanceOwnership;
   customer_id: number | null;
   customer_telegram_user_id: number | null;
