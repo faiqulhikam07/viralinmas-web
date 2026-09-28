@@ -15,8 +15,7 @@ Jika informasi konflik, gunakan urutan berikut:
 3. Source dan automated tests untuk fakta implementasi.
 4. `CURRENT_TASK` repository terkait.
 5. Canonical PRD, Checklist, Architecture, dan Decisions.
-6. Chat-context.
-7. Historical audit, archive, dan report.
+6. Historical audit, archive, dan report.
 
 Jangan menebak. Gunakan `UNVERIFIED` bila evidence tidak cukup.
 
@@ -43,8 +42,6 @@ OWNER
 - Executor tidak melakukan Git mutation.
 - Owner bebas memilih executor/model lain; combo bukan authority untuk
   menentukan task.
-- Current portfolio state: **PAUSED / AWAIT OWNER INSTRUCTION**. Jangan membuat
-  roadmap atau coding task baru hanya untuk mengisi NEXT.
 
 ## 3. 9Router routing canonical
 
@@ -163,8 +160,6 @@ STOP — NO GIT MUTATION
 - Locked decisions: Decisions.
 - Stable/merged milestone: root CHANGELOG.
 - Owner tutorial/commands: `docs/tools-owner/START_HERE.md`.
-- GPT Chat continuity: `VIRALINMAS_GPT_CHAT_RULES.md` plus
-  `docs/chat-context/`.
 - Historical audits/reports/archive are evidence only, never current status.
 
 Hard safety or authority rules berubah hanya melalui keputusan owner yang

@@ -164,14 +164,8 @@ Dokumentasi aktif dikelompokkan menjadi:
 - `docs/architecture/`
 - `docs/design/`
 - `docs/project/`
-- `docs/audits/`
 
-Dokumen lama atau superseded ditempatkan di:
-
-- `docs/archive/legacy/`
-- `docs/archive/superseded/`
-
-Isi `docs/archive/` bukan source of truth aktif.
+Historical documents are preserved in Git history; no permanent archive directories.
 
 ---
 

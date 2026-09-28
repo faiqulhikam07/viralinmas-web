@@ -169,6 +169,71 @@ Jangan jalankan:
 git init C:\dev-vir
 ```
 
+## 3.1 SINKRONISASI LAPTOP LOKAL SETELAH KERJA DI WARNET
+
+Tujuan langkah ini adalah menyamakan laptop lokal dengan commit terbaru di GitHub tanpa menimpa perubahan lokal yang belum diamankan.
+
+Cek dulu apakah semua repo lokal bersih:
+
+```powershell
+Set-Location C:\dev-vir\viralinmas-web
+git status --short
+
+Set-Location C:\dev-vir\payment-bot
+git status --short
+
+Set-Location C:\dev-vir\media-bot
+git status --short
+
+Set-Location C:\dev-vir\menfess
+git status --short
+
+Set-Location C:\dev-vir\bot-postx
+git status --short
+```
+
+Lanjutkan hanya jika kelima command `git status --short` tidak mengeluarkan output. Jika ada `M`, `??`, atau perubahan lain, jangan pull dulu; amankan perubahan lokal tersebut.
+
+Jika semua repo bersih, ambil commit terbaru dari GitHub:
+
+```powershell
+Set-Location C:\dev-vir\viralinmas-web
+git pull --ff-only origin main
+
+Set-Location C:\dev-vir\payment-bot
+git pull --ff-only origin main
+
+Set-Location C:\dev-vir\media-bot
+git pull --ff-only origin main
+
+Set-Location C:\dev-vir\menfess
+git pull --ff-only origin main
+
+Set-Location C:\dev-vir\bot-postx
+git pull --ff-only origin main
+```
+
+Verifikasi hasil sinkronisasi:
+
+```powershell
+Set-Location C:\dev-vir\viralinmas-web
+git status -sb
+
+Set-Location C:\dev-vir\payment-bot
+git status -sb
+
+Set-Location C:\dev-vir\media-bot
+git status -sb
+
+Set-Location C:\dev-vir\menfess
+git status -sb
+
+Set-Location C:\dev-vir\bot-postx
+git status -sb
+```
+
+Hasil ideal setiap repo menunjukkan `## main...origin/main` tanpa status `behind` dan tanpa file modified/untracked.
+
 ---
 
 # 4. INSTALL DEPENDENCY PER REPO

@@ -5,6 +5,7 @@ os.environ.setdefault("DATABASE_URL", "sqlite+pysqlite:///:memory:")
 
 from datetime import datetime
 from sqlalchemy import JSON, MetaData, create_engine, event
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 from sqlalchemy.dialects.postgresql import JSONB
@@ -20,19 +21,16 @@ from app.models import (
     BotDefinitionRelease,
     BotInstance,
     BotInstanceOwnership,
+    BotInstanceReleaseHistory,
     Customer,
+    CommerceOrder,
+    CommerceOrderItem,
+    CommercePayment,
+    CommercePurchase,
     Product,
     ProductPlan,
     ProductOffer,
-    ProductOfferType,
-    CommerceOrder,
-    CommerceOrderItem,
-    CommerceOrderStatus,
-    CommercePayment,
-    CommercePaymentStatus,
-    CommercePurchase,
     RentalEntitlement,
-    RentalEntitlementStatus,
 )
 from app.schemas.bot_instance import (
     BotInstanceCreate,
@@ -48,12 +46,11 @@ def make_session() -> Session:
         connect_args={"check_same_thread": False},
         poolclass=StaticPool,
     )
-
-    @event.listens_for(engine, "connect")
-    def enable_sqlite_foreign_keys(dbapi_connection, _connection_record) -> None:
-        cursor = dbapi_connection.cursor()
-        cursor.execute("PRAGMA foreign_keys=ON")
-        cursor.close()
+    event.listen(
+        engine,
+        "connect",
+        lambda connection, _: connection.execute("PRAGMA foreign_keys=ON"),
+    )
 
     metadata = MetaData()
     for model in (
@@ -68,6 +65,7 @@ def make_session() -> Session:
         BotDefinitionRelease,
         Customer,
         BotInstance,
+        BotInstanceReleaseHistory,
         AdminUser,
         AuditLog,
         RentalEntitlement,
@@ -937,6 +935,301 @@ def test_api_anonymous_denied() -> None:
             },
         )
         assert resp.status_code == 401
+
+        app.dependency_overrides.clear()
+
+
+def test_release_assignment_history_and_idempotency() -> None:
+    with make_session() as db:
+        owner = make_owner(db)
+        definition = seed_definition(db, owner, seed_product(db))
+        first = seed_release(db, owner, definition, version="1.0.0")
+        second = seed_release(
+            db, owner, definition, version="2.0.0", is_current=False
+        )
+        instance = service.create_instance(
+            db,
+            owner=owner,
+            payload=BotInstanceCreate(
+                instance_key="release-history",
+                definition_id=definition.id,
+                release_id=first.id,
+                ownership=SchemaBotInstanceOwnership.INTERNAL,
+            ),
+        )
+
+        _, selected, changed = service.assign_release(
+            db, owner=owner, instance_id=instance.id, release_id=second.id
+        )
+        assert selected.id == second.id
+        assert changed is True
+
+        _, selected, changed = service.assign_release(
+            db, owner=owner, instance_id=instance.id, release_id=second.id
+        )
+        assert selected.id == second.id
+        assert changed is False
+
+        history = service.list_release_history(db, instance_id=instance.id)
+        assert [(row.from_release_id, row.to_release_id) for row in history] == [
+            (None, first.id),
+            (first.id, second.id),
+        ]
+        assert all(row.definition_id == definition.id for row in history)
+        assert all(row.changed_by_admin_id == owner.id for row in history)
+        assert [row.id for row in history] == sorted(row.id for row in history)
+
+        release_audits = db.query(AuditLog).filter(
+            AuditLog.action == "rental.bot_instance.release.assign"
+        ).all()
+        assert len(release_audits) == 1
+
+
+def test_release_assignment_rejects_inactive_and_other_definition() -> None:
+    with make_session() as db:
+        owner = make_owner(db)
+        definition = seed_definition(db, owner, seed_product(db))
+        selected = seed_release(db, owner, definition)
+        instance = service.create_instance(
+            db,
+            owner=owner,
+            payload=BotInstanceCreate(
+                instance_key="safe-selection",
+                definition_id=definition.id,
+                release_id=selected.id,
+                ownership=SchemaBotInstanceOwnership.INTERNAL,
+            ),
+        )
+        inactive = seed_release(
+            db, owner, definition, version="1.1.0", is_current=False
+        )
+        inactive.is_active = False
+        db.commit()
+
+        try:
+            service.assign_release(
+                db, owner=owner, instance_id=instance.id, release_id=inactive.id
+            )
+            assert False, "expected inactive release rejection"
+        except service.BotInstanceValidationError:
+            db.rollback()
+
+        other_product = seed_product(db, slug="other-bot", name="Other Bot")
+        other_definition = seed_definition(
+            db, owner, other_product, key="other-definition"
+        )
+        other_release = seed_release(db, owner, other_definition)
+        try:
+            service.assign_release(
+                db,
+                owner=owner,
+                instance_id=instance.id,
+                release_id=other_release.id,
+            )
+            assert False, "expected cross-definition release rejection"
+        except service.BotInstanceValidationError:
+            db.rollback()
+
+        assert service.get_instance(db, instance.id).release_id == selected.id
+
+
+def test_database_rejects_cross_definition_instance_release() -> None:
+    with make_session() as db:
+        owner = make_owner(db)
+        first_definition = seed_definition(db, owner, seed_product(db))
+        second_definition = seed_definition(
+            db,
+            owner,
+            seed_product(db, slug="second-bot", name="Second Bot"),
+            key="second-definition",
+        )
+        wrong_release = seed_release(db, owner, second_definition)
+
+        db.add(
+            BotInstance(
+                instance_key="db-mismatch",
+                definition_id=first_definition.id,
+                release_id=wrong_release.id,
+                ownership=BotInstanceOwnership.INTERNAL,
+                customer_id=None,
+            )
+        )
+        try:
+            db.commit()
+            assert False, "expected composite FK violation"
+        except IntegrityError:
+            db.rollback()
+
+
+def test_database_accepts_same_definition_instance_release() -> None:
+    with make_session() as db:
+        owner = make_owner(db)
+        definition = seed_definition(db, owner, seed_product(db))
+        release = seed_release(db, owner, definition)
+        instance = BotInstance(
+            instance_key="db-valid",
+            definition_id=definition.id,
+            release_id=release.id,
+            ownership=BotInstanceOwnership.INTERNAL,
+            customer_id=None,
+        )
+        db.add(instance)
+        db.commit()
+        assert instance.release_id == release.id
+
+
+def test_database_rejects_cross_definition_history_release() -> None:
+    with make_session() as db:
+        owner = make_owner(db)
+        first_definition = seed_definition(db, owner, seed_product(db))
+        first_release = seed_release(db, owner, first_definition)
+        instance = service.create_instance(
+            db,
+            owner=owner,
+            payload=BotInstanceCreate(
+                instance_key="history-db-mismatch",
+                definition_id=first_definition.id,
+                release_id=first_release.id,
+                ownership=SchemaBotInstanceOwnership.INTERNAL,
+            ),
+        )
+        second_definition = seed_definition(
+            db,
+            owner,
+            seed_product(db, slug="history-other", name="History Other"),
+            key="history-other-definition",
+        )
+        wrong_release = seed_release(db, owner, second_definition)
+        db.add(
+            BotInstanceReleaseHistory(
+                bot_instance_id=instance.id,
+                definition_id=first_definition.id,
+                from_release_id=first_release.id,
+                to_release_id=wrong_release.id,
+                changed_by_admin_id=owner.id,
+            )
+        )
+        try:
+            db.commit()
+            assert False, "expected history composite FK violation"
+        except IntegrityError:
+            db.rollback()
+
+
+def test_api_release_drift_states_and_current_change_does_not_move_instance() -> None:
+    from fastapi.testclient import TestClient
+
+    with make_session() as db:
+        owner = make_owner(db)
+        definition = seed_definition(db, owner, seed_product(db))
+        current = seed_release(db, owner, definition)
+        other = seed_release(db, owner, definition, version="2.0.0", is_current=False)
+
+        def override_get_db():
+            yield db
+
+        app.dependency_overrides[get_db] = override_get_db
+        app.dependency_overrides[get_current_admin] = lambda: owner
+        client = TestClient(app, raise_server_exceptions=False)
+
+        unassigned = client.post(
+            "/api/v1/bot-instances",
+            json={
+                "instance_key": "drift-unassigned",
+                "definition_id": definition.id,
+                "ownership": "internal",
+            },
+        )
+        assert unassigned.status_code == 201, unassigned.text
+        assert unassigned.json()["data"]["release_state"] == "UNASSIGNED"
+
+        assigned = client.post(
+            "/api/v1/bot-instances",
+            json={
+                "instance_key": "drift-current",
+                "definition_id": definition.id,
+                "release_id": current.id,
+                "ownership": "internal",
+            },
+        )
+        assert assigned.status_code == 201, assigned.text
+        instance_id = assigned.json()["data"]["id"]
+        assert assigned.json()["data"]["release_state"] == "CURRENT"
+
+        current.is_current = False
+        other.is_current = True
+        db.commit()
+        response = client.get(f"/api/v1/bot-instances/{instance_id}")
+        assert response.status_code == 200
+        assert response.json()["data"]["release_id"] == current.id
+        assert response.json()["data"]["current_release_id"] == other.id
+        assert response.json()["data"]["release_state"] == "NON_CURRENT"
+
+        current.is_active = False
+        db.commit()
+        response = client.get(f"/api/v1/bot-instances/{instance_id}")
+        assert response.json()["data"]["release_state"] == "INACTIVE_SELECTED"
+
+        app.dependency_overrides.clear()
+
+
+def test_api_owner_assigns_release_admin_reads_but_cannot_mutate() -> None:
+    from fastapi.testclient import TestClient
+
+    with make_session() as db:
+        owner = make_owner(db)
+        admin = AdminUser(
+            id=2002,
+            username="readonly-admin",
+            password_hash="fake",
+            role=AdminRole.ADMIN,
+            is_active=True,
+        )
+        db.add(admin)
+        db.commit()
+        definition = seed_definition(db, owner, seed_product(db))
+        first = seed_release(db, owner, definition)
+        second = seed_release(db, owner, definition, version="2.0.0", is_current=False)
+
+        def override_get_db():
+            yield db
+
+        app.dependency_overrides[get_db] = override_get_db
+        app.dependency_overrides[get_current_admin] = lambda: owner
+        client = TestClient(app, raise_server_exceptions=False)
+        created = client.post(
+            "/api/v1/bot-instances",
+            json={
+                "instance_key": "api-release-role",
+                "definition_id": definition.id,
+                "release_id": first.id,
+                "ownership": "internal",
+            },
+        )
+        assert created.status_code == 201, created.text
+        instance_id = created.json()["data"]["id"]
+
+        changed = client.post(
+            f"/api/v1/bot-instances/{instance_id}/release",
+            json={"release_id": second.id},
+        )
+        assert changed.status_code == 200, changed.text
+        assert changed.json()["data"]["changed"] is True
+
+        app.dependency_overrides[get_current_admin] = lambda: admin
+        denied = client.post(
+            f"/api/v1/bot-instances/{instance_id}/release",
+            json={"release_id": first.id},
+        )
+        assert denied.status_code == 403
+        history = client.get(
+            f"/api/v1/bot-instances/{instance_id}/release-history"
+        )
+        assert history.status_code == 200
+        assert [row["to_release_id"] for row in history.json()["data"]] == [
+            first.id,
+            second.id,
+        ]
 
         app.dependency_overrides.clear()
 

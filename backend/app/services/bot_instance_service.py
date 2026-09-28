@@ -10,6 +10,7 @@ from app.models import (
     BotDefinitionRelease,
     BotInstance,
     BotInstanceOwnership,
+    BotInstanceReleaseHistory,
     Customer,
     RentalEntitlement,
     RentalEntitlementStatus,
@@ -30,6 +31,10 @@ class BotInstanceConflictError(Exception):
 
 
 class BotInstanceValidationError(Exception):
+    pass
+
+
+class RentalEntitlementInstanceError(Exception):
     pass
 
 
@@ -60,6 +65,41 @@ def get_instance(db: Session, instance_id: int) -> BotInstance:
     if instance is None:
         raise BotInstanceNotFoundError("BotInstance tidak ditemukan.")
     return instance
+
+
+def get_instance_for_update(db: Session, instance_id: int) -> BotInstance:
+    instance = db.scalar(
+        select(BotInstance)
+        .where(BotInstance.id == instance_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    if instance is None:
+        raise BotInstanceNotFoundError("BotInstance tidak ditemukan.")
+    return instance
+
+
+def _get_release_locked(db: Session, *, release_id: int) -> BotDefinitionRelease:
+    release = db.scalar(
+        select(BotDefinitionRelease)
+        .where(BotDefinitionRelease.id == release_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    if release is None:
+        raise BotInstanceNotFoundError("Release tidak ditemukan.")
+    return release
+
+
+def _get_release_for_assignment(
+    db: Session, *, release_id: int, definition_id: int
+) -> BotDefinitionRelease:
+    release = _get_release_locked(db, release_id=release_id)
+    if release.definition_id != definition_id:
+        raise BotInstanceValidationError("Release tidak milik definition ini.")
+    if not release.is_active:
+        raise BotInstanceValidationError("Release tidak aktif dan tidak dapat dipilih.")
+    return release
 
 
 def list_instances(
@@ -99,13 +139,11 @@ def create_instance(
 
     release = None
     if payload.release_id is not None:
-        release = db.get(BotDefinitionRelease, payload.release_id)
-        if release is None:
-            raise BotInstanceNotFoundError("Release tidak ditemukan.")
-        if release.definition_id != payload.definition_id:
-            raise BotInstanceValidationError("Release tidak milik definition ini.")
-        if not release.is_active:
-            raise BotInstanceValidationError("Release tidak aktif.")
+        release = _get_release_for_assignment(
+            db,
+            release_id=payload.release_id,
+            definition_id=payload.definition_id,
+        )
 
     if payload.ownership.value == "customer":
         customer = db.get(Customer, payload.customer_id)
@@ -121,14 +159,23 @@ def create_instance(
         ownership=payload.ownership,
         customer_id=payload.customer_id,
     )
-    sp = db.begin_nested()
+    db.add(instance)
     try:
-        db.add(instance)
         db.flush()
-        sp.commit()
     except IntegrityError:
-        sp.rollback()
+        db.rollback()
         raise BotInstanceConflictError(f"Instance key '{payload.instance_key}' sudah digunakan.")
+
+    if release is not None:
+        db.add(
+            BotInstanceReleaseHistory(
+                bot_instance_id=instance.id,
+                definition_id=instance.definition_id,
+                from_release_id=None,
+                to_release_id=release.id,
+                changed_by_admin_id=owner.id,
+            )
+        )
 
     _audit(
         db,
@@ -149,6 +196,74 @@ def create_instance(
     db.commit()
     db.refresh(instance)
     return instance
+
+
+def assign_release(
+    db: Session,
+    *,
+    owner: AdminUser,
+    instance_id: int,
+    release_id: int,
+) -> tuple[BotInstance, BotDefinitionRelease, bool]:
+    instance = get_instance_for_update(db, instance_id)
+
+    if instance.release_id == release_id:
+        release = _get_release_locked(db, release_id=release_id)
+        if release.definition_id != instance.definition_id:
+            raise BotInstanceValidationError("Selected release chain tidak valid.")
+        db.commit()
+        db.refresh(instance)
+        return instance, release, False
+
+    release = _get_release_for_assignment(
+        db,
+        release_id=release_id,
+        definition_id=instance.definition_id,
+    )
+    previous_release_id = instance.release_id
+    instance.release_id = release.id
+    db.add(
+        BotInstanceReleaseHistory(
+            bot_instance_id=instance.id,
+            definition_id=instance.definition_id,
+            from_release_id=previous_release_id,
+            to_release_id=release.id,
+            changed_by_admin_id=owner.id,
+        )
+    )
+    _audit(
+        db,
+        owner=owner,
+        action="rental.bot_instance.release.assign",
+        resource_type="bot_instance",
+        resource_id=instance.id,
+        description=f"Selected release BotInstance diubah: {instance.instance_key}",
+        details={
+            "instance_id": instance.id,
+            "definition_id": instance.definition_id,
+            "from_release_id": previous_release_id,
+            "to_release_id": release.id,
+        },
+    )
+    db.commit()
+    db.refresh(instance)
+    return instance, release, True
+
+
+def list_release_history(
+    db: Session, *, instance_id: int
+) -> list[BotInstanceReleaseHistory]:
+    get_instance(db, instance_id)
+    return list(
+        db.scalars(
+            select(BotInstanceReleaseHistory)
+            .where(BotInstanceReleaseHistory.bot_instance_id == instance_id)
+            .order_by(
+                BotInstanceReleaseHistory.created_at,
+                BotInstanceReleaseHistory.id,
+            )
+        ).all()
+    )
 
 
 def update_instance(
@@ -184,10 +299,6 @@ def update_instance(
     db.commit()
     db.refresh(instance)
     return instance, changed
-
-
-class RentalEntitlementInstanceError(Exception):
-    pass
 
 
 def get_instance_for_rental_entitlement(
@@ -298,9 +409,10 @@ def ensure_instance_for_rental_entitlement(
         release = None
 
     if db.scalar(select(BotInstance.id).where(BotInstance.instance_key == instance_key)):
-        raise RentalEntitlementInstanceError(f"Instance key '{instance_key}' sudah digunakan.")
-
-    if db.scalar(select(BotInstance.id).where(BotInstance.instance_key == instance_key)):
+        existing = get_instance_for_rental_entitlement(db, rental_entitlement_id)
+        if existing:
+            _check_intent_conflict(existing, definition_id, release_id, instance_key)
+            return existing
         raise RentalEntitlementInstanceError(f"Instance key '{instance_key}' sudah digunakan.")
 
     sp = db.begin_nested()

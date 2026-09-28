@@ -14,8 +14,7 @@ Saat informasi konflik, urutan kebenaran:
 3. Source dan automated tests untuk fakta implementasi.
 4. `docs/CURRENT_TASK.md` — current checkpoint repo ini.
 5. Canonical PRD, Checklist, Architecture, dan Decisions.
-6. Chat-context.
-7. Audit, report, dan `docs/archive/` — historis/evidence saja.
+6. Git history / historical evidence when specifically needed.
 
 Tanpa evidence: tulis `UNVERIFIED` / `TODO: NEED TO VERIFY`. Jangan menebak.
 
@@ -79,7 +78,7 @@ agar perilaku salah lolos.
 - Decisions: `docs/project/DECISIONS.md`.
 - Owner command/tutorial: `docs/tools-owner/START_HERE.md`.
 - README = peta singkat, bukan status log.
-- `docs/archive/` dan `docs/audits/` = historis, bukan policy aktif.
+- Historical evidence = Git history.
 
 ## Production dan Git
 

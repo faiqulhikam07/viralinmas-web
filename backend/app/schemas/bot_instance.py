@@ -3,14 +3,17 @@ from datetime import datetime
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
-
 _KEY_PATTERN = r"^[a-z0-9]+(?:[_-][a-z0-9]+)*$"
-
 
 class BotInstanceOwnership(str, enum.Enum):
     CUSTOMER = "customer"
     INTERNAL = "internal"
 
+class BotInstanceReleaseState(str, enum.Enum):
+    UNASSIGNED = "UNASSIGNED"
+    CURRENT = "CURRENT"
+    NON_CURRENT = "NON_CURRENT"
+    INACTIVE_SELECTED = "INACTIVE_SELECTED"
 
 class BotInstanceCreate(BaseModel):
     instance_key: str = Field(min_length=1, max_length=100, pattern=_KEY_PATTERN)
@@ -34,10 +37,22 @@ class BotInstanceCreate(BaseModel):
                 raise ValueError("customer_id harus null ketika ownership=internal.")
         return self
 
-
 class BotInstanceUpdate(BaseModel):
     is_active: bool
 
+class BotInstanceRentalCreate(BaseModel):
+    rental_entitlement_id: int = Field(gt=0)
+    definition_id: int = Field(gt=0)
+    release_id: int | None = Field(default=None, gt=0)
+    instance_key: str = Field(min_length=1, max_length=100, pattern=_KEY_PATTERN)
+
+    @field_validator("instance_key")
+    @classmethod
+    def _strip_instance_key(cls, value: str) -> str:
+        return value.strip()
+
+class BotInstanceReleaseAssign(BaseModel):
+    release_id: int = Field(gt=0)
 
 class BotInstanceData(BaseModel):
     id: int
@@ -51,26 +66,17 @@ class BotInstanceData(BaseModel):
     rental_entitlement_starts_at: datetime | None
     rental_entitlement_expires_at: datetime | None
     rental_entitlement_effective_status: str | None
-    is_active: bool
+    selected_release_active: bool | None
+    current_release_id: int | None
+    current_release_version: str | None
+    release_state: BotInstanceReleaseState
     ownership: BotInstanceOwnership
     customer_id: int | None
     customer_telegram_user_id: int | None
     customer_telegram_username: str | None
+    is_active: bool
     created_at: datetime
     updated_at: datetime
-
-
-class BotInstanceRentalCreate(BaseModel):
-    rental_entitlement_id: int = Field(gt=0)
-    definition_id: int = Field(gt=0)
-    release_id: int | None = Field(default=None, gt=0)
-    instance_key: str = Field(min_length=1, max_length=100, pattern=_KEY_PATTERN)
-
-    @field_validator("instance_key")
-    @classmethod
-    def _strip_instance_key(cls, value: str) -> str:
-        return value.strip()
-
 
 class BotInstanceListFilter(BaseModel):
     ownership: BotInstanceOwnership | None = None
@@ -78,8 +84,24 @@ class BotInstanceListFilter(BaseModel):
     definition_id: int | None = Field(default=None, gt=0)
     is_active: bool | None = None
 
-
 class BotInstanceLifecycleData(BaseModel):
     id: int
     is_active: bool
     changed: bool
+
+class BotInstanceReleaseAssignmentData(BaseModel):
+    id: int
+    release_id: int
+    release_version: str
+    changed: bool
+
+class BotInstanceReleaseHistoryData(BaseModel):
+    id: int
+    bot_instance_id: int
+    definition_id: int
+    from_release_id: int | None
+    from_release_version: str | None
+    to_release_id: int | None
+    to_release_version: str | None
+    changed_by_admin_id: int
+    created_at: datetime

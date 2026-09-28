@@ -12,6 +12,7 @@ Telegram workers, backup, dan operational monitoring.
 | **payment-bot** | Runtime Telegram Payment (business logic baseline) | `C:\dev-vir\payment-bot` |
 | **media-bot** | Runtime Telegram media (SQLite sendiri) | `C:\dev-vir\media-bot` |
 | **menfess** | Runtime Telegram menfess (database sendiri) | `C:\dev-vir\menfess` |
+| **bot-postx** | POSTX automation | `C:\dev-vir\bot-postx` |
 
 Web dan Payment Bot berbagi satu PostgreSQL contract pada production. Perubahan
 schema hanya lewat Alembic di repo ini. Setiap bot punya repo/runtime sendiri.
@@ -46,9 +47,7 @@ docs/       product, architecture, project, workspace, runbooks, archive
 | Sudah sampai mana (status semua batch) | [Master Checklist](docs/prd/VIRALINMAS_MASTER_CHECKLIST.md) |
 | Task yang sedang dikerjakan sekarang | [CURRENT_TASK](docs/CURRENT_TASK.md) |
 | Cara jalankan project di PC ini | [START_HERE](docs/tools-owner/START_HERE.md) |
-| Aturan kerja GPT Chat + Agent | [AI_OPERATING_RULES](docs/tools-owner/AI_OPERATING_RULES.md) |
-| Aturan continuity semua chat GPT | [VIRALINMAS_GPT_CHAT_RULES](VIRALINMAS_GPT_CHAT_RULES.md) |
-| Continuity per domain (WEB/PAYMENT/MEDIA/MENFESS/VPS) | [chat-context](docs/chat-context/) |
+| Aturan kerja AI + exact provider/model combo | [AI_OPERATING_RULES](docs/tools-owner/AI_OPERATING_RULES.md) |
 | Aturan keras untuk agent yang masuk repo ini | [AGENTS.md](AGENTS.md) |
 | Arsitektur teknis sistem | [ARCHITECTURE](docs/architecture/ARCHITECTURE.md) |
 | Database/schema/data contract | [DATABASE](docs/architecture/DATABASE.md) |

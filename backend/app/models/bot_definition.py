@@ -31,6 +31,11 @@ class BotDefinition(Base):
     __table_args__ = (
         UniqueConstraint("key"),
         UniqueConstraint("product_id", name="uq_bot_definitions_product"),
+        UniqueConstraint(
+            "id",
+            "product_id",
+            name="uq_bot_definitions_id_product",
+        ),
         Index("ix_bot_definitions_key", "key"),
         Index("ix_bot_definitions_product_id", "product_id"),
     )
@@ -65,6 +70,11 @@ class BotDefinitionRelease(Base):
 
     __tablename__ = "bot_definition_releases"
     __table_args__ = (
+        UniqueConstraint(
+            "id",
+            "definition_id",
+            name="uq_bot_definition_releases_id_definition",
+        ),
         UniqueConstraint(
             "definition_id",
             "version",
