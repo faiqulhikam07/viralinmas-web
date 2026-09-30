@@ -34,21 +34,49 @@ Untuk task aktif suatu repo, baca `docs/CURRENT_TASK.md` atau current-task canon
 
 # 1. INSTALL APLIKASI
 
-Buka **PowerShell as Administrator**.
+## Windows / PowerShell baseline
+
+Recommended:
+
+```text
+Windows 11 64-bit
+```
+
+Baseline yang dipakai tutorial ini:
+
+```text
+Windows 10 22H2 64-bit atau Windows 11 64-bit
+Windows PowerShell bawaan Windows (PowerShell 5.1) sudah cukup
+PowerShell 7 juga boleh, tetapi tidak wajib
+```
+
+Untuk tahap **install aplikasi**, buka **Windows PowerShell → Run as Administrator**.
+
+Setelah aplikasi terpasang, command repo sehari-hari tidak harus selalu dijalankan sebagai Administrator.
+
+Cek WinGet:
 
 ```powershell
-winget install --id Git.Git -e --accept-package-agreements --accept-source-agreements
-
-winget install --id Microsoft.VisualStudioCode -e --accept-package-agreements --accept-source-agreements
-
-winget install --id Python.Python.3.12 -e --accept-package-agreements --accept-source-agreements
-
-winget install --id Python.Launcher -e --accept-package-agreements --accept-source-agreements
-
-winget install --id OpenJS.NodeJS.LTS -e --accept-package-agreements --accept-source-agreements
-
-winget install --id PostgreSQL.PostgreSQL.18 -e --accept-package-agreements --accept-source-agreements
+winget --version
 ```
+
+Install aplikasi menggunakan source `winget` secara eksplisit. Ini menghindari kegagalan bootstrap jika source `msstore` di PC/warnet bermasalah, termasuk error certificate seperti `0x8a15005e`.
+
+```powershell
+winget install --id Git.Git -e --source winget --accept-package-agreements --accept-source-agreements
+
+winget install --id Microsoft.VisualStudioCode -e --source winget --accept-package-agreements --accept-source-agreements
+
+winget install --id Python.Python.3.12 -e --source winget --accept-package-agreements --accept-source-agreements
+
+winget install --id Python.Launcher -e --source winget --accept-package-agreements --accept-source-agreements
+
+winget install --id OpenJS.NodeJS.LTS -e --source winget --accept-package-agreements --accept-source-agreements
+
+winget install --id PostgreSQL.PostgreSQL.18 -e --source winget --accept-package-agreements --accept-source-agreements
+```
+
+Jika tanpa `--source winget` muncul error `msstore` tetapi paket tetap ditemukan dari source `winget`, gunakan command canonical di atas. Tidak perlu memperbaiki Microsoft Store hanya untuk bootstrap VIRALINMAS.
 
 PostgreSQL dapat meminta password saat install. Gunakan credential **LOCAL/DEV khusus PC tersebut**, jangan reuse password VPS/production.
 
