@@ -9,6 +9,10 @@ from app.models.admin_session import (
     AdminSession,
 )
 
+from app.models.admin_login_attempt import (
+    AdminLoginAttempt,
+)
+
 from app.models.customer_session import (
     CustomerSession,
 )
@@ -203,6 +207,7 @@ __all__ = [
     "AdminRole",
     "AdminUser",
     "AdminSession",
+    "AdminLoginAttempt",
     "CustomerSession",
     "CustomerTelegramLoginRequest",
     "CustomerTelegramLoginRequestStatus",

@@ -32,6 +32,23 @@ Tanpa evidence: tulis `UNVERIFIED` / `TODO: NEED TO VERIFY`. Jangan menebak.
 - Jangan claim success tanpa evidence dari environment yang sesuai.
 - Stop dan eskalasi bila contract/authority/data-safety ambigu.
 
+## DEV environment — owner decision
+
+Untuk semua coding/testing lokal, termasuk fresh PC, warnet, atau laptop pinjaman:
+
+- Inspect environment dulu sebelum meminta owner setup apa pun.
+- Jika resource khusus DEV yang dibutuhkan sudah ada dan sehat, pakai ulang.
+- Jika belum ada, provision resource khusus DEV/test yang aman bila bisa dilakukan agent/executor.
+- Jangan membuat owner berulang kali mengurus password, database, role, service, atau test identity untuk kebutuhan development rutin.
+- Jangan memakai credential production untuk DEV dan jangan simpan credential nyata di Git/docs/log/report.
+- Report hanya identifier non-secret seperti service, host, port, role/database name, dan apakah resource direuse atau dibuat.
+- Untuk PostgreSQL test, utamakan disposable database pada existing DEV PostgreSQL server daripada spawn postmaster/server baru tanpa alasan teknis.
+- Jangan sentuh `viralinmas_dev` secara destruktif untuk disposable test.
+- Jangan edit `pg_hba.conf`, service config, atau restart PostgreSQL hanya karena test butuh DB; lakukan hanya bila ada evidence existing DEV service memang rusak.
+- Owner baru perlu dilibatkan bila memang butuh keputusan/izin: production, destructive non-disposable action, external provider/account, atau security-sensitive choice yang tidak bisa ditentukan aman.
+
+Intinya: selama scope masih DEV, **cek dulu → reuse kalau ada → buat khusus DEV/test kalau belum ada**. Jangan melempar routine bootstrap/credential administration ke owner bila executor bisa menanganinya dengan aman.
+
 ## Scope
 
 - Smallest coherent feature slice; jangan broaden scope.

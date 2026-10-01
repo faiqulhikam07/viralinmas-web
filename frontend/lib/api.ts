@@ -536,6 +536,52 @@ export const getMe = () =>
     "/auth/me"
   );
 
+export type AdminSessionInfo = {
+  id: number;
+  ip_address: string | null;
+  user_agent: string | null;
+  expires_at: string;
+  last_seen_at: string | null;
+  revoked_at: string | null;
+  created_at: string;
+  is_current: boolean;
+};
+
+export type AdminSessionsData = {
+  sessions: AdminSessionInfo[];
+  current_session_id: number | null;
+};
+
+export const getMySessions = () =>
+  request<AdminSessionsData>(
+    "/auth/sessions"
+  );
+
+export const revokeMySession = (
+  sessionId: number
+) =>
+  request<{ message: string }>(
+    "/auth/sessions/revoke",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type":
+          "application/json",
+      },
+      body: JSON.stringify({
+        session_id: sessionId,
+      }),
+    }
+  );
+
+export const revokeAllOtherSessions = () =>
+  request<{
+    message: string;
+    revoked_count: number;
+  }>("/auth/sessions/revoke-all-others", {
+    method: "POST",
+  });
+
 export const getHealth = (
   signal?: AbortSignal
 ) =>

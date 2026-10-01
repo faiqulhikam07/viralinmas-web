@@ -1,18 +1,93 @@
 # CURRENT TASK
 
-DOMAIN: WEB
-STATUS: DONE — RENTAL-WEB-R02 DONE LOCAL incl. real PostgreSQL gate
-TASK: RENTAL-WEB-R02GATE
-Updated: 2026-09-27
-Baseline: `main @ 2ec3472`, R02/R02R WIP present uncommitted, nothing staged.
+DOMAIN: WEB — AUTH / SECURITY
+STATUS: WEB-AUTH-01 DONE LOCAL (auth hardening slice)
+TASK: WEB-AUTH-01 — Admin Auth Security Hardening
+Updated: 2026-10-01
+Baseline: `main @ 152657d`, clean working tree at start (verified `git status --short` empty, branch `main`, HEAD `152657d`).
 
-WEB ↔ PAYMENT LOCAL INTEGRATION = DONE
-PAYMENT BOT = DONE LOCAL / HOLD
-PAYMENT WEB UX = DONE LOCAL
-RENTAL-WEB-R02 = DONE LOCAL (real PostgreSQL gate PASS)
-RENT-004 Isolated Instance Provisioning = PLANNING
-NEW PAYMENT FEATURES = HOLD
-GENERAL WEB DEVELOPMENT = HOLD
+## OWNER DECISIONS (latest, must be respected)
+
+- Web payment gateway = **PARKED** (jangan sentuh DOKU).
+- Rental payment flow = **PARKED**.
+- Source Sale payment flow = **PARKED**.
+- Rental R03 branch tetap **PARKED** (`wip/rental-r03-checkpoint`).
+- Jangan sentuh DOKU, Midtrans, Rental provisioning, Source payment, atau Payment Bot.
+- Existing Rental/Source foundation **dipertahankan**, bukan dihapus.
+- **Active Web work = Auth/Security** (this task).
+
+## DONE LOCAL — WEB-AUTH-01 Admin Auth Security Hardening
+
+Meaning: server-authoritative hardening of admin/owner authentication and
+session management, without email provider and without production action.
+Only additive/reversible schema change (single Alembic head `1a2b3c4d5e6f`).
+
+Implemented:
+
+1. **Login abuse protection (AUTH-009)** — DB-backed authoritative rate limiting
+   replacing the prior Python in-memory-only limiter. New `admin_login_attempts`
+   table records failed/successful attempts per normalized identifier (IP +
+   username). Deterministic limits (5 failed / 5 min / identifier, configurable
+   constants), no permanent account lockout (sliding window auto-expires), no raw
+   credential stored, and failed login still returns the same generic
+   "Username atau password salah." for both unknown-user and wrong-password.
+   Successful login clears failed attempts and records a success row.
+   Multi-worker/process correct because the state is DB-backed (shared across
+   workers), not Python in-memory.
+
+2. **Admin session management** — reuses the existing `AdminSession` model.
+   New endpoints under `/api/v1/auth/sessions`:
+   - `GET /sessions` — list current admin's own sessions (safe metadata only:
+     created/expires/revoked/last_seen, IP, sanitized user-agent), flags the
+     current session, and exposes `current_session_id`.
+   - `POST /sessions/revoke` — revoke a specific session, ownership-enforced
+     (must belong to the current admin).
+   - `POST /sessions/revoke-all-others` — revoke all other sessions, always
+     keeping the current session.
+   API never exposes a session token or token hash; only safe metadata. OWNER
+   has no endpoint that reads another admin's raw session token.
+
+3. **Audit** — security-relevant actions are audited via the existing
+   `AuditLog`: `auth.session_revoke` and `auth.logout_all_others`. No password,
+   cookie, or raw token/hash is ever written to audit rows.
+
+4. **Frontend** — smallest coherent security UI at `/admin/sessions` (linked in
+   the sidebar "Konfigurasi" section): lists active sessions, flags the current
+   session, allows revoking an owned session, and "Logout Semua Perangkat Lain"
+   (which preserves the current session).
+
+5. **Database** — reused existing `AdminSession` schema; added a single additive
+   and reversible migration `1a2b3c4d5e6f` creating `admin_login_attempts`
+   (Integer/String/DateTime/Boolean only, PostgreSQL + SQLite portable) with
+   indexes on `identifier` and `attempt_at`. Single Alembic head. No production
+   migration.
+
+### VERIFICATION (local only, no production)
+
+- Targeted auth tests PASS: `test_auth_rate_limit.py` (7) + `test_auth_sessions.py`
+  (7) = **14 passed**. Covers rate-limit under/at/expiry/clear/normalize/separate
+  identifiers/success-reset; session list/current/revoke/revoke-all-others;
+  ownership boundary across admins; unauthorized denial; token/hash
+  non-exposure; audit rows contain no secret material.
+- Regression subset PASS: cookie security + CSRF (11), root/backup/bot-registry
+  API (14). Full backend **1691 passed / 24 skipped / 3 failed** — the 3 failures
+  are `test_analytics_retention_timezone.py` (`KeyError: '2026-10'`, a
+  date/environment bucket issue) **unrelated to auth** (no changed file touches
+  analytics; verified via `git status`).
+- Concurrency proof (DB-backed throttle across workers): 4 independent workers
+  (separate engines/sessions) wrote 8 shared failed rows; fresh DB-backed
+  connection observed the rate limit — state is DB-shared, not in-memory. PASS.
+- Migration DDL verified portable & reversible (upgrade creates table+indexes,
+  rows insert, downgrade drops cleanly). `alembic heads` = single head
+  `1a2b3c4d5e6f`.
+- Frontend: **tsc PASS, lint PASS, build PASS** (`/admin/sessions` route built).
+
+NOT done / out of scope (must not be implied):
+- Email provider auth, admin invite/approval (AUTH-005/006/007), granular
+  permissions (AUTH-008), sensitive-action re-auth (AUTH-010).
+- Production login via verified email (AUTH-003/004).
+- Any payment/rental/source/DOKU/Midtrans/Payment Bot work.
+- Production deploy / migration / VPS / live Telegram.
 
 ## DONE LOCAL — RENTAL-WEB-R02 (RentalEntitlement → BotInstance identity link)
 
@@ -118,7 +193,7 @@ NOT completed — must not be implied anywhere:
 ## PROSES
 
 - Customer Portal: shell + read APIs + Telegram login ada; belum DONE.
-- Auth: baseline DEV/OWNER/ADMIN + customer Telegram auth ada; production hardening belum lengkap.
+- Auth: baseline DEV/OWNER/ADMIN + customer Telegram auth ada; WEB-AUTH-01 (DB-backed login rate limit + admin self-service session management + audit + security UI) DONE LOCAL; email-provider auth hardening (AUTH-003..008/010) masih PLANNING.
 - Commerce COM-008/009/010: DOKU sandbox + webhook + checkout ada; real SUCCESS → webhook → PAID belum terbukti.
 - Backup: read API OWNER-only ada; trigger/restore dan off-server/cloud belum lengkap.
 
@@ -139,10 +214,13 @@ NOT completed — must not be implied anywhere:
 
 ## NEXT
 
-- RENTAL-WEB-R02GATE is complete: real PostgreSQL concurrency proof, migration
-  roundtrip, and DB constraint enforcement all PASS. No source fix was needed.
-- The next technical boundary is R03 = runtime provisioning design/implementation.
-  **Do not start R03 yet.**
-- HOLD per owner instruction. General Web development HOLD. Payment Web remains
-  HOLD.
-- PRE-DEPLOY-GATE diperlukan sebelum deploy di masa depan, tapi bukan active next batch kecuali owner eksplisit memilih deployment preparation.
+- WEB-AUTH-01 is complete local. The next auth boundary is the
+  email-provider-driven production hardening (AUTH-003/004 owner verified-email
+  login, AUTH-005/006/007 admin invite/activation, AUTH-008 granular
+  permissions, AUTH-010 sensitive-action re-auth) — **not started**.
+- RENTAL-WEB-R02GATE remains complete; R03 runtime provisioning is the next
+  technical boundary but **must not be started** (owner PARKED).
+- HOLD per owner instruction except active Auth/Security work. Payment Web
+  remains HOLD/PARKED.
+- PRE-DEPLOY-GATE diperlukan sebelum deploy di masa depan, tapi bukan active
+  next batch kecuali owner eksplisit memilih deployment preparation.

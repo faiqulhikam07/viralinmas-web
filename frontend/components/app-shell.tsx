@@ -678,6 +678,7 @@ export function AppShell({ user, title, subtitle, children }: Props) {
     { href: "/admin/payment/vs-config", label: "Katalog Talent VCS", icon: <IconMedia />, ownerOnly: true },
     { href: "/admin/payment/channels", label: "Saluran Pembayaran (QRIS/E-Wallet)", icon: <IconChannel /> },
     { href: "/admin/payment/settings", label: "Pengaturan Gateway", icon: <IconSettings /> },
+    { href: "/admin/sessions", label: "Keamanan Session", icon: <IconSettings /> },
     { href: "/admin/audit-logs", label: "Audit Log Aktivitas", icon: <IconLog /> },
   ];
 

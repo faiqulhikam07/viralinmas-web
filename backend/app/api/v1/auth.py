@@ -1,12 +1,27 @@
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.db.session import get_db
-from app.schemas.auth import AuthUser, LoginData, LoginRequest
+from app.schemas.auth import (
+    AdminSessionInfo,
+    AdminSessionsData,
+    AuthUser,
+    LoginData,
+    LoginRequest,
+    RevokeSessionRequest,
+)
 from app.schemas.common import ApiResponse
-from app.services.auth_service import login_admin, logout_admin
-from app.auth.session import get_current_admin
+from app.services.auth_service import (
+    get_admin_sessions,
+    login_admin,
+    logout_admin,
+    revoke_admin_session,
+    revoke_all_other_sessions,
+)
+from app.models import AdminSession
+from app.auth.session import get_current_admin, hash_session_token, COOKIE_NAME
 from app.models import AdminUser
 from app.auth.rbac import require_owner
 
@@ -63,6 +78,7 @@ def login(
         )
     )
 
+
 @router.get("/me", response_model=ApiResponse[AuthUser])
 def me(
     current_admin: AdminUser = Depends(get_current_admin),
@@ -74,6 +90,7 @@ def me(
             role=current_admin.role.name,
         )
     )
+
 
 @router.post("/logout", response_model=ApiResponse[dict])
 def logout(
@@ -104,6 +121,7 @@ def logout(
         }
     )
 
+
 @router.get("/owner-check", response_model=ApiResponse[dict])
 def owner_check(
     current_admin: AdminUser = Depends(require_owner),
@@ -113,5 +131,110 @@ def owner_check(
             "message": "Akses OWNER berhasil.",
             "username": current_admin.username,
             "role": current_admin.role.name,
+        }
+    )
+
+
+@router.get("/sessions", response_model=ApiResponse[AdminSessionsData])
+def list_sessions(
+    request: Request,
+    current_admin: AdminUser = Depends(get_current_admin),
+    db: Session = Depends(get_db),
+) -> ApiResponse[AdminSessionsData]:
+    """List all active and past sessions for the current admin."""
+    sessions = get_admin_sessions(db, current_admin)
+
+    current_token = request.cookies.get(COOKIE_NAME)
+    current_token_hash = hash_session_token(current_token) if current_token else None
+    current_session_id = None
+
+    if current_token_hash:
+        current_session = db.scalar(
+            select(AdminSession).where(
+                AdminSession.token_hash == current_token_hash,
+                AdminSession.admin_user_id == current_admin.id,
+                AdminSession.revoked_at.is_(None),
+            )
+        )
+        if current_session:
+            current_session_id = current_session.id
+
+    session_data = []
+    for s in sessions:
+        session_data.append(
+            AdminSessionInfo(
+                id=s.id,
+                ip_address=s.ip_address,
+                user_agent=s.user_agent,
+                expires_at=s.expires_at,
+                last_seen_at=s.last_seen_at,
+                revoked_at=s.revoked_at,
+                created_at=s.created_at,
+                is_current=s.id == current_session_id,
+            )
+        )
+
+    return ApiResponse(
+        data=AdminSessionsData(
+            sessions=session_data,
+            current_session_id=current_session_id,
+        )
+    )
+
+
+@router.post("/sessions/revoke", response_model=ApiResponse[dict])
+def revoke_session(
+    request: Request,
+    payload: RevokeSessionRequest,
+    current_admin: AdminUser = Depends(get_current_admin),
+    db: Session = Depends(get_db),
+) -> ApiResponse[dict]:
+    """Revoke a specific session by ID (must be owned by current admin)."""
+    success = revoke_admin_session(
+        db=db,
+        admin=current_admin,
+        session_id=payload.session_id,
+        ip_address=request.client.host if request.client else None,
+        user_agent=request.headers.get("user-agent"),
+    )
+
+    if not success:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Session tidak ditemukan atau sudah dicabut.",
+        )
+
+    return ApiResponse(
+        data={"message": "Session berhasil dicabut."}
+    )
+
+
+@router.post("/sessions/revoke-all-others", response_model=ApiResponse[dict])
+def revoke_all_others(
+    request: Request,
+    current_admin: AdminUser = Depends(get_current_admin),
+    db: Session = Depends(get_db),
+) -> ApiResponse[dict]:
+    """Revoke all other sessions for the current admin, keeping the current one."""
+    current_token = request.cookies.get(COOKIE_NAME)
+
+    if not current_token:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Session saat ini tidak valid.",
+        )
+
+    revoked_count = revoke_all_other_sessions(
+        db=db,
+        admin=current_admin,
+        current_session_token=current_token,
+        ip_address=request.client.host if request.client else None,
+        user_agent=request.headers.get("user-agent"),
+    )
+
+    return ApiResponse(
+        data={
+            "message": f"Berhasil mencabut {revoked_count} session lain.",
+            "revoked_count": revoked_count,
         }
     )
