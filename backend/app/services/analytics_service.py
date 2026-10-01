@@ -261,7 +261,10 @@ class AnalyticsService:
                 )
             )
 
-            current_date = month_end + timedelta(days=1)
+            # Advance to the exact next-month boundary. Adding one day to
+            # month_end carries 23:59:59.999999 into the next month and can
+            # skip the current month during the first day of UTC.
+            current_date = next_month_start
 
         return RetentionResponse(data=retention_data)
 
