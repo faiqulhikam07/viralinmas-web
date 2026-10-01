@@ -216,9 +216,17 @@ Status exit criteria:
 | AUTH-006 | Penambahan admin memerlukan owner approval | PLANNING | Approval via owner email |
 | AUTH-007 | Admin verify email + set password | PLANNING | Activation |
 | AUTH-008 | Granular admin permissions | PLANNING | Setelah baseline OWNER/ADMIN |
-| AUTH-009 | Login rate limiting | PLANNING | Production hardening |
+| AUTH-009 | Login rate limiting | DONE (LOCAL) | WEB-AUTH-01: server-authoritative, DB-backed `admin_login_attempts` (5 failed/5min per IP+username, sliding window, no permanent lockout, no credential stored, generic error for unknown-user & wrong-password, success resets throttle, shared across workers via DB). Migration `1a2b3c4d5e6f`; targeted 14 auth tests PASS; concurrency proof PASS; no production |
 | AUTH-010 | Sensitive-action re-auth | PLANNING | High-risk operation |
 | AUTH-011 | Customer Telegram passwordless identity | PROSES | Dedicated Login Bot V1 with signed proofs/replay defense is operational in production via `scripts/run_customer_login_bot.py`; frontend handle comes from `NEXT_PUBLIC_CUSTOMER_LOGIN_BOT_USERNAME`; secret values remain outside repo |
+
+**WEB-AUTH-01 (admin auth security hardening, DONE LOCAL):** reuses `AdminSession`
+for self-service session controls — `GET /auth/sessions`, `POST /auth/sessions/revoke`
+(ownership-enforced), `POST /auth/sessions/revoke-all-others` (keeps current
+session). API exposes safe metadata only (never token/hash); audit via existing
+`AuditLog` (`auth.session_revoke`, `auth.logout_all_others`) with no
+password/cookie/token written. Frontend security UI at `/admin/sessions`. No
+production action.
 
 ---
 

@@ -1,13 +1,12 @@
 import hashlib
 import secrets
 from datetime import datetime, timedelta, timezone
-from threading import RLock
 
-from sqlalchemy import select
+from sqlalchemy import delete, select, text
 from sqlalchemy.orm import Session
 
 from app.auth.password import verify_password
-from app.models import AdminSession, AdminUser, AuditLog
+from app.models import AdminLoginAttempt, AdminSession, AdminUser, AuditLog
 
 
 SESSION_DURATION = timedelta(hours=12)
@@ -15,60 +14,101 @@ SESSION_DURATION = timedelta(hours=12)
 # Rate limiting settings: 5 failed attempts per 5 minutes per IP/username
 LOGIN_MAX_FAILED_ATTEMPTS = 5
 LOGIN_LOCKOUT_WINDOW = timedelta(minutes=5)
-_failed_login_attempts: dict[str, list[datetime]] = {}
-_rate_limit_lock = RLock()
-_MAX_RATE_LIMIT_IDENTIFIERS = 10_000
 
 
 def _normalize_identifier(identifier: str | None) -> str:
     return (identifier or "unknown").strip().casefold()
 
 
-def _prune_expired(now: datetime) -> None:
-    expired = [
-        identifier
-        for identifier, attempts in _failed_login_attempts.items()
-        if not any(now - attempt < LOGIN_LOCKOUT_WINDOW for attempt in attempts)
-    ]
-    for identifier in expired:
-        _failed_login_attempts.pop(identifier, None)
+def _rate_limit_identifiers(*identifiers: str | None) -> tuple[str, ...]:
+    """Return stable unique throttle keys so equal IP/username values count once."""
+    return tuple(sorted({_normalize_identifier(identifier) for identifier in identifiers}))
 
 
-def is_login_rate_limited(identifier: str) -> bool:
+def _get_window_start() -> datetime:
+    return datetime.now(timezone.utc) - LOGIN_LOCKOUT_WINDOW
+
+
+def _advisory_lock_key(identifier: str) -> int:
+    """Stable signed 64-bit key for PostgreSQL transaction advisory locks."""
+    digest = hashlib.sha256(
+        f"viralinmas-admin-login-rate-limit:{identifier}".encode("utf-8")
+    ).digest()
+    return int.from_bytes(digest[:8], byteorder="big", signed=True)
+
+
+def _acquire_login_rate_limit_locks(db: Session, *identifiers: str) -> None:
+    """Serialize check+record for each login throttle key on PostgreSQL.
+
+    The rate limiter is authoritative only when the count and the subsequent
+    failure insert are protected by the same transaction. PostgreSQL advisory
+    transaction locks give us that guarantee across processes/workers without
+    persisting secrets or relying on Python in-memory locks. SQLite/unit-test
+    environments keep their existing single-process behavior.
+    """
+    bind = db.get_bind()
+    if bind.dialect.name != "postgresql":
+        return
+
+    for key in _rate_limit_identifiers(*identifiers):
+        db.execute(
+            text("SELECT pg_advisory_xact_lock(:lock_key)"),
+            {"lock_key": _advisory_lock_key(key)},
+        )
+
+
+def is_login_rate_limited(db: Session, identifier: str) -> bool:
     """Check if the given identifier (IP or username) is rate-limited."""
-    now = datetime.now(timezone.utc)
+    from sqlalchemy import func
+
     key = _normalize_identifier(identifier)
-    with _rate_limit_lock:
-        attempts = [t for t in _failed_login_attempts.get(key, []) if now - t < LOGIN_LOCKOUT_WINDOW]
-        if attempts:
-            _failed_login_attempts[key] = attempts
-        else:
-            _failed_login_attempts.pop(key, None)
-        _prune_expired(now)
-        return len(attempts) >= LOGIN_MAX_FAILED_ATTEMPTS
+    window_start = _get_window_start()
+
+    count = db.scalar(
+        select(func.count(AdminLoginAttempt.id)).where(
+            AdminLoginAttempt.identifier == key,
+            AdminLoginAttempt.attempt_at >= window_start,
+            AdminLoginAttempt.success.is_(False),
+        )
+    )
+    return (count or 0) >= LOGIN_MAX_FAILED_ATTEMPTS
 
 
-def record_failed_login(identifier: str) -> None:
+def record_failed_login(db: Session, identifier: str) -> None:
     """Record a failed login attempt."""
-    now = datetime.now(timezone.utc)
     key = _normalize_identifier(identifier)
-    with _rate_limit_lock:
-        _prune_expired(now)
-        attempts = _failed_login_attempts.setdefault(key, [])
-        attempts.append(now)
-        if len(_failed_login_attempts) > _MAX_RATE_LIMIT_IDENTIFIERS:
-            oldest = min(
-                _failed_login_attempts,
-                key=lambda item: _failed_login_attempts[item][-1],
-            )
-            if oldest != key:
-                _failed_login_attempts.pop(oldest, None)
+    attempt = AdminLoginAttempt(
+        identifier=key,
+        attempt_at=datetime.now(timezone.utc),
+        success=False,
+    )
+    db.add(attempt)
+    db.flush()
 
 
-def clear_failed_logins(identifier: str) -> None:
+def record_successful_login(db: Session, identifier: str) -> None:
+    """Record a successful login attempt (for audit/analytics)."""
+    key = _normalize_identifier(identifier)
+    attempt = AdminLoginAttempt(
+        identifier=key,
+        attempt_at=datetime.now(timezone.utc),
+        success=True,
+    )
+    db.add(attempt)
+    db.flush()
+
+
+def clear_failed_logins(db: Session, identifier: str) -> None:
     """Clear failed login attempts upon successful login."""
-    with _rate_limit_lock:
-        _failed_login_attempts.pop(_normalize_identifier(identifier), None)
+    key = _normalize_identifier(identifier)
+    window_start = _get_window_start()
+    db.execute(
+        delete(AdminLoginAttempt).where(
+            AdminLoginAttempt.identifier == key,
+            AdminLoginAttempt.attempt_at >= window_start,
+            AdminLoginAttempt.success.is_(False),
+        )
+    )
 
 
 def _hash_session_token(token: str) -> str:
@@ -83,33 +123,30 @@ def login_admin(
     user_agent: str | None = None,
 ) -> tuple[AdminUser, str, datetime] | None:
     username = username.strip()
-    username_key = _normalize_identifier(username)
-    ip_key = _normalize_identifier(ip_address)
+    identifiers = _rate_limit_identifiers(ip_address, username)
 
-    if is_login_rate_limited(ip_key) or is_login_rate_limited(username_key):
+    # Protect the whole check -> verify -> record/reset sequence across
+    # PostgreSQL workers. Locks are transaction-scoped and released by the
+    # commit/rollback paths below.
+    _acquire_login_rate_limit_locks(db, *identifiers)
+
+    if any(is_login_rate_limited(db, key) for key in identifiers):
+        db.rollback()
         return None
 
     admin = db.scalar(
         select(AdminUser).where(AdminUser.username == username)
     )
 
-    if admin is None:
-        record_failed_login(ip_key)
-        record_failed_login(username_key)
+    if admin is None or not admin.is_active or not verify_password(password, admin.password_hash):
+        for key in identifiers:
+            record_failed_login(db, key)
+        db.commit()
         return None
 
-    if not admin.is_active:
-        record_failed_login(ip_key)
-        record_failed_login(username_key)
-        return None
-
-    if not verify_password(password, admin.password_hash):
-        record_failed_login(ip_key)
-        record_failed_login(username_key)
-        return None
-
-    clear_failed_logins(ip_key)
-    clear_failed_logins(username_key)
+    for key in identifiers:
+        clear_failed_logins(db, key)
+        record_successful_login(db, key)
 
     session_token = secrets.token_urlsafe(48)
     token_hash = _hash_session_token(session_token)
@@ -141,6 +178,7 @@ def login_admin(
     db.commit()
 
     return admin, session_token, expires_at
+
 
 def logout_admin(
     db: Session,
@@ -179,3 +217,119 @@ def logout_admin(
     db.commit()
 
     return True
+
+
+def revoke_admin_session(
+    db: Session,
+    admin: AdminUser,
+    session_id: int,
+    ip_address: str | None = None,
+    user_agent: str | None = None,
+) -> bool:
+    """Revoke a specific session by ID (owned by the admin)."""
+    admin_session = db.scalar(
+        select(AdminSession).where(
+            AdminSession.id == session_id,
+            AdminSession.admin_user_id == admin.id,
+            AdminSession.revoked_at.is_(None),
+        )
+    )
+
+    if admin_session is None:
+        return False
+
+    now = datetime.now(timezone.utc)
+    admin_session.revoked_at = now
+
+    audit_log = AuditLog(
+        admin_user_id=admin.id,
+        action="auth.session_revoke",
+        resource_type="admin_session",
+        resource_id=str(session_id),
+        description="Admin session revoked by owner",
+        ip_address=ip_address,
+        user_agent=user_agent,
+    )
+
+    db.add(audit_log)
+    db.commit()
+
+    return True
+
+
+def revoke_all_other_sessions(
+    db: Session,
+    admin: AdminUser,
+    current_session_token: str,
+    ip_address: str | None = None,
+    user_agent: str | None = None,
+) -> int:
+    """Revoke all other active sessions for the admin, keeping the current one."""
+    current_token_hash = _hash_session_token(current_session_token)
+    now = datetime.now(timezone.utc)
+
+    current_session = db.scalar(
+        select(AdminSession).where(
+            AdminSession.token_hash == current_token_hash,
+            AdminSession.admin_user_id == admin.id,
+            AdminSession.revoked_at.is_(None),
+            AdminSession.expires_at > now,
+        )
+    )
+
+    # Fail closed if the current session disappeared between authentication and
+    # this mutation. Never turn a missing current-session lookup into a bulk
+    # revoke of every session.
+    if current_session is None:
+        db.rollback()
+        return 0
+
+    # Mutate ORM rows directly rather than using a bulk UPDATE evaluator. This
+    # keeps SQLite/PostgreSQL timezone handling portable and keeps the loaded
+    # identity-map state consistent for callers/tests.
+    other_sessions = db.scalars(
+        select(AdminSession).where(
+            AdminSession.admin_user_id == admin.id,
+            AdminSession.revoked_at.is_(None),
+            AdminSession.expires_at > now,
+            AdminSession.id != current_session.id,
+        )
+    ).all()
+
+    for session in other_sessions:
+        session.revoked_at = now
+
+    revoked_count = len(other_sessions)
+
+    if revoked_count > 0:
+        audit_log = AuditLog(
+            admin_user_id=admin.id,
+            action="auth.logout_all_others",
+            resource_type="admin_user",
+            resource_id=str(admin.id),
+            description=f"Revoked {revoked_count} other session(s)",
+            ip_address=ip_address,
+            user_agent=user_agent,
+        )
+        db.add(audit_log)
+
+    db.commit()
+
+    return revoked_count
+
+
+def get_admin_sessions(
+    db: Session,
+    admin: AdminUser,
+) -> list[AdminSession]:
+    """Get active, non-revoked sessions owned by one admin."""
+    now = datetime.now(timezone.utc)
+    return db.scalars(
+        select(AdminSession)
+        .where(
+            AdminSession.admin_user_id == admin.id,
+            AdminSession.revoked_at.is_(None),
+            AdminSession.expires_at > now,
+        )
+        .order_by(AdminSession.created_at.desc())
+    ).all()
