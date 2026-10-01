@@ -14,9 +14,12 @@ class AdminData(BaseModel):
 class AdminCreate(BaseModel):
     username: str = Field(min_length=1, max_length=100)
     password: str = Field(min_length=12, max_length=255)
-    owner_password: str = Field(min_length=1, max_length=255)
+    # Do not attach Pydantic length constraints to the current OWNER password.
+    # Validation-error payloads can echo rejected input values; the verifier
+    # handles arbitrary wrong credentials with one generic 403 instead.
+    owner_password: str
 
 
 class AdminUpdate(BaseModel):
     is_active: bool
-    owner_password: str = Field(min_length=1, max_length=255)
+    owner_password: str
