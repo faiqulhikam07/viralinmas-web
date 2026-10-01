@@ -2,7 +2,7 @@ import hashlib
 import secrets
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, text, update
 from sqlalchemy.orm import Session
 
 from app.auth.password import verify_password
@@ -22,6 +22,35 @@ def _normalize_identifier(identifier: str | None) -> str:
 
 def _get_window_start() -> datetime:
     return datetime.now(timezone.utc) - LOGIN_LOCKOUT_WINDOW
+
+
+def _advisory_lock_key(identifier: str) -> int:
+    """Stable signed 64-bit key for PostgreSQL transaction advisory locks."""
+    digest = hashlib.sha256(
+        f"viralinmas-admin-login-rate-limit:{identifier}".encode("utf-8")
+    ).digest()
+    return int.from_bytes(digest[:8], byteorder="big", signed=True)
+
+
+def _acquire_login_rate_limit_locks(db: Session, *identifiers: str) -> None:
+    """Serialize check+record for each login throttle key on PostgreSQL.
+
+    The rate limiter is authoritative only when the count and the subsequent
+    failure insert are protected by the same transaction. PostgreSQL advisory
+    transaction locks give us that guarantee across processes/workers without
+    persisting secrets or relying on Python in-memory locks. SQLite/unit-test
+    environments keep their existing single-process behavior.
+    """
+    bind = db.get_bind()
+    if bind.dialect.name != "postgresql":
+        return
+
+    keys = sorted({_normalize_identifier(identifier) for identifier in identifiers})
+    for key in keys:
+        db.execute(
+            text("SELECT pg_advisory_xact_lock(:lock_key)"),
+            {"lock_key": _advisory_lock_key(key)},
+        )
 
 
 def is_login_rate_limited(db: Session, identifier: str) -> bool:
@@ -93,7 +122,13 @@ def login_admin(
     username_key = _normalize_identifier(username)
     ip_key = _normalize_identifier(ip_address)
 
+    # Protect the whole check -> verify -> record/reset sequence across
+    # PostgreSQL workers. Locks are transaction-scoped and released by the
+    # commit/rollback paths below.
+    _acquire_login_rate_limit_locks(db, ip_key, username_key)
+
     if is_login_rate_limited(db, ip_key) or is_login_rate_limited(db, username_key):
+        db.rollback()
         return None
 
     admin = db.scalar(
@@ -242,7 +277,6 @@ def revoke_all_other_sessions(
     """Revoke all other sessions for the admin, keeping the current one."""
     current_token_hash = _hash_session_token(current_session_token)
 
-    # Get current session ID to exclude it
     current_session = db.scalar(
         select(AdminSession).where(
             AdminSession.token_hash == current_token_hash,
@@ -251,14 +285,19 @@ def revoke_all_other_sessions(
         )
     )
 
-    # Revoke all other active sessions
-    from sqlalchemy import update
+    # Fail closed if the current session disappeared between authentication and
+    # this mutation. Never turn a missing current-session lookup into a bulk
+    # revoke of every session.
+    if current_session is None:
+        db.rollback()
+        return 0
+
     result = db.execute(
         update(AdminSession)
         .where(
             AdminSession.admin_user_id == admin.id,
             AdminSession.revoked_at.is_(None),
-            AdminSession.id != current_session.id if current_session else True,
+            AdminSession.id != current_session.id,
         )
         .values(revoked_at=datetime.now(timezone.utc))
     )
