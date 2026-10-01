@@ -1,15 +1,22 @@
-"""WEB-AUTH-02 sensitive-action re-auth baseline tests."""
+"""WEB-AUTH-02 sensitive-action re-auth baseline tests.
+
+The slice under test starts after authentication. WEB-AUTH-01 already covers
+cookie/session authentication separately, so these tests override
+``get_current_admin`` directly. This also avoids SQLite's loss of timezone
+metadata on DateTime columns from turning the unrelated session-expiry check
+into a naive-vs-aware datetime failure.
+"""
 
 from datetime import datetime, timedelta, timezone
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import MetaData, select
+from sqlalchemy import MetaData, create_engine, select
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
-from sqlalchemy import create_engine
 
 from app.auth.password import hash_password
+from app.auth.session import get_current_admin
 from app.db.session import get_db
 from app.main import app
 from app.models import AdminLoginAttempt, AdminRole, AdminSession, AdminUser, AuditLog
@@ -50,13 +57,8 @@ def _create_env():
 
     previous = app.dependency_overrides.copy()
     app.dependency_overrides[get_db] = lambda: db
-    client = TestClient(app, raise_server_exceptions=False)
-
-    login = client.post(
-        "/api/v1/auth/login",
-        json={"username": owner.username, "password": OWNER_PASSWORD},
-    )
-    assert login.status_code == 200, login.text
+    app.dependency_overrides[get_current_admin] = lambda: owner
+    client = TestClient(app, raise_server_exceptions=True)
 
     def cleanup():
         app.dependency_overrides.clear()
@@ -203,15 +205,10 @@ def test_reauth_secrets_are_not_persisted_in_attempts_or_audit(reauth_env):
 
 
 def test_admin_role_cannot_use_owner_sensitive_mutations(reauth_env):
-    _, db, _, target, _ = reauth_env
-    admin_client = TestClient(app, raise_server_exceptions=False)
-    login = admin_client.post(
-        "/api/v1/auth/login",
-        json={"username": target.username, "password": "TargetAdminPass12345!"},
-    )
-    assert login.status_code == 200
+    client, db, _, target, _ = reauth_env
+    app.dependency_overrides[get_current_admin] = lambda: target
 
-    denied = admin_client.post(
+    denied = client.post(
         "/api/v1/admins",
         json={
             "username": "forbidden-admin",
