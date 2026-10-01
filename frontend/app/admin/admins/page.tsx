@@ -10,12 +10,38 @@ import { useRouter } from "next/navigation";
 import { AppShell } from "@/components/app-shell";
 import {
   AdminData,
+  API_BASE_URL,
+  ApiResponse,
   AuthUser,
-  createAdmin,
   getAdmins,
   getMe,
-  updateAdminStatus,
 } from "@/lib/api";
+
+async function sensitiveAdminRequest<T>(
+  path: string,
+  body: Record<string, unknown>
+): Promise<ApiResponse<T>> {
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    method: path === "/admins" ? "POST" : "PATCH",
+    credentials: "include",
+    cache: "no-store",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(body),
+  });
+
+  if (!response.ok) {
+    const error = (await response.json().catch(() => null)) as {
+      detail?: string;
+    } | null;
+    throw new Error(
+      error?.detail ?? `Request failed (${response.status})`
+    );
+  }
+
+  return response.json();
+}
 
 export default function AdminsPage() {
   const router = useRouter();
@@ -24,6 +50,7 @@ export default function AdminsPage() {
   const [admins, setAdmins] = useState<AdminData[]>([]);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [ownerPassword, setOwnerPassword] = useState("");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -52,19 +79,21 @@ export default function AdminsPage() {
     setSaving(true);
 
     try {
-      await createAdmin(username, password);
+      await sensitiveAdminRequest<AdminData>("/admins", {
+        username,
+        password,
+        owner_password: ownerPassword,
+      });
 
       setUsername("");
       setPassword("");
-
       await loadAdmins();
     } catch (e) {
       setError(
-        e instanceof Error
-          ? e.message
-          : "Gagal membuat ADMIN."
+        e instanceof Error ? e.message : "Gagal membuat ADMIN."
       );
     } finally {
+      setOwnerPassword("");
       setSaving(false);
     }
   }
@@ -72,28 +101,30 @@ export default function AdminsPage() {
   async function toggleAdmin(admin: AdminData) {
     setError("");
 
-    try {
-      await updateAdminStatus(
-        admin.id,
-        !admin.is_active
-      );
+    if (!ownerPassword) {
+      setError("Masukkan password OWNER saat ini untuk mengubah akses ADMIN.");
+      return;
+    }
 
+    setSaving(true);
+    try {
+      await sensitiveAdminRequest<AdminData>(`/admins/${admin.id}`, {
+        is_active: !admin.is_active,
+        owner_password: ownerPassword,
+      });
       await loadAdmins();
     } catch (e) {
       setError(
-        e instanceof Error
-          ? e.message
-          : "Gagal mengubah ADMIN."
+        e instanceof Error ? e.message : "Gagal mengubah ADMIN."
       );
+    } finally {
+      setOwnerPassword("");
+      setSaving(false);
     }
   }
 
   if (!user) {
-    return (
-      <main className="loadingPage">
-        Memuat admin...
-      </main>
-    );
+    return <main className="loadingPage">Memuat admin...</main>;
   }
 
   return (
@@ -102,47 +133,49 @@ export default function AdminsPage() {
       title="Admin Management"
       subtitle="Kelola akses OWNER dan ADMIN"
     >
-      {error && (
-        <div className="errorBox">
-          {error}
-        </div>
-      )}
+      {error && <div className="errorBox">{error}</div>}
+
+      <section className="card">
+        <p className="eyebrow">SECURITY CONFIRMATION</p>
+        <h2>Konfirmasi Aksi Sensitif</h2>
+        <p>
+          Masukkan password OWNER saat ini sebelum membuat, mengaktifkan, atau
+          menonaktifkan ADMIN. Password dikosongkan kembali setelah setiap aksi.
+        </p>
+        <label>Password OWNER saat ini</label>
+        <input
+          type="password"
+          value={ownerPassword}
+          onChange={(e) => setOwnerPassword(e.target.value)}
+          autoComplete="current-password"
+        />
+      </section>
 
       <section className="grid">
         <section className="card">
           <p className="eyebrow">CREATE ADMIN</p>
           <h2>Tambah Admin</h2>
 
-          <form
-            className="adminForm"
-            onSubmit={submit}
-          >
+          <form className="adminForm" onSubmit={submit}>
             <label>Username</label>
-
             <input
               value={username}
-              onChange={(e) =>
-                setUsername(e.target.value)
-              }
+              onChange={(e) => setUsername(e.target.value)}
               required
             />
 
-            <label>Password</label>
-
+            <label>Password ADMIN baru</label>
             <input
               type="password"
               value={password}
-              onChange={(e) =>
-                setPassword(e.target.value)
-              }
+              onChange={(e) => setPassword(e.target.value)}
               minLength={12}
               required
+              autoComplete="new-password"
             />
 
-            <button disabled={saving}>
-              {saving
-                ? "Menyimpan..."
-                : "Buat ADMIN"}
+            <button disabled={saving || !ownerPassword}>
+              {saving ? "Menyimpan..." : "Buat ADMIN"}
             </button>
           </form>
         </section>
@@ -153,31 +186,21 @@ export default function AdminsPage() {
 
           <div className="moduleList">
             {admins.map((admin) => (
-              <div
-                className="moduleRow"
-                key={admin.id}
-              >
+              <div className="moduleRow" key={admin.id}>
                 <div>
                   <strong>{admin.username}</strong>
-
                   <span>
-                    {admin.role} ·{" "}
-                    {admin.is_active
-                      ? "Aktif"
-                      : "Nonaktif"}
+                    {admin.role} · {admin.is_active ? "Aktif" : "Nonaktif"}
                   </span>
                 </div>
 
                 {admin.role === "ADMIN" && (
                   <button
                     className="secondaryButton smallButton"
-                    onClick={() =>
-                      toggleAdmin(admin)
-                    }
+                    disabled={saving}
+                    onClick={() => toggleAdmin(admin)}
                   >
-                    {admin.is_active
-                      ? "Nonaktifkan"
-                      : "Aktifkan"}
+                    {admin.is_active ? "Nonaktifkan" : "Aktifkan"}
                   </button>
                 )}
               </div>

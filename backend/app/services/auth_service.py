@@ -38,14 +38,7 @@ def _advisory_lock_key(identifier: str) -> int:
 
 
 def _acquire_login_rate_limit_locks(db: Session, *identifiers: str) -> None:
-    """Serialize check+record for each login throttle key on PostgreSQL.
-
-    The rate limiter is authoritative only when the count and the subsequent
-    failure insert are protected by the same transaction. PostgreSQL advisory
-    transaction locks give us that guarantee across processes/workers without
-    persisting secrets or relying on Python in-memory locks. SQLite/unit-test
-    environments keep their existing single-process behavior.
-    """
+    """Serialize check+record for each login throttle key on PostgreSQL."""
     bind = db.get_bind()
     if bind.dialect.name != "postgresql":
         return
@@ -111,6 +104,43 @@ def clear_failed_logins(db: Session, identifier: str) -> None:
     )
 
 
+def verify_sensitive_action_password(
+    db: Session,
+    admin: AdminUser,
+    password: str,
+    ip_address: str | None = None,
+) -> bool:
+    """Fail-closed current-password proof for sensitive authenticated actions.
+
+    The proof is scoped to the current mutation: no reusable re-auth token is
+    issued. Failed proofs are throttled in the existing DB-backed limiter under
+    namespaced identifiers so they never collide with normal login counters.
+    PostgreSQL advisory transaction locks keep check->record/reset atomic
+    across workers.
+    """
+    raw_identifiers: list[str] = [f"reauth:user:{admin.id}"]
+    if ip_address:
+        raw_identifiers.append(f"reauth:ip:{_normalize_identifier(ip_address)}")
+    identifiers = _rate_limit_identifiers(*raw_identifiers)
+
+    _acquire_login_rate_limit_locks(db, *identifiers)
+
+    if any(is_login_rate_limited(db, key) for key in identifiers):
+        db.rollback()
+        return False
+
+    if not verify_password(password, admin.password_hash):
+        for key in identifiers:
+            record_failed_login(db, key)
+        db.commit()
+        return False
+
+    for key in identifiers:
+        clear_failed_logins(db, key)
+    db.commit()
+    return True
+
+
 def _hash_session_token(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
@@ -125,9 +155,6 @@ def login_admin(
     username = username.strip()
     identifiers = _rate_limit_identifiers(ip_address, username)
 
-    # Protect the whole check -> verify -> record/reset sequence across
-    # PostgreSQL workers. Locks are transaction-scoped and released by the
-    # commit/rollback paths below.
     _acquire_login_rate_limit_locks(db, *identifiers)
 
     if any(is_login_rate_limited(db, key) for key in identifiers):
@@ -277,16 +304,10 @@ def revoke_all_other_sessions(
         )
     )
 
-    # Fail closed if the current session disappeared between authentication and
-    # this mutation. Never turn a missing current-session lookup into a bulk
-    # revoke of every session.
     if current_session is None:
         db.rollback()
         return 0
 
-    # Mutate ORM rows directly rather than using a bulk UPDATE evaluator. This
-    # keeps SQLite/PostgreSQL timezone handling portable and keeps the loaded
-    # identity-map state consistent for callers/tests.
     other_sessions = db.scalars(
         select(AdminSession).where(
             AdminSession.admin_user_id == admin.id,

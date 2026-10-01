@@ -1,67 +1,71 @@
 # CURRENT TASK
 
 DOMAIN: WEB — AUTH / SECURITY
-STATUS: WEB-AUTH-01 VERIFIED ON PR CI — READY FOR MERGE
-TASK: WEB-AUTH-01 — Admin Auth Security Hardening
+STATUS: WEB-AUTH-02 IMPLEMENTED ON BRANCH — CI PENDING
+TASK: WEB-AUTH-02 — Sensitive-action Re-auth Baseline
 Updated: 2026-10-02
+Branch: `feat/web-auth-02-sensitive-reauth`
+Base: `main @ b87c7643`
 
 ## OWNER DECISIONS
 
-- Web payment gateway = **PARKED**.
-- Rental payment flow = **PARKED**.
-- Source Sale payment flow = **PARKED**.
-- Rental R03 remains **PARKED** on `wip/rental-r03-checkpoint`.
-- Existing Rental/Source foundation stays preserved.
-- Active Web direction = Auth/Security work that does not depend on payment.
-- Development environment rule: inspect first → reuse healthy dedicated DEV resource → provision a safe DEV/test resource if missing; do not push routine DEV credential/bootstrap work to owner.
+- Web payment gateway, Rental payment, dan Source Sale payment = **PARKED**.
+- Rental R03 tetap PARKED di `wip/rental-r03-checkpoint`.
+- Rental/Source foundation dipertahankan.
+- Active Web direction = Auth/Security non-payment.
+- DEV rule: cek dulu → reuse resource DEV sehat → buat DEV/test khusus bila belum ada; jangan lempar routine credential/bootstrap ke owner.
+- Workflow Git: branch task → CI → review → merge ke `main` hanya setelah owner setuju. PR tidak diperlukan.
 
-## WEB-AUTH-01 — VERIFIED
+## DONE — WEB-AUTH-01
 
-Implemented:
+Merged ke `main` sebagai `b87c7643` setelah CI penuh PASS.
 
-- DB-backed admin login throttle via `admin_login_attempts`: 5 failed attempts / 5 minutes per normalized IP and username, sliding expiry, generic invalid-login response, success resets failed attempts, no raw credential stored.
-- PostgreSQL transaction advisory locks serialize the throttle check→record/reset path across workers so concurrent attempts cannot race past the configured threshold.
-- Admin self-service active-session API:
-  - `GET /api/v1/auth/sessions`
-  - `POST /api/v1/auth/sessions/revoke`
-  - `POST /api/v1/auth/sessions/revoke-all-others`
-- Session ownership enforced server-side; current session is preserved by logout-all-others; revoked/expired sessions are omitted from the active-session list.
-- Session response never exposes token/token-hash; user-agent metadata is bounded and control-character sanitized.
-- Security audit events for session revoke and logout-all-others contain no password/cookie/token material.
-- Admin UI `/admin/sessions` for active sessions and self-service revoke controls.
-- Additive/reversible Alembic migration `1a2b3c4d5e6f`.
+- DB-backed login throttle 5 gagal / 5 menit per normalized IP + username.
+- PostgreSQL advisory locks menutup race multi-worker.
+- Self-service active sessions + revoke + logout-all-others.
+- Token/hash tidak diekspos; user-agent disanitasi.
+- Admin sessions UI.
+- Migration `1a2b3c4d5e6f`.
+- GitHub CI run 141: Backend PASS, Frontend PASS, Deployment configuration PASS.
 
-Verification against current repaired `main` baseline (`834f7fa` at PR integration time):
+Baseline CI portability defects juga sudah diperbaiki sebelumnya pada `main` (`834f7fa`): analytics month boundary, backup test portability, dan deploy validation.
 
-- GitHub Actions Backend: **1695 passed / 24 skipped / 0 failed** on PostgreSQL 17.
-- Real PostgreSQL concurrency race proof runs inside the full suite; threshold+concurrent workers cannot create more than the configured failed-attempt limit.
-- Alembic current: `1a2b3c4d5e6f (head)`.
-- `alembic check`: **No new upgrade operations detected**.
-- Frontend lint/build: **PASS**.
-- Deployment configuration validation: **PASS**.
-- Earlier analytics/backup/deployment CI failures were baseline defects and were fixed separately on main by `fix(ci): restore cross-platform Web CI baseline` (`834f7fa`).
+## ACTIVE — WEB-AUTH-02
+
+Scope sengaja kecil: **sensitive re-auth untuk mutasi akun ADMIN saja**.
+
+Implemented on branch:
+
+- `POST /api/v1/admins` sekarang wajib `owner_password` selain password ADMIN baru.
+- `PATCH /api/v1/admins/{id}` sekarang wajib `owner_password` sebelum lookup/mutasi target.
+- Password OWNER diverifikasi server-side setiap aksi; tidak ada reusable re-auth token/grant.
+- Re-auth failure memakai throttle DB-backed yang sama dengan WEB-AUTH-01 tetapi identifier di-namespace `reauth:*`, sehingga tidak bercampur dengan counter login biasa.
+- PostgreSQL advisory lock yang sama menjaga check→record/reset multi-worker.
+- Wrong/missing proof fail closed; wrong proof tidak dapat dipakai untuk probe target admin ID.
+- Password re-auth tidak masuk audit/log/identifier.
+- UI `/admin/admins` menyediakan satu field konfirmasi password OWNER dan mengosongkannya setelah tiap aksi.
+- Added targeted automated tests for create/status change, ownership boundary, throttle expiry, session revoke on deactivation, and secret non-persistence.
+- CI workflow diperluas agar push ke `feat/**`, `fix/**`, dan `wip/**` dapat divalidasi tanpa PR.
 
 Not claimed:
 
-- production deploy/migration/verification;
-- email-provider auth / verified-email owner login;
-- admin invite/activation workflow;
-- granular permissions;
-- sensitive-action re-auth (`AUTH-010`);
-- any payment, DOKU, Midtrans, Rental provisioning/runtime, Source payment, Payment Bot, VPS, or live Telegram action.
+- belum melindungi semua mutation OWNER di platform;
+- belum production verified/deployed;
+- tidak menyentuh payment, Rental runtime, Source payment, Payment Bot, VPS, atau live Telegram.
 
-## OTHER PROJECT STATE
+## NEXT GATE
 
-- Web ↔ Payment local integration: DONE / HOLD.
-- Payment Web control + UI01–UI05: DONE LOCAL / HOLD.
-- Customer Portal: PROSES; shell/read APIs/Telegram login foundation exists, payment-dependent continuation remains parked.
+1. GitHub branch CI harus PASS penuh.
+2. Review diff/security contract.
+3. Jika PASS, tandai AUTH-010 sebagai baseline PARTIAL/PROSES (admin-management sensitive actions covered).
+4. Jangan merge ke `main` sampai owner menyetujui.
+
+## OTHER STATE
+
+- Customer Portal: PROSES; payment-dependent continuation PARKED.
 - Monitoring baseline: DONE LOCAL.
-- Backup: automated PostgreSQL backup + restore drill foundation exists; real off-server/cloud provider continuation remains incomplete.
-- Rental R02 identity link: DONE LOCAL incl. real PostgreSQL gate; continuation PARKED.
+- Backup + restore drill foundation: ada; off-server/cloud provider belum final.
+- Rental R02: DONE LOCAL; continuation PARKED.
 - Source entitlement foundation: DONE LOCAL; continuation PARKED.
-- MEDIA → WEB and MENFESS → WEB integration: PARKED until bot domains are ready.
-- Production deploy/migration: PARKED unless owner explicitly authorizes it.
-
-## NEXT
-
-After WEB-AUTH-01 merges, continue a non-payment Auth/Security slice. Current canonical next candidate is **AUTH-010 Sensitive-action re-auth**. Start with a small fail-closed contract for selected high-risk OWNER actions; do not imply every platform mutation is protected until explicitly covered and tested.
+- MEDIA→WEB / MENFESS→WEB: PARKED sampai bot domain siap.
+- Production deploy/migration: PARKED tanpa izin owner.
