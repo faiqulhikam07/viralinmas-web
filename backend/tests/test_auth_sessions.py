@@ -156,6 +156,11 @@ def test_list_revoke_and_revoke_others(auth_env):
     sid2 = _login_and_get_session_id(client, db, "admin-a", "AdminAPass12345!")
     sid3 = _login_and_get_session_id(client, db, "admin-a", "AdminAPass12345!")
 
+    # Stored metadata may contain unexpected control chars, but the API only
+    # returns bounded display-safe user-agent text.
+    db.get(AdminSession, sid1).user_agent = "Browser\x00\nAgent\x7f"
+    db.commit()
+
     # Current session is sid3 (last login cookie retained).
     listed = client.get("/api/v1/auth/sessions")
     assert listed.status_code == 200
@@ -168,6 +173,9 @@ def test_list_revoke_and_revoke_others(auth_env):
     assert "token_hash" not in body
     assert "session_token" not in body
 
+    sanitized = [s for s in data["sessions"] if s["id"] == sid1][0]["user_agent"]
+    assert sanitized == "BrowserAgent"
+
     # Current session flagged.
     current = [s for s in data["sessions"] if s["id"] == sid3][0]
     assert current["is_current"] is True
@@ -179,6 +187,12 @@ def test_list_revoke_and_revoke_others(auth_env):
     assert revoked.status_code == 200
     assert db.get(AdminSession, sid1).revoked_at is not None
 
+    # Revoked sessions disappear from the active-session list.
+    active_ids = {
+        s["id"] for s in client.get("/api/v1/auth/sessions").json()["data"]["sessions"]
+    }
+    assert sid1 not in active_ids
+
     # Revoke a non-existent session -> 404.
     missing = client.post("/api/v1/auth/sessions/revoke", json={"session_id": 999999})
     assert missing.status_code == 404
@@ -189,6 +203,11 @@ def test_list_revoke_and_revoke_others(auth_env):
     assert result.json()["data"]["revoked_count"] == 1
     assert db.get(AdminSession, sid2).revoked_at is not None
     assert db.get(AdminSession, sid3).revoked_at is None
+
+    final_ids = {
+        s["id"] for s in client.get("/api/v1/auth/sessions").json()["data"]["sessions"]
+    }
+    assert final_ids == {sid3}
 
     # Still authenticated on the surviving session.
     me = client.get("/api/v1/auth/me")
