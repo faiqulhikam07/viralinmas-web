@@ -20,6 +20,11 @@ def _normalize_identifier(identifier: str | None) -> str:
     return (identifier or "unknown").strip().casefold()
 
 
+def _rate_limit_identifiers(*identifiers: str | None) -> tuple[str, ...]:
+    """Return stable unique throttle keys so equal IP/username values count once."""
+    return tuple(sorted({_normalize_identifier(identifier) for identifier in identifiers}))
+
+
 def _get_window_start() -> datetime:
     return datetime.now(timezone.utc) - LOGIN_LOCKOUT_WINDOW
 
@@ -45,8 +50,7 @@ def _acquire_login_rate_limit_locks(db: Session, *identifiers: str) -> None:
     if bind.dialect.name != "postgresql":
         return
 
-    keys = sorted({_normalize_identifier(identifier) for identifier in identifiers})
-    for key in keys:
+    for key in _rate_limit_identifiers(*identifiers):
         db.execute(
             text("SELECT pg_advisory_xact_lock(:lock_key)"),
             {"lock_key": _advisory_lock_key(key)},
@@ -119,15 +123,14 @@ def login_admin(
     user_agent: str | None = None,
 ) -> tuple[AdminUser, str, datetime] | None:
     username = username.strip()
-    username_key = _normalize_identifier(username)
-    ip_key = _normalize_identifier(ip_address)
+    identifiers = _rate_limit_identifiers(ip_address, username)
 
     # Protect the whole check -> verify -> record/reset sequence across
     # PostgreSQL workers. Locks are transaction-scoped and released by the
     # commit/rollback paths below.
-    _acquire_login_rate_limit_locks(db, ip_key, username_key)
+    _acquire_login_rate_limit_locks(db, *identifiers)
 
-    if is_login_rate_limited(db, ip_key) or is_login_rate_limited(db, username_key):
+    if any(is_login_rate_limited(db, key) for key in identifiers):
         db.rollback()
         return None
 
@@ -135,28 +138,15 @@ def login_admin(
         select(AdminUser).where(AdminUser.username == username)
     )
 
-    if admin is None:
-        record_failed_login(db, ip_key)
-        record_failed_login(db, username_key)
+    if admin is None or not admin.is_active or not verify_password(password, admin.password_hash):
+        for key in identifiers:
+            record_failed_login(db, key)
         db.commit()
         return None
 
-    if not admin.is_active:
-        record_failed_login(db, ip_key)
-        record_failed_login(db, username_key)
-        db.commit()
-        return None
-
-    if not verify_password(password, admin.password_hash):
-        record_failed_login(db, ip_key)
-        record_failed_login(db, username_key)
-        db.commit()
-        return None
-
-    clear_failed_logins(db, ip_key)
-    clear_failed_logins(db, username_key)
-    record_successful_login(db, ip_key)
-    record_successful_login(db, username_key)
+    for key in identifiers:
+        clear_failed_logins(db, key)
+        record_successful_login(db, key)
 
     session_token = secrets.token_urlsafe(48)
     token_hash = _hash_session_token(session_token)
@@ -274,14 +264,16 @@ def revoke_all_other_sessions(
     ip_address: str | None = None,
     user_agent: str | None = None,
 ) -> int:
-    """Revoke all other sessions for the admin, keeping the current one."""
+    """Revoke all other active sessions for the admin, keeping the current one."""
     current_token_hash = _hash_session_token(current_session_token)
+    now = datetime.now(timezone.utc)
 
     current_session = db.scalar(
         select(AdminSession).where(
             AdminSession.token_hash == current_token_hash,
             AdminSession.admin_user_id == admin.id,
             AdminSession.revoked_at.is_(None),
+            AdminSession.expires_at > now,
         )
     )
 
@@ -297,9 +289,10 @@ def revoke_all_other_sessions(
         .where(
             AdminSession.admin_user_id == admin.id,
             AdminSession.revoked_at.is_(None),
+            AdminSession.expires_at > now,
             AdminSession.id != current_session.id,
         )
-        .values(revoked_at=datetime.now(timezone.utc))
+        .values(revoked_at=now)
     )
 
     revoked_count = result.rowcount
@@ -325,9 +318,14 @@ def get_admin_sessions(
     db: Session,
     admin: AdminUser,
 ) -> list[AdminSession]:
-    """Get all sessions for an admin (including revoked/expired)."""
+    """Get active, non-revoked sessions owned by one admin."""
+    now = datetime.now(timezone.utc)
     return db.scalars(
         select(AdminSession)
-        .where(AdminSession.admin_user_id == admin.id)
+        .where(
+            AdminSession.admin_user_id == admin.id,
+            AdminSession.revoked_at.is_(None),
+            AdminSession.expires_at > now,
+        )
         .order_by(AdminSession.created_at.desc())
     ).all()
