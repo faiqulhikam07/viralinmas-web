@@ -31,6 +31,14 @@ router = APIRouter(
 )
 
 
+def _safe_user_agent(value: str | None) -> str | None:
+    """Return bounded display-only user-agent metadata without control chars."""
+    if not value:
+        return None
+    cleaned = "".join(ch for ch in value if ch >= " " and ch != "\x7f").strip()
+    return cleaned[:256] or None
+
+
 @router.post("/login", response_model=ApiResponse[LoginData])
 def login(
     payload: LoginRequest,
@@ -141,7 +149,7 @@ def list_sessions(
     current_admin: AdminUser = Depends(get_current_admin),
     db: Session = Depends(get_db),
 ) -> ApiResponse[AdminSessionsData]:
-    """List all active and past sessions for the current admin."""
+    """List active sessions owned by the current admin."""
     sessions = get_admin_sessions(db, current_admin)
 
     current_token = request.cookies.get(COOKIE_NAME)
@@ -160,17 +168,17 @@ def list_sessions(
             current_session_id = current_session.id
 
     session_data = []
-    for s in sessions:
+    for session in sessions:
         session_data.append(
             AdminSessionInfo(
-                id=s.id,
-                ip_address=s.ip_address,
-                user_agent=s.user_agent,
-                expires_at=s.expires_at,
-                last_seen_at=s.last_seen_at,
-                revoked_at=s.revoked_at,
-                created_at=s.created_at,
-                is_current=s.id == current_session_id,
+                id=session.id,
+                ip_address=session.ip_address,
+                user_agent=_safe_user_agent(session.user_agent),
+                expires_at=session.expires_at,
+                last_seen_at=session.last_seen_at,
+                revoked_at=session.revoked_at,
+                created_at=session.created_at,
+                is_current=session.id == current_session_id,
             )
         )
 
