@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
-from sqlalchemy import select, update
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -121,14 +121,18 @@ def update_admin(
 
     admin.is_active = p.is_active
     if not p.is_active:
-        db.execute(
-            update(AdminSession)
-            .where(
+        # Keep the ORM identity map consistent with the persisted revocation.
+        # This is also easier to reason about than a bulk UPDATE for a security
+        # mutation: every currently non-revoked session is explicitly marked.
+        now = datetime.now(timezone.utc)
+        active_sessions = db.scalars(
+            select(AdminSession).where(
                 AdminSession.admin_user_id == admin.id,
                 AdminSession.revoked_at.is_(None),
             )
-            .values(revoked_at=datetime.now(timezone.utc))
-        )
+        ).all()
+        for admin_session in active_sessions:
+            admin_session.revoked_at = now
 
     db.add(
         AuditLog(
