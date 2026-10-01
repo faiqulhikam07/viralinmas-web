@@ -114,7 +114,6 @@ jobs:
       - name: Validate deployment scripts
         run: |
           bash -n deploy/scripts/*.sh
-          bash -n deploy/scripts/*.sh
           bash -n deploy/production-web.env.example
           bash -n deploy/production-payment.env.example
           docker run --rm --entrypoint shellcheck \
@@ -136,19 +135,18 @@ jobs:
           BOT_HEARTBEAT_SECRET: test-heartbeat-secret
           TELEGRAM_PAYMENT_BOT_TOKEN: test-token
           TELEGRAM_PAYMENT_EXPECTED_BOT_ID: "123"
-          TOKEN: test-token
-          OWNER_IDS: "1"
-          PAYMENT_STORAGE_BACKEND: postgres
-          PAYMENT_DATABASE_URL: postgresql://user:pass@db/viralinmas
-          SHARED_DATABASE_URL: postgresql://user:pass@db/viralinmas
-          EXPIRY_NOTIFICATIONS_ENABLED: "true"
+          CUSTOMER_TELEGRAM_AUTH_BOT_KEY: test-auth-bot-key
+          CUSTOMER_TELEGRAM_PROOF_KEY_ID: test-proof-key-id
+          CUSTOMER_TELEGRAM_PROOF_SECRET: test-proof-secret
+          CUSTOMER_TELEGRAM_LOGIN_BOT_TOKEN: test-login-bot-token
+          CUSTOMER_TELEGRAM_LOGIN_BOT_WEB_URL: https://viralinmas.biz.id/app
         run: |
           source deploy/scripts/production-common.sh
-          SHARED_ENV="${RUNNER_TEMP}/web.env"
-          printf 'APP_ENV=production\n' > "${SHARED_ENV}"
-          chmod 600 "${SHARED_ENV}"
-          load_production_environment
-          validate_production_environment
+          WEB_ENV="${RUNNER_TEMP}/web.env"
+          printf 'APP_ENV=production\n' > "${WEB_ENV}"
+          chmod 600 "${WEB_ENV}"
+          load_web_environment
+          validate_web_environment
           test "${PRODUCTION_POSTGRES_URL}" = \
             "postgresql://user:pass@db/viralinmas"
           printf '%s' \
@@ -161,23 +159,26 @@ jobs:
             echo "Degraded API should not pass readiness." >&2
             exit 1
           fi
-          chmod 644 "${SHARED_ENV}"
-          if SHARED_ENV="${SHARED_ENV}" \
-            bash -c 'source deploy/scripts/production-common.sh; load_production_environment'
+          chmod 644 "${WEB_ENV}"
+          if WEB_ENV="${WEB_ENV}" \
+            bash -c 'source deploy/scripts/production-common.sh; load_web_environment'
           then
             echo "Insecure environment permissions should be rejected." >&2
             exit 1
           fi
+          chmod 600 "${WEB_ENV}"
           if BOT_HEARTBEAT_SECRET=change-me-heartbeat \
-            bash -c 'source deploy/scripts/production-common.sh; validate_production_environment'
+            WEB_ENV="${WEB_ENV}" \
+            bash -c 'source deploy/scripts/production-common.sh; load_web_environment; validate_web_environment'
           then
             echo "Default heartbeat secret should be rejected." >&2
             exit 1
           fi
-          if SHARED_DATABASE_URL=postgresql://user:pass@db/other \
-            bash -c 'source deploy/scripts/production-common.sh; validate_production_environment'
+          if DATABASE_URL=sqlite:///invalid.db \
+            WEB_ENV="${WEB_ENV}" \
+            bash -c 'source deploy/scripts/production-common.sh; load_web_environment; validate_web_environment'
           then
-            echo "Database mismatch should be rejected." >&2
+            echo "Non-PostgreSQL DATABASE_URL should be rejected." >&2
             exit 1
           fi
 

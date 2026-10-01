@@ -100,7 +100,10 @@ node -e "require('${PM2_CONFIG}')"
 # The Netlify storefront is an external deployment target. This VPS workflow
 # manages only FastAPI and the dedicated Customer Login Bot with web.env.
 (
-    set -a; source "${WEB_ENV}"; set +a
+    set -a
+    # shellcheck source=/dev/null
+    source "${WEB_ENV}"
+    set +a
     pm2 startOrReload "${PM2_CONFIG}" \
         --only viralinmas-api,viralinmas-login-bot \
         --update-env
