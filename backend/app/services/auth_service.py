@@ -2,7 +2,7 @@ import hashlib
 import secrets
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import delete, select, text, update
+from sqlalchemy import delete, select, text
 from sqlalchemy.orm import Session
 
 from app.auth.password import verify_password
@@ -284,18 +284,22 @@ def revoke_all_other_sessions(
         db.rollback()
         return 0
 
-    result = db.execute(
-        update(AdminSession)
-        .where(
+    # Mutate ORM rows directly rather than using a bulk UPDATE evaluator. This
+    # keeps SQLite/PostgreSQL timezone handling portable and keeps the loaded
+    # identity-map state consistent for callers/tests.
+    other_sessions = db.scalars(
+        select(AdminSession).where(
             AdminSession.admin_user_id == admin.id,
             AdminSession.revoked_at.is_(None),
             AdminSession.expires_at > now,
             AdminSession.id != current_session.id,
         )
-        .values(revoked_at=now)
-    )
+    ).all()
 
-    revoked_count = result.rowcount
+    for session in other_sessions:
+        session.revoked_at = now
+
+    revoked_count = len(other_sessions)
 
     if revoked_count > 0:
         audit_log = AuditLog(
