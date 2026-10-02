@@ -4,6 +4,30 @@ Keputusan yang sudah dikunci. File ini bukan changelog — hanya keputusan.
 
 ---
 
+## 2026-10-02 — Branch-only workflow, password handling, dan Auth checkpoint
+
+Keputusan owner terbaru yang meng-overwrite keputusan workflow lama bila konflik:
+
+- Workflow Git aktif: **branch task → test/CI → owner approve → merge main**.
+- PR tidak wajib. Jangan membuat PR kecuali owner meminta.
+- GPT Chat/agent yang sudah diberi izin GitHub boleh membuat, mengubah, commit, dan push branch task **non-main** selama scope masih sesuai task yang owner izinkan.
+- Merge/update `main`, tag/release, force-push/rewrite history, production deploy/migration, live provider action, dan destructive action tetap membutuhkan persetujuan owner eksplisit.
+- `WEB-AUTH-01`, `WEB-AUTH-02`, dan `WEB-AUTH-03` sudah berada di `main`; `AUTH-008` dan `AUTH-010` tetap bersifat PARTIAL/PROSES di level platform karena baru beberapa surface yang dicakup.
+
+Password/credential policy:
+
+- Credential DEV/test berbeda dari password OWNER untuk re-auth aplikasi.
+- Untuk routine DEV/test, agent wajib inspect dulu, reuse resource DEV yang sehat, dan bila perlu provision resource/credential khusus DEV/test sendiri secara aman; jangan membuat owner berulang kali mengurus password/database/role/service/test identity.
+- Secret DEV/test tidak boleh dicommit, ditulis ke docs, atau ditampilkan di report/chat; credential production tidak boleh dipakai untuk DEV.
+- Password OWNER adalah secret dan tidak boleh disimpan di source, docs, audit log, screenshot, atau output.
+- Aksi sensitif yang sudah dikontrak fresh re-auth wajib diverifikasi di backend dengan password OWNER; session aktif saja tidak menggantikan re-auth.
+- Untuk flow anti-target-probing, fresh re-auth dilakukan sebelum target lookup.
+- UI hanya menggunakan password OWNER untuk konfirmasi mutation sensitif yang sedang dilakukan dan harus membersihkan field setelah flow selesai/gagal sesuai implementasi.
+- Dilarang membuat bypass/default/hardcoded password untuk melewati re-auth.
+- Jangan mengklaim seluruh platform sudah terlindungi fresh re-auth atau granular permission; hanya surface yang benar-benar sudah diimplementasikan dan dites yang boleh diklaim.
+
+---
+
 ## 2026-09-27 — Payment Web UX UI01–UI05 DONE LOCAL / Final QA PASS / HOLD
 
 Keputusan/keadaan yang dikunci:
@@ -84,6 +108,8 @@ Keputusan:
   `docs/tools-owner/AI_OPERATING_RULES.md`. `vir-daily` tetap
   `UNVERIFIED` sampai current config/state non-secret dapat dibuktikan.
 
+Catatan: keputusan workflow Git pada 2026-10-02 supersede bagian owner-only Git mutation di atas untuk branch task non-main yang sudah diizinkan owner; authority `main`/production tetap pada owner.
+
 Referensi: `docs/tools-owner/AI_OPERATING_RULES.md`.
 
 ---
@@ -112,6 +138,8 @@ Keputusan:
   review PASS, owner yang menjalankan.
 - Kerja dilakukan per batch coherent (coding → audit → test → docs → owner Git
   checkpoint), bukan task kecil nanggung tanpa alasan teknis.
+
+Catatan: untuk branch task non-main, bagian Git mutation di atas telah diperbarui oleh keputusan owner 2026-10-02. Merge/update `main` dan production tetap owner-authorized.
 
 ---
 
