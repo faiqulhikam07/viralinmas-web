@@ -2,8 +2,11 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.auth.rbac import effective_admin_permissions, require_owner
+from app.auth.session import COOKIE_NAME, get_current_admin, hash_session_token
 from app.core.config import settings
 from app.db.session import get_db
+from app.models import AdminSession, AdminUser
 from app.schemas.auth import (
     AdminSessionInfo,
     AdminSessionsData,
@@ -20,10 +23,6 @@ from app.services.auth_service import (
     revoke_admin_session,
     revoke_all_other_sessions,
 )
-from app.models import AdminSession
-from app.auth.session import get_current_admin, hash_session_token, COOKIE_NAME
-from app.models import AdminUser
-from app.auth.rbac import require_owner
 
 router = APIRouter(
     prefix="/auth",
@@ -37,6 +36,15 @@ def _safe_user_agent(value: str | None) -> str | None:
         return None
     cleaned = "".join(ch for ch in value if ch >= " " and ch != "\x7f").strip()
     return cleaned[:256] or None
+
+
+def _auth_user(db: Session, admin: AdminUser) -> AuthUser:
+    return AuthUser(
+        id=admin.id,
+        username=admin.username,
+        role=admin.role.name,
+        permissions=effective_admin_permissions(db, admin),
+    )
 
 
 @router.post("/login", response_model=ApiResponse[LoginData])
@@ -77,11 +85,7 @@ def login(
 
     return ApiResponse(
         data=LoginData(
-            user=AuthUser(
-                id=admin.id,
-                username=admin.username,
-                role=admin.role.name,
-            ),
+            user=_auth_user(db, admin),
             expires_at=expires_at,
         )
     )
@@ -90,14 +94,9 @@ def login(
 @router.get("/me", response_model=ApiResponse[AuthUser])
 def me(
     current_admin: AdminUser = Depends(get_current_admin),
+    db: Session = Depends(get_db),
 ) -> ApiResponse[AuthUser]:
-    return ApiResponse(
-        data=AuthUser(
-            id=current_admin.id,
-            username=current_admin.username,
-            role=current_admin.role.name,
-        )
-    )
+    return ApiResponse(data=_auth_user(db, current_admin))
 
 
 @router.post("/logout", response_model=ApiResponse[dict])
