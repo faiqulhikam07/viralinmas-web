@@ -14,8 +14,7 @@ Saat informasi konflik, urutan kebenaran:
 3. Source dan automated tests untuk fakta implementasi.
 4. `docs/CURRENT_TASK.md` — current checkpoint repo ini.
 5. Canonical PRD, Checklist, Architecture, dan Decisions.
-6. Chat-context.
-7. Audit, report, dan `docs/archive/` — historis/evidence saja.
+6. Dokumen historis hanya evidence; bukan policy aktif.
 
 Tanpa evidence: tulis `UNVERIFIED` / `TODO: NEED TO VERIFY`. Jangan menebak.
 
@@ -25,23 +24,55 @@ Tanpa evidence: tulis `UNVERIFIED` / `TODO: NEED TO VERIFY`. Jangan menebak.
   session, dump database, recovery data, atau data user.
 - Jangan sentuh production DB, live Telegram/payment, VPS, migration, deploy,
   atau destructive action tanpa exact owner authorization.
-- Jangan melakukan Git mutation tanpa instruksi owner untuk exact action.
-  Jangan `git add .`; stage path-spesifik.
 - Jangan reset/clean/overwrite/discard WIP lokal.
 - Satu writer per file/domain.
 - Jangan claim success tanpa evidence dari environment yang sesuai.
 - Stop dan eskalasi bila contract/authority/data-safety ambigu.
 
-## DEV environment — owner decision
+## Git workflow — owner decision
 
-Untuk semua coding/testing lokal, termasuk fresh PC, warnet, atau laptop pinjaman:
+Workflow aktif repo ini adalah **branch task → test/CI → owner approve → merge main**.
+
+- GPT Chat/agent yang sudah diberi izin GitHub oleh owner boleh membuat, mengubah, commit, dan push **branch task non-main** selama masih dalam scope task yang disepakati.
+- PR tidak wajib. Jangan membuat PR kecuali owner meminta.
+- Jangan merge/update `main`, tag, release, force-push, atau rewrite history tanpa persetujuan owner yang eksplisit.
+- Jangan melakukan Git mutation di luar branch task aktif atau memperlebar scope tanpa persetujuan owner.
+- Jika bekerja lokal: jangan `git add .`; stage path-spesifik.
+- Branch gagal/eksperimen boleh ditinggal sebagai checkpoint; jangan rusak `main` untuk menyelamatkan WIP.
+
+## Password & credential handling — owner decision
+
+Aturan ini membedakan **credential DEV/test** dengan **password OWNER untuk re-auth aplikasi**:
+
+### DEV/test credential
 
 - Inspect environment dulu sebelum meminta owner setup apa pun.
 - Jika resource khusus DEV yang dibutuhkan sudah ada dan sehat, pakai ulang.
 - Jika belum ada, provision resource khusus DEV/test yang aman bila bisa dilakukan agent/executor.
 - Jangan membuat owner berulang kali mengurus password, database, role, service, atau test identity untuk kebutuhan development rutin.
-- Jangan memakai credential production untuk DEV dan jangan simpan credential nyata di Git/docs/log/report.
+- Agent boleh membuat credential **khusus DEV/test** yang baru bila memang diperlukan, tetapi nilainya tidak boleh dicommit, ditulis ke docs, atau ditampilkan di report/chat.
+- Jangan meminta owner menempelkan password/secret ke chat jika resource/env lokal yang sudah ada dapat dipakai tanpa mengekspos secret.
+- Jangan memakai credential production untuk DEV.
 - Report hanya identifier non-secret seperti service, host, port, role/database name, dan apakah resource direuse atau dibuat.
+
+### Password OWNER / re-auth aplikasi
+
+- Password OWNER adalah secret; jangan log, echo, simpan ke audit, commit, screenshot, atau dokumentasi.
+- Untuk aksi sensitif yang sudah dikontrak sebagai re-auth, backend wajib memverifikasi **fresh OWNER password**; session aktif saja tidak menggantikan re-auth tersebut.
+- Jika contract anti-probing berlaku, verifikasi re-auth dilakukan **sebelum target lookup** agar keberadaan target tidak bocor lewat response berbeda.
+- UI hanya boleh memakai password untuk konfirmasi aksi sensitif yang sedang dilakukan dan harus mengosongkan field setelah aksi selesai/gagal sesuai flow.
+- Jangan membuat bypass/hardcode/default password untuk melewati re-auth.
+- Jangan memperluas klaim: hanya endpoint/aksi yang memang sudah diimplementasikan dan dites yang boleh disebut dilindungi fresh re-auth.
+
+### Production / provider credential
+
+- Jangan membuat, mengganti, rotate, membaca, atau mengubah credential production/external provider tanpa izin owner yang eksplisit.
+- Jangan pindahkan secret production ke repo, docs, CI log, issue, atau report.
+
+## DEV environment — owner decision
+
+Untuk semua coding/testing lokal, termasuk fresh PC, warnet, atau laptop pinjaman:
+
 - Untuk PostgreSQL test, utamakan disposable database pada existing DEV PostgreSQL server daripada spawn postmaster/server baru tanpa alasan teknis.
 - Jangan sentuh `viralinmas_dev` secara destruktif untuk disposable test.
 - Jangan edit `pg_hba.conf`, service config, atau restart PostgreSQL hanya karena test butuh DB; lakukan hanya bila ada evidence existing DEV service memang rusak.
@@ -96,9 +127,9 @@ agar perilaku salah lolos.
 - Decisions: `docs/project/DECISIONS.md`.
 - Owner command/tutorial: `docs/tools-owner/START_HERE.md`.
 - README = peta singkat, bukan status log.
-- `docs/archive/` dan `docs/audits/` = historis, bukan policy aktif.
+- Dokumen historis/audit bukan policy aktif.
 
-## Production dan Git
+## Production
 
 Production deployment dilakukan manusia berizin setelah verifikasi path/env,
 backup, preflight, dan migration review. Jangan melemahkan execution gates,
