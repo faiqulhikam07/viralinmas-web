@@ -16,7 +16,14 @@ from sqlalchemy.pool import StaticPool
 from app.auth.session import get_current_admin
 from app.db.session import get_db
 from app.main import app
-from app.models import AdminRole, AdminUser, Customer, PaymentUser
+from app.models import (
+    AdminPermission,
+    AdminPermissionName,
+    AdminRole,
+    AdminUser,
+    Customer,
+    PaymentUser,
+)
 from app.services import customer_read_service as service
 
 
@@ -32,6 +39,7 @@ def make_session() -> Session:
         tables=[
             Customer.__table__,
             AdminUser.__table__,
+            AdminPermission.__table__,
         ],
     )
 
@@ -79,6 +87,16 @@ def make_anonymous_client(db: Session) -> TestClient:
 
 def teardown() -> None:
     app.dependency_overrides.clear()
+
+
+def grant_customer_read(db: Session, *, admin_id: int = ADMIN.id) -> None:
+    db.add(
+        AdminPermission(
+            admin_user_id=admin_id,
+            permission=AdminPermissionName.CUSTOMERS_READ.value,
+        )
+    )
+    db.commit()
 
 
 def seed_customer(
@@ -211,9 +229,10 @@ def test_owner_list_and_detail_return_200() -> None:
             teardown()
 
 
-def test_admin_list_and_detail_return_200() -> None:
+def test_admin_list_and_detail_return_200_with_customers_read() -> None:
     with make_session() as db:
         customer = seed_customer(db, telegram_user_id=7555000999)
+        grant_customer_read(db)
         client = make_client(db, as_user=ADMIN)
         try:
             assert client.get("/api/v1/customers").status_code == 200
@@ -221,6 +240,17 @@ def test_admin_list_and_detail_return_200() -> None:
                 client.get(f"/api/v1/customers/{customer.id}").status_code
                 == 200
             )
+        finally:
+            teardown()
+
+
+def test_admin_without_customers_read_returns_403() -> None:
+    with make_session() as db:
+        customer = seed_customer(db, telegram_user_id=7555001000)
+        client = make_client(db, as_user=ADMIN)
+        try:
+            assert client.get("/api/v1/customers").status_code == 403
+            assert client.get(f"/api/v1/customers/{customer.id}").status_code == 403
         finally:
             teardown()
 
