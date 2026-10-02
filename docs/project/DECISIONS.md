@@ -4,6 +4,20 @@ Keputusan yang sudah dikunci. File ini bukan changelog — hanya keputusan.
 
 ---
 
+## 2026-10-03 — Standing authorization penyelesaian Auth/Security
+
+Keputusan owner terbaru untuk fase Auth/Security Web:
+
+- Setiap task tetap dibuat pada **branch task non-main**.
+- GPT Chat/agent yang sudah diberi izin GitHub boleh mengerjakan source, test, docs, commit, push, dan setelah automated gate PASS melakukan fast-forward merge branch task ke `main` **tanpa meminta approval merge ulang per branch** selama scope tetap Auth/Security yang sudah disepakati.
+- Branch yang gagal test/CI, ambigu, memperlebar scope, atau memerlukan keputusan produk/security baru tidak boleh otomatis di-merge.
+- Pekerjaan dilanjutkan sampai seluruh checklist Auth selesai pada level code + automated verification yang tersedia.
+- Manual test owner tidak menjadi gate per batch Auth. Seluruh manual verification yang benar-benar tidak dapat diotomasi dikumpulkan pada checkpoint akhir Auth.
+- Production deploy/migration, live provider/email action, VPS mutation, tag/release, force-push/rewrite history, dan destructive action tetap memerlukan persetujuan owner eksplisit.
+- Setelah Auth selesai, standing authorization merge ini tidak otomatis berlaku untuk domain lain kecuali owner memperluasnya.
+
+---
+
 ## 2026-10-02 — Branch-only workflow, password handling, dan Auth checkpoint
 
 Keputusan owner terbaru yang meng-overwrite keputusan workflow lama bila konflik:
@@ -108,7 +122,7 @@ Keputusan:
   `docs/tools-owner/AI_OPERATING_RULES.md`. `vir-daily` tetap
   `UNVERIFIED` sampai current config/state non-secret dapat dibuktikan.
 
-Catatan: keputusan workflow Git pada 2026-10-02 supersede bagian owner-only Git mutation di atas untuk branch task non-main yang sudah diizinkan owner; authority `main`/production tetap pada owner.
+Catatan: keputusan workflow Git pada 2026-10-02 dan standing Auth authorization 2026-10-03 supersede bagian owner-only Git mutation di atas untuk branch task yang sudah diizinkan; production tetap owner-only.
 
 Referensi: `docs/tools-owner/AI_OPERATING_RULES.md`.
 
@@ -139,7 +153,7 @@ Keputusan:
 - Kerja dilakukan per batch coherent (coding → audit → test → docs → owner Git
   checkpoint), bukan task kecil nanggung tanpa alasan teknis.
 
-Catatan: untuk branch task non-main, bagian Git mutation di atas telah diperbarui oleh keputusan owner 2026-10-02. Merge/update `main` dan production tetap owner-authorized.
+Catatan: untuk branch task non-main, bagian Git mutation di atas telah diperbarui oleh keputusan owner 2026-10-02 dan standing Auth authorization 2026-10-03. Production tetap owner-authorized.
 
 ---
 
