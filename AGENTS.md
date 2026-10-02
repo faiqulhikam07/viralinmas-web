@@ -31,12 +31,14 @@ Tanpa evidence: tulis `UNVERIFIED` / `TODO: NEED TO VERIFY`. Jangan menebak.
 
 ## Git workflow — owner decision
 
-Workflow aktif repo ini adalah **branch task → test/CI → owner approve → merge main**.
+Workflow aktif repo ini adalah **branch task → automated test/CI → merge main** untuk scope yang sudah mendapat standing authorization owner.
 
-- GPT Chat/agent yang sudah diberi izin GitHub oleh owner boleh membuat, mengubah, commit, dan push **branch task non-main** selama masih dalam scope task yang disepakati.
+- Setiap task coding/dokumentasi tetap wajib memakai **branch task non-main** terlebih dahulu.
+- GPT Chat/agent yang sudah diberi izin GitHub oleh owner boleh membuat, mengubah, commit, push, dan setelah gate PASS melakukan fast-forward merge branch task ke `main` bila scope tersebut sudah mendapat standing authorization owner.
+- Standing authorization aktif per 2026-10-03 untuk menyelesaikan **Auth/Security Web** sampai checklist Auth selesai pada level code/automated verification; tidak perlu meminta approval merge per branch lagi selama scope tetap Auth/Security yang disepakati.
 - PR tidak wajib. Jangan membuat PR kecuali owner meminta.
-- Jangan merge/update `main`, tag, release, force-push, atau rewrite history tanpa persetujuan owner yang eksplisit.
-- Jangan melakukan Git mutation di luar branch task aktif atau memperlebar scope tanpa persetujuan owner.
+- Jangan merge branch yang CI/test-nya gagal, masih ambigu, memperlebar scope, atau membutuhkan keputusan owner baru.
+- Tag, release, force-push, rewrite history, production deploy/migration, live provider action, dan destructive action tetap membutuhkan persetujuan owner eksplisit.
 - Jika bekerja lokal: jangan `git add .`; stage path-spesifik.
 - Branch gagal/eksperimen boleh ditinggal sebagai checkpoint; jangan rusak `main` untuk menyelamatkan WIP.
 
@@ -88,8 +90,8 @@ Intinya: selama scope masih DEV, **cek dulu → reuse kalau ada → buat khusus 
 - Shared PostgreSQL changes lewat Alembic di repo ini + compatibility check
   Payment Bot.
 - Automated testing semaksimal mungkin (unit/integration, mock/fake, disposable
-  PG, lint/build). Manual test owner hanya jika benar-benar tidak bisa
-  diotomasi — nyatakan `BUTUH TEST OWNER: YA` + alasan.
+  PG, lint/build). Untuk fase Auth/Security yang mendapat standing authorization 2026-10-03, manual test owner **ditunda sampai seluruh Auth selesai**; jangan menghambat batch individual hanya karena belum ada manual owner test.
+- Pada checkpoint akhir Auth, kumpulkan seluruh manual verification yang benar-benar tidak dapat diotomasi dan tulis `BUTUH TEST OWNER: YA` + alasan; selain itu `TIDAK`.
 - Telegram live bukan gate rutin; gunakan mock/fake/staging (policy lengkap di
   AI_OPERATING_RULES).
 
