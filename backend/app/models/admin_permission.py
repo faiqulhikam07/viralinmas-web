@@ -11,6 +11,16 @@ class AdminPermissionName(str, enum.Enum):
     AUDIT_READ = "audit.read"
     BOTS_READ = "bots.read"
     CUSTOMERS_READ = "customers.read"
+    DASHBOARD_READ = "dashboard.read"
+    ANALYTICS_READ = "analytics.read"
+    OPERATIONS_READ = "operations.read"
+    PAYMENT_READ = "payment.read"
+    COMMERCE_READ = "commerce.read"
+    CATALOG_READ = "catalog.read"
+    BOT_DEFINITIONS_READ = "bot_definitions.read"
+    BOT_INSTANCES_READ = "bot_instances.read"
+    SUPPORT_READ = "support.read"
+    TRANSACTIONS_READ = "transactions.read"
 
 
 BASELINE_ADMIN_PERMISSIONS: tuple[str, ...] = tuple(
