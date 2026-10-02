@@ -10,6 +10,7 @@ from app.models.base import Base
 class AdminPermissionName(str, enum.Enum):
     AUDIT_READ = "audit.read"
     BOTS_READ = "bots.read"
+    CUSTOMERS_READ = "customers.read"
 
 
 BASELINE_ADMIN_PERMISSIONS: tuple[str, ...] = tuple(
