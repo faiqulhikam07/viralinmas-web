@@ -2,7 +2,7 @@
 
 **Versi acuan PRD:** 3.0
 **Status:** AKTIF — LIVING CHECKLIST
-**Terakhir diperbarui:** 25 September 2026
+**Terakhir diperbarui:** 2 Oktober 2026
 
 > Checklist ini adalah sumber utama untuk **status implementasi aktual**. Master PRD menentukan arah; checklist ini menentukan apa yang sudah selesai, sedang diverifikasi, direncanakan, atau ditunda.
 
@@ -26,7 +26,7 @@
 
 **Status dipakai:** `DONE` = selesai; `DONE LOCAL` = selesai lokal, belum production verified; `PROSES` = sedang berjalan/belum penuh; `PLANNING` = belum mulai; `PARKED` = ditunda eksplisit owner.
 
-**Portfolio execution state:** P14A / PAY-023 DONE. Payment Web UX UI01–UI05 DONE LOCAL. Status `PLANNING` lain di tabel bukan active task.
+**Portfolio execution state:** Payment Web UX UI01–UI05 DONE LOCAL. Auth/Security non-payment menjadi arah Web aktif; WEB-AUTH-01/02/03 sudah merged, sedangkan `AUTH-008` dan `AUTH-010` masih PARTIAL/PROSES di level platform. Status `PLANNING` lain di tabel bukan active task.
 
 ## Legenda Status
 
@@ -48,7 +48,7 @@
 |---|---|---|---|
 | GOV-001 | Master PRD v3.0 menjadi arah utama project | DONE | Disusun ulang dalam Bahasa Indonesia |
 | GOV-002 | Living Master Checklist dibuat | DONE | File ini |
-| GOV-003 | Workflow local-first + Git batch ditetapkan | DONE | PRD v3.0 |
+| GOV-003 | Workflow branch task + test/CI + owner merge ditetapkan | DONE | Branch non-main boleh dikerjakan agent yang sudah diberi izin GitHub; PR tidak wajib; merge main/production tetap butuh approval owner |
 | GOV-004 | README project wajib diupdate per batch terkait | DONE | Aturan proses |
 | GOV-005 | Struktur docs dirapikan menjadi `prd/`, `architecture/`, `project/`, `audits/`, `archive/` | DONE | Batch docs cleanup lokal |
 | GOV-006 | Dokumen lama ditandai historical/superseded | DONE | Di `docs/archive/` |
@@ -208,25 +208,25 @@ Status exit criteria:
 
 | ID | Item | Status | Catatan |
 |---|---|---|---|
-| AUTH-001 | DEV owner username/password dari environment | DONE | Local development |
+| AUTH-001 | DEV owner username/password dari environment | DONE | Local development; secret tidak dicommit/ditulis di docs/report |
 | AUTH-002 | DEV seed menolak production mode | DONE | Safety baseline |
 | AUTH-003 | Production owner login verified email + password | PLANNING | Sebelum VPS production |
 | AUTH-004 | Owner email verification | PLANNING | Production |
 | AUTH-005 | Admin pending/invitation state | PLANNING | Production auth phase |
 | AUTH-006 | Penambahan admin memerlukan owner approval | PLANNING | Approval via owner email |
 | AUTH-007 | Admin verify email + set password | PLANNING | Activation |
-| AUTH-008 | Granular admin permissions | PLANNING | Setelah baseline OWNER/ADMIN |
-| AUTH-009 | Login rate limiting | DONE (LOCAL) | WEB-AUTH-01: server-authoritative, DB-backed `admin_login_attempts` (5 failed/5min per IP+username, sliding window, no permanent lockout, no credential stored, generic error for unknown-user & wrong-password, success resets throttle, shared across workers via DB). Migration `1a2b3c4d5e6f`; targeted 14 auth tests PASS; concurrency proof PASS; no production |
-| AUTH-010 | Sensitive-action re-auth | PLANNING | High-risk operation |
+| AUTH-008 | Granular admin permissions | PROSES | WEB-AUTH-03 merged `main @ 644bde0`: infrastructure `admin_permissions` + pilot `audit.read` dan `bots.read`, OWNER bypass, DB grant enforced per request, immediate revoke, owner-only permission patch + audit. Masih PARTIAL karena belum semua ADMIN-accessible surface memakai granular permission |
+| AUTH-009 | Login rate limiting | DONE | WEB-AUTH-01 merged: server-authoritative DB-backed `admin_login_attempts` (5 failed/5min per normalized IP+username, sliding window, generic invalid-login response, success resets throttle, no credential stored), PostgreSQL advisory-lock concurrency proof; migration `1a2b3c4d5e6f`; no production claim |
+| AUTH-010 | Sensitive-action re-auth | PROSES | WEB-AUTH-02 + WEB-AUTH-03 partial coverage: selected sensitive ADMIN mutations require fresh OWNER password; re-auth throttle `reauth:*`; anti-target-probing verifies password before target lookup where implemented; password not stored/logged. Belum seluruh high-risk platform mutation tercakup |
 | AUTH-011 | Customer Telegram passwordless identity | PROSES | Dedicated Login Bot V1 with signed proofs/replay defense is operational in production via `scripts/run_customer_login_bot.py`; frontend handle comes from `NEXT_PUBLIC_CUSTOMER_LOGIN_BOT_USERNAME`; secret values remain outside repo |
 
-**WEB-AUTH-01 (admin auth security hardening, DONE LOCAL):** reuses `AdminSession`
-for self-service session controls — `GET /auth/sessions`, `POST /auth/sessions/revoke`
-(ownership-enforced), `POST /auth/sessions/revoke-all-others` (keeps current
-session). API exposes safe metadata only (never token/hash); audit via existing
-`AuditLog` (`auth.session_revoke`, `auth.logout_all_others`) with no
-password/cookie/token written. Frontend security UI at `/admin/sessions`. No
-production action.
+**Password/credential policy (owner decision, 2026-10-02):** routine DEV/test credential management harus di-handle agent bila aman — inspect → reuse → provision dedicated DEV/test resource jika perlu; jangan meminta owner berulang kali mengurus password/database/service untuk development rutin. Nilai secret tidak boleh masuk repo/docs/report/chat dan credential production tidak boleh dipakai untuk DEV. Password OWNER untuk fresh re-auth adalah secret terpisah: backend wajib memverifikasi pada aksi sensitif yang sudah dikontrak, session saja tidak menggantikan re-auth, anti-probing melakukan re-auth sebelum target lookup, UI membersihkan field password setelah mutation flow, dan bypass/default/hardcoded password dilarang.
+
+**WEB-AUTH-01 (merged):** reuses `AdminSession` for self-service session controls — `GET /auth/sessions`, `POST /auth/sessions/revoke` (ownership-enforced), `POST /auth/sessions/revoke-all-others` (keeps current session). API exposes safe metadata only (never token/hash); audit via existing `AuditLog` (`auth.session_revoke`, `auth.logout_all_others`) with no password/cookie/token written. Frontend security UI at `/admin/sessions`. No production action.
+
+**WEB-AUTH-02 (merged):** fresh OWNER re-auth untuk selected sensitive ADMIN create/status mutation, anti-target-probing, re-auth throttle, revoke ADMIN sessions saat deactivated, serta konfirmasi password OWNER di UI. `AUTH-010` tetap PARTIAL/PROSES sampai surface high-risk lain dikonversi eksplisit.
+
+**WEB-AUTH-03 (merged, `main @ 644bde0`):** granular permission baseline dengan `audit.read` + `bots.read`, migration `2b3c4d5e6f70`, existing/new ADMIN grant compatibility, owner-only permission mutation dengan fresh re-auth sebelum target lookup, dan UI checkbox permission. Validation sebelum merge: 1704 backend passed / 24 skipped / 0 failed, Alembic head/check PASS, frontend lint/build PASS, deployment validation PASS. `AUTH-008` tetap PARTIAL/PROSES karena coverage baru pilot surfaces.
 
 ---
 
@@ -396,9 +396,11 @@ production action.
 
 **Commerce:** DOKU sandbox + staging checkout proven; real `SUCCESS`→webhook→`PAID` NOT PROVEN; COM-008/009/010 PROSES; COM-011/012 DONE LOCAL.
 
+**Auth/Security:** WEB-AUTH-01/02/03 merged. `AUTH-009` DONE; `AUTH-008` granular permissions and `AUTH-010` sensitive-action re-auth remain PARTIAL/PROSES at platform level. Password/credential handling follows owner decision 2026-10-02.
+
 **PARKED:** MEDIA→WEB, MENFESS→WEB, RENTAL continuation, SOURCE continuation, production deploy + migration. Payment Bot UX/UI re-audit berjalan di luar repo ini.
 
-**Latest:** `P14A / PAY-023` DONE / MERGED / STABLE ON MAIN @ `99fb560` (LOCAL VERIFIED, NOT PRODUCTION VERIFIED). Fresh-PC local setup LOCAL PASS 2026-09-11. Next: await owner instruction.
+**Latest Web checkpoint:** WEB-AUTH-03 merged/stable on `main @ 644bde0`. No new coding task is active until owner/Technical Lead selects the next small non-payment Auth/Security slice.
 
 ---
 
@@ -419,6 +421,4 @@ Setelah setiap batch:
 8. Update architecture/PRD hanya bila contract atau architecture berubah.
 9. Buat audit/report hanya untuk task audit/review atau evidence khusus.
 10. Jalankan review diff dan `git diff --check` sebelum checkpoint.
-11. Git staging, commit, push, dan merge tetap owner-only serta memerlukan
-    checkpoint eksplisit. AI tidak melakukan Git mutation tanpa exact owner
-    instruction.
+11. Workflow Git aktif: branch task non-main boleh dikerjakan/commit/push oleh GPT Chat/agent yang sudah diberi izin owner; PR tidak wajib. Merge/update `main`, tag/release, force-push/rewrite history, dan production tetap memerlukan approval owner eksplisit.
