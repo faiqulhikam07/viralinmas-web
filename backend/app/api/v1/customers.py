@@ -1,9 +1,9 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from app.auth.rbac import require_admin_or_owner
+from app.auth.rbac import require_permission
 from app.db.session import get_db
-from app.models import AdminUser
+from app.models import AdminPermissionName, AdminUser
 from app.schemas.common import ApiResponse
 from app.schemas.customer import CustomerData
 from app.services import customer_read_service as service
@@ -33,7 +33,9 @@ def _customer_data(customer) -> CustomerData:
 )
 def list_customers(
     db: Session = Depends(get_db),
-    current_admin: AdminUser = Depends(require_admin_or_owner),
+    current_admin: AdminUser = Depends(
+        require_permission(AdminPermissionName.CUSTOMERS_READ)
+    ),
 ):
     return ApiResponse(
         data=[
@@ -50,7 +52,9 @@ def list_customers(
 def get_customer(
     customer_id: int,
     db: Session = Depends(get_db),
-    current_admin: AdminUser = Depends(require_admin_or_owner),
+    current_admin: AdminUser = Depends(
+        require_permission(AdminPermissionName.CUSTOMERS_READ)
+    ),
 ):
     customer = service.get_customer(db, customer_id)
     if customer is None:
