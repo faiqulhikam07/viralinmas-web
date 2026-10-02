@@ -17,10 +17,20 @@ import {
   getMe,
 } from "@/lib/api";
 
-const PILOT_PERMISSIONS = [
+const ADMIN_PERMISSIONS = [
   { value: "audit.read", label: "Baca Audit Log" },
   { value: "bots.read", label: "Baca Registry Bot" },
   { value: "customers.read", label: "Baca Customer" },
+  { value: "dashboard.read", label: "Baca Dashboard" },
+  { value: "analytics.read", label: "Baca Analytics" },
+  { value: "operations.read", label: "Baca Monitoring & Operasional" },
+  { value: "payment.read", label: "Baca Data Payment Bot" },
+  { value: "commerce.read", label: "Baca Order & Payment Commerce" },
+  { value: "catalog.read", label: "Baca Katalog Management" },
+  { value: "bot_definitions.read", label: "Baca Definisi Bot" },
+  { value: "bot_instances.read", label: "Baca Bot Instance" },
+  { value: "support.read", label: "Baca Support" },
+  { value: "transactions.read", label: "Baca Decision Transaksi" },
 ] as const;
 
 type AdminWithPermissions = AdminData & {
@@ -256,7 +266,7 @@ export default function AdminsPage() {
                         marginTop: "8px",
                       }}
                     >
-                      {PILOT_PERMISSIONS.map((option) => (
+                      {ADMIN_PERMISSIONS.map((option) => (
                         <label
                           key={option.value}
                           style={{
