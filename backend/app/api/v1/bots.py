@@ -1,16 +1,20 @@
 import hmac
 
-from fastapi import Header
+from fastapi import APIRouter, Depends, Header, HTTPException, status
 from sqlalchemy import select
-
-from app.core.config import settings
-from app.models import BotStatus
-from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
-from app.auth.rbac import require_admin_or_owner, require_owner
+
+from app.auth.rbac import require_owner, require_permission
+from app.core.config import settings
 from app.db.session import get_db
-from app.models import AdminUser, AuditLog, BotRegistry
+from app.models import (
+    AdminPermissionName,
+    AdminUser,
+    AuditLog,
+    BotRegistry,
+    BotStatus,
+)
 from app.schemas.bot_registry import (
     BotHeartbeat,
     BotMonitoringSummary,
@@ -72,7 +76,9 @@ def _to_data(bot: BotRegistry) -> BotRegistryData:
 @router.get("", response_model=ApiResponse[list[BotRegistryData]])
 def get_bots(
     db: Session = Depends(get_db),
-    current_admin: AdminUser = Depends(require_admin_or_owner),
+    current_admin: AdminUser = Depends(
+        require_permission(AdminPermissionName.BOTS_READ)
+    ),
 ) -> ApiResponse[list[BotRegistryData]]:
     bots = list_bots(db)
 
@@ -115,8 +121,14 @@ def add_bot(
         data=_to_data(bot)
     )
 
+
 @router.patch("/{bot_id}", response_model=ApiResponse[BotRegistryData])
-def edit_bot(bot_id: int, payload: BotRegistryUpdate, db: Session = Depends(get_db), current_admin: AdminUser = Depends(require_owner)) -> ApiResponse[BotRegistryData]:
+def edit_bot(
+    bot_id: int,
+    payload: BotRegistryUpdate,
+    db: Session = Depends(get_db),
+    current_admin: AdminUser = Depends(require_owner),
+) -> ApiResponse[BotRegistryData]:
     bot = db.get(BotRegistry, bot_id)
     if not bot:
         raise HTTPException(status_code=404, detail="Bot tidak ditemukan.")
@@ -127,14 +139,25 @@ def edit_bot(bot_id: int, payload: BotRegistryUpdate, db: Session = Depends(get_
         db.rollback()
         raise HTTPException(status_code=409, detail="telegram_bot_id sudah digunakan.")
 
-    db.add(AuditLog(admin_user_id=current_admin.id, action="bot_registry.update", resource_type="bot_registry", resource_id=str(bot.id), description=f"Bot registry diperbarui: {bot.bot_key}"))
+    db.add(
+        AuditLog(
+            admin_user_id=current_admin.id,
+            action="bot_registry.update",
+            resource_type="bot_registry",
+            resource_id=str(bot.id),
+            description=f"Bot registry diperbarui: {bot.bot_key}",
+        )
+    )
     db.commit()
     return ApiResponse(data=_to_data(bot))
+
 
 @router.get("/monitoring/summary", response_model=ApiResponse[BotMonitoringSummary])
 def bot_summary(
     db: Session = Depends(get_db),
-    current_admin: AdminUser = Depends(require_admin_or_owner),
+    current_admin: AdminUser = Depends(
+        require_permission(AdminPermissionName.BOTS_READ)
+    ),
 ) -> ApiResponse[BotMonitoringSummary]:
     return ApiResponse(data=monitoring_summary(db))
 
@@ -143,12 +166,15 @@ def bot_summary(
 def get_bot(
     bot_id: int,
     db: Session = Depends(get_db),
-    current_admin: AdminUser = Depends(require_admin_or_owner),
+    current_admin: AdminUser = Depends(
+        require_permission(AdminPermissionName.BOTS_READ)
+    ),
 ) -> ApiResponse[BotRegistryData]:
     bot = db.get(BotRegistry, bot_id)
     if not bot:
         raise HTTPException(status_code=404, detail="Bot tidak ditemukan.")
     return ApiResponse(data=_to_data(bot))
+
 
 @router.post(
     "/{bot_key}/heartbeat",

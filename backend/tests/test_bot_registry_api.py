@@ -13,7 +13,16 @@ from app.auth.session import get_current_admin
 from app.core.config import settings
 from app.db.session import get_db
 from app.main import app
-from app.models import AdminRole, AdminUser, AuditLog, BotRegistry, BotStatus, BotType
+from app.models import (
+    AdminPermission,
+    AdminPermissionName,
+    AdminRole,
+    AdminUser,
+    AuditLog,
+    BotRegistry,
+    BotStatus,
+    BotType,
+)
 
 
 OWNER_ID = 970
@@ -28,7 +37,7 @@ def _create_test_env():
         poolclass=StaticPool,
     )
     metadata = MetaData()
-    for model in (AdminUser, AuditLog, BotRegistry):
+    for model in (AdminUser, AdminPermission, AuditLog, BotRegistry):
         model.__table__.to_metadata(metadata)
     for table in metadata.tables.values():
         for column in table.columns:
@@ -53,7 +62,16 @@ def _create_test_env():
         role=AdminRole.ADMIN,
         is_active=True,
     )
-    db.add_all([owner, admin])
+    db.add_all(
+        [
+            owner,
+            admin,
+            AdminPermission(
+                admin_user_id=ADMIN_ID,
+                permission=AdminPermissionName.BOTS_READ.value,
+            ),
+        ]
+    )
     db.commit()
 
     previous_overrides = app.dependency_overrides.copy()

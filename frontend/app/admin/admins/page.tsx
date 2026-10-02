@@ -17,6 +17,19 @@ import {
   getMe,
 } from "@/lib/api";
 
+const PILOT_PERMISSIONS = [
+  { value: "audit.read", label: "Baca Audit Log" },
+  { value: "bots.read", label: "Baca Registry Bot" },
+] as const;
+
+type AdminWithPermissions = AdminData & {
+  permissions?: string[];
+};
+
+function adminPermissions(admin: AdminData): string[] {
+  return (admin as AdminWithPermissions).permissions ?? [];
+}
+
 async function sensitiveAdminRequest<T>(
   path: string,
   body: Record<string, unknown>
@@ -123,6 +136,45 @@ export default function AdminsPage() {
     }
   }
 
+  async function updateAdminPermission(
+    admin: AdminData,
+    permission: string,
+    enabled: boolean
+  ) {
+    setError("");
+
+    if (!ownerPassword) {
+      setError("Masukkan password OWNER saat ini untuk mengubah permission ADMIN.");
+      return;
+    }
+
+    const nextPermissions = new Set(adminPermissions(admin));
+    if (enabled) {
+      nextPermissions.add(permission);
+    } else {
+      nextPermissions.delete(permission);
+    }
+
+    setSaving(true);
+    try {
+      await sensitiveAdminRequest<AdminData>(
+        `/admins/${admin.id}/permissions`,
+        {
+          permissions: Array.from(nextPermissions).sort(),
+          owner_password: ownerPassword,
+        }
+      );
+      await loadAdmins();
+    } catch (e) {
+      setError(
+        e instanceof Error ? e.message : "Gagal mengubah permission ADMIN."
+      );
+    } finally {
+      setOwnerPassword("");
+      setSaving(false);
+    }
+  }
+
   if (!user) {
     return <main className="loadingPage">Memuat admin...</main>;
   }
@@ -139,8 +191,9 @@ export default function AdminsPage() {
         <p className="eyebrow">SECURITY CONFIRMATION</p>
         <h2>Konfirmasi Aksi Sensitif</h2>
         <p>
-          Masukkan password OWNER saat ini sebelum membuat, mengaktifkan, atau
-          menonaktifkan ADMIN. Password dikosongkan kembali setelah setiap aksi.
+          Masukkan password OWNER saat ini sebelum membuat, mengaktifkan,
+          menonaktifkan, atau mengubah permission ADMIN. Password dikosongkan
+          kembali setelah setiap aksi.
         </p>
         <label>Password OWNER saat ini</label>
         <input
@@ -192,6 +245,45 @@ export default function AdminsPage() {
                   <span>
                     {admin.role} · {admin.is_active ? "Aktif" : "Nonaktif"}
                   </span>
+
+                  {admin.role === "ADMIN" && (
+                    <div
+                      style={{
+                        display: "flex",
+                        flexWrap: "wrap",
+                        gap: "8px 14px",
+                        marginTop: "8px",
+                      }}
+                    >
+                      {PILOT_PERMISSIONS.map((option) => (
+                        <label
+                          key={option.value}
+                          style={{
+                            alignItems: "center",
+                            display: "flex",
+                            gap: "6px",
+                            fontSize: "0.85rem",
+                          }}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={adminPermissions(admin).includes(
+                              option.value
+                            )}
+                            disabled={saving}
+                            onChange={(event) =>
+                              void updateAdminPermission(
+                                admin,
+                                option.value,
+                                event.target.checked
+                              )
+                            }
+                          />
+                          {option.label}
+                        </label>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
                 {admin.role === "ADMIN" && (

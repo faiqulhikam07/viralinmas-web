@@ -5,6 +5,12 @@ from app.models.admin_user import (
     AdminUser,
 )
 
+from app.models.admin_permission import (
+    BASELINE_ADMIN_PERMISSIONS,
+    AdminPermission,
+    AdminPermissionName,
+)
+
 from app.models.admin_session import (
     AdminSession,
 )
@@ -206,6 +212,9 @@ __all__ = [
     "Base",
     "AdminRole",
     "AdminUser",
+    "AdminPermission",
+    "AdminPermissionName",
+    "BASELINE_ADMIN_PERMISSIONS",
     "AdminSession",
     "AdminLoginAttempt",
     "CustomerSession",

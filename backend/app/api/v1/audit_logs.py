@@ -9,11 +9,10 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Session
 
-from app.auth.rbac import (
-    require_admin_or_owner,
-)
+from app.auth.rbac import require_permission
 from app.db.session import get_db
 from app.models import (
+    AdminPermissionName,
     AdminUser,
     AuditLog,
 )
@@ -47,7 +46,7 @@ def list_logs(
     ),
     db: Session = Depends(get_db),
     current_admin: AdminUser = Depends(
-        require_admin_or_owner
+        require_permission(AdminPermissionName.AUDIT_READ)
     ),
 ):
     query = select(AuditLog)

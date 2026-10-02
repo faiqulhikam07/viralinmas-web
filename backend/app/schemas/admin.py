@@ -1,6 +1,13 @@
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, Field
+
+
+AdminPermissionValue = Literal[
+    "audit.read",
+    "bots.read",
+]
 
 
 class AdminData(BaseModel):
@@ -8,6 +15,7 @@ class AdminData(BaseModel):
     username: str
     role: str
     is_active: bool
+    permissions: list[AdminPermissionValue] = Field(default_factory=list)
     created_at: datetime
 
 
@@ -22,4 +30,9 @@ class AdminCreate(BaseModel):
 
 class AdminUpdate(BaseModel):
     is_active: bool
+    owner_password: str
+
+
+class AdminPermissionUpdate(BaseModel):
+    permissions: list[AdminPermissionValue] = Field(default_factory=list)
     owner_password: str

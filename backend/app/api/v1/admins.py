@@ -1,27 +1,53 @@
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.auth.password import hash_password
 from app.auth.rbac import require_owner
 from app.db.session import get_db
-from app.models import AdminRole, AdminSession, AdminUser, AuditLog
-from app.schemas.admin import AdminCreate, AdminData, AdminUpdate
+from app.models import (
+    BASELINE_ADMIN_PERMISSIONS,
+    AdminPermission,
+    AdminRole,
+    AdminSession,
+    AdminUser,
+    AuditLog,
+)
+from app.schemas.admin import (
+    AdminCreate,
+    AdminData,
+    AdminPermissionUpdate,
+    AdminUpdate,
+)
 from app.schemas.common import ApiResponse
 from app.services.auth_service import verify_sensitive_action_password
 
 router = APIRouter(prefix="/admins", tags=["admins"])
 
 
-def data(admin: AdminUser) -> AdminData:
+def _permissions_for_admin(db: Session, admin: AdminUser) -> list[str]:
+    if admin.role == AdminRole.OWNER:
+        return list(BASELINE_ADMIN_PERMISSIONS)
+
+    return list(
+        db.scalars(
+            select(AdminPermission.permission)
+            .where(AdminPermission.admin_user_id == admin.id)
+            .order_by(AdminPermission.permission)
+        ).all()
+    )
+
+
+def data(db: Session, admin: AdminUser) -> AdminData:
     return AdminData(
         id=admin.id,
         username=admin.username,
         role=admin.role.name,
         is_active=admin.is_active,
+        permissions=_permissions_for_admin(db, admin),
         created_at=admin.created_at,
     )
 
@@ -52,7 +78,7 @@ def list_admins(
     owner: AdminUser = Depends(require_owner),
 ):
     rows = db.scalars(select(AdminUser).order_by(AdminUser.id)).all()
-    return ApiResponse(data=[data(admin) for admin in rows])
+    return ApiResponse(data=[data(db, admin) for admin in rows])
 
 
 @router.post("", response_model=ApiResponse[AdminData], status_code=status.HTTP_201_CREATED)
@@ -77,23 +103,84 @@ def create_admin(
     )
     try:
         db.add(admin)
+        db.flush()
+        for permission in BASELINE_ADMIN_PERMISSIONS:
+            db.add(
+                AdminPermission(
+                    admin_user_id=admin.id,
+                    permission=permission,
+                )
+            )
+        db.add(
+            AuditLog(
+                admin_user_id=owner.id,
+                action="admin.create",
+                resource_type="admin_user",
+                resource_id=str(admin.id),
+                description=f"ADMIN dibuat: {admin.username}",
+            )
+        )
         db.commit()
         db.refresh(admin)
     except IntegrityError:
         db.rollback()
         raise HTTPException(409, "Username sudah digunakan.")
 
+    return ApiResponse(data=data(db, admin))
+
+
+@router.patch("/{admin_id}/permissions", response_model=ApiResponse[AdminData])
+def update_admin_permissions(
+    admin_id: int,
+    p: AdminPermissionUpdate,
+    request: Request,
+    db: Session = Depends(get_db),
+    owner: AdminUser = Depends(require_owner),
+):
+    # Re-authentication intentionally happens before target lookup to preserve
+    # the WEB-AUTH-02 anti-probing contract for this new sensitive mutation.
+    _require_owner_password(
+        db=db,
+        owner=owner,
+        owner_password=p.owner_password,
+        request=request,
+    )
+
+    admin = db.get(AdminUser, admin_id)
+    if not admin:
+        raise HTTPException(404, "Admin tidak ditemukan.")
+    if admin.role != AdminRole.ADMIN:
+        raise HTTPException(400, "Permission OWNER tidak dapat diubah.")
+
+    desired_permissions = sorted(set(p.permissions))
+    db.execute(
+        delete(AdminPermission).where(
+            AdminPermission.admin_user_id == admin.id
+        )
+    )
+    for permission in desired_permissions:
+        db.add(
+            AdminPermission(
+                admin_user_id=admin.id,
+                permission=permission,
+            )
+        )
+
+    permission_text = ", ".join(desired_permissions) or "tanpa grant pilot"
     db.add(
         AuditLog(
             admin_user_id=owner.id,
-            action="admin.create",
+            action="admin.permissions.update",
             resource_type="admin_user",
             resource_id=str(admin.id),
-            description=f"ADMIN dibuat: {admin.username}",
+            description=(
+                f"Permission ADMIN diubah: {admin.username} -> {permission_text}"
+            ),
         )
     )
     db.commit()
-    return ApiResponse(data=data(admin))
+    db.refresh(admin)
+    return ApiResponse(data=data(db, admin))
 
 
 @router.patch("/{admin_id}", response_model=ApiResponse[AdminData])
@@ -145,4 +232,4 @@ def update_admin(
     )
     db.commit()
     db.refresh(admin)
-    return ApiResponse(data=data(admin))
+    return ApiResponse(data=data(db, admin))
