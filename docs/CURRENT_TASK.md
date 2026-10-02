@@ -1,80 +1,72 @@
 # CURRENT TASK
 
 DOMAIN: WEB — AUTH / SECURITY
-STATUS: WEB-AUTH-02 PASS ON BRANCH — READY FOR OWNER MERGE
-TASK: WEB-AUTH-02 — Sensitive-action Re-auth Baseline
+STATUS: WEB-AUTH-03 / AUTH-008 PASS ON BRANCH — READY FOR OWNER MERGE
+TASK: Granular ADMIN Permission Baseline
 Updated: 2026-10-02
-Branch: `feat/web-auth-02-sensitive-reauth`
-Base: `main @ b87c7643`
-Latest validated branch head before this docs-only checkpoint: `1b933885`
+Branch: `feat/web-auth-03-admin-permissions`
+Base: `main @ 91aaed9d`
+Validated implementation head: `f93d45fe`
 
 ## OWNER DECISIONS
 
 - Web payment gateway, Rental payment, dan Source Sale payment = **PARKED**.
 - Rental R03 tetap PARKED di `wip/rental-r03-checkpoint`.
-- Rental/Source foundation dipertahankan.
 - Active Web direction = Auth/Security non-payment.
-- DEV rule: cek dulu → reuse resource DEV sehat → buat DEV/test khusus bila belum ada; jangan lempar routine credential/bootstrap ke owner.
 - Workflow Git: branch task → CI → review → merge ke `main` hanya setelah owner setuju. PR tidak diperlukan.
+- Active checkpoint cukup di `docs/CURRENT_TASK.md`; jangan membuat report Markdown per batch.
 
-## DONE — WEB-AUTH-01
+## DONE — WEB-AUTH-01 + WEB-AUTH-02
 
-Merged ke `main` sebagai `b87c7643` setelah CI penuh PASS.
+- WEB-AUTH-01 merged: DB-backed login throttle, PostgreSQL advisory lock, session list/revoke/logout-all-others, Admin Sessions UI.
+- WEB-AUTH-02 merged ke `main @ 91aaed9d`: fresh OWNER re-auth untuk create/status ADMIN, anti-target-probing, re-auth throttle `reauth:*`, session revoke saat ADMIN dinonaktifkan, dan konfirmasi password OWNER di UI.
 
-- DB-backed login throttle 5 gagal / 5 menit per normalized IP + username.
-- PostgreSQL advisory locks menutup race multi-worker.
-- Self-service active sessions + revoke + logout-all-others.
-- Token/hash tidak diekspos; user-agent disanitasi.
-- Admin sessions UI.
-- Migration `1a2b3c4d5e6f`.
-- GitHub CI run 141: Backend PASS, Frontend PASS, Deployment configuration PASS.
+## PASS ON BRANCH — WEB-AUTH-03 / AUTH-008
 
-Baseline CI portability defects juga sudah diperbaiki sebelumnya pada `main` (`834f7fa`): analytics month boundary, backup test portability, dan deploy validation.
+Scope sengaja kecil dan fail-closed: **granular permission baseline untuk ADMIN**, tanpa menyentuh payment/Rental/Source.
 
-## PASS ON BRANCH — WEB-AUTH-02
+Implemented:
 
-Scope sengaja kecil: **sensitive re-auth untuk mutasi akun ADMIN saja**.
-
-Implemented and reviewed on branch:
-
-- `POST /api/v1/admins` sekarang wajib `owner_password` selain password ADMIN baru.
-- `PATCH /api/v1/admins/{id}` sekarang wajib `owner_password` sebelum lookup/mutasi target.
-- Password OWNER diverifikasi server-side setiap aksi; tidak ada reusable re-auth token/grant.
-- Re-auth failure memakai throttle DB-backed yang sama dengan WEB-AUTH-01 tetapi identifier di-namespace `reauth:*`, sehingga tidak bercampur dengan counter login biasa.
-- PostgreSQL advisory lock yang sama menjaga check→record/reset multi-worker.
-- Wrong/missing proof fail closed; wrong proof tidak dapat dipakai untuk probe target admin ID.
-- OWNER credential tidak diberi Pydantic length validation yang dapat memantulkan rejected input pada validation error; wrong proof tetap menghasilkan generic 403.
-- Password re-auth tidak masuk audit/log/identifier.
-- Menonaktifkan ADMIN merevoke semua session non-revoked milik ADMIN melalui ORM state sebelum commit.
-- UI `/admin/admins` menyediakan satu field konfirmasi password OWNER dan mengosongkannya setelah tiap aksi.
-- Targeted automated tests mencakup create/status change, OWNER/ADMIN boundary, throttle expiry, session revoke on deactivation, dan secret non-persistence.
-- Test harness dipisahkan dari cookie/session parsing karena WEB-AUTH-01 sudah menguji authentication layer; WEB-AUTH-02 fokus pada re-auth mutation contract.
-- CI workflow diperluas agar push ke `feat/**`, `fix/**`, dan `wip/**` dapat divalidasi tanpa PR.
+- Model/table baru `admin_permissions` dengan unique grant per `(admin_user_id, permission)`.
+- Pilot permission:
+  - `audit.read`
+  - `bots.read`
+- OWNER tetap superuser/bypass permission grant.
+- ADMIN harus memiliki exact DB grant pada setiap request; permission yang dicabut berlaku langsung tanpa membuat session baru.
+- `GET /api/v1/audit-logs` memerlukan `audit.read` untuk ADMIN.
+- Bot Registry read (`GET /bots`, detail, monitoring summary) memerlukan `bots.read` untuk ADMIN.
+- Bot Registry create/update tetap OWNER-only.
+- Existing ADMIN dibackfill dua pilot read grant saat migration agar rollout tidak memutus akses yang sebelumnya sudah ada.
+- ADMIN baru mendapat dua pilot read grant secara default pada baseline ini.
+- `PATCH /api/v1/admins/{id}/permissions` OWNER-only dan wajib fresh OWNER password **sebelum** target lookup, sehingga kontrak anti-probing WEB-AUTH-02 tetap dipertahankan.
+- Perubahan permission dicatat ke audit log tanpa menyimpan password OWNER.
+- UI Admin Management menyediakan checkbox `Baca Audit Log` dan `Baca Registry Bot`; field password OWNER yang sama dipakai untuk mutation sensitif dan dikosongkan sesudah aksi.
+- Migration: `2b3c4d5e6f70` dari `1a2b3c4d5e6f`.
 
 Validation evidence:
 
-- GitHub CI run **145** on branch: **PASS penuh**.
-- Backend: **1700 passed / 24 skipped / 0 failed**.
-- Alembic current: `1a2b3c4d5e6f (head)`.
+- GitHub CI run **151**: **PASS penuh**.
+- Backend: **1704 passed / 24 skipped / 0 failed**.
+- Alembic current: `2b3c4d5e6f70 (head)`.
 - `alembic check`: `No new upgrade operations detected.`
 - Frontend lint: PASS.
 - Frontend build: PASS.
 - Deployment configuration: PASS.
 
-AUTH-010 meaning after this batch: **PROSES / PARTIAL baseline** — admin-management sensitive mutations are covered, but this must not be described as protection for every high-risk OWNER mutation across the platform.
+AUTH-008 meaning after this slice: **PROSES / PARTIAL baseline**. Permission infrastructure sudah nyata dan enforced untuk dua read surface pilot, tetapi belum berarti seluruh platform sudah memiliki granular permission.
 
 Not claimed:
 
-- belum melindungi semua mutation OWNER di platform;
+- belum mengonversi seluruh ADMIN-accessible endpoint ke granular permission;
+- sidebar/navigation belum diklaim permission-aware; server tetap enforcement authority;
 - belum production verified/deployed;
-- tidak menyentuh payment, Rental runtime, Source payment, Payment Bot, VPS, atau live Telegram.
+- tidak menyentuh payment, Rental runtime/payment, Source payment, Payment Bot, VPS, atau live Telegram.
 
 ## NEXT
 
-1. Owner decides whether WEB-AUTH-02 branch is merged into `main`.
-2. After merge, continue another small non-payment Auth/Security slice from fresh `main`.
-3. Candidate next scope: map high-risk OWNER mutations and extend re-auth only to clearly selected operations, or move to granular admin permissions (`AUTH-008`) if owner prefers.
-4. Do not broaden sensitive-action coverage silently; each protected mutation must be explicit and tested.
+1. Owner review/approve merge WEB-AUTH-03 ke `main`.
+2. Setelah merge, pilih satu slice Auth/Security non-payment berikutnya dari fresh `main`.
+3. Jika melanjutkan AUTH-008, konversi surface ADMIN berikutnya secara eksplisit satu kelompok kecil per batch; jangan broad permission rewrite sekaligus.
 
 ## OTHER STATE
 
