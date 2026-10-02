@@ -6,6 +6,7 @@ from app.auth.session import get_current_admin
 from app.core.config import settings
 from app.db.session import get_db
 from app.models import (
+    BASELINE_ADMIN_PERMISSIONS,
     AdminPermission,
     AdminPermissionName,
     AdminRole,
@@ -45,6 +46,28 @@ def _permission_for_request(request: Request) -> AdminPermissionName | None:
         if path == prefix or path.startswith(f"{prefix}/"):
             return permission
     return None
+
+
+def effective_admin_permissions(db: Session, admin: AdminUser) -> list[str]:
+    """Return the current effective read-grant set for authenticated identity.
+
+    OWNER is the deliberate superuser and receives the full declared baseline
+    without requiring stored rows. ADMIN values are read from the database on
+    each identity request so navigation follows permission revocation without
+    issuing a new session. Unknown/non-admin roles receive no grants.
+    """
+    if admin.role == AdminRole.OWNER:
+        return sorted(BASELINE_ADMIN_PERMISSIONS)
+    if admin.role != AdminRole.ADMIN:
+        return []
+
+    return list(
+        db.scalars(
+            select(AdminPermission.permission)
+            .where(AdminPermission.admin_user_id == admin.id)
+            .order_by(AdminPermission.permission)
+        ).all()
+    )
 
 
 def _admin_has_permission(
