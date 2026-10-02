@@ -19,7 +19,14 @@ from app.auth.password import hash_password
 from app.auth.session import get_current_admin
 from app.db.session import get_db
 from app.main import app
-from app.models import AdminLoginAttempt, AdminRole, AdminSession, AdminUser, AuditLog
+from app.models import (
+    AdminLoginAttempt,
+    AdminPermission,
+    AdminRole,
+    AdminSession,
+    AdminUser,
+    AuditLog,
+)
 
 
 OWNER_PASSWORD = "OwnerPass12345!"
@@ -33,7 +40,13 @@ def _create_env():
         poolclass=StaticPool,
     )
     metadata = MetaData()
-    for model in (AdminUser, AdminSession, AdminLoginAttempt, AuditLog):
+    for model in (
+        AdminUser,
+        AdminPermission,
+        AdminSession,
+        AdminLoginAttempt,
+        AuditLog,
+    ):
         model.__table__.to_metadata(metadata)
     metadata.create_all(engine)
 
