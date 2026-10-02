@@ -20,6 +20,7 @@ import {
 const PILOT_PERMISSIONS = [
   { value: "audit.read", label: "Baca Audit Log" },
   { value: "bots.read", label: "Baca Registry Bot" },
+  { value: "customers.read", label: "Baca Customer" },
 ] as const;
 
 type AdminWithPermissions = AdminData & {
