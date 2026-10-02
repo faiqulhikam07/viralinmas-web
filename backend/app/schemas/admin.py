@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 AdminPermissionValue = Literal[
     "audit.read",
     "bots.read",
+    "customers.read",
 ]
 
 
