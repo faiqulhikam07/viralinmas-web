@@ -223,6 +223,21 @@ class Settings(BaseSettings):
         default=120, ge=1, le=900
     )
 
+    # AUTH-011: DB-backed budgets for the unauthenticated customer Telegram
+    # login surfaces (browser request/status/exchange + trusted bot proof).
+    # Counted per source identity inside one shared window; a bounded global
+    # budget additionally caps login-request creation.
+    customer_telegram_rate_limit_window_minutes: int = Field(
+        default=10, ge=1, le=60
+    )
+    customer_telegram_request_rate_limit: int = Field(default=10, ge=1, le=1000)
+    customer_telegram_status_rate_limit: int = Field(default=1200, ge=10, le=100_000)
+    customer_telegram_exchange_rate_limit: int = Field(default=10, ge=1, le=1000)
+    customer_telegram_proof_rate_limit: int = Field(default=120, ge=1, le=100_000)
+    customer_telegram_proof_credential_rate_limit: int = Field(
+        default=600, ge=1, le=1_000_000
+    )
+
     customer_telegram_login_bot_token: SecretStr | None = None
     customer_telegram_login_bot_web_url: str = "http://localhost:8000"
     customer_telegram_login_bot_poll_interval_seconds: float = 1.0

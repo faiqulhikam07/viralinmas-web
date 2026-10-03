@@ -1,7 +1,16 @@
-import hashlib
+from collections.abc import Callable
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Cookie, Depends, HTTPException, Query, Response, status
+from fastapi import (
+    APIRouter,
+    Cookie,
+    Depends,
+    HTTPException,
+    Query,
+    Request,
+    Response,
+    status,
+)
 from fastapi.responses import StreamingResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -48,6 +57,14 @@ from app.services.customer_telegram_login_service import (
     CustomerTelegramLoginRequestNotReadyError,
     create_customer_telegram_login_request,
     exchange_customer_telegram_login_request,
+    hash_customer_telegram_challenge,
+)
+from app.services.customer_telegram_rate_limit import (
+    RATE_LIMITED_DETAIL,
+    CustomerTelegramRateLimitedError,
+    charge_login_exchange_budget,
+    charge_login_request_budget,
+    charge_login_status_budget,
 )
 from app.services.source_artifact_storage import (
     SourceArtifactStorage,
@@ -58,6 +75,24 @@ from app.services import source_delivery_service as source_delivery
 
 
 router = APIRouter(prefix="/customer", tags=["customer"])
+
+
+# AUTH-011: the customer Telegram login surfaces are unauthenticated by design,
+# so an exhausted budget is reported with one generic message. It never reveals
+# whether a challenge, proof, or identity exists.
+def _client_ip(request: Request) -> str | None:
+    return request.client.host if request.client else None
+
+
+def _throttle_guard(charge: Callable[[], None]) -> None:
+    """Fail closed when a customer Telegram login budget is exhausted."""
+    try:
+        charge()
+    except CustomerTelegramRateLimitedError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=RATE_LIMITED_DETAIL,
+        ) from exc
 
 
 def _customer_data(customer: Customer) -> CustomerData:
@@ -503,7 +538,13 @@ def logout(
             customer_id=current_customer.id,
             session_token=session_token,
         )
-    response.delete_cookie(key=CUSTOMER_COOKIE_NAME, path="/")
+    response.delete_cookie(
+        key=CUSTOMER_COOKIE_NAME,
+        path="/",
+        httponly=True,
+        secure=settings.app_env == "production",
+        samesite="lax",
+    )
     return ApiResponse(data={"message": "Logout customer berhasil."})
 
 
@@ -512,10 +553,16 @@ def logout(
     response_model=ApiResponse[TelegramLoginRequestData],
 )
 def request_telegram_login(
+    request: Request,
+    response: Response,
     _payload: TelegramLoginRequestInput | None = None,
     db: Session = Depends(get_db),
 ) -> ApiResponse[TelegramLoginRequestData]:
+    _throttle_guard(
+        lambda: charge_login_request_budget(db, ip_address=_client_ip(request))
+    )
     _, challenge, expires_at = create_customer_telegram_login_request(db)
+    response.headers["Cache-Control"] = "no-store"
     return ApiResponse(
         data=TelegramLoginRequestData(
             challenge=challenge,
@@ -531,13 +578,21 @@ def request_telegram_login(
 )
 def telegram_login_status(
     challenge: str,
+    request: Request,
     response: Response,
     db: Session = Depends(get_db),
 ) -> ApiResponse[TelegramLoginStatusData]:
+    challenge_hash = hash_customer_telegram_challenge(challenge)
+    _throttle_guard(
+        lambda: charge_login_status_budget(
+            db,
+            ip_address=_client_ip(request),
+            challenge_hash=challenge_hash,
+        )
+    )
     login_request = db.scalar(
         select(CustomerTelegramLoginRequest).where(
-            CustomerTelegramLoginRequest.challenge_hash
-            == hashlib.sha256(challenge.encode("utf-8")).hexdigest()
+            CustomerTelegramLoginRequest.challenge_hash == challenge_hash
         )
     )
     if login_request is None:
@@ -564,9 +619,19 @@ def telegram_login_status(
 )
 def exchange_telegram_login(
     payload: TelegramLoginExchangeRequest,
+    request: Request,
     response: Response,
     db: Session = Depends(get_db),
 ) -> ApiResponse[TelegramLoginExchangeData]:
+    # The budget is charged before any challenge lookup so a throttled caller
+    # cannot use the response class to learn whether a challenge exists.
+    _throttle_guard(
+        lambda: charge_login_exchange_budget(
+            db,
+            ip_address=_client_ip(request),
+            challenge_hash=hash_customer_telegram_challenge(payload.challenge),
+        )
+    )
     try:
         customer, session, session_token, expires_at = (
             exchange_customer_telegram_login_request(db, payload.challenge)
@@ -594,6 +659,7 @@ def exchange_telegram_login(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Akun customer tidak aktif.",
         )
+    response.headers["Cache-Control"] = "no-store"
     response.set_cookie(
         key=CUSTOMER_COOKIE_NAME,
         value=session_token,

@@ -11,6 +11,7 @@ from app.core.config import settings
 from app.db.session import get_db
 from app.main import app
 from app.models import (
+    AdminLoginAttempt,
     AdminRole,
     AdminSession,
     AdminUser,
@@ -44,6 +45,7 @@ def make_session() -> Session:
     )
     metadata = MetaData()
     for model in (
+        AdminLoginAttempt,
         AdminUser,
         AdminSession,
         Customer,
@@ -476,10 +478,13 @@ class TestApiEndpoints:
 
 class TestRequestEndpointSecurity:
     def test_no_public_trust_bypass(self) -> None:
-        routes = [route.path for route in app.routes if hasattr(route, "path")]
-        for route in routes:
-            if "telegram" in route and "verify" in route:
-                pytest.fail(f"Public verification endpoint found: {route}")
+        # ``app.routes`` is lazily wrapped by FastAPI, so the flattened OpenAPI
+        # path map is the authoritative view of every mounted route.
+        registered = set(app.openapi()["paths"])
+        for path in registered:
+            if "telegram" in path and path.rsplit("/", 1)[-1].startswith("verify"):
+                pytest.fail(f"Public verification endpoint found: {path}")
+        assert "/api/v1/internal/customer-auth/telegram/proofs" in registered
 
     def test_customer_session_does_not_authenticate_admin(self) -> None:
         with make_session() as db:

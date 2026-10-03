@@ -44,7 +44,7 @@ def _advisory_lock_key(identifier: str) -> int:
     return int.from_bytes(digest[:8], byteorder="big", signed=True)
 
 
-def _acquire_login_rate_limit_locks(db: Session, *identifiers: str) -> None:
+def acquire_login_rate_limit_locks(db: Session, *identifiers: str) -> None:
     """Serialize check+record for each login throttle key on PostgreSQL."""
     bind = db.get_bind()
     if bind.dialect.name != "postgresql":
@@ -57,10 +57,22 @@ def _acquire_login_rate_limit_locks(db: Session, *identifiers: str) -> None:
         )
 
 
-def is_login_rate_limited(db: Session, identifier: str) -> bool:
-    """Check if the given identifier (IP, username, or email) is rate-limited."""
+def is_login_rate_limited(
+    db: Session,
+    identifier: str,
+    *,
+    max_attempts: int = LOGIN_MAX_FAILED_ATTEMPTS,
+    window: timedelta = LOGIN_LOCKOUT_WINDOW,
+) -> bool:
+    """Check if the given identifier (IP, username, or email) is rate-limited.
+
+    ``max_attempts``/``window`` default to the ADMIN login policy. Other
+    namespaces (for example ``ctlg:*`` customer Telegram budgets) pass their own
+    budget so they reuse this single DB-backed counter without changing the
+    ADMIN login policy.
+    """
     key = _normalize_identifier(identifier)
-    window_start = _get_window_start()
+    window_start = datetime.now(timezone.utc) - window
 
     count = db.scalar(
         select(func.count(AdminLoginAttempt.id)).where(
@@ -69,7 +81,7 @@ def is_login_rate_limited(db: Session, identifier: str) -> bool:
             AdminLoginAttempt.success.is_(False),
         )
     )
-    return (count or 0) >= LOGIN_MAX_FAILED_ATTEMPTS
+    return (count or 0) >= max_attempts
 
 
 def record_failed_login(db: Session, identifier: str) -> None:
@@ -128,7 +140,7 @@ def verify_sensitive_action_password(
         raw_identifiers.append(f"reauth:ip:{_normalize_identifier(ip_address)}")
     identifiers = _rate_limit_identifiers(*raw_identifiers)
 
-    _acquire_login_rate_limit_locks(db, *identifiers)
+    acquire_login_rate_limit_locks(db, *identifiers)
 
     if any(is_login_rate_limited(db, key) for key in identifiers):
         db.rollback()
@@ -173,7 +185,7 @@ def login_admin(
     normalized_identifier = _normalize_identifier(identifier)
     identifiers = _rate_limit_identifiers(ip_address, normalized_identifier)
 
-    _acquire_login_rate_limit_locks(db, *identifiers)
+    acquire_login_rate_limit_locks(db, *identifiers)
 
     if any(is_login_rate_limited(db, key) for key in identifiers):
         db.rollback()

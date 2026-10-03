@@ -11,6 +11,7 @@ from app.core.config import settings
 from app.db.session import get_db
 from app.main import app
 from app.models import (
+    AdminLoginAttempt,
     CustomerTelegramLoginRequest,
     CustomerTelegramProofEvent,
 )
@@ -27,7 +28,11 @@ def make_session() -> Session:
         poolclass=StaticPool,
     )
     metadata = MetaData()
-    for model in (CustomerTelegramLoginRequest, CustomerTelegramProofEvent):
+    for model in (
+        AdminLoginAttempt,
+        CustomerTelegramLoginRequest,
+        CustomerTelegramProofEvent,
+    ):
         model.__table__.to_metadata(metadata)
     metadata.create_all(engine)
     return Session(engine)

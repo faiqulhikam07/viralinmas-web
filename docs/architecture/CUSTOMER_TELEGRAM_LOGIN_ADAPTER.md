@@ -133,6 +133,31 @@ profile/payment data.
 - Alert on signature failures, replay spikes, cross-user conflicts, and
   expired-request abuse without turning logs into an identity oracle.
 
+**Implemented budgets (AUTH-011).** All four unauthenticated entry points are
+DB-backed and fail closed with one generic `429` that carries no existence or
+identity signal. The charge happens before any challenge, proof, customer, or
+session lookup:
+
+| Surface | Per source identity | Per challenge / credential | Global |
+|---|---|---|---|
+| `POST /customer/auth/telegram/request` | 10 | — | 600 |
+| `GET /customer/auth/telegram/status` | 1200 | 240 per challenge | — |
+| `POST /customer/auth/telegram/exchange` | 10 | 5 per challenge | — |
+| `POST /internal/customer-auth/telegram/proofs` | 120 | 600 per `key_id` | — |
+
+The window (default 10 minutes) and each limit are bounded settings, so an
+operator can widen or tighten them without a code change. Budgets reuse the
+existing `admin_login_attempts` counter and its PostgreSQL advisory-lock
+serialization under a dedicated `ctlg:` identifier namespace, so customer
+login traffic never consumes or resets ADMIN login throttle counters. Every
+identifier component is hashed before storage: no raw challenge, IP, or
+credential key id is written to the throttle table, and nothing here logs or
+returns those values.
+
+The per-challenge status budget is derived from the browser UX contract, which
+polls at most 80 times for one challenge, so 240 leaves headroom without
+allowing an unbounded enumeration loop.
+
 ## Browser UX contract
 
 V1 should:
@@ -229,6 +254,8 @@ boundary.
   blocks them).
 - Confirm operational owner, rotation procedure, and incident response for the
   per-bot credential.
+- Size the new budgets above against real production login volume before
+  rollout; they are bounded settings, not a measured capacity plan.
 
 The dedicated-bot choice is already implemented and operational. The items
 above are future hardening/operations questions and do not authorize credential

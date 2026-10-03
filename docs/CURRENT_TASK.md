@@ -1,12 +1,12 @@
 # CURRENT TASK
 
 DOMAIN: WEB — AUTH / SECURITY
-STATUS: WEB-AUTH-09 PASS ON BRANCH — SENSITIVE-ACTION RE-AUTH COVERAGE
-TASK: Complete reusable high-risk sensitive-action fresh OWNER re-auth coverage
-Updated: 2026-10-03
-Branch: `feat/web-auth-09-sensitive-reauth-coverage`
-Base main checkpoint: `1587150`
-Validated implementation head: `1587150` + uncommitted WEB-AUTH-09 work
+STATUS: WEB-AUTH-10 / AUTH-011 IMPLEMENTED ON BRANCH — CUSTOMER TELEGRAM PASSWORDLESS
+TASK: Final code/security/checklist closeout for customer Telegram passwordless identity
+Updated: 2026-10-04
+Branch: `feat/web-auth-10-customer-telegram-passwordless`
+Base main checkpoint: `260da7a`
+Validated implementation head: `260da7a` + uncommitted WEB-AUTH-10 work
 
 ## OWNER DECISIONS
 
@@ -126,13 +126,107 @@ Validation evidence — GitHub Actions run `37094049334`, implementation head `4
 
 Result: `AUTH-008` is **DONE at code + automated-verification level**. Backend remains authoritative and frontend identity/navigation now matches the permission contract.
 
+## PASS — WEB-AUTH-10 / AUTH-011 (CUSTOMER TELEGRAM PASSWORDLESS)
+
+Audit of the existing V1 adapter first, then only the controls the contract
+required but the code did not yet have. Everything below is automated-verified.
+
+Contract already implemented and now covered by explicit tests:
+
+- Challenge is opaque and unpredictable (`secrets.token_urlsafe(48)`), short-lived
+  (TTL setting, 1–60 min, default 5), purpose-bound to login only, and stored
+  exclusively as a SHA-256 hash.
+- Telegram identity proof is verified server-side: HMAC-SHA256 over a canonical
+  method/path/key-id/timestamp/event-id/body-digest message, constant-time
+  comparison, configured `key_id`, configured `bot_key`, and a bounded
+  timestamp-skew window. `telegram_user_id` is accepted only from a verified
+  proof; the browser request and exchange schemas forbid extra fields, so no
+  client-supplied `telegram_user_id`/`customer_id` can influence identity.
+- Replay defense: hashed `event_id` recorded atomically (identical retry
+  idempotent, changed payload `409`), and `PENDING → VERIFIED → CONSUMED`
+  single-use enforced by a conditional update whose row count must be exactly 1.
+- Customer binding is server-authoritative from the verified identity, existing
+  customers are reused, username stays a mutable snapshot, inactive customers
+  are refused at exchange, and the unique `telegram_user_id` plus IntegrityError
+  retry prevents duplicate customers from a race.
+- Session token is generated server-side, stored only as a hash, and set as an
+  HttpOnly `SameSite=Lax` cookie with `Secure` in production and server-authoritative
+  expiry; logout revokes the row and clears the cookie.
+
+Gap closed in this slice — **unauthenticated budgets**. The four customer
+Telegram entry points were the only public unauthenticated surfaces with no
+rate limit, while the adapter contract requires limiting by source identity,
+per-challenge budget, bot credential, and a bounded global budget:
+
+- New `backend/app/services/customer_telegram_rate_limit.py` reuses the existing
+  `admin_login_attempts` table and its PostgreSQL advisory-lock serialization
+  under a dedicated `ctlg:` namespace, so customer traffic never consumes or
+  resets ADMIN login throttle counters (same precedent as `reauth:*`).
+- Budgets: request creation 10/source/window plus a global 600 budget; status
+  polling 1200/source plus 240/challenge; exchange 10/source plus 5/challenge;
+  bot proof 120/source plus 600 per `key_id`. Window and limits are bounded,
+  operator-tunable settings.
+- Every budget component is hashed before storage, so no raw challenge, IP, or
+  credential key id is written to the throttle table. Exhaustion returns one
+  generic `429` with no identity or existence signal, charged **before** any
+  challenge/proof/customer/session lookup, so it fails closed.
+- Hardening: `Cache-Control: no-store` now also on the login-request response and
+  on internal proof error responses; customer logout clears the cookie with the
+  same `HttpOnly`/`SameSite`/`Secure` attributes used when setting it.
+
+New coverage: `backend/tests/test_customer_telegram_login_security.py` (39 tests)
+covers valid challenge → verified proof → session, invalid signature, unsigned and
+header-less proof, stale proof timestamp, unknown `key_id`, bot self-assertion,
+malformed proof payload, challenge mismatch, `event_id` replay conflict, second-user
+takeover, single-use exchange, expired/unknown/pending exchange, identity binding
+and non-duplication, inactive customer, cookie/secret/expiry contract, logout and
+revocation, budget enforcement and fail-closed behavior, secret hygiene, and the
+admin/customer session boundary.
+
+`backend/tests/test_customer_telegram_login_security_postgres.py` (4 tests, real
+PostgreSQL, opt-in) proves on a live database that concurrent exchange of one
+verified challenge yields exactly one session, concurrent identical proofs keep one
+canonical event row and one identity binding, concurrent different-user proofs
+cannot produce two bindings, and concurrent budget charges admit exactly one caller.
+
+Also fixed a genuinely vacuous pre-existing test: the "no public verification
+endpoint" guard iterated `app.routes`, which FastAPI now wraps lazily and never
+flattens, so it asserted nothing. It now asserts against the flattened OpenAPI
+path map.
+
+Validation evidence (AUTH-011):
+
+- Targeted: **97 passed** across the customer Telegram login/proof/bot/session/core suites.
+- Full backend: **1903 passed / 26 skipped / 0 failed**.
+- Frontend `tsc --noEmit`: PASS. Frontend lint: PASS. Frontend build: PASS.
+- `alembic current`: `6f708192a3b4 (head)` on the existing disposable DEV/test DB
+  `viralinmas_test` (local PostgreSQL service on loopback 5432, reused; no owner
+  credential handling, production untouched).
+- `alembic check`: still **FAIL** on the same pre-existing
+  `admin_auth_tokens.token_hash` redundant-unique-constraint drift. This slice
+  added no model and no migration, so the drift is unchanged from `main @ 260da7a`;
+  it is fixed in the Final Auth checkpoint, not here.
+- New PostgreSQL concurrency module: **4 passed** on the disposable DEV/test DB.
+- Legacy `test_customer_telegram_login_postgres.py` remains unrun: its guard
+  hard-refuses port 5432, and a disposable non-5432 PostgreSQL could not be
+  provisioned in this environment (Windows PostgreSQL accepts only the `windows`
+  shared-memory backend and the resulting cluster crash-looped on
+  `could not reserve shared memory region`; Docker is unavailable). The new
+  AUTH-011 module covers the same concurrency claims against the existing safe
+  disposable path instead, so no coverage is lost.
+
+Manual boundary unchanged: no live Telegram mutation, no provider action, no
+production deploy, no VPS change. Only automated/offline verification was used.
+
 ## NEXT AUTH SLICES
 
-1. `WEB-AUTH-10`: final code/security/checklist closeout for customer Telegram passwordless identity (`AUTH-011`), with live provider verification deferred to final owner boundary.
-2. Optional `AUTH-010` extension: classify `catalog_manage`, `operations`, and `commerce_orders` mutations as in-scope or out-of-scope for fresh re-auth, then convert the ones agreed to be high-risk.
-3. Final Auth checkpoint: synchronize permanent docs/checklist, remove temporary `docs/TASK.md`, run final automated gates, then give owner one consolidated manual verification list.
+1. Final Auth checkpoint: audit `AUTH-003` s.d. `AUTH-011` against merged evidence,
+   synchronize the Master Checklist and permanent docs, resolve the
+   `admin_auth_tokens` Alembic drift, run the final automated gates, remove the
+   temporary `docs/TASK.md`, then give the owner one consolidated manual
+   verification list.
 
-Already merged and closed: `WEB-AUTH-01`, `WEB-AUTH-02`, `WEB-AUTH-03`, `WEB-AUTH-04`, `WEB-AUTH-05`, `WEB-AUTH-06`, `WEB-AUTH-07`, `WEB-AUTH-08`.
+Already merged and closed: `WEB-AUTH-01`, `WEB-AUTH-02`, `WEB-AUTH-03`, `WEB-AUTH-04`, `WEB-AUTH-05`, `WEB-AUTH-06`, `WEB-AUTH-07`, `WEB-AUTH-08`, `WEB-AUTH-09`, `AUTH-010`.
 
 ## OTHER PROJECT STATE
 
