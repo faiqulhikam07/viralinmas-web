@@ -16,10 +16,12 @@ Gunakan urutan ini.
 ```text
 PC BARU / FRESH WINDOWS
 ↓
-1. Pastikan WinGet tersedia
-2. Install aplikasi dasar
-3. Verifikasi npm + PostgreSQL PATH
-4. Install OpenSSH Client HANYA jika butuh akses VPS/SSH
+1. Pastikan WinGet tersedia dan ter-register
+2. Install aplikasi dasar + Telegram Desktop
+3. Refresh PATH lalu verifikasi Git/Python/Node/VS Code/PostgreSQL
+4. Siapkan SSH HANYA jika butuh VPS/SSH
+   - utamakan Windows OpenSSH bila tersedia
+   - fallback ke SSH bawaan Git bila Windows Capability gagal
 5. Install extension VS Code
 6. Clone repo
 7. Install dependency per repo
@@ -43,7 +45,7 @@ Yang penting:
 
 - **Setup aplikasi dilakukan sekali per PC.**
 - `.venv` dan dependency dibuat **per repo** setelah clone.
-- SSH tidak wajib untuk coding lokal. Install saat owner memang perlu akses VPS.
+- SSH tidak wajib untuk coding lokal. Siapkan saat owner memang perlu akses VPS.
 - Normal workflow owner adalah **VS Code lokal + Kilo + terminal lokal + terminal SSH VPS dalam satu window**.
 - Jangan memakai VS Code Remote-SSH untuk workflow normal hanya karena ingin membuka shell VPS.
 
@@ -101,11 +103,31 @@ winget --version
 
 Lanjut ke bagian **2.3 Install aplikasi**.
 
-### Jika muncul `winget is not recognized`
+### Jika `winget` tidak dikenal tetapi App Installer sudah ada
 
-WinGet belum tersedia. Pasang/update **App Installer** terlebih dahulu.
+Cek dulu:
 
-Dari CMD atau PowerShell:
+```powershell
+Get-AppxPackage Microsoft.DesktopAppInstaller
+```
+
+Jika package `Microsoft.DesktopAppInstaller` muncul dan `Status : Ok`, register ulang package untuk user Windows aktif:
+
+```powershell
+Add-AppxPackage -RegisterByFamilyName -MainPackage Microsoft.DesktopAppInstaller_8wekyb3d8bbwe
+```
+
+Lalu cek:
+
+```powershell
+winget --version
+```
+
+Kasus warnet dapat memiliki App Installer yang sudah terpasang tetapi command `winget` belum ter-register pada user Windows yang sedang dipakai.
+
+### Jika App Installer belum ada
+
+Buka Microsoft Store:
 
 ```powershell
 start ms-windows-store://pdp/?ProductId=9NBLGGH4NNS1
@@ -149,13 +171,23 @@ winget install --id Python.Launcher -e --source winget --accept-package-agreemen
 winget install --id OpenJS.NodeJS.LTS -e --source winget --accept-package-agreements --accept-source-agreements
 
 winget install --id PostgreSQL.PostgreSQL.18 -e --source winget --accept-package-agreements --accept-source-agreements
+
+winget install --id Telegram.TelegramDesktop -e --source winget --accept-package-agreements --accept-source-agreements
 ```
 
 PostgreSQL dapat meminta password saat install. Gunakan credential **LOCAL/DEV khusus PC tersebut**, jangan reuse password VPS/production.
 
-Setelah instalasi selesai, **tutup terminal lalu buka PowerShell baru**.
+### Setelah install: refresh PATH dulu
 
-Cek:
+Installer dapat berhasil tetapi PowerShell yang sudah terbuka masih memakai PATH lama.
+
+Tanpa reinstall, refresh PATH terminal aktif:
+
+```powershell
+$env:Path = [Environment]::GetEnvironmentVariable("Path","Machine") + ";" + [Environment]::GetEnvironmentVariable("Path","User")
+```
+
+Lalu cek:
 
 ```powershell
 git --version
@@ -166,7 +198,12 @@ npm.cmd --version
 code --version
 psql --version
 winget --version
+winget list --id Telegram.TelegramDesktop -e
 ```
+
+Jika Git/Python/Node/VS Code masih tidak dikenal, **tutup semua PowerShell/CMD/VS Code lalu buka lagi** sebelum memutuskan install gagal.
+
+`psql` sering membutuhkan PATH tambahan; lihat bagian 2.5.
 
 ---
 
@@ -244,17 +281,19 @@ Pada warnet/laptop pinjaman, temporary PATH biasanya cukup dan meninggalkan peru
 
 ---
 
-## 2.6 OpenSSH Client — install HANYA jika perlu VPS/SSH
+## 2.6 SSH untuk VPS — Windows OpenSSH atau fallback Git SSH
 
-OpenSSH **tidak wajib** untuk coding lokal karena clone repo di tutorial menggunakan HTTPS.
+SSH **tidak wajib** untuk coding lokal karena clone repo di tutorial menggunakan HTTPS.
 
-Install OpenSSH saat owner perlu salah satu ini:
+Siapkan SSH saat owner perlu salah satu ini:
 
 ```text
 - login VPS dari terminal
 - SSH tunnel
 - Git remote berbasis SSH yang memang diperlukan
 ```
+
+### Opsi A — Windows OpenSSH Client
 
 Cek dulu:
 
@@ -282,27 +321,68 @@ Get-WindowsCapability -Online -Name OpenSSH.Client~~~~0.0.1.0
 Test-Path "C:\Windows\System32\OpenSSH\ssh.exe"
 ```
 
-Target:
-
-```text
-State : Installed
-True
-```
-
-Setelah itu **tutup VS Code/PowerShell dan buka lagi**, lalu:
-
-```powershell
-ssh -V
-```
-
-Jika file `ssh.exe` sudah ada tetapi command `ssh` masih belum dikenal di terminal yang sedang terbuka:
+Jika file `ssh.exe` sudah ada tetapi command belum dikenal di terminal aktif:
 
 ```powershell
 $env:Path += ";C:\Windows\System32\OpenSSH"
 ssh -V
 ```
 
-Ini hanya refresh untuk terminal tersebut. Setelah aplikasi dibuka ulang, PATH Windows normalnya terbaca.
+### Opsi B — fallback ke SSH bawaan Git
+
+Pada beberapa PC warnet, `Add-WindowsCapability` dapat gagal/timeout dengan pesan seperti:
+
+```text
+The service did not respond to the start or control request in a timely fashion.
+```
+
+Jangan retry tanpa henti. Karena Git for Windows sudah menjadi dependency dasar, cek SSH bawaan Git:
+
+```powershell
+Test-Path "C:\Program Files\Git\usr\bin\ssh.exe"
+```
+
+Jika `True`:
+
+```powershell
+& "C:\Program Files\Git\usr\bin\ssh.exe" -V
+```
+
+Aktifkan untuk terminal saat ini:
+
+```powershell
+$env:Path += ";C:\Program Files\Git\usr\bin"
+ssh -V
+```
+
+Jika PC owner / akun development dan ingin path Git SSH permanen untuk user tersebut:
+
+```powershell
+$sshPath = "C:\Program Files\Git\usr\bin"
+$userPath = [Environment]::GetEnvironmentVariable("Path","User")
+
+if (($userPath -split ";") -notcontains $sshPath) {
+    [Environment]::SetEnvironmentVariable(
+        "Path",
+        ($userPath.TrimEnd(";") + ";" + $sshPath),
+        "User"
+    )
+}
+```
+
+Tutup VS Code/PowerShell dan buka lagi setelah perubahan PATH permanen.
+
+### Login pertama ke VPS
+
+Setelah `ssh -V` berhasil:
+
+```powershell
+ssh root@<VPS_IP>
+```
+
+Pada PC baru, SSH dapat menampilkan prompt authenticity/fingerprint karena host belum ada di `known_hosts`. Pastikan alamat VPS memang benar sebelum menjawab `yes`.
+
+Jangan menulis password VPS, private key, atau fingerprint yang belum diverifikasi ke source/docs/chat publik.
 
 ---
 
@@ -545,14 +625,14 @@ Buat beberapa terminal dengan tombol `+`.
 Contoh layout:
 
 ```text
-powershell / GIT
-→ command lokal C:\dev-vir
+LOCAL WORK
+→ Git / test / run bot / command lokal C:\dev-vir
 
 VPS MASTER
 → shell SSH ke VPS
 
 repo-specific terminal bila perlu
-→ test / dependency / git repo tertentu
+→ test / dependency repo tertentu
 ```
 
 ## 7.1 Login VPS dari terminal PowerShell lokal
@@ -656,6 +736,8 @@ Jalankan setelah fresh setup selesai.
 ```powershell
 Write-Host "`n=== SOFTWARE ===" -ForegroundColor Cyan
 
+$env:Path = [Environment]::GetEnvironmentVariable("Path","Machine") + ";" + [Environment]::GetEnvironmentVariable("Path","User")
+
 git --version
 python --version
 py --version
@@ -674,9 +756,16 @@ else {
 if (Get-Command ssh -ErrorAction SilentlyContinue) {
     ssh -V
 }
+elseif (Test-Path "C:\Program Files\Git\usr\bin\ssh.exe") {
+    & "C:\Program Files\Git\usr\bin\ssh.exe" -V
+    Write-Warning "SSH Windows belum ada di PATH; Git SSH tersedia sebagai fallback."
+}
 else {
     Write-Warning "ssh belum tersedia; ini OK jika sesi tidak membutuhkan VPS/SSH."
 }
+
+Write-Host "`n=== TELEGRAM DESKTOP ===" -ForegroundColor Cyan
+winget list --id Telegram.TelegramDesktop -e
 
 Write-Host "`n=== REPOSITORIES ===" -ForegroundColor Cyan
 
@@ -952,6 +1041,7 @@ Logout akun owner yang benar-benar dipakai, misalnya:
 GitHub
 ChatGPT / OpenAI
 Google / Gmail
+Telegram Desktop
 VS Code / Settings Sync
 Kilo/provider AI
 Netlify
@@ -960,6 +1050,8 @@ payment gateway
 layanan lain yang dibuka selama sesi
 ```
 
+Jika login Telegram Desktop di warnet/laptop pinjaman, logout akun Telegram sebelum pulang dan jangan meninggalkan session aktif pada PC tersebut.
+
 ---
 
 # 16. QUICK CHECKLIST
@@ -967,13 +1059,16 @@ layanan lain yang dibuka selama sesi
 ```text
 FRESH PC
 [ ] winget --version berhasil
+[ ] Jika winget awalnya tidak dikenal, App Installer sudah dicek/register
 [ ] Git tersedia
 [ ] VS Code tersedia
 [ ] Python 3.12 tersedia
 [ ] Node/npm tersedia
+[ ] Telegram Desktop terpasang
 [ ] PostgreSQL 18 tersedia bila Web akan dijalankan
 [ ] psql PATH bekerja bila PostgreSQL dibutuhkan
-[ ] OpenSSH Client tersedia bila sesi membutuhkan VPS/SSH
+[ ] ssh -V berhasil bila sesi membutuhkan VPS/SSH
+[ ] Jika Windows OpenSSH gagal, Git SSH fallback sudah diverifikasi
 [ ] Extension VS Code yang dibutuhkan terpasang
 
 WORKSPACE
@@ -997,6 +1092,7 @@ VPS — HANYA JIKA DIPERLUKAN
 SEBELUM PULANG
 [ ] Test sesuai task dijalankan
 [ ] WIP penting aman di remote
+[ ] Telegram Desktop sudah logout jika login
 [ ] Tidak ada production secret tertinggal
 [ ] Logout akun owner
 [ ] Cleanup workspace/credential/session milik owner
