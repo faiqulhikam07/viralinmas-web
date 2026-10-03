@@ -11,6 +11,13 @@ from app.models.admin_permission import (
     AdminPermissionName,
 )
 
+from app.models.admin_auth import (
+    AdminAuthChallenge,
+    AdminAuthChallengePurpose,
+    AdminAuthIdentity,
+    AdminAuthState,
+)
+
 from app.models.admin_session import (
     AdminSession,
 )
@@ -215,6 +222,10 @@ __all__ = [
     "AdminPermission",
     "AdminPermissionName",
     "BASELINE_ADMIN_PERMISSIONS",
+    "AdminAuthIdentity",
+    "AdminAuthState",
+    "AdminAuthChallenge",
+    "AdminAuthChallengePurpose",
     "AdminSession",
     "AdminLoginAttempt",
     "CustomerSession",
