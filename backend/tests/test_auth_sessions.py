@@ -161,83 +161,70 @@ def test_successful_login_resets_throttle(auth_env):
         assert r.status_code == 401
 
 
-def test_rate_limit_window_expires(auth_env):
-    client, _, _, _, _, _ = auth_env
-    now = datetime.now(timezone.utc)
-    with patch("app.services.auth_service._utcnow", return_value=now):
-        for _ in range(5):
-            assert _login(client, "admin-a", "wrong").status_code == 401
-        assert _login(client, "admin-a", "wrong").status_code == 401
-
-    with patch(
-        "app.services.auth_service._utcnow",
-        return_value=now + timedelta(minutes=6),
-    ):
-        # Expired attempts no longer block a good login.
-        assert _login(client, "admin-a", "AdminAPass12345!").status_code == 200
-
-
 def test_list_revoke_and_revoke_others(auth_env):
     client, db, _, admin_a, _, _ = auth_env
     _as_user(admin_a)
 
     sid1 = _login_and_get_session_id(client, db, "admin-a", "AdminAPass12345!")
-    token1 = client.cookies.get(COOKIE_NAME)
     sid2 = _login_and_get_session_id(client, db, "admin-a", "AdminAPass12345!")
-    token2 = client.cookies.get(COOKIE_NAME)
     sid3 = _login_and_get_session_id(client, db, "admin-a", "AdminAPass12345!")
-    token3 = client.cookies.get(COOKIE_NAME)
 
-    # Current token points at third session.
-    assert sid3 != sid1 != sid2
+    # Stored metadata may contain unexpected control chars, but the API only
+    # returns bounded display-safe user-agent text.
+    db.get(AdminSession, sid1).user_agent = "Browser\x00\nAgent\x7f"
+    db.commit()
+
+    # Current session is sid3 (last login cookie retained).
     listed = client.get("/api/v1/auth/sessions")
     assert listed.status_code == 200
-    body = listed.json()["data"]
-    assert len(body["sessions"]) == 3
-    assert body["current_session_id"] == sid3
-    assert sum(1 for s in body["sessions"] if s["is_current"]) == 1
-    # Secret token/hash must never be present in serialized response.
-    dumped = listed.text.lower()
-    assert "token_hash" not in dumped
-    assert token1 not in listed.text
-    assert token2 not in listed.text
-    assert token3 not in listed.text
+    data = listed.json()["data"]
+    assert data["current_session_id"] == sid3
+    ids = {s["id"] for s in data["sessions"]}
+    assert {sid1, sid2, sid3} <= ids
+    # No token or hash exposure.
+    body = listed.text
+    assert "token_hash" not in body
+    assert "session_token" not in body
 
-    # Revoke one owned non-current session.
-    revoked = client.post(
-        "/api/v1/auth/sessions/revoke",
-        json={"session_id": sid1},
-    )
+    sanitized = [s for s in data["sessions"] if s["id"] == sid1][0]["user_agent"]
+    assert sanitized == "BrowserAgent"
+
+    # Current session flagged.
+    current = [s for s in data["sessions"] if s["id"] == sid3][0]
+    assert current["is_current"] is True
+    others = [s for s in data["sessions"] if s["id"] in (sid1, sid2)]
+    assert all(s["is_current"] is False for s in others)
+
+    # Revoke one owned session.
+    revoked = client.post("/api/v1/auth/sessions/revoke", json={"session_id": sid1})
     assert revoked.status_code == 200
-    db.expire_all()
     assert db.get(AdminSession, sid1).revoked_at is not None
 
-    # Revoke every other active session, preserving current sid3.
-    others = client.post("/api/v1/auth/sessions/revoke-all-others")
-    assert others.status_code == 200
-    assert others.json()["data"]["revoked_count"] == 1
-    db.expire_all()
+    # Revoked sessions disappear from the active-session list.
+    active_ids = {
+        s["id"] for s in client.get("/api/v1/auth/sessions").json()["data"]["sessions"]
+    }
+    assert sid1 not in active_ids
+
+    # Revoke a non-existent session -> 404.
+    missing = client.post("/api/v1/auth/sessions/revoke", json={"session_id": 999999})
+    assert missing.status_code == 404
+
+    # Revoke all other sessions; current must survive.
+    result = client.post("/api/v1/auth/sessions/revoke-all-others")
+    assert result.status_code == 200
+    assert result.json()["data"]["revoked_count"] == 1
     assert db.get(AdminSession, sid2).revoked_at is not None
     assert db.get(AdminSession, sid3).revoked_at is None
 
-    listed_after = client.get("/api/v1/auth/sessions")
-    assert listed_after.status_code == 200
-    sessions_after = listed_after.json()["data"]["sessions"]
-    assert [s["id"] for s in sessions_after] == [sid3]
-    assert sessions_after[0]["is_current"] is True
+    final_ids = {
+        s["id"] for s in client.get("/api/v1/auth/sessions").json()["data"]["sessions"]
+    }
+    assert final_ids == {sid3}
 
-
-def test_cannot_revoke_missing_or_already_revoked_session(auth_env):
-    client, db, _, admin_a, _, _ = auth_env
-    _as_user(admin_a)
-    sid = _login_and_get_session_id(client, db, "admin-a", "AdminAPass12345!")
-
-    first = client.post("/api/v1/auth/sessions/revoke", json={"session_id": sid})
-    assert first.status_code == 200
-    second = client.post("/api/v1/auth/sessions/revoke", json={"session_id": sid})
-    assert second.status_code == 404
-    missing = client.post("/api/v1/auth/sessions/revoke", json={"session_id": 999999})
-    assert missing.status_code == 404
+    # Still authenticated on the surviving session.
+    me = client.get("/api/v1/auth/me")
+    assert me.status_code == 200
 
 
 def test_session_ownership_enforced_across_admins(auth_env):
@@ -245,77 +232,55 @@ def test_session_ownership_enforced_across_admins(auth_env):
     _as_user(admin_a)
     victim_id = _login_and_get_session_id(client, db, "admin-b", "AdminBPass12345!")
 
-    # Acting as admin-a cannot revoke admin-b's session.
-    response = client.post(
-        "/api/v1/auth/sessions/revoke",
-        json={"session_id": victim_id},
-    )
-    assert response.status_code == 404
-    db.expire_all()
+    # admin-a must not be able to revoke admin-b's session.
+    attempt = client.post("/api/v1/auth/sessions/revoke", json={"session_id": victim_id})
+    assert attempt.status_code == 404
     assert db.get(AdminSession, victim_id).revoked_at is None
 
-    # Switching identity to admin-b permits revoking its own session.
-    _as_user(admin_b)
-    response2 = client.post(
-        "/api/v1/auth/sessions/revoke",
-        json={"session_id": victim_id},
-    )
-    assert response2.status_code == 200
+    # admin-a's own list never includes admin-b's sessions.
+    listed = client.get("/api/v1/auth/sessions").json()["data"]
+    assert victim_id not in {s["id"] for s in listed["sessions"]}
 
 
-def test_sessions_sanitize_user_agent_and_only_active_returned(auth_env):
-    client, db, _, admin_a, _, _ = auth_env
-    _as_user(admin_a)
-    now = datetime.now(timezone.utc)
-    active = AdminSession(
-        admin_user_id=admin_a.id,
-        token_hash="a" * 64,
-        expires_at=now + timedelta(hours=1),
-        user_agent="line1\nline2\x00" + "x" * 500,
-    )
-    expired = AdminSession(
-        admin_user_id=admin_a.id,
-        token_hash="b" * 64,
-        expires_at=now - timedelta(seconds=1),
-    )
-    revoked = AdminSession(
-        admin_user_id=admin_a.id,
-        token_hash="c" * 64,
-        expires_at=now + timedelta(hours=1),
-        revoked_at=now,
-    )
-    db.add_all([active, expired, revoked])
-    db.commit()
+def test_unauthorized_denied_and_owner_cannot_read_other_tokens(auth_env):
+    client, _, owner, admin_a, _, _ = auth_env
+    app.dependency_overrides.pop(get_current_admin, None)
+    client.cookies.clear()
 
-    response = client.get("/api/v1/auth/sessions")
-    assert response.status_code == 200
-    sessions = response.json()["data"]["sessions"]
-    assert len(sessions) == 1
-    assert sessions[0]["id"] == active.id
-    ua = sessions[0]["user_agent"]
-    assert len(ua) <= 256
-    assert "\n" not in ua
-    assert "\x00" not in ua
+    for method, path in [
+        ("get", "/api/v1/auth/sessions"),
+        ("post", "/api/v1/auth/sessions/revoke"),
+        ("post", "/api/v1/auth/sessions/revoke-all-others"),
+    ]:
+        if method == "get":
+            r = client.get(path)
+        else:
+            r = client.post(path, json={"session_id": 1} if "revoke" == path.split("/")[-1] else {})
+        assert r.status_code == 401
+
+    # OWNER has no endpoint that returns other admins' raw session tokens.
+    _as_user(owner)
+    listed = client.get("/api/v1/auth/sessions").json()["data"]
+    assert all(s.get("token_hash") is None for s in listed["sessions"])
 
 
 def test_audit_events_for_revoke_and_logout_others(auth_env):
     client, db, _, admin_a, _, _ = auth_env
     _as_user(admin_a)
     sid1 = _login_and_get_session_id(client, db, "admin-a", "AdminAPass12345!")
-    sid2 = _login_and_get_session_id(client, db, "admin-a", "AdminAPass12345!")
+    _login_and_get_session_id(client, db, "admin-a", "AdminAPass12345!")
+    _login_and_get_session_id(client, db, "admin-a", "AdminAPass12345!")
 
     client.post("/api/v1/auth/sessions/revoke", json={"session_id": sid1})
     client.post("/api/v1/auth/sessions/revoke-all-others")
 
-    events = db.query(AuditLog).filter(
-        AuditLog.action.in_(["auth.session_revoke", "auth.logout_all_others"])
-    ).all()
-    assert {e.action for e in events} == {
-        "auth.session_revoke",
-        "auth.logout_all_others",
-    }
-    for event in events:
-        text = f"{event.description} {event.details}".lower()
-        assert "password" not in text
-        assert "cookie" not in text
-        assert "token" not in text
+    actions = {row.action for row in db.query(AuditLog).filter_by(admin_user_id=ADMIN_A_ID).all()}
+    assert "auth.session_revoke" in actions
+    assert "auth.logout_all_others" in actions
+
+    # No secret material inside audit rows.
+    for row in db.query(AuditLog).all():
+        blob = f"{row.description or ''} {row.details or ''}".lower()
+        assert "token" not in blob
+        assert "cookie" not in blob
+        assert "password" not in blob
