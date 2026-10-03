@@ -22,6 +22,16 @@ class AdminUser(Base):
         nullable=False,
         index=True,
     )
+    email: Mapped[str | None] = mapped_column(
+        String(320),
+        unique=True,
+        nullable=True,
+        index=True,
+    )
+    email_verified_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
     password_hash: Mapped[str] = mapped_column(
         String(255),
         nullable=False,
