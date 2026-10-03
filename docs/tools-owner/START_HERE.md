@@ -23,7 +23,7 @@ PC BARU / FRESH WINDOWS
    - utamakan Windows OpenSSH bila tersedia
    - fallback ke SSH bawaan Git bila Windows Capability gagal
 5. Install extension VS Code
-6. Clone repo
+6. Set/verifikasi Git identity owner + clone repo
 7. Install dependency per repo
 8. Buka C:\dev-vir di VS Code lokal
 9. Ready check
@@ -438,7 +438,47 @@ Catatan:
 
 ---
 
-# 4. CLONE FULL 5 REPO
+# 4. GIT IDENTITY + CLONE FULL 5 REPO
+
+## 4.1 Git identity owner
+
+Nama setting yang dimaksud adalah **Git identity**: `user.name` dan `user.email`.
+
+Ini dipakai sebagai identitas author/committer pada commit Git. Ini **bukan** username/password login GitHub untuk clone/push; autentikasi GitHub HTTPS ditangani terpisah oleh browser/Git Credential Manager saat diperlukan.
+
+Cek identity yang sedang aktif:
+
+```powershell
+git config --global --get user.name
+git config --global --get user.email
+```
+
+Untuk owner VIRALINMAS pada fresh PC/warnet, set identity commit owner yang terverifikasi dari repository:
+
+```powershell
+git config --global user.name "faiqulhikam07"
+git config --global user.email "92206585+faiqulhikam07@users.noreply.github.com"
+```
+
+Verifikasi:
+
+```powershell
+Write-Host "Git name : $(git config --global --get user.name)"
+Write-Host "Git email: $(git config --global --get user.email)"
+```
+
+Expected:
+
+```text
+Git name : faiqulhikam07
+Git email: 92206585+faiqulhikam07@users.noreply.github.com
+```
+
+Gunakan GitHub noreply email agar commit tetap terhubung ke akun GitHub tanpa menulis email pribadi biasa ke commit publik.
+
+Pada warnet/laptop pinjaman, identity ini dibersihkan lagi pada bagian **15.2 Cleanup lokal** setelah pekerjaan sudah aman di remote.
+
+## 4.2 Clone full 5 repo
 
 Buat workspace:
 
@@ -746,6 +786,10 @@ npm.cmd --version
 code --version
 winget --version
 
+Write-Host "`n=== GIT IDENTITY ===" -ForegroundColor Cyan
+Write-Host "Git name : $(git config --global --get user.name)"
+Write-Host "Git email: $(git config --global --get user.email)"
+
 if (Get-Command psql -ErrorAction SilentlyContinue) {
     psql --version
 }
@@ -1013,6 +1057,14 @@ foreach ($credential in $gitCredentials) {
     cmdkey /delete:$credential 2>$null
 }
 
+if ((git config --global --get user.name) -eq "faiqulhikam07") {
+    git config --global --unset user.name
+}
+
+if ((git config --global --get user.email) -eq "92206585+faiqulhikam07@users.noreply.github.com") {
+    git config --global --unset user.email
+}
+
 try {
     $history = (Get-PSReadLineOption).HistorySavePath
     Set-PSReadLineOption -HistorySaveStyle SaveNothing
@@ -1026,6 +1078,9 @@ Set-Clipboard -Value ""
 
 Write-Host "`n=== VERIFY CLEANUP ===" -ForegroundColor Cyan
 Test-Path "C:\dev-vir"
+
+git config --global --get user.name
+git config --global --get user.email
 
 cmdkey /list |
 Select-String -Pattern "github|faiqulhikam07|viralinmas" -CaseSensitive:$false
@@ -1061,6 +1116,7 @@ FRESH PC
 [ ] winget --version berhasil
 [ ] Jika winget awalnya tidak dikenal, App Installer sudah dicek/register
 [ ] Git tersedia
+[ ] Git identity user.name + user.email owner sudah benar
 [ ] VS Code tersedia
 [ ] Python 3.12 tersedia
 [ ] Node/npm tersedia
@@ -1092,6 +1148,7 @@ VPS — HANYA JIKA DIPERLUKAN
 SEBELUM PULANG
 [ ] Test sesuai task dijalankan
 [ ] WIP penting aman di remote
+[ ] Git identity owner dibersihkan dari PC publik bila diset global
 [ ] Telegram Desktop sudah logout jika login
 [ ] Tidak ada production secret tertinggal
 [ ] Logout akun owner
