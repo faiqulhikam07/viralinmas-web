@@ -7,7 +7,8 @@ from app.schemas.admin import AdminPermissionValue
 
 
 class LoginRequest(BaseModel):
-    username: str = Field(min_length=1, max_length=100)
+    # Backward-compatible field name: accepts username or verified email.
+    username: str = Field(min_length=1, max_length=320)
     password: str = Field(min_length=1, max_length=255)
 
 
@@ -16,11 +17,33 @@ class AuthUser(BaseModel):
     username: str
     role: Literal["OWNER", "ADMIN"]
     permissions: list[AdminPermissionValue] = Field(default_factory=list)
+    email: Optional[str] = None
+    email_verified: bool = False
 
 
 class LoginData(BaseModel):
     user: AuthUser
     expires_at: datetime
+
+
+class OwnerEmailVerificationRequest(BaseModel):
+    email: str = Field(min_length=3, max_length=320)
+    # Do not length-validate current OWNER password in Pydantic; validation
+    # errors can echo rejected input. The verifier returns one generic 403.
+    owner_password: str
+
+
+class AuthTokenRequest(BaseModel):
+    token: str = Field(min_length=1, max_length=512)
+
+
+class PasswordResetRequest(BaseModel):
+    email: str = Field(min_length=3, max_length=320)
+
+
+class PasswordResetConfirmRequest(BaseModel):
+    token: str = Field(min_length=1, max_length=512)
+    new_password: str = Field(min_length=12, max_length=255)
 
 
 class AdminSessionInfo(BaseModel):
