@@ -1,16 +1,20 @@
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy.orm import Session
 
 from app.auth.rbac import require_admin_or_owner, require_owner
+from app.auth.reauth import require_fresh_owner_password, service_payload
 from app.db.session import get_db
 from app.models import AdminUser, BotDefinition, BotDefinitionRelease, BotInstance, Customer, RentalEntitlement
 from app.schemas.bot_instance import (
     BotInstanceCreate,
+    BotInstanceCreateRequest,
     BotInstanceData,
     BotInstanceLifecycleData,
     BotInstanceOwnership,
     BotInstanceRentalCreate,
+    BotInstanceRentalCreateRequest,
     BotInstanceUpdate,
+    BotInstanceUpdateRequest,
 )
 from app.schemas.common import ApiResponse
 from app.services import bot_instance_service as service
@@ -85,12 +89,23 @@ def list_instances_route(
 
 @router.post("", response_model=ApiResponse[BotInstanceData], status_code=status.HTTP_201_CREATED)
 def create_instance_route(
-    payload: BotInstanceCreate,
+    payload: BotInstanceCreateRequest,
+    request: Request,
     db: Session = Depends(get_db),
     current_admin: AdminUser = Depends(require_owner),
 ) -> ApiResponse[BotInstanceData]:
+    require_fresh_owner_password(
+        db=db,
+        owner=current_admin,
+        owner_password=payload.owner_password,
+        request=request,
+    )
     try:
-        instance = service.create_instance(db, owner=current_admin, payload=payload)
+        instance = service.create_instance(
+            db,
+            owner=current_admin,
+            payload=service_payload(payload, BotInstanceCreate),
+        )
     except (
         service.BotInstanceNotFoundError,
         service.BotInstanceConflictError,
@@ -103,10 +118,17 @@ def create_instance_route(
 
 @router.post("/rental", response_model=ApiResponse[BotInstanceData], status_code=status.HTTP_201_CREATED)
 def create_rental_instance_route(
-    payload: BotInstanceRentalCreate,
+    payload: BotInstanceRentalCreateRequest,
+    request: Request,
     db: Session = Depends(get_db),
     current_admin: AdminUser = Depends(require_owner),
 ) -> ApiResponse[BotInstanceData]:
+    require_fresh_owner_password(
+        db=db,
+        owner=current_admin,
+        owner_password=payload.owner_password,
+        request=request,
+    )
     try:
         instance = service.ensure_instance_for_rental_entitlement(
             db,
@@ -141,14 +163,24 @@ def get_instance_route(
 )
 def change_instance_lifecycle_route(
     instance_id: int,
-    payload: BotInstanceUpdate,
+    payload: BotInstanceUpdateRequest,
+    request: Request,
     db: Session = Depends(get_db),
     current_admin: AdminUser = Depends(require_owner),
 ) -> ApiResponse[BotInstanceLifecycleData]:
+    require_fresh_owner_password(
+        db=db,
+        owner=current_admin,
+        owner_password=payload.owner_password,
+        request=request,
+    )
     try:
         instance = service.get_instance(db, instance_id)
         instance, changed = service.update_instance(
-            db, owner=current_admin, instance=instance, payload=payload
+            db,
+            owner=current_admin,
+            instance=instance,
+            payload=service_payload(payload, BotInstanceUpdate),
         )
     except service.BotInstanceNotFoundError as error:
         _raise_service_error(error)

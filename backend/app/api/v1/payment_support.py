@@ -3,6 +3,7 @@ from fastapi import (
     Depends,
     HTTPException,
     Query,
+    Request,
     status,
 )
 from sqlalchemy.orm import Session
@@ -11,12 +12,18 @@ from app.auth.rbac import (
     require_admin_or_owner,
     require_owner,
 )
+from app.auth.reauth import (
+    require_fresh_owner_password,
+    service_payload,
+)
 from app.db.session import get_db
 from app.models import AdminUser
 from app.schemas.common import ApiResponse
 from app.schemas.payment_support import (
+    PaymentSupportAction,
     PaymentSupportActionData,
     PaymentSupportActionRequest,
+    PaymentSupportReply,
     PaymentSupportReplyRequest,
     PaymentSupportTicketData,
     SupportTicketStatusValue,
@@ -167,15 +174,25 @@ def _run_support_action(operation):
 def reply_support_ticket(
     ticket_id: int,
     payload: PaymentSupportReplyRequest,
+    request: Request,
     db: Session = Depends(get_db),
     owner: AdminUser = Depends(require_owner),
 ):
+    require_fresh_owner_password(
+        db=db,
+        owner=owner,
+        owner_password=payload.owner_password,
+        request=request,
+    )
     result = _run_support_action(
         lambda: queue_support_reply(
             db,
             owner=owner,
             ticket_id=ticket_id,
-            payload=payload,
+            payload=service_payload(
+                payload,
+                PaymentSupportReply,
+            ),
         )
     )
     return ApiResponse(
@@ -192,15 +209,25 @@ def reply_support_ticket(
 def close_support_ticket_action(
     ticket_id: int,
     payload: PaymentSupportActionRequest,
+    request: Request,
     db: Session = Depends(get_db),
     owner: AdminUser = Depends(require_owner),
 ):
+    require_fresh_owner_password(
+        db=db,
+        owner=owner,
+        owner_password=payload.owner_password,
+        request=request,
+    )
     result = _run_support_action(
         lambda: close_support_ticket(
             db,
             owner=owner,
             ticket_id=ticket_id,
-            payload=payload,
+            payload=service_payload(
+                payload,
+                PaymentSupportAction,
+            ),
         )
     )
     return ApiResponse(
@@ -216,15 +243,25 @@ def close_support_ticket_action(
 def reopen_support_ticket_action(
     ticket_id: int,
     payload: PaymentSupportActionRequest,
+    request: Request,
     db: Session = Depends(get_db),
     owner: AdminUser = Depends(require_owner),
 ):
+    require_fresh_owner_password(
+        db=db,
+        owner=owner,
+        owner_password=payload.owner_password,
+        request=request,
+    )
     result = _run_support_action(
         lambda: reopen_support_ticket(
             db,
             owner=owner,
             ticket_id=ticket_id,
-            payload=payload,
+            payload=service_payload(
+                payload,
+                PaymentSupportAction,
+            ),
         )
     )
     return ApiResponse(

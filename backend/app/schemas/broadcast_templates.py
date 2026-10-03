@@ -160,3 +160,9 @@ class BroadcastTemplateUpdate(
     BroadcastTemplateMutationBase
 ):
     pass
+
+
+class BroadcastTemplateUpdateRequest(
+    BroadcastTemplateUpdate
+):
+    owner_password: str

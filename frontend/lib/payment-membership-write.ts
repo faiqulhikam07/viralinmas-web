@@ -25,6 +25,7 @@ export type MembershipRevokeResult = {
 export type MembershipRevokePayload = {
   confirmation: "REVOKE";
   reason: string;
+  ownerPassword: string;
 };
 
 
@@ -49,9 +50,11 @@ export async function revokePaymentMembership(
           "application/json",
       },
 
-      body: JSON.stringify(
-        payload
-      ),
+      body: JSON.stringify({
+        confirmation: payload.confirmation,
+        reason: payload.reason,
+        owner_password: payload.ownerPassword,
+      }),
     }
   );
 

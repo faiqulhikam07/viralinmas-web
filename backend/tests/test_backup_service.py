@@ -9,7 +9,7 @@ from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
-from sqlalchemy import create_engine, select, func
+from sqlalchemy import BigInteger, Integer, MetaData, create_engine, select, func
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
@@ -44,7 +44,11 @@ def _engine():
         connect_args={"check_same_thread": False},
         poolclass=StaticPool,
     )
-    metadata = BotRegistry.metadata
+    # Build an isolated MetaData copy. Reusing the shared Base metadata here
+    # would permanently drop every non-operational table from the global model
+    # registry for the rest of the pytest session, breaking later suites that
+    # derive their own schema from the production models.
+    metadata = MetaData()
     for model in (AdminUser, AuditLog, BotRegistry, HealthComponent, OperationalAlert, OperationalIncident, BackupRecord):
         model.__table__.to_metadata(metadata)
     for name in [n for n in metadata.tables if n not in KEEP_TABLES]:
@@ -53,6 +57,8 @@ def _engine():
         for column in table.columns:
             if isinstance(column.type, JSONB):
                 column.type = JSON()
+            if column.primary_key and isinstance(column.type, BigInteger):
+                column.type = Integer()
     ops_table = metadata.tables["operational_alerts"]
     ops_table.indexes = {
         ix for ix in ops_table.indexes

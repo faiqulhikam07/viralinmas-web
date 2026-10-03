@@ -11,11 +11,12 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
+from app.auth.password import hash_password
 from app.auth.session import get_current_admin
 from app.db.session import get_db
 from app.main import app
 from app.models import (
-    AdminRole, AdminUser, AuditLog, BotBlocklist,
+    AdminLoginAttempt, AdminRole, AdminUser, AuditLog, BotBlocklist,
     PersonalInviteLink, RejoinPending, TelegramAction,
     VipEntitlement, VipPackage,
 )
@@ -25,7 +26,12 @@ from app.services.telegram_api_client import TelegramApiClient
 MODELS = (
     AdminUser, VipPackage, RejoinPending, PersonalInviteLink,
     VipEntitlement, BotBlocklist, TelegramAction, AuditLog,
+    AdminLoginAttempt,
 )
+
+
+OWNER_PASSWORD = "SyntheticOwnerReauth12345!"
+OWNER_PASSWORD_HASH = hash_password(OWNER_PASSWORD)
 
 
 OWNER_ID = 907
@@ -63,7 +69,7 @@ def _create_test_env(monkeypatch):
     previous_overrides = app.dependency_overrides.copy()
     db = Session(engine, expire_on_commit=False)
     owner = AdminUser(
-        id=OWNER_ID, username="b07c-owner", password_hash="fake",
+        id=OWNER_ID, username="b07c-owner", password_hash=OWNER_PASSWORD_HASH,
         role=AdminRole.OWNER, is_active=True,
     )
     admin = AdminUser(
@@ -217,7 +223,7 @@ def test_approve_happy_path(monkeypatch):
         _seed_entitlement(db)
         response = client.post(
             f"/api/v1/payment/rejoin/{USER_ID}/approve",
-            json={"confirmation": "APPROVE"},
+            json={"confirmation": "APPROVE", "owner_password": OWNER_PASSWORD},
         )
         assert response.status_code == 200
         body = response.json()
@@ -242,7 +248,7 @@ def test_approve_no_placeholder_link(monkeypatch):
         _seed_entitlement(db)
         response = client.post(
             f"/api/v1/payment/rejoin/{USER_ID}/approve",
-            json={"confirmation": "APPROVE"},
+            json={"confirmation": "APPROVE", "owner_password": OWNER_PASSWORD},
         )
         assert response.status_code == 200
 
@@ -263,7 +269,7 @@ def test_approve_404(monkeypatch):
     try:
         response = client.post(
             "/api/v1/payment/rejoin/99999/approve",
-            json={"confirmation": "APPROVE"},
+            json={"confirmation": "APPROVE", "owner_password": OWNER_PASSWORD},
         )
         assert response.status_code == 404
     finally:
@@ -277,7 +283,7 @@ def test_approve_already_approved_conflict(monkeypatch):
         _seed_entitlement(db)
         response = client.post(
             f"/api/v1/payment/rejoin/{USER_ID}/approve",
-            json={"confirmation": "APPROVE"},
+            json={"confirmation": "APPROVE", "owner_password": OWNER_PASSWORD},
         )
         assert response.status_code == 409
     finally:
@@ -296,7 +302,7 @@ def test_approve_blocked_user_conflict(monkeypatch):
         db.commit()
         response = client.post(
             f"/api/v1/payment/rejoin/{USER_ID}/approve",
-            json={"confirmation": "APPROVE"},
+            json={"confirmation": "APPROVE", "owner_password": OWNER_PASSWORD},
         )
         assert response.status_code == 409
     finally:
@@ -309,7 +315,7 @@ def test_approve_no_entitlement_conflict(monkeypatch):
         _seed_rejoin(db)
         response = client.post(
             f"/api/v1/payment/rejoin/{USER_ID}/approve",
-            json={"confirmation": "APPROVE"},
+            json={"confirmation": "APPROVE", "owner_password": OWNER_PASSWORD},
         )
         assert response.status_code == 409
     finally:
@@ -323,7 +329,7 @@ def test_approve_expired_entitlement_conflict(monkeypatch):
         _seed_entitlement(db, expires_at=datetime(2026, 1, 1, tzinfo=timezone.utc))
         response = client.post(
             f"/api/v1/payment/rejoin/{USER_ID}/approve",
-            json={"confirmation": "APPROVE"},
+            json={"confirmation": "APPROVE", "owner_password": OWNER_PASSWORD},
         )
         assert response.status_code == 409
     finally:
@@ -347,7 +353,7 @@ def test_approve_reuses_existing_valid_personal_invite(monkeypatch):
 
         response = client.post(
             f"/api/v1/payment/rejoin/{USER_ID}/approve",
-            json={"confirmation": "APPROVE"},
+            json={"confirmation": "APPROVE", "owner_password": OWNER_PASSWORD},
         )
         assert response.status_code == 200
         body = response.json()
@@ -376,7 +382,7 @@ def test_approve_with_invalid_invite_not_reused(monkeypatch):
 
         response = client.post(
             f"/api/v1/payment/rejoin/{USER_ID}/approve",
-            json={"confirmation": "APPROVE"},
+            json={"confirmation": "APPROVE", "owner_password": OWNER_PASSWORD},
         )
         assert response.status_code == 200
         body = response.json()
@@ -394,7 +400,7 @@ def test_reject_happy_path(monkeypatch):
         _seed_rejoin(db)
         response = client.post(
             f"/api/v1/payment/rejoin/{USER_ID}/reject",
-            json={"confirmation": "REJECT", "reason": "Tidak memenuhi syarat rejoin."},
+            json={"confirmation": "REJECT", "reason": "Tidak memenuhi syarat rejoin.", "owner_password": OWNER_PASSWORD},
         )
         assert response.status_code == 200
         body = response.json()
@@ -416,7 +422,7 @@ def test_reject_404(monkeypatch):
     try:
         response = client.post(
             "/api/v1/payment/rejoin/99999/reject",
-            json={"confirmation": "REJECT", "reason": "test alasan reject"},
+            json={"confirmation": "REJECT", "reason": "test alasan reject", "owner_password": OWNER_PASSWORD},
         )
         assert response.status_code == 404
     finally:
@@ -429,7 +435,7 @@ def test_reject_after_approval_conflict(monkeypatch):
         _seed_rejoin(db, status="approved")
         response = client.post(
             f"/api/v1/payment/rejoin/{USER_ID}/reject",
-            json={"confirmation": "REJECT", "reason": "test alasan reject"},
+            json={"confirmation": "REJECT", "reason": "test alasan reject", "owner_password": OWNER_PASSWORD},
         )
         assert response.status_code == 409
     finally:
@@ -442,7 +448,7 @@ def test_reject_no_invite_provisioned(monkeypatch):
         _seed_rejoin(db)
         response = client.post(
             f"/api/v1/payment/rejoin/{USER_ID}/reject",
-            json={"confirmation": "REJECT", "reason": "Tidak memenuhi syarat rejoin."},
+            json={"confirmation": "REJECT", "reason": "Tidak memenuhi syarat rejoin.", "owner_password": OWNER_PASSWORD},
         )
         assert response.status_code == 200
         invite_count = _count(db, PersonalInviteLink)
@@ -457,7 +463,7 @@ def test_reject_no_promo_side_effects(monkeypatch):
         _seed_rejoin(db)
         client.post(
             f"/api/v1/payment/rejoin/{USER_ID}/reject",
-            json={"confirmation": "REJECT", "reason": "Tidak memenuhi syarat rejoin."},
+            json={"confirmation": "REJECT", "reason": "Tidak memenuhi syarat rejoin.", "owner_password": OWNER_PASSWORD},
         )
         tg_count = _count(db, TelegramAction)
         assert tg_count == 0
@@ -473,7 +479,7 @@ def test_admin_rejected_on_approve(monkeypatch):
         app.dependency_overrides[get_current_admin] = lambda: admin
         response = client.post(
             f"/api/v1/payment/rejoin/{USER_ID}/approve",
-            json={"confirmation": "APPROVE"},
+            json={"confirmation": "APPROVE", "owner_password": OWNER_PASSWORD},
         )
         assert response.status_code == 403
     finally:
@@ -487,7 +493,7 @@ def test_admin_rejected_on_reject(monkeypatch):
         app.dependency_overrides[get_current_admin] = lambda: admin
         response = client.post(
             f"/api/v1/payment/rejoin/{USER_ID}/reject",
-            json={"confirmation": "REJECT", "reason": "test alasan reject"},
+            json={"confirmation": "REJECT", "reason": "test alasan reject", "owner_password": OWNER_PASSWORD},
         )
         assert response.status_code == 403
     finally:
@@ -504,13 +510,13 @@ def test_duplicate_approve_returns_409(monkeypatch):
         _seed_entitlement(db)
         r1 = client.post(
             f"/api/v1/payment/rejoin/{USER_ID}/approve",
-            json={"confirmation": "APPROVE"},
+            json={"confirmation": "APPROVE", "owner_password": OWNER_PASSWORD},
         )
         assert r1.status_code == 200
 
         r2 = client.post(
             f"/api/v1/payment/rejoin/{USER_ID}/approve",
-            json={"confirmation": "APPROVE"},
+            json={"confirmation": "APPROVE", "owner_password": OWNER_PASSWORD},
         )
         assert r2.status_code == 409
     finally:

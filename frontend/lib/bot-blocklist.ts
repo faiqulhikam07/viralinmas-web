@@ -58,6 +58,8 @@ export type BlockBotUserInput = {
     | null;
 
   reason: string;
+
+  ownerPassword: string;
 };
 
 
@@ -133,6 +135,9 @@ export function blockBotUser(
 
         confirmation:
           "BLOCK",
+
+        owner_password:
+          input.ownerPassword,
       }),
     }
   );
@@ -141,7 +146,8 @@ export function blockBotUser(
 
 export function unblockBotUser(
   userId: number,
-  reason: string
+  reason: string,
+  ownerPassword: string
 ) {
   return request<BotBlockStatus>(
     `/bot-blocklist/${userId}/unblock`,
@@ -158,6 +164,9 @@ export function unblockBotUser(
 
         confirmation:
           "UNBLOCK",
+
+        owner_password:
+          ownerPassword,
       }),
     }
   );

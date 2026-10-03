@@ -2,16 +2,22 @@ from fastapi import (
     APIRouter,
     Depends,
     HTTPException,
+    Request,
     status,
 )
 from sqlalchemy.orm import Session
 
 from app.auth.rbac import require_owner
+from app.auth.reauth import (
+    require_fresh_owner_password,
+    service_payload,
+)
 from app.db.session import get_db
 from app.models import AdminUser
 from app.schemas.common import ApiResponse
 from app.schemas.payment_vs_config import (
     PaymentVsConfigData,
+    PaymentVsConfigUpdate,
     PaymentVsConfigUpdateRequest,
 )
 from app.services.payment_vs_config_service import (
@@ -109,11 +115,18 @@ def read_vs_config(
 def replace_vs_config(
     legacy_admin_id: int,
     payload: PaymentVsConfigUpdateRequest,
+    request: Request,
     db: Session = Depends(get_db),
     owner: AdminUser = Depends(
         require_owner
     ),
 ):
+    require_fresh_owner_password(
+        db=db,
+        owner=owner,
+        owner_password=payload.owner_password,
+        request=request,
+    )
     try:
         row = get_payment_vs_config(
             db,
@@ -136,7 +149,10 @@ def replace_vs_config(
             db=db,
             owner=owner,
             config=row,
-            payload=payload,
+            payload=service_payload(
+                payload,
+                PaymentVsConfigUpdate,
+            ),
         )
     )
 

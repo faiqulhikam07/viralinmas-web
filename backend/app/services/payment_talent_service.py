@@ -4,9 +4,9 @@ from sqlalchemy.orm import Session
 
 from app.models import AdminUser, AuditLog, PaymentBotAdmin
 from app.schemas.payment_talent import (
-    PaymentTalentCreateRequest,
+    PaymentTalentCreatePayload,
     PaymentTalentData,
-    PaymentTalentUpdateRequest,
+    PaymentTalentUpdatePayload,
 )
 
 
@@ -47,7 +47,7 @@ def create_payment_talent(
     *,
     db: Session,
     owner: AdminUser,
-    payload: PaymentTalentCreateRequest,
+    payload: PaymentTalentCreatePayload,
 ) -> PaymentBotAdmin:
     row = PaymentBotAdmin(
         id=payload.id,
@@ -83,7 +83,7 @@ def update_payment_talent(
     db: Session,
     owner: AdminUser,
     talent: PaymentBotAdmin,
-    payload: PaymentTalentUpdateRequest,
+    payload: PaymentTalentUpdatePayload,
 ) -> tuple[PaymentBotAdmin, list[str]]:
     changed_fields: list[str] = []
     for field_name, new_value in {

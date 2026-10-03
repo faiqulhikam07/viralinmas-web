@@ -11,6 +11,7 @@ REQUEST_ID_PATTERN = re.compile(r"^[A-Za-z0-9._:-]+$")
 
 class ManualOperationRequest(BaseModel):
     request_id: str = Field(min_length=8, max_length=120)
+    owner_password: str
 
     @field_validator("request_id")
     @classmethod

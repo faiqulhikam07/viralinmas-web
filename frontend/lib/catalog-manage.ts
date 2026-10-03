@@ -107,31 +107,42 @@ export const listManageProducts = () =>
 export const getManageProduct = (id: number) =>
   manageRequest<ManageProduct>(`/catalog/manage/products/${id}`);
 
-export const createManageProduct = (payload: {
-  slug: string;
-  name: string;
-  description?: string | null;
-}) =>
+export const createManageProduct = (
+  payload: {
+    slug: string;
+    name: string;
+    description?: string | null;
+  },
+  ownerPassword: string,
+) =>
   manageRequest<ManageProduct>("/catalog/manage/products", {
     method: "POST",
-    body: JSON.stringify(payload),
+    body: JSON.stringify({ ...payload, owner_password: ownerPassword }),
   });
 
 export const updateManageProduct = (
   id: number,
   payload: { name?: string; description?: string | null },
+  ownerPassword: string,
 ) =>
   manageRequest<ManageProduct>(`/catalog/manage/products/${id}`, {
     method: "PATCH",
-    body: JSON.stringify(payload),
+    body: JSON.stringify({ ...payload, owner_password: ownerPassword }),
   });
 
-export const changeProductLifecycle = (id: number, isActive: boolean) =>
+export const changeProductLifecycle = (
+  id: number,
+  isActive: boolean,
+  ownerPassword: string,
+) =>
   manageRequest<LifecycleResult>(
     `/catalog/manage/products/${id}/lifecycle`,
     {
       method: "POST",
-      body: JSON.stringify({ is_active: isActive }),
+      body: JSON.stringify({
+        is_active: isActive,
+        owner_password: ownerPassword,
+      }),
     },
   );
 
@@ -140,48 +151,62 @@ export const listManagePlans = (productId: number) =>
     `/catalog/manage/products/${productId}/plans`,
   );
 
-export const createManagePlan = (payload: {
-  product_id: number;
-  code: string;
-  slug: string;
-  name: string;
-  description?: string | null;
-  sort_order?: number;
-}) =>
+export const createManagePlan = (
+  payload: {
+    product_id: number;
+    code: string;
+    slug: string;
+    name: string;
+    description?: string | null;
+    sort_order?: number;
+  },
+  ownerPassword: string,
+) =>
   manageRequest<ManagePlan>("/catalog/manage/plans", {
     method: "POST",
-    body: JSON.stringify(payload),
+    body: JSON.stringify({ ...payload, owner_password: ownerPassword }),
   });
 
 export const updateManagePlan = (
   id: number,
   payload: { name?: string; description?: string | null; sort_order?: number },
+  ownerPassword: string,
 ) =>
   manageRequest<ManagePlan>(`/catalog/manage/plans/${id}`, {
     method: "PATCH",
-    body: JSON.stringify(payload),
+    body: JSON.stringify({ ...payload, owner_password: ownerPassword }),
   });
 
-export const changePlanLifecycle = (id: number, isActive: boolean) =>
+export const changePlanLifecycle = (
+  id: number,
+  isActive: boolean,
+  ownerPassword: string,
+) =>
   manageRequest<LifecycleResult>(`/catalog/manage/plans/${id}/lifecycle`, {
     method: "POST",
-    body: JSON.stringify({ is_active: isActive }),
+    body: JSON.stringify({
+      is_active: isActive,
+      owner_password: ownerPassword,
+    }),
   });
 
 export const listManageCapabilities = () =>
   manageRequest<ManageCapability[]>("/catalog/manage/capabilities");
 
-export const createManageCapability = (payload: {
-  key: string;
-  name: string;
-  category: string;
-  description?: string | null;
-  availability?: "available" | "planned" | "internal";
-  is_customer_facing?: boolean;
-}) =>
+export const createManageCapability = (
+  payload: {
+    key: string;
+    name: string;
+    category: string;
+    description?: string | null;
+    availability?: "available" | "planned" | "internal";
+    is_customer_facing?: boolean;
+  },
+  ownerPassword: string,
+) =>
   manageRequest<ManageCapability>("/catalog/manage/capabilities", {
     method: "POST",
-    body: JSON.stringify(payload),
+    body: JSON.stringify({ ...payload, owner_password: ownerPassword }),
   });
 
 export const updateManageCapability = (
@@ -193,30 +218,39 @@ export const updateManageCapability = (
     availability?: "available" | "planned" | "internal";
     is_customer_facing?: boolean;
   },
+  ownerPassword: string,
 ) =>
   manageRequest<ManageCapability>(`/catalog/manage/capabilities/${id}`, {
     method: "PATCH",
-    body: JSON.stringify(payload),
+    body: JSON.stringify({ ...payload, owner_password: ownerPassword }),
   });
 
-export const changeCapabilityLifecycle = (id: number, isActive: boolean) =>
+export const changeCapabilityLifecycle = (
+  id: number,
+  isActive: boolean,
+  ownerPassword: string,
+) =>
   manageRequest<LifecycleResult>(
     `/catalog/manage/capabilities/${id}/lifecycle`,
     {
       method: "POST",
-      body: JSON.stringify({ is_active: isActive }),
+      body: JSON.stringify({
+        is_active: isActive,
+        owner_password: ownerPassword,
+      }),
     },
   );
 
 export const assignCapabilityToPlan = (
   planId: number,
   payload: { capability_id: number; enabled?: boolean },
+  ownerPassword: string,
 ) =>
   manageRequest<AssignmentResult>(
     `/catalog/manage/plans/${planId}/capabilities`,
     {
       method: "POST",
-      body: JSON.stringify(payload),
+      body: JSON.stringify({ ...payload, owner_password: ownerPassword }),
     },
   );
 
@@ -224,12 +258,13 @@ export const changeCapabilityAssignment = (
   planId: number,
   capabilityId: number,
   enabled: boolean,
+  ownerPassword: string,
 ) =>
   manageRequest<AssignmentResult>(
     `/catalog/manage/plans/${planId}/capabilities/${capabilityId}`,
     {
       method: "PATCH",
-      body: JSON.stringify({ enabled }),
+      body: JSON.stringify({ enabled, owner_password: ownerPassword }),
     },
   );
 
@@ -238,29 +273,40 @@ export const listManageOffers = (planId: number) =>
     `/catalog/manage/plans/${planId}/offers`,
   );
 
-export const createManageOffer = (payload: {
-  plan_id: number;
-  slug: string;
-  name: string;
-  offer_type: "rental" | "source";
-  duration_days?: number | null;
-}) =>
+export const createManageOffer = (
+  payload: {
+    plan_id: number;
+    slug: string;
+    name: string;
+    offer_type: "rental" | "source";
+    duration_days?: number | null;
+  },
+  ownerPassword: string,
+) =>
   manageRequest<ManageOffer>("/catalog/manage/offers", {
     method: "POST",
-    body: JSON.stringify(payload),
+    body: JSON.stringify({ ...payload, owner_password: ownerPassword }),
   });
 
 export const updateManageOffer = (
   id: number,
   payload: { name?: string; duration_days?: number | null },
+  ownerPassword: string,
 ) =>
   manageRequest<ManageOffer>(`/catalog/manage/offers/${id}`, {
     method: "PATCH",
-    body: JSON.stringify(payload),
+    body: JSON.stringify({ ...payload, owner_password: ownerPassword }),
   });
 
-export const changeOfferLifecycle = (id: number, isActive: boolean) =>
+export const changeOfferLifecycle = (
+  id: number,
+  isActive: boolean,
+  ownerPassword: string,
+) =>
   manageRequest<LifecycleResult>(`/catalog/manage/offers/${id}/lifecycle`, {
     method: "POST",
-    body: JSON.stringify({ is_active: isActive }),
+    body: JSON.stringify({
+      is_active: isActive,
+      owner_password: ownerPassword,
+    }),
   });

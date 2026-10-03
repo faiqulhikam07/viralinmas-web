@@ -104,6 +104,7 @@ export default function TransactionDetailPage() {
   const [approveConfirmation, setApproveConfirmation] = useState("");
   const [rejectConfirmation, setRejectConfirmation] = useState("");
   const [rejectReason, setRejectReason] = useState("");
+  const [ownerPassword, setOwnerPassword] = useState("");
 
   const transactionId = Number(params.id);
 
@@ -152,13 +153,21 @@ export default function TransactionDetailPage() {
       return;
     }
 
+    if (ownerPassword.length === 0) {
+      setDecisionError(
+        "Password OWNER wajib diisi."
+      );
+      return;
+    }
+
     setDecisionBusy(true);
     setDecisionError("");
 
     try {
       const response =
         await queuePaymentTransactionApprove(
-          transactionId
+          transactionId,
+          ownerPassword
         );
       setDecisionAction(response.data);
       await refreshDecisionReadiness();
@@ -169,6 +178,7 @@ export default function TransactionDetailPage() {
           : "Gagal mengantrikan approval."
       );
     } finally {
+      setOwnerPassword("");
       setDecisionBusy(false);
     }
   }
@@ -188,6 +198,13 @@ export default function TransactionDetailPage() {
       return;
     }
 
+    if (ownerPassword.length === 0) {
+      setDecisionError(
+        "Password OWNER wajib diisi."
+      );
+      return;
+    }
+
     setDecisionBusy(true);
     setDecisionError("");
 
@@ -195,7 +212,8 @@ export default function TransactionDetailPage() {
       const response =
         await queuePaymentTransactionReject(
           transactionId,
-          rejectReason.trim()
+          rejectReason.trim(),
+          ownerPassword
         );
       setDecisionAction(response.data);
       await refreshDecisionReadiness();
@@ -206,6 +224,7 @@ export default function TransactionDetailPage() {
           : "Gagal mengantrikan rejection."
       );
     } finally {
+      setOwnerPassword("");
       setDecisionBusy(false);
     }
   }
@@ -491,87 +510,105 @@ export default function TransactionDetailPage() {
             ADMIN hanya dapat melihat transaksi. Approve/reject web khusus OWNER.
           </p>
         ) : (
-          <section className="opsSplit">
-            <form
-              className="adminForm adminFormDense"
-              onSubmit={(event) => {
-                event.preventDefault();
-                void queueApprove();
-              }}
-            >
-              <h3>Approve</h3>
-              {decisionReadiness?.approve_blockers.map((blocker) => (
-                <p className="errorText" key={blocker}>
-                  {blocker}
-                </p>
-              ))}
-              <label htmlFor="approve-confirmation">Konfirmasi</label>
+          <>
+            <section className="adminForm adminFormDense">
+              <label htmlFor="owner-password">
+                Password OWNER saat ini
+              </label>
               <input
-                id="approve-confirmation"
-                className="confirmInput"
-                value={approveConfirmation}
-                onChange={(event) => setApproveConfirmation(event.target.value)}
-                placeholder='Ketik "APPROVE"'
-                autoComplete="off"
-                disabled={decisionBusy || !decisionReadiness?.can_approve}
+                id="owner-password"
+                type="password"
+                value={ownerPassword}
+                onChange={(event) => setOwnerPassword(event.target.value)}
+                autoComplete="current-password"
+                disabled={decisionBusy}
               />
-              <button
-                type="submit"
-                disabled={
-                  decisionBusy ||
-                  !decisionReadiness?.can_approve ||
-                  approveConfirmation !== "APPROVE"
-                }
-              >
-                {decisionBusy ? "Memproses..." : "Queue Approve"}
-              </button>
-            </form>
+            </section>
 
-            <form
-              className="adminForm adminFormDense dangerZone"
-              onSubmit={(event) => {
-                event.preventDefault();
-                void queueReject();
-              }}
-            >
-              <h3>Reject</h3>
-              {decisionReadiness?.reject_blockers.map((blocker) => (
-                <p className="errorText" key={blocker}>
-                  {blocker}
-                </p>
-              ))}
-              <label htmlFor="reject-reason">Alasan</label>
-              <textarea
-                id="reject-reason"
-                value={rejectReason}
-                onChange={(event) => setRejectReason(event.target.value)}
-                placeholder="Alasan pembayaran ditolak"
-                disabled={decisionBusy || !decisionReadiness?.can_reject}
-              />
-              <label htmlFor="reject-confirmation">Konfirmasi</label>
-              <input
-                id="reject-confirmation"
-                className="confirmInput"
-                value={rejectConfirmation}
-                onChange={(event) => setRejectConfirmation(event.target.value)}
-                placeholder='Ketik "REJECT"'
-                autoComplete="off"
-                disabled={decisionBusy || !decisionReadiness?.can_reject}
-              />
-              <button
-                type="submit"
-                className="dangerButton"
-                disabled={
-                  decisionBusy ||
-                  !decisionReadiness?.can_reject ||
-                  rejectConfirmation !== "REJECT" ||
-                  rejectReason.trim().length < 3
-                }
+            <section className="opsSplit">
+              <form
+                className="adminForm adminFormDense"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void queueApprove();
+                }}
               >
-                {decisionBusy ? "Memproses..." : "Queue Reject"}
-              </button>
-            </form>
-          </section>
+                <h3>Approve</h3>
+                {decisionReadiness?.approve_blockers.map((blocker) => (
+                  <p className="errorText" key={blocker}>
+                    {blocker}
+                  </p>
+                ))}
+                <label htmlFor="approve-confirmation">Konfirmasi</label>
+                <input
+                  id="approve-confirmation"
+                  className="confirmInput"
+                  value={approveConfirmation}
+                  onChange={(event) => setApproveConfirmation(event.target.value)}
+                  placeholder='Ketik "APPROVE"'
+                  autoComplete="off"
+                  disabled={decisionBusy || !decisionReadiness?.can_approve}
+                />
+                <button
+                  type="submit"
+                  disabled={
+                    decisionBusy ||
+                    !decisionReadiness?.can_approve ||
+                    approveConfirmation !== "APPROVE" ||
+                    ownerPassword.length === 0
+                  }
+                >
+                  {decisionBusy ? "Memproses..." : "Queue Approve"}
+                </button>
+              </form>
+
+              <form
+                className="adminForm adminFormDense dangerZone"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void queueReject();
+                }}
+              >
+                <h3>Reject</h3>
+                {decisionReadiness?.reject_blockers.map((blocker) => (
+                  <p className="errorText" key={blocker}>
+                    {blocker}
+                  </p>
+                ))}
+                <label htmlFor="reject-reason">Alasan</label>
+                <textarea
+                  id="reject-reason"
+                  value={rejectReason}
+                  onChange={(event) => setRejectReason(event.target.value)}
+                  placeholder="Alasan pembayaran ditolak"
+                  disabled={decisionBusy || !decisionReadiness?.can_reject}
+                />
+                <label htmlFor="reject-confirmation">Konfirmasi</label>
+                <input
+                  id="reject-confirmation"
+                  className="confirmInput"
+                  value={rejectConfirmation}
+                  onChange={(event) => setRejectConfirmation(event.target.value)}
+                  placeholder='Ketik "REJECT"'
+                  autoComplete="off"
+                  disabled={decisionBusy || !decisionReadiness?.can_reject}
+                />
+                <button
+                  type="submit"
+                  className="dangerButton"
+                  disabled={
+                    decisionBusy ||
+                    !decisionReadiness?.can_reject ||
+                    rejectConfirmation !== "REJECT" ||
+                    rejectReason.trim().length < 3 ||
+                    ownerPassword.length === 0
+                  }
+                >
+                  {decisionBusy ? "Memproses..." : "Queue Reject"}
+                </button>
+              </form>
+            </section>
+          </>
         )}
       </section>
 

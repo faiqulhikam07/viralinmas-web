@@ -89,6 +89,12 @@ class PaymentPromoUpdate(PaymentPromoValues):
     pass
 
 
+class PaymentPromoUpdateRequest(
+    PaymentPromoUpdate
+):
+    owner_password: str
+
+
 class PaymentPromoData(BaseModel):
     kode: str
     kuota: int | None
@@ -101,3 +107,9 @@ class PaymentPromoData(BaseModel):
 
 class PaymentPromoLifecycleUpdate(BaseModel):
     is_active: bool
+
+
+class PaymentPromoLifecycleUpdateRequest(
+    PaymentPromoLifecycleUpdate
+):
+    owner_password: str

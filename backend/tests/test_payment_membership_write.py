@@ -11,32 +11,45 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
+from app.auth.password import hash_password
 from app.auth.session import get_current_admin
 from app.db.session import get_db
 from app.main import app
 from app.models import (
-    AdminRole, AdminUser, AuditLog, BotBlocklist, MemberLink,
+    AdminLoginAttempt, AdminRole, AdminUser, AuditLog, BotBlocklist, MemberLink,
     PaymentTransaction, PaymentUser, Promo, PromoReservation,
     TelegramAction, TransactionItem, VipEntitlement, VipPackage,
 )
 from app.services.telegram_api_client import TelegramApiClient
 
 
+OWNER_PASSWORD = "SyntheticOwnerReauth12345!"
+OWNER_PASSWORD_HASH = hash_password(OWNER_PASSWORD)
+
+
 MODELS = (
     AdminUser, PaymentUser, VipPackage, PaymentTransaction, TransactionItem,
     TelegramAction, AuditLog, Promo, PromoReservation, VipEntitlement,
-    MemberLink, BotBlocklist,
+    MemberLink, BotBlocklist, AdminLoginAttempt,
 )
 
 
 def restore_body(**changes):
-    body = {"confirmation": "RESTORE", "reason": "Perbaiki membership user"}
+    body = {
+        "confirmation": "RESTORE",
+        "reason": "Perbaiki membership user",
+        "owner_password": OWNER_PASSWORD,
+    }
     body.update(changes)
     return body
 
 
 def revoke_body(**changes):
-    body = {"confirmation": "REVOKE", "reason": "User melanggar aturan"}
+    body = {
+        "confirmation": "REVOKE",
+        "reason": "User melanggar aturan",
+        "owner_password": OWNER_PASSWORD,
+    }
     body.update(changes)
     return body
 
@@ -69,7 +82,7 @@ def _create_test_env(monkeypatch):
     previous_overrides = app.dependency_overrides.copy()
     db = Session(engine, expire_on_commit=False)
     owner = AdminUser(
-        id=7, username="b07-owner", password_hash="fake",
+        id=7, username="b07-owner", password_hash=OWNER_PASSWORD_HASH,
         role=AdminRole.OWNER, is_active=True,
     )
     admin = AdminUser(

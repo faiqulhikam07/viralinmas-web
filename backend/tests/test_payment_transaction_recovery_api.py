@@ -16,10 +16,14 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
+from app.auth.password import hash_password
 from app.auth.session import get_current_admin
 from app.db.session import get_db
 from app.main import app
-from app.models import AdminRole, AdminUser, AuditLog, PaymentTransaction, TelegramAction
+from app.models import (
+    AdminLoginAttempt, AdminRole, AdminUser, AuditLog, PaymentTransaction,
+    TelegramAction,
+)
 from app.services.telegram_api_client import TelegramApiClient
 from app.services.telegram_worker_service import MAX_TELEGRAM_ACTION_ATTEMPTS
 
@@ -27,11 +31,16 @@ from app.services.telegram_worker_service import MAX_TELEGRAM_ACTION_ATTEMPTS
 URL = "/api/v1/telegram-actions/99/transaction-recovery"
 
 
+OWNER_PASSWORD = "SyntheticOwnerReauth12345!"
+OWNER_PASSWORD_HASH = hash_password(OWNER_PASSWORD)
+
+
 def recovery_request(resolution="DELIVERED"):
     body = {
         "confirmation": "RECOVER",
         "resolution": resolution,
         "reason": "  Owner memverifikasi delivery  ",
+        "owner_password": OWNER_PASSWORD,
     }
     if resolution == "DELIVERED":
         body.update(telegram_message_id=456, telegram_chat_id=123)
@@ -54,7 +63,10 @@ def recovery_api(monkeypatch):
     )
     # Adapt copies of table definitions only. The production JSONB model remains intact.
     metadata = MetaData()
-    for model in (AdminUser, AuditLog, PaymentTransaction, TelegramAction):
+    for model in (
+        AdminUser, AuditLog, PaymentTransaction, TelegramAction,
+        AdminLoginAttempt,
+    ):
         table = model.__table__.to_metadata(metadata)
         for column in table.columns:
             if isinstance(column.type, JSONB):
@@ -73,7 +85,8 @@ def recovery_api(monkeypatch):
 
     previous_overrides = app.dependency_overrides.copy()
     with Session(engine) as db:
-        owner = AdminUser(id=7, username="recovery-owner", password_hash="fake_hash",
+        owner = AdminUser(id=7, username="recovery-owner",
+                          password_hash=OWNER_PASSWORD_HASH,
                           role=AdminRole.OWNER, is_active=True)
         admin = AdminUser(id=8, username="recovery-admin", password_hash="fake_hash",
                           role=AdminRole.ADMIN, is_active=True)

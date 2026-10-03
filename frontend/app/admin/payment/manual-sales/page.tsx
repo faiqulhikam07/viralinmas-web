@@ -44,6 +44,7 @@ export default function ManualSalePage() {
   const [ownerNote, setOwnerNote] = useState("");
   const [proofFileId, setProofFileId] = useState("");
   const [confirmed, setConfirmed] = useState(false);
+  const [ownerPassword, setOwnerPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -117,6 +118,10 @@ export default function ManualSalePage() {
       setError("Centang konfirmasi OWNER sebelum submit.");
       return;
     }
+    if (ownerPassword.length === 0) {
+      setError("Password OWNER wajib diisi.");
+      return;
+    }
     const cleanNote = ownerNote.trim() || null;
     const cleanProof = proofFileId.trim() || null;
     const payloadKey = JSON.stringify({
@@ -144,6 +149,7 @@ export default function ManualSalePage() {
         package_id: pid,
         amount: amt,
         owner_note: cleanNote,
+        owner_password: ownerPassword,
         proof_file_id: cleanProof,
       });
       stableRequestRef.current = null;
@@ -151,6 +157,7 @@ export default function ManualSalePage() {
     } catch (e) {
       setError(e instanceof Error ? e.message : "Manual sale gagal.");
     } finally {
+      setOwnerPassword("");
       setBusy(false);
     }
   }
@@ -309,7 +316,18 @@ export default function ManualSalePage() {
               </span>
             </label>
 
-            <button type="submit" disabled={busy || !confirmed}>
+            <label htmlFor="manual-sale-owner-password">
+              Password OWNER saat ini
+            </label>
+            <input
+              id="manual-sale-owner-password"
+              type="password"
+              value={ownerPassword}
+              onChange={(e) => setOwnerPassword(e.target.value)}
+              autoComplete="current-password"
+            />
+
+            <button type="submit" disabled={busy || !confirmed || ownerPassword.length === 0}>
               {busy ? "Memproses..." : "Submit Manual Sale"}
             </button>
           </form>

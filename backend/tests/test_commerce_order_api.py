@@ -13,10 +13,12 @@ from sqlalchemy.dialects.postgresql import JSONB, ENUM
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
+from app.auth.password import hash_password
 from app.auth.session import get_current_admin
 from app.db.session import get_db
 from app.main import app
 from app.models import (
+    AdminLoginAttempt,
     AdminRole,
     AdminUser,
     AuditLog,
@@ -43,6 +45,7 @@ def make_session() -> Session:
     metadata = MetaData()
     for model in (
         AdminUser,
+        AdminLoginAttempt,
         AuditLog,
         Customer,
         Product,
@@ -64,13 +67,20 @@ def make_session() -> Session:
     return Session(engine)
 
 
+OWNER_PASSWORD = "SyntheticOrderOwner12345!"
+
+
 OWNER = AdminUser(
     id=4001,
     username="order-owner",
-    password_hash="fake",
+    password_hash=hash_password(OWNER_PASSWORD),
     role=AdminRole.OWNER,
     is_active=True,
 )
+
+
+def transition_body() -> dict:
+    return {"owner_password": OWNER_PASSWORD}
 ADMIN = AdminUser(
     id=4002,
     username="order-admin",
@@ -391,25 +401,37 @@ def test_submit_and_cancel_transitions() -> None:
             )
             order_id = created.json()["data"]["order"]["id"]
 
-            submitted = client.post(f"/api/v1/commerce/orders/{order_id}/submit")
+            submitted = client.post(
+                f"/api/v1/commerce/orders/{order_id}/submit", json=transition_body()
+            )
             assert submitted.status_code == 200
             assert submitted.json()["data"]["status"] == "AWAITING_PAYMENT"
 
             # Submit again is an idempotent no-op.
-            again = client.post(f"/api/v1/commerce/orders/{order_id}/submit")
+            again = client.post(
+                f"/api/v1/commerce/orders/{order_id}/submit", json=transition_body()
+            )
             assert again.status_code == 200
             assert again.json()["data"]["status"] == "AWAITING_PAYMENT"
 
-            cancelled = client.post(f"/api/v1/commerce/orders/{order_id}/cancel")
+            cancelled = client.post(
+                f"/api/v1/commerce/orders/{order_id}/cancel", json=transition_body()
+            )
             assert cancelled.json()["data"]["status"] == "CANCELLED"
 
             # Terminal state rejects everything.
             assert (
-                client.post(f"/api/v1/commerce/orders/{order_id}/submit").status_code
+                client.post(
+                    f"/api/v1/commerce/orders/{order_id}/submit",
+                    json=transition_body(),
+                ).status_code
                 == 409
             )
             assert (
-                client.post(f"/api/v1/commerce/orders/{order_id}/cancel").status_code
+                client.post(
+                    f"/api/v1/commerce/orders/{order_id}/cancel",
+                    json=transition_body(),
+                ).status_code
                 == 200
             )
         finally:
@@ -427,7 +449,9 @@ def test_draft_cancel_and_invalid_transitions() -> None:
                 json=order_payload(customer.id, product, plan, offer, request_id="req-dc"),
             )
             order_id = created.json()["data"]["order"]["id"]
-            cancelled = client.post(f"/api/v1/commerce/orders/{order_id}/cancel")
+            cancelled = client.post(
+                f"/api/v1/commerce/orders/{order_id}/cancel", json=transition_body()
+            )
             assert cancelled.json()["data"]["status"] == "CANCELLED"
         finally:
             teardown()
@@ -508,8 +532,20 @@ def test_admin_read_admin_mutation_403_anonymous_401() -> None:
                 ).status_code
                 == 403
             )
-            assert admin_client.post(f"/api/v1/commerce/orders/{order_id}/submit").status_code == 403
-            assert admin_client.post(f"/api/v1/commerce/orders/{order_id}/cancel").status_code == 403
+            assert (
+                admin_client.post(
+                    f"/api/v1/commerce/orders/{order_id}/submit",
+                    json=transition_body(),
+                ).status_code
+                == 403
+            )
+            assert (
+                admin_client.post(
+                    f"/api/v1/commerce/orders/{order_id}/cancel",
+                    json=transition_body(),
+                ).status_code
+                == 403
+            )
         finally:
             teardown()
 

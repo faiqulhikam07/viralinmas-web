@@ -52,6 +52,7 @@ export default function AdminProductDetailPage({
   const [assignForms, setAssignForms] = useState<Record<number, string>>({});
   const [editingOfferId, setEditingOfferId] = useState<number | null>(null);
   const [editingOfferName, setEditingOfferName] = useState("");
+  const [ownerPassword, setOwnerPassword] = useState("");
 
   const isOwner = user?.role === "OWNER";
 
@@ -102,17 +103,23 @@ export default function AdminProductDetailPage({
     setError(e instanceof Error ? e.message : fallback);
   }
 
-  async function run(action: () => Promise<void>, okMessage: string) {
+  async function run(action: (proof: string) => Promise<void>, okMessage: string) {
+    if (ownerPassword.length === 0) {
+      setError("Password OWNER wajib diisi.");
+      return;
+    }
+    const proof = ownerPassword;
     setError("");
     setSuccess("");
     setBusy(true);
     try {
-      await action();
+      await action(proof);
       await loadAll();
       setSuccess(okMessage);
     } catch (e) {
       fail(e, "Operasi gagal.");
     } finally {
+      setOwnerPassword("");
       setBusy(false);
     }
   }
@@ -121,11 +128,15 @@ export default function AdminProductDetailPage({
     e.preventDefault();
     if (!product) return;
     await run(
-      async () => {
-        await updateManageProduct(product.id, {
-          name: editName.trim(),
-          description: editDescription.trim() === "" ? null : editDescription.trim(),
-        });
+      async (proof) => {
+        await updateManageProduct(
+          product.id,
+          {
+            name: editName.trim(),
+            description: editDescription.trim() === "" ? null : editDescription.trim(),
+          },
+          proof,
+        );
       },
       "Product diperbarui.",
     );
@@ -135,20 +146,27 @@ export default function AdminProductDetailPage({
     e.preventDefault();
     if (!product) return;
     await run(
-      async () => {
+      async (proof) => {
         if (editingPlan) {
-          await updateManagePlan(editingPlan.id, {
-            name: planName.trim(),
-            sort_order: Number(planSort),
-          });
+          await updateManagePlan(
+            editingPlan.id,
+            {
+              name: planName.trim(),
+              sort_order: Number(planSort),
+            },
+            proof,
+          );
         } else {
-          await createManagePlan({
-            product_id: product.id,
-            code: planCode.trim(),
-            slug: planSlug.trim(),
-            name: planName.trim(),
-            sort_order: Number(planSort),
-          });
+          await createManagePlan(
+            {
+              product_id: product.id,
+              code: planCode.trim(),
+              slug: planSlug.trim(),
+              name: planName.trim(),
+              sort_order: Number(planSort),
+            },
+            proof,
+          );
         }
         setPlanCode("");
         setPlanSlug("");
@@ -171,14 +189,17 @@ export default function AdminProductDetailPage({
   async function submitOffer(planId: number) {
     const form = offerForms[planId] ?? { slug: "", name: "", type: "rental", duration: "" };
     await run(
-      async () => {
-        await createManageOffer({
-          plan_id: planId,
-          slug: form.slug.trim(),
-          name: form.name.trim(),
-          offer_type: form.type === "source" ? "source" : "rental",
-          duration_days: form.duration.trim() === "" ? null : Number(form.duration),
-        });
+      async (proof) => {
+        await createManageOffer(
+          {
+            plan_id: planId,
+            slug: form.slug.trim(),
+            name: form.name.trim(),
+            offer_type: form.type === "source" ? "source" : "rental",
+            duration_days: form.duration.trim() === "" ? null : Number(form.duration),
+          },
+          proof,
+        );
         setOfferForms((current) => ({ ...current, [planId]: { slug: "", name: "", type: "rental", duration: "" } }));
       },
       "Offer dibuat.",
@@ -192,8 +213,8 @@ export default function AdminProductDetailPage({
       return;
     }
     await run(
-      async () => {
-        await assignCapabilityToPlan(planId, { capability_id: capabilityId });
+      async (proof) => {
+        await assignCapabilityToPlan(planId, { capability_id: capabilityId }, proof);
       },
       "Capability di-assign ke plan.",
     );
@@ -268,7 +289,16 @@ export default function AdminProductDetailPage({
                   disabled={busy}
                 />
               </label>
-              <button type="submit" disabled={busy}>
+              <label htmlFor="owner-password">Password OWNER saat ini</label>
+              <input
+                id="owner-password"
+                type="password"
+                value={ownerPassword}
+                onChange={(e) => setOwnerPassword(e.target.value)}
+                autoComplete="current-password"
+                disabled={busy}
+              />
+              <button type="submit" disabled={busy || ownerPassword.length === 0}>
                 Simpan Perubahan
               </button>
             </form>
@@ -276,11 +306,11 @@ export default function AdminProductDetailPage({
               <button
                 type="button"
                 className="secondaryButton smallButton"
-                disabled={busy}
+                disabled={busy || ownerPassword.length === 0}
                 onClick={() =>
                   run(
-                    async () => {
-                      await changeProductLifecycle(product.id, !product.is_active);
+                    async (proof) => {
+                      await changeProductLifecycle(product.id, !product.is_active, proof);
                     },
                     product.is_active ? "Product dinonaktifkan." : "Product diaktifkan.",
                   )
@@ -333,11 +363,11 @@ export default function AdminProductDetailPage({
                     <button
                       type="button"
                       className="secondaryButton smallButton"
-                      disabled={busy}
+                      disabled={busy || ownerPassword.length === 0}
                       onClick={() =>
                         run(
-                          async () => {
-                            await changeOfferLifecycle(offer.id, !offer.is_active);
+                          async (proof) => {
+                            await changeOfferLifecycle(offer.id, !offer.is_active, proof);
                           },
                           "Status offer diubah.",
                         )
@@ -357,8 +387,8 @@ export default function AdminProductDetailPage({
                   e.preventDefault();
                   const id = editingOfferId;
                   run(
-                    async () => {
-                      await updateManageOffer(id, { name: editingOfferName.trim() });
+                    async (proof) => {
+                      await updateManageOffer(id, { name: editingOfferName.trim() }, proof);
                     },
                     "Offer diperbarui.",
                   ).finally(() => {
@@ -397,11 +427,11 @@ export default function AdminProductDetailPage({
                     <button
                       type="button"
                       className="secondaryButton smallButton"
-                      disabled={busy}
+                      disabled={busy || ownerPassword.length === 0}
                       onClick={() =>
                         run(
-                          async () => {
-                            await changeCapabilityAssignment(plan.id, cap.id, !cap.enabled);
+                          async (proof) => {
+                            await changeCapabilityAssignment(plan.id, cap.id, !cap.enabled, proof);
                           },
                           "Assignment diubah.",
                         )
@@ -428,11 +458,11 @@ export default function AdminProductDetailPage({
               <button
                 type="button"
                 className="secondaryButton smallButton"
-                disabled={busy}
+                disabled={busy || ownerPassword.length === 0}
                 onClick={() =>
                   run(
-                    async () => {
-                      await changePlanLifecycle(plan.id, !plan.is_active);
+                    async (proof) => {
+                      await changePlanLifecycle(plan.id, !plan.is_active, proof);
                     },
                     "Status plan diubah.",
                   )
@@ -534,7 +564,7 @@ export default function AdminProductDetailPage({
                     disabled={busy}
                   />
                 </label>
-                <button type="submit" disabled={busy}>
+                <button type="submit" disabled={busy || ownerPassword.length === 0}>
                   Tambah Offer
                 </button>
               </form>
@@ -560,7 +590,7 @@ export default function AdminProductDetailPage({
                     })),
                   ]}
                 />
-                <button type="submit" disabled={busy}>
+                <button type="submit" disabled={busy || ownerPassword.length === 0}>
                   Assign
                 </button>
               </form>
@@ -620,7 +650,16 @@ export default function AdminProductDetailPage({
                 disabled={busy}
               />
             </label>
-            <button type="submit" disabled={busy}>
+            <label htmlFor="plan-owner-password">Password OWNER saat ini</label>
+            <input
+              id="plan-owner-password"
+              type="password"
+              value={ownerPassword}
+              onChange={(e) => setOwnerPassword(e.target.value)}
+              autoComplete="current-password"
+              disabled={busy}
+            />
+            <button type="submit" disabled={busy || ownerPassword.length === 0}>
               {editingPlan ? "Simpan Plan" : "Buat Plan"}
             </button>
             {editingPlan && (

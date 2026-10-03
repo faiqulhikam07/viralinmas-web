@@ -74,6 +74,13 @@ export default function ManualClaimDetailPage() {
     useState("");
   const [redeemConfirm, setRedeemConfirm] =
     useState("");
+
+  const [
+    ownerPassword,
+    setOwnerPassword,
+  ] =
+    useState("");
+
   const [redeemBusy, setRedeemBusy] =
     useState(false);
   const [redeemResult, setRedeemResult] =
@@ -107,6 +114,12 @@ export default function ManualClaimDetailPage() {
       );
       return;
     }
+    if (ownerPassword.length === 0) {
+      setRedeemError(
+        "Password OWNER wajib diisi."
+      );
+      return;
+    }
     const payloadKey = JSON.stringify({ claim_code: claimCode, user_id: uid });
     if (
       !stableRedeemRef.current ||
@@ -126,6 +139,8 @@ export default function ManualClaimDetailPage() {
           {
             request_id: requestId,
             user_id: uid,
+            owner_password:
+              ownerPassword,
           }
         );
       stableRedeemRef.current = null;
@@ -142,6 +157,7 @@ export default function ManualClaimDetailPage() {
           : "Redeem gagal."
       );
     } finally {
+      setOwnerPassword("");
       setRedeemBusy(false);
     }
   }
@@ -395,12 +411,30 @@ export default function ManualClaimDetailPage() {
               autoComplete="off"
             />
 
+            <label htmlFor="claim-redeem-password">
+              Password OWNER saat ini
+            </label>
+
+            <input
+              id="claim-redeem-password"
+              type="password"
+              value={ownerPassword}
+              onChange={(e) =>
+                setOwnerPassword(
+                  e.target.value
+                )
+              }
+              autoComplete="current-password"
+            />
+
             <button
               type="submit"
               disabled={
                 redeemBusy ||
                 redeemConfirm !==
-                  "REDEEM"
+                  "REDEEM" ||
+                ownerPassword.length ===
+                  0
               }
             >
               {redeemBusy

@@ -93,18 +93,26 @@ export function getRejoinDetail(userId: number) {
   return request<RejoinPendingDetail>(`/payment/rejoin/${userId}`);
 }
 
-export function approveRejoin(userId: number) {
+export function approveRejoin(userId: number, ownerPassword: string) {
   return request<RejoinActionResult>(`/payment/rejoin/${userId}/approve`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ confirmation: "APPROVE" }),
+    body: JSON.stringify({ confirmation: "APPROVE", owner_password: ownerPassword }),
   });
 }
 
-export function rejectRejoin(userId: number, reason: string) {
+export function rejectRejoin(
+  userId: number,
+  reason: string,
+  ownerPassword: string
+) {
   return request<RejoinActionResult>(`/payment/rejoin/${userId}/reject`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ confirmation: "REJECT", reason }),
+    body: JSON.stringify({
+      confirmation: "REJECT",
+      reason,
+      owner_password: ownerPassword,
+    }),
   });
 }

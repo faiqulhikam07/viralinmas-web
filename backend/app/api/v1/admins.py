@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.auth.password import hash_password
 from app.auth.rbac import require_owner
+from app.auth.reauth import require_fresh_owner_password
 from app.db.session import get_db
 from app.models import (
     BASELINE_ADMIN_PERMISSIONS,
@@ -33,7 +34,6 @@ from app.services.admin_identity_service import (
     invite_admin,
 )
 from app.services.auth_email_service import AuthEmailDeliveryError
-from app.services.auth_service import verify_sensitive_action_password
 
 router = APIRouter(prefix="/admins", tags=["admins"])
 
@@ -71,26 +71,6 @@ def data(db: Session, admin: AdminUser) -> AdminData:
     )
 
 
-def _require_owner_password(
-    *,
-    db: Session,
-    owner: AdminUser,
-    owner_password: str,
-    request: Request,
-) -> None:
-    if verify_sensitive_action_password(
-        db=db,
-        admin=owner,
-        password=owner_password,
-        ip_address=request.client.host if request.client else None,
-    ):
-        return
-    raise HTTPException(
-        status_code=status.HTTP_403_FORBIDDEN,
-        detail="Konfirmasi password OWNER gagal.",
-    )
-
-
 @router.get("", response_model=ApiResponse[list[AdminData]])
 def list_admins(
     db: Session = Depends(get_db),
@@ -107,7 +87,7 @@ def create_admin(
     db: Session = Depends(get_db),
     owner: AdminUser = Depends(require_owner),
 ):
-    _require_owner_password(
+    require_fresh_owner_password(
         db=db,
         owner=owner,
         owner_password=p.owner_password,
@@ -156,7 +136,7 @@ def invite_admin_endpoint(
     db: Session = Depends(get_db),
     owner: AdminUser = Depends(require_owner),
 ):
-    _require_owner_password(
+    require_fresh_owner_password(
         db=db,
         owner=owner,
         owner_password=p.owner_password,
@@ -227,7 +207,7 @@ def update_admin_permissions(
 ):
     # Re-authentication intentionally happens before target lookup to preserve
     # the WEB-AUTH-02 anti-probing contract for this new sensitive mutation.
-    _require_owner_password(
+    require_fresh_owner_password(
         db=db,
         owner=owner,
         owner_password=p.owner_password,
@@ -281,7 +261,7 @@ def update_admin(
 ):
     # Re-authenticate before target lookup so a stolen OWNER session cannot use
     # this endpoint to probe admin identifiers without proving the password.
-    _require_owner_password(
+    require_fresh_owner_password(
         db=db,
         owner=owner,
         owner_password=p.owner_password,

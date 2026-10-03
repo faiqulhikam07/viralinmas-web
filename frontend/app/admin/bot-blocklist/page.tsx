@@ -138,6 +138,12 @@ export default function BotBlocklistPage() {
   ] =
     useState("");
 
+  const [
+    ownerPassword,
+    setOwnerPassword,
+  ] =
+    useState("");
+
 
   useEffect(() => {
     async function bootstrap() {
@@ -241,6 +247,10 @@ export default function BotBlocklistPage() {
     );
 
     setConfirmation(
+      ""
+    );
+
+    setOwnerPassword(
       ""
     );
   }
@@ -348,6 +358,10 @@ export default function BotBlocklistPage() {
     setConfirmation(
       ""
     );
+
+    setOwnerPassword(
+      ""
+    );
   }
 
 
@@ -368,6 +382,10 @@ export default function BotBlocklistPage() {
     );
 
     setConfirmation(
+      ""
+    );
+
+    setOwnerPassword(
       ""
     );
   }
@@ -414,6 +432,16 @@ export default function BotBlocklistPage() {
       return;
     }
 
+    if (
+      ownerPassword.length === 0
+    ) {
+      setError(
+        "Password OWNER wajib diisi."
+      );
+
+      return;
+    }
+
     setSubmitting(
       true
     );
@@ -436,6 +464,8 @@ export default function BotBlocklistPage() {
 
           reason:
             cleanReason,
+
+          ownerPassword,
         });
 
         await loadStatus(
@@ -451,7 +481,8 @@ export default function BotBlocklistPage() {
       } else {
         await unblockBotUser(
           selectedUserId,
-          cleanReason
+          cleanReason,
+          ownerPassword
         );
 
         await loadStatus(
@@ -473,6 +504,10 @@ export default function BotBlocklistPage() {
       );
 
     } finally {
+      setOwnerPassword(
+        ""
+      );
+
       setSubmitting(
         false
       );
@@ -939,6 +974,23 @@ export default function BotBlocklistPage() {
               }
             />
 
+            <label>
+              Password OWNER saat ini
+            </label>
+
+            <input
+              type="password"
+              value={
+                ownerPassword
+              }
+              onChange={(e) =>
+                setOwnerPassword(
+                  e.target.value
+                )
+              }
+              autoComplete="current-password"
+            />
+
             <button
               disabled={
                 submitting ||
@@ -948,7 +1000,8 @@ export default function BotBlocklistPage() {
                   (actionMode ===
                   "block"
                     ? "BLOCK"
-                    : "UNBLOCK")
+                    : "UNBLOCK") ||
+                ownerPassword.length === 0
               }
             >
               {submitting

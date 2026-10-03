@@ -2,6 +2,7 @@ from fastapi import (
     APIRouter,
     Depends,
     HTTPException,
+    Request,
     status,
 )
 from sqlalchemy import select
@@ -9,6 +10,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.auth.rbac import require_owner
+from app.auth.reauth import require_fresh_owner_password
 from app.db.session import get_db
 from app.models import (
     AdminUser,
@@ -91,6 +93,7 @@ def serialize_block_status(
 )
 def block_bot_user(
     payload: BotBlockRequest,
+    request: Request,
     db: Session = Depends(
         get_db
     ),
@@ -98,6 +101,12 @@ def block_bot_user(
         require_owner
     ),
 ):
+    require_fresh_owner_password(
+        db=db,
+        owner=owner,
+        owner_password=payload.owner_password,
+        request=request,
+    )
     try:
         existing = db.scalar(
             select(BotBlocklist)
@@ -261,6 +270,7 @@ def get_bot_block_status(
 def unblock_bot_user(
     user_id: int,
     payload: BotUnblockRequest,
+    request: Request,
     db: Session = Depends(
         get_db
     ),
@@ -268,6 +278,13 @@ def unblock_bot_user(
         require_owner
     ),
 ):
+    require_fresh_owner_password(
+        db=db,
+        owner=owner,
+        owner_password=payload.owner_password,
+        request=request,
+    )
+
     if user_id <= 0:
         raise HTTPException(
             status_code=(

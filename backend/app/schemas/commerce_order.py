@@ -27,6 +27,10 @@ class OrderCreate(BaseModel):
         return cleaned
 
 
+class OrderTransitionRequest(BaseModel):
+    owner_password: str
+
+
 class OrderCustomerSummary(BaseModel):
     id: int
     telegram_user_id: int

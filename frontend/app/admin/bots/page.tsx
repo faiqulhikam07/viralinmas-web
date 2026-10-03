@@ -22,6 +22,7 @@ export default function BotsPage() {
   const [name, setName] = useState("");
   const [telegramBotId, setTelegramBotId] = useState("");
   const [botUsername, setBotUsername] = useState("");
+  const [ownerPassword, setOwnerPassword] = useState("");
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -46,6 +47,7 @@ export default function BotsPage() {
     setName(bot.name);
     setTelegramBotId(bot.telegram_bot_id ?? "");
     setBotUsername(bot.username ?? "");
+    setOwnerPassword("");
     setError("");
   }
 
@@ -76,6 +78,11 @@ export default function BotsPage() {
 
     if (!selected) return;
 
+    if (ownerPassword.length === 0) {
+      setError("Password OWNER wajib diisi.");
+      return;
+    }
+
     setSaving(true);
     setError("");
 
@@ -84,6 +91,7 @@ export default function BotsPage() {
         name,
         telegram_bot_id: telegramBotId || null,
         username: botUsername || null,
+        owner_password: ownerPassword,
       });
 
       await loadBots();
@@ -94,6 +102,7 @@ export default function BotsPage() {
           : "Gagal memperbarui bot."
       );
     } finally {
+      setOwnerPassword("");
       setSaving(false);
     }
   }
@@ -101,9 +110,17 @@ export default function BotsPage() {
   async function toggleBot(bot: BotData) {
     setError("");
 
+    if (ownerPassword.length === 0) {
+      setError("Password OWNER wajib diisi.");
+      return;
+    }
+
+    setSaving(true);
+
     try {
       await updateBot(bot.id, {
         is_active: !bot.is_active,
+        owner_password: ownerPassword,
       });
 
       await loadBots();
@@ -113,6 +130,9 @@ export default function BotsPage() {
           ? e.message
           : "Gagal mengubah status bot."
       );
+    } finally {
+      setOwnerPassword("");
+      setSaving(false);
     }
   }
 
@@ -257,7 +277,22 @@ export default function BotsPage() {
                   placeholder="Contoh: viralinmas_bot"
                 />
 
-                <button disabled={saving}>
+                <label>Password OWNER saat ini</label>
+                <input
+                  type="password"
+                  value={ownerPassword}
+                  onChange={(e) =>
+                    setOwnerPassword(e.target.value)
+                  }
+                  autoComplete="current-password"
+                />
+
+                <button
+                  disabled={
+                    saving ||
+                    ownerPassword.length === 0
+                  }
+                >
                   {saving
                     ? "Menyimpan..."
                     : "Simpan Perubahan"}
@@ -267,6 +302,10 @@ export default function BotsPage() {
               <button
                 className="dangerButton"
                 onClick={() => toggleBot(selected)}
+                disabled={
+                  saving ||
+                  ownerPassword.length === 0
+                }
               >
                 {selected.is_active
                   ? "Nonaktifkan Registry"

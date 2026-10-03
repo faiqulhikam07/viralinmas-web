@@ -9,10 +9,12 @@ from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 from sqlalchemy.dialects.postgresql import JSONB
 
+from app.auth.password import hash_password
 from app.auth.session import get_current_admin
 from app.db.session import get_db
 from app.main import app
 from app.models import (
+    AdminLoginAttempt,
     AdminRole,
     AdminUser,
     AuditLog,
@@ -40,6 +42,10 @@ from app.schemas.bot_instance import (
     BotInstanceOwnership as SchemaBotInstanceOwnership,
 )
 from app.services import bot_instance_service as service
+
+
+OWNER_PASSWORD = "SyntheticOwnerReauth12345!"
+OWNER_PASSWORD_HASH = hash_password(OWNER_PASSWORD)
 
 
 def make_session() -> Session:
@@ -71,6 +77,7 @@ def make_session() -> Session:
         AdminUser,
         AuditLog,
         RentalEntitlement,
+        AdminLoginAttempt,
     ):
         table = model.__table__.to_metadata(metadata)
         for column in table.columns:
@@ -126,7 +133,7 @@ def make_owner(db: Session) -> AdminUser:
     owner = AdminUser(
         id=2001,
         username="owner",
-        password_hash="fake",
+        password_hash=OWNER_PASSWORD_HASH,
         role=AdminRole.OWNER,
         is_active=True,
     )
@@ -705,6 +712,7 @@ def test_api_requires_owner_for_mutations() -> None:
                 "definition_id": definition.id,
                 "release_id": release.id,
                 "ownership": "customer",
+                "owner_password": OWNER_PASSWORD,
                 "customer_id": customer.id,
             },
         )
@@ -713,7 +721,7 @@ def test_api_requires_owner_for_mutations() -> None:
 
         resp = owner_client.post(
             f"/api/v1/bot-instances/{instance_id}/lifecycle",
-            json={"is_active": False},
+            json={"is_active": False, "owner_password": OWNER_PASSWORD},
         )
         assert resp.status_code == 200, resp.text
         assert resp.json()["data"] == {
@@ -724,7 +732,7 @@ def test_api_requires_owner_for_mutations() -> None:
 
         resp = owner_client.post(
             f"/api/v1/bot-instances/{instance_id}/lifecycle",
-            json={"is_active": False},
+            json={"is_active": False, "owner_password": OWNER_PASSWORD},
         )
         assert resp.status_code == 200, resp.text
         assert resp.json()["data"]["changed"] is False
@@ -738,6 +746,7 @@ def test_api_requires_owner_for_mutations() -> None:
                 "definition_id": definition.id,
                 "release_id": release.id,
                 "ownership": "customer",
+                "owner_password": OWNER_PASSWORD,
                 "customer_id": customer.id,
             },
         )
@@ -782,6 +791,7 @@ def test_api_read_allows_admin() -> None:
                 "definition_id": definition.id,
                 "release_id": release.id,
                 "ownership": "customer",
+                "owner_password": OWNER_PASSWORD,
                 "customer_id": customer.id,
             },
         )
@@ -825,6 +835,7 @@ def test_api_list_filters() -> None:
                 "definition_id": definition.id,
                 "release_id": release.id,
                 "ownership": "customer",
+                "owner_password": OWNER_PASSWORD,
                 "customer_id": customer.id,
             },
         )
@@ -835,6 +846,7 @@ def test_api_list_filters() -> None:
                 "definition_id": definition.id,
                 "release_id": release.id,
                 "ownership": "internal",
+                "owner_password": OWNER_PASSWORD,
             },
         )
 
@@ -893,6 +905,7 @@ def test_api_detail_includes_related_data() -> None:
                 "definition_id": definition.id,
                 "release_id": release.id,
                 "ownership": "customer",
+                "owner_password": OWNER_PASSWORD,
                 "customer_id": customer.id,
             },
         )
@@ -934,6 +947,7 @@ def test_api_anonymous_denied() -> None:
                 "instance_key": "anon",
                 "definition_id": definition.id,
                 "ownership": "internal",
+                "owner_password": OWNER_PASSWORD,
             },
         )
         assert resp.status_code == 401

@@ -40,6 +40,7 @@ export type ManualSalePayload = {
   package_id: number;
   amount: number;
   owner_note?: string | null;
+  owner_password: string;
   proof_file_id?: string | null;
 };
 
@@ -66,6 +67,7 @@ export type ManualClaimCreatePayload = {
   package_id: number;
   amount: number;
   customer_note?: string | null;
+  owner_password: string;
 };
 
 export type ManualClaimRedeemResult = ManualSaleResult & {
@@ -76,6 +78,7 @@ export type ManualClaimRedeemPayload = {
   request_id: string;
   user_id: number;
   owner_note?: string | null;
+  owner_password: string;
 };
 
 async function request<T>(

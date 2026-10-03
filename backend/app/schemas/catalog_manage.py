@@ -60,6 +60,10 @@ class CatalogLifecycleUpdate(BaseModel):
     is_active: bool
 
 
+class CatalogLifecycleUpdateRequest(CatalogLifecycleUpdate):
+    owner_password: str
+
+
 class CatalogPlanCreate(BaseModel):
     product_id: int = Field(gt=0)
     code: str = Field(min_length=1, max_length=50, pattern=r"^[A-Z0-9]+(?:[_-][A-Z0-9]+)*$")
@@ -248,3 +252,43 @@ class CatalogAssignmentData(BaseModel):
     capability_id: int
     enabled: bool
     changed: bool
+
+
+class CatalogProductCreateRequest(CatalogProductCreate):
+    owner_password: str
+
+
+class CatalogProductUpdateRequest(CatalogProductUpdate):
+    owner_password: str
+
+
+class CatalogPlanCreateRequest(CatalogPlanCreate):
+    owner_password: str
+
+
+class CatalogPlanUpdateRequest(CatalogPlanUpdate):
+    owner_password: str
+
+
+class CatalogCapabilityCreateRequest(CatalogCapabilityCreate):
+    owner_password: str
+
+
+class CatalogCapabilityUpdateRequest(CatalogCapabilityUpdate):
+    owner_password: str
+
+
+class CatalogAssignmentCreateRequest(CatalogAssignmentCreate):
+    owner_password: str
+
+
+class CatalogAssignmentUpdateRequest(CatalogAssignmentUpdate):
+    owner_password: str
+
+
+class CatalogOfferCreateRequest(CatalogOfferCreate):
+    owner_password: str
+
+
+class CatalogOfferUpdateRequest(CatalogOfferUpdate):
+    owner_password: str

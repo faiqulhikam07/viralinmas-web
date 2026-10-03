@@ -20,14 +20,24 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
+from app.auth.password import hash_password
 from app.auth.session import get_current_admin
 from app.db.session import get_db
 from app.main import app
-from app.models import AdminRole, AdminUser, AuditLog, VipEntitlement, VipPackage
+from app.models import (
+    AdminLoginAttempt,
+    AdminRole,
+    AdminUser,
+    AuditLog,
+    VipEntitlement,
+    VipPackage,
+)
 from app.services.telegram_api_client import TelegramApiClient
 
 
-MODELS = (AdminUser, VipPackage, VipEntitlement, AuditLog)
+MODELS = (AdminUser, AdminLoginAttempt, VipPackage, VipEntitlement, AuditLog)
+
+OWNER_PASSWORD = "SyntheticPackageOwner12345!"
 
 
 def _create_test_env(monkeypatch):
@@ -50,7 +60,7 @@ def _create_test_env(monkeypatch):
     previous_overrides = app.dependency_overrides.copy()
     db = Session(engine, expire_on_commit=False)
     owner = AdminUser(
-        id=1, username="b08-owner", password_hash="fake",
+        id=1, username="b08-owner", password_hash=hash_password(OWNER_PASSWORD),
         role=AdminRole.OWNER, is_active=True,
     )
     admin = AdminUser(
@@ -114,7 +124,7 @@ def test_owner_can_update_package(test_env):
 
     response = client.patch(
         f"/api/v1/payment/packages/{package.id}",
-        json={"nama": "Updated Package", "harga": 75000},
+        json={"nama": "Updated Package", "harga": 75000, "owner_password": OWNER_PASSWORD},
     )
 
     assert response.status_code == 200
@@ -152,7 +162,7 @@ def test_missing_package_returns_404(test_env):
 
     response = client.patch(
         "/api/v1/payment/packages/99999",
-        json={"nama": "Should Not Exist"},
+        json={"nama": "Should Not Exist", "owner_password": OWNER_PASSWORD},
     )
 
     assert response.status_code == 404
@@ -186,7 +196,7 @@ def test_unsafe_group_id_change_returns_409(test_env):
 
     response = client.patch(
         f"/api/v1/payment/packages/{package.id}",
-        json={"group_id": -1009876543210},
+        json={"group_id": -1009876543210, "owner_password": OWNER_PASSWORD},
     )
 
     assert response.status_code == 409
@@ -233,7 +243,7 @@ def test_rejected_update_no_audit_log(test_env):
 
     response = client.patch(
         f"/api/v1/payment/packages/{package.id}",
-        json={"group_id": -1009876543210},
+        json={"group_id": -1009876543210, "owner_password": OWNER_PASSWORD},
     )
 
     assert response.status_code == 409
@@ -264,7 +274,7 @@ def test_invalid_group_id_validation(test_env):
 
     response = client.patch(
         f"/api/v1/payment/packages/{package.id}",
-        json={"group_id": "invalid"},
+        json={"group_id": "invalid", "owner_password": OWNER_PASSWORD},
     )
 
     # Pydantic validation error
@@ -303,7 +313,8 @@ def test_package_unchanged_after_rejection(test_env):
             "nama": "Should Not Change",
             "harga": 99999,
             "group_id": -1009876543210,
-            "link": "https://t.me/shouldnotchange",
+"link": "https://t.me/shouldnotchange",
+            "owner_password": OWNER_PASSWORD,
         },
     )
 

@@ -30,7 +30,7 @@ class PaymentSupportTicketData(BaseModel):
     legacy_owner_message_count: int
 
 
-class PaymentSupportActionRequest(BaseModel):
+class PaymentSupportAction(BaseModel):
     request_id: str = Field(
         min_length=8,
         max_length=100,
@@ -43,7 +43,13 @@ class PaymentSupportActionRequest(BaseModel):
         return value.strip()
 
 
-class PaymentSupportReplyRequest(PaymentSupportActionRequest):
+class PaymentSupportActionRequest(
+    PaymentSupportAction
+):
+    owner_password: str
+
+
+class PaymentSupportReply(PaymentSupportAction):
     message: str = Field(min_length=1, max_length=3900)
 
     @field_validator("message")
@@ -53,6 +59,12 @@ class PaymentSupportReplyRequest(PaymentSupportActionRequest):
         if not clean:
             raise ValueError("message wajib diisi.")
         return clean
+
+
+class PaymentSupportReplyRequest(
+    PaymentSupportReply
+):
+    owner_password: str
 
 
 class PaymentSupportTelegramActionData(BaseModel):

@@ -1,7 +1,8 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
 from app.auth.rbac import require_owner
+from app.auth.reauth import require_fresh_owner_password
 from app.db.session import get_db
 from app.models import AdminUser
 from app.schemas.common import ApiResponse
@@ -69,6 +70,7 @@ def _raise_http_error(exc: Exception) -> None:
     raise HTTPException(status_code=409, detail=str(exc))
 
 
+
 @router.post(
     "/manual-sales",
     response_model=ApiResponse[ManualSaleResult],
@@ -76,9 +78,16 @@ def _raise_http_error(exc: Exception) -> None:
 )
 def execute_manual_sale(
     payload: ManualSaleRequest,
+    request: Request,
     db: Session = Depends(get_db),
     owner: AdminUser = Depends(require_owner),
 ):
+    require_fresh_owner_password(
+        db=db,
+        owner=owner,
+        owner_password=payload.owner_password,
+        request=request,
+    )
     try:
         result = create_manual_sale(db=db, owner=owner, payload=payload)
     except (
@@ -107,9 +116,16 @@ def execute_manual_sale(
 )
 def add_manual_claim(
     payload: ManualClaimCreateRequest,
+    request: Request,
     db: Session = Depends(get_db),
     owner: AdminUser = Depends(require_owner),
 ):
+    require_fresh_owner_password(
+        db=db,
+        owner=owner,
+        owner_password=payload.owner_password,
+        request=request,
+    )
     try:
         result = create_manual_claim(db=db, owner=owner, payload=payload)
     except (
@@ -135,9 +151,16 @@ def add_manual_claim(
 def redeem_manual_claim_for_user(
     claim_code: str,
     payload: ManualClaimRedeemRequest,
+    request: Request,
     db: Session = Depends(get_db),
     owner: AdminUser = Depends(require_owner),
 ):
+    require_fresh_owner_password(
+        db=db,
+        owner=owner,
+        owner_password=payload.owner_password,
+        request=request,
+    )
     try:
         result = redeem_manual_claim(
             db=db,

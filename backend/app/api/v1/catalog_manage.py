@@ -1,29 +1,41 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.auth.rbac import require_admin_or_owner, require_owner
+from app.auth.reauth import require_fresh_owner_password, service_payload
 from app.db.session import get_db
 from app.models import AdminUser
 from app.schemas.catalog_manage import (
     CatalogAssignmentCreate,
+    CatalogAssignmentCreateRequest,
     CatalogAssignmentData,
     CatalogAssignmentUpdate,
+    CatalogAssignmentUpdateRequest,
     CatalogCapabilityCreate,
+    CatalogCapabilityCreateRequest,
     CatalogCapabilityManageData,
     CatalogCapabilityRef,
     CatalogCapabilityUpdate,
+    CatalogCapabilityUpdateRequest,
     CatalogLifecycleData,
     CatalogLifecycleUpdate,
+    CatalogLifecycleUpdateRequest,
     CatalogOfferCreate,
+    CatalogOfferCreateRequest,
     CatalogOfferManageData,
     CatalogOfferUpdate,
+    CatalogOfferUpdateRequest,
     CatalogPlanCreate,
+    CatalogPlanCreateRequest,
     CatalogPlanManageData,
     CatalogPlanUpdate,
+    CatalogPlanUpdateRequest,
     CatalogProductCreate,
+    CatalogProductCreateRequest,
     CatalogProductManageData,
     CatalogProductUpdate,
+    CatalogProductUpdateRequest,
 )
 from app.schemas.common import ApiResponse
 from app.services import catalog_manage_service as service
@@ -161,12 +173,21 @@ def get_product(
     status_code=status.HTTP_201_CREATED,
 )
 def create_product(
-    payload: CatalogProductCreate,
+    payload: CatalogProductCreateRequest,
+    request: Request,
     db: Session = Depends(get_db),
     owner: AdminUser = Depends(require_owner),
 ):
+    require_fresh_owner_password(
+        db=db,
+        owner=owner,
+        owner_password=payload.owner_password,
+        request=request,
+    )
     try:
-        product = service.create_product(db, owner=owner, payload=payload)
+        product = service.create_product(
+            db, owner=owner, payload=service_payload(payload, CatalogProductCreate)
+        )
     except CatalogConflictError as exc:
         raise _conflict(exc)
     except IntegrityError:
@@ -184,16 +205,26 @@ def create_product(
 )
 def update_product(
     product_id: int,
-    payload: CatalogProductUpdate,
+    payload: CatalogProductUpdateRequest,
+    request: Request,
     db: Session = Depends(get_db),
     owner: AdminUser = Depends(require_owner),
 ):
+    require_fresh_owner_password(
+        db=db,
+        owner=owner,
+        owner_password=payload.owner_password,
+        request=request,
+    )
     try:
         product = service._get_product(db, product_id)
     except CatalogNotFoundError as exc:
         raise _not_found(exc)
     product = service.update_product(
-        db, owner=owner, product=product, payload=payload
+        db,
+        owner=owner,
+        product=product,
+        payload=service_payload(payload, CatalogProductUpdate),
     )
     return ApiResponse(data=_product_data(db, product, with_plans=False))
 
@@ -204,16 +235,26 @@ def update_product(
 )
 def change_product_lifecycle(
     product_id: int,
-    payload: CatalogLifecycleUpdate,
+    payload: CatalogLifecycleUpdateRequest,
+    request: Request,
     db: Session = Depends(get_db),
     owner: AdminUser = Depends(require_owner),
 ):
+    require_fresh_owner_password(
+        db=db,
+        owner=owner,
+        owner_password=payload.owner_password,
+        request=request,
+    )
     try:
         product = service._get_product(db, product_id)
     except CatalogNotFoundError as exc:
         raise _not_found(exc)
     product, changed = service.set_product_active(
-        db, owner=owner, product=product, payload=payload
+        db,
+        owner=owner,
+        product=product,
+        payload=service_payload(payload, CatalogLifecycleUpdate),
     )
     return ApiResponse(
         data=CatalogLifecycleData(
@@ -247,12 +288,21 @@ def list_plans(
     status_code=status.HTTP_201_CREATED,
 )
 def create_plan(
-    payload: CatalogPlanCreate,
+    payload: CatalogPlanCreateRequest,
+    request: Request,
     db: Session = Depends(get_db),
     owner: AdminUser = Depends(require_owner),
 ):
+    require_fresh_owner_password(
+        db=db,
+        owner=owner,
+        owner_password=payload.owner_password,
+        request=request,
+    )
     try:
-        plan = service.create_plan(db, owner=owner, payload=payload)
+        plan = service.create_plan(
+            db, owner=owner, payload=service_payload(payload, CatalogPlanCreate)
+        )
     except CatalogNotFoundError as exc:
         raise _not_found(exc)
     except CatalogConflictError as exc:
@@ -272,15 +322,24 @@ def create_plan(
 )
 def update_plan(
     plan_id: int,
-    payload: CatalogPlanUpdate,
+    payload: CatalogPlanUpdateRequest,
+    request: Request,
     db: Session = Depends(get_db),
     owner: AdminUser = Depends(require_owner),
 ):
+    require_fresh_owner_password(
+        db=db,
+        owner=owner,
+        owner_password=payload.owner_password,
+        request=request,
+    )
     try:
         plan = service._get_plan(db, plan_id)
     except CatalogNotFoundError as exc:
         raise _not_found(exc)
-    plan = service.update_plan(db, owner=owner, plan=plan, payload=payload)
+    plan = service.update_plan(
+        db, owner=owner, plan=plan, payload=service_payload(payload, CatalogPlanUpdate)
+    )
     return ApiResponse(data=_plan_data(db, plan))
 
 
@@ -290,16 +349,26 @@ def update_plan(
 )
 def change_plan_lifecycle(
     plan_id: int,
-    payload: CatalogLifecycleUpdate,
+    payload: CatalogLifecycleUpdateRequest,
+    request: Request,
     db: Session = Depends(get_db),
     owner: AdminUser = Depends(require_owner),
 ):
+    require_fresh_owner_password(
+        db=db,
+        owner=owner,
+        owner_password=payload.owner_password,
+        request=request,
+    )
     try:
         plan = service._get_plan(db, plan_id)
     except CatalogNotFoundError as exc:
         raise _not_found(exc)
     plan, changed = service.set_plan_active(
-        db, owner=owner, plan=plan, payload=payload
+        db,
+        owner=owner,
+        plan=plan,
+        payload=service_payload(payload, CatalogLifecycleUpdate),
     )
     return ApiResponse(
         data=CatalogLifecycleData(
@@ -333,13 +402,20 @@ def list_capabilities(
     status_code=status.HTTP_201_CREATED,
 )
 def create_capability(
-    payload: CatalogCapabilityCreate,
+    payload: CatalogCapabilityCreateRequest,
+    request: Request,
     db: Session = Depends(get_db),
     owner: AdminUser = Depends(require_owner),
 ):
+    require_fresh_owner_password(
+        db=db,
+        owner=owner,
+        owner_password=payload.owner_password,
+        request=request,
+    )
     try:
         capability = service.create_capability(
-            db, owner=owner, payload=payload
+            db, owner=owner, payload=service_payload(payload, CatalogCapabilityCreate)
         )
     except CatalogConflictError as exc:
         raise _conflict(exc)
@@ -358,16 +434,26 @@ def create_capability(
 )
 def update_capability(
     capability_id: int,
-    payload: CatalogCapabilityUpdate,
+    payload: CatalogCapabilityUpdateRequest,
+    request: Request,
     db: Session = Depends(get_db),
     owner: AdminUser = Depends(require_owner),
 ):
+    require_fresh_owner_password(
+        db=db,
+        owner=owner,
+        owner_password=payload.owner_password,
+        request=request,
+    )
     try:
         capability = service._get_capability(db, capability_id)
     except CatalogNotFoundError as exc:
         raise _not_found(exc)
     capability = service.update_capability(
-        db, owner=owner, capability=capability, payload=payload
+        db,
+        owner=owner,
+        capability=capability,
+        payload=service_payload(payload, CatalogCapabilityUpdate),
     )
     return ApiResponse(data=_capability_data(capability))
 
@@ -378,16 +464,26 @@ def update_capability(
 )
 def change_capability_lifecycle(
     capability_id: int,
-    payload: CatalogLifecycleUpdate,
+    payload: CatalogLifecycleUpdateRequest,
+    request: Request,
     db: Session = Depends(get_db),
     owner: AdminUser = Depends(require_owner),
 ):
+    require_fresh_owner_password(
+        db=db,
+        owner=owner,
+        owner_password=payload.owner_password,
+        request=request,
+    )
     try:
         capability = service._get_capability(db, capability_id)
     except CatalogNotFoundError as exc:
         raise _not_found(exc)
     capability, changed = service.set_capability_active(
-        db, owner=owner, capability=capability, payload=payload
+        db,
+        owner=owner,
+        capability=capability,
+        payload=service_payload(payload, CatalogLifecycleUpdate),
     )
     return ApiResponse(
         data=CatalogLifecycleData(
@@ -404,13 +500,23 @@ def change_capability_lifecycle(
 )
 def assign_capability(
     plan_id: int,
-    payload: CatalogAssignmentCreate,
+    payload: CatalogAssignmentCreateRequest,
+    request: Request,
     db: Session = Depends(get_db),
     owner: AdminUser = Depends(require_owner),
 ):
+    require_fresh_owner_password(
+        db=db,
+        owner=owner,
+        owner_password=payload.owner_password,
+        request=request,
+    )
     try:
         assignment, changed = service.assign_capability(
-            db, owner=owner, plan_id=plan_id, payload=payload
+            db,
+            owner=owner,
+            plan_id=plan_id,
+            payload=service_payload(payload, CatalogAssignmentCreate),
         )
     except CatalogNotFoundError as exc:
         raise _not_found(exc)
@@ -438,17 +544,24 @@ def assign_capability(
 def change_assignment(
     plan_id: int,
     capability_id: int,
-    payload: CatalogAssignmentUpdate,
+    payload: CatalogAssignmentUpdateRequest,
+    request: Request,
     db: Session = Depends(get_db),
     owner: AdminUser = Depends(require_owner),
 ):
+    require_fresh_owner_password(
+        db=db,
+        owner=owner,
+        owner_password=payload.owner_password,
+        request=request,
+    )
     try:
         assignment, changed = service.set_assignment_enabled(
             db,
             owner=owner,
             plan_id=plan_id,
             capability_id=capability_id,
-            payload=payload,
+            payload=service_payload(payload, CatalogAssignmentUpdate),
         )
     except CatalogNotFoundError as exc:
         raise _not_found(exc)
@@ -488,12 +601,21 @@ def list_offers(
     status_code=status.HTTP_201_CREATED,
 )
 def create_offer(
-    payload: CatalogOfferCreate,
+    payload: CatalogOfferCreateRequest,
+    request: Request,
     db: Session = Depends(get_db),
     owner: AdminUser = Depends(require_owner),
 ):
+    require_fresh_owner_password(
+        db=db,
+        owner=owner,
+        owner_password=payload.owner_password,
+        request=request,
+    )
     try:
-        offer = service.create_offer(db, owner=owner, payload=payload)
+        offer = service.create_offer(
+            db, owner=owner, payload=service_payload(payload, CatalogOfferCreate)
+        )
     except CatalogNotFoundError as exc:
         raise _not_found(exc)
     except CatalogConflictError as exc:
@@ -513,16 +635,26 @@ def create_offer(
 )
 def update_offer(
     offer_id: int,
-    payload: CatalogOfferUpdate,
+    payload: CatalogOfferUpdateRequest,
+    request: Request,
     db: Session = Depends(get_db),
     owner: AdminUser = Depends(require_owner),
 ):
+    require_fresh_owner_password(
+        db=db,
+        owner=owner,
+        owner_password=payload.owner_password,
+        request=request,
+    )
     try:
         offer = service._get_offer(db, offer_id)
     except CatalogNotFoundError as exc:
         raise _not_found(exc)
     offer = service.update_offer(
-        db, owner=owner, offer=offer, payload=payload
+        db,
+        owner=owner,
+        offer=offer,
+        payload=service_payload(payload, CatalogOfferUpdate),
     )
     return ApiResponse(data=_offer_data(offer))
 
@@ -533,16 +665,26 @@ def update_offer(
 )
 def change_offer_lifecycle(
     offer_id: int,
-    payload: CatalogLifecycleUpdate,
+    payload: CatalogLifecycleUpdateRequest,
+    request: Request,
     db: Session = Depends(get_db),
     owner: AdminUser = Depends(require_owner),
 ):
+    require_fresh_owner_password(
+        db=db,
+        owner=owner,
+        owner_password=payload.owner_password,
+        request=request,
+    )
     try:
         offer = service._get_offer(db, offer_id)
     except CatalogNotFoundError as exc:
         raise _not_found(exc)
     offer, changed = service.set_offer_active(
-        db, owner=owner, offer=offer, payload=payload
+        db,
+        owner=owner,
+        offer=offer,
+        payload=service_payload(payload, CatalogLifecycleUpdate),
     )
     return ApiResponse(
         data=CatalogLifecycleData(

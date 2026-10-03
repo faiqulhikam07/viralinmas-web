@@ -33,6 +33,7 @@ export default function BotInstancesPage() {
   const [selectedReleaseId, setSelectedReleaseId] = useState("");
   const [ownership, setOwnership] = useState<BotInstanceOwnership>("customer");
   const [selectedCustomerId, setSelectedCustomerId] = useState("");
+  const [ownerPassword, setOwnerPassword] = useState("");
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -120,6 +121,10 @@ export default function BotInstancesPage() {
       setError("Pilih customer.");
       return;
     }
+    if (ownerPassword.length === 0) {
+      setError("Password OWNER wajib diisi.");
+      return;
+    }
     setError("");
 
     setSuccess("");
@@ -134,6 +139,7 @@ export default function BotInstancesPage() {
         customer_id: showCustomerSelector && selectedCustomerId
           ? Number(selectedCustomerId)
           : null,
+        owner_password: ownerPassword,
       };
       await createBotInstance(payload);
       setInstanceKey("");
@@ -146,6 +152,7 @@ export default function BotInstancesPage() {
     } catch (e) {
       setError(e instanceof Error ? e.message : "Gagal membuat bot instance.");
     } finally {
+      setOwnerPassword("");
       setSaving(false);
     }
   }
@@ -329,7 +336,16 @@ export default function BotInstancesPage() {
               </label>
             )}
 
-            <button type="submit" disabled={busy}>
+            <label>Password OWNER saat ini</label>
+            <input
+              type="password"
+              value={ownerPassword}
+              onChange={(e) => setOwnerPassword(e.target.value)}
+              autoComplete="current-password"
+              disabled={busy}
+            />
+
+            <button type="submit" disabled={busy || ownerPassword.length === 0}>
               {saving ? "Menyimpan..." : "Buat Instance"}
             </button>
           </form>

@@ -2,12 +2,17 @@ from fastapi import (
     APIRouter,
     Depends,
     HTTPException,
+    Request,
     status,
 )
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.auth.rbac import require_owner
+from app.auth.reauth import (
+    require_fresh_owner_password,
+    service_payload,
+)
 from app.db.session import get_db
 from app.models import (
     AdminUser,
@@ -24,10 +29,13 @@ from app.schemas.payment_package_write import (
     VipPackageCreate,
     VipPackageDeleteData,
     VipPackageDeleteRequest,
+    VipPackageDeleteRequestPayload,
     VipPackageLifecycleData,
     VipPackageLifecycleUpdate,
+    VipPackageLifecycleUpdateRequest,
     VipPackageManageData,
     VipPackageUpdate,
+    VipPackageUpdateRequest,
     VipPackageUsageData,
 )
 from app.services.payment_package_write_service import (
@@ -256,12 +264,19 @@ def create_vip_package(
 )
 def update_vip_package(
     package_id: int,
-    payload: VipPackageUpdate,
+    payload: VipPackageUpdateRequest,
+    request: Request,
     db: Session = Depends(get_db),
     owner: AdminUser = Depends(
         require_owner
     ),
 ):
+    require_fresh_owner_password(
+        db=db,
+        owner=owner,
+        owner_password=payload.owner_password,
+        request=request,
+    )
     package = db.get(
         VipPackage,
         package_id,
@@ -277,7 +292,10 @@ def update_vip_package(
         db=db,
         owner=owner,
         package=package,
-        payload=payload,
+        payload=service_payload(
+            payload,
+            VipPackageUpdate,
+        ),
     )
 
     return ApiResponse(
@@ -293,12 +311,19 @@ def update_vip_package(
 )
 def change_package_lifecycle(
     package_id: int,
-    payload: VipPackageLifecycleUpdate,
+    payload: VipPackageLifecycleUpdateRequest,
+    request: Request,
     db: Session = Depends(get_db),
     owner: AdminUser = Depends(
         require_owner
     ),
 ):
+    require_fresh_owner_password(
+        db=db,
+        owner=owner,
+        owner_password=payload.owner_password,
+        request=request,
+    )
     try:
         package = load_package_for_update(
             db, package_id
@@ -314,7 +339,10 @@ def change_package_lifecycle(
             db=db,
             owner=owner,
             package=package,
-            payload=payload,
+            payload=service_payload(
+                payload,
+                VipPackageLifecycleUpdate,
+            ),
         )
     except PackageLifecycleConflictError as exc:
         db.rollback()
@@ -342,12 +370,19 @@ def change_package_lifecycle(
 )
 def remove_vip_package(
     package_id: int,
-    payload: VipPackageDeleteRequest,
+    payload: VipPackageDeleteRequestPayload,
+    request: Request,
     db: Session = Depends(get_db),
     owner: AdminUser = Depends(
         require_owner
     ),
 ):
+    require_fresh_owner_password(
+        db=db,
+        owner=owner,
+        owner_password=payload.owner_password,
+        request=request,
+    )
     try:
         package = load_package_for_update(
             db, package_id
@@ -363,7 +398,10 @@ def remove_vip_package(
             db=db,
             owner=owner,
             package=package,
-            payload=payload,
+            payload=service_payload(
+                payload,
+                VipPackageDeleteRequest,
+            ),
         )
     except PackageHardDeleteDisabledError as exc:
         db.rollback()

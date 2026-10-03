@@ -209,6 +209,8 @@ class BroadcastJobCancelRequest(
 
     confirmation: str
 
+    owner_password: str
+
     @field_validator("reason")
     @classmethod
     def normalize_reason(
@@ -248,6 +250,7 @@ class BroadcastJobDispatchRequest(BaseModel):
     )
 
     confirmation: str
+    owner_password: str
 
     @field_validator("reason")
     @classmethod

@@ -163,6 +163,12 @@ export default function TelegramActionsPage() {
     >(null);
 
   const [
+    ownerPassword,
+    setOwnerPassword,
+  ] =
+    useState("");
+
+  const [
     actionReason,
     setActionReason,
   ] =
@@ -404,6 +410,10 @@ export default function TelegramActionsPage() {
     setConfirmation(
       ""
     );
+
+    setOwnerPassword(
+      ""
+    );
   }
 
 
@@ -461,7 +471,8 @@ export default function TelegramActionsPage() {
       ) {
         await cancelTelegramAction(
           actionTarget.id,
-          reason
+          reason,
+          ownerPassword
         );
 
         setSuccess(
@@ -471,7 +482,8 @@ export default function TelegramActionsPage() {
       } else {
         await retryTelegramAction(
           actionTarget.id,
-          reason
+          reason,
+          ownerPassword
         );
 
         setSuccess(
@@ -493,6 +505,10 @@ export default function TelegramActionsPage() {
       );
 
     } finally {
+      setOwnerPassword(
+        ""
+      );
+
       setSubmitting(
         false
       );
@@ -916,6 +932,23 @@ export default function TelegramActionsPage() {
             />
 
             <label>
+              Password OWNER saat ini
+            </label>
+
+            <input
+              type="password"
+              value={
+                ownerPassword
+              }
+              onChange={(e) =>
+                setOwnerPassword(
+                  e.target.value
+                )
+              }
+              autoComplete="current-password"
+            />
+
+            <label>
               Ketik{" "}
               {actionMode ===
               "cancel"
@@ -943,6 +976,8 @@ export default function TelegramActionsPage() {
             <button
               disabled={
                 submitting ||
+                ownerPassword.length ===
+                  0 ||
                 actionReason.trim().length <
                   3 ||
                 confirmation !==

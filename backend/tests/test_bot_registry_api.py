@@ -9,11 +9,13 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
+from app.auth.password import hash_password
 from app.auth.session import get_current_admin
 from app.core.config import settings
 from app.db.session import get_db
 from app.main import app
 from app.models import (
+    AdminLoginAttempt,
     AdminPermission,
     AdminPermissionName,
     AdminRole,
@@ -23,6 +25,10 @@ from app.models import (
     BotStatus,
     BotType,
 )
+
+
+OWNER_PASSWORD = "SyntheticOwnerReauth12345!"
+OWNER_PASSWORD_HASH = hash_password(OWNER_PASSWORD)
 
 
 OWNER_ID = 970
@@ -37,7 +43,10 @@ def _create_test_env():
         poolclass=StaticPool,
     )
     metadata = MetaData()
-    for model in (AdminUser, AdminPermission, AuditLog, BotRegistry):
+    for model in (
+        AdminUser, AdminPermission, AuditLog, BotRegistry,
+        AdminLoginAttempt,
+    ):
         model.__table__.to_metadata(metadata)
     for table in metadata.tables.values():
         for column in table.columns:
@@ -51,7 +60,7 @@ def _create_test_env():
     owner = AdminUser(
         id=OWNER_ID,
         username="registry-owner",
-        password_hash="fake",
+        password_hash=OWNER_PASSWORD_HASH,
         role=AdminRole.OWNER,
         is_active=True,
     )
@@ -108,6 +117,7 @@ def _payload(bot_key="payment", telegram_bot_id=None):
         "bot_type": "payment",
         "telegram_bot_id": telegram_bot_id,
         "username": f"{bot_key}_bot",
+        "owner_password": OWNER_PASSWORD,
     }
 
 
@@ -132,12 +142,12 @@ def test_admin_cannot_create_or_update_owner_can_update(registry_env):
     _as_user(owner)
     bot = client.post("/api/v1/bots", json=_payload()).json()["data"]
     _as_user(admin)
-    assert client.patch(f"/api/v1/bots/{bot['id']}", json={"name": "Nope"}).status_code == 403
+    assert client.patch(f"/api/v1/bots/{bot['id']}", json={"name": "Nope", "owner_password": OWNER_PASSWORD}).status_code == 403
 
     _as_user(owner)
     updated = client.patch(
         f"/api/v1/bots/{bot['id']}",
-        json={"name": "Renamed Payment"},
+        json={"name": "Renamed Payment", "owner_password": OWNER_PASSWORD},
     )
     assert updated.status_code == 200
     assert updated.json()["data"]["name"] == "Renamed Payment"
@@ -156,7 +166,7 @@ def test_duplicate_identity_fields_conflict_and_bot_key_is_immutable(registry_en
     ).status_code == 409
     unchanged = client.patch(
         f"/api/v1/bots/{created['id']}",
-        json={"bot_key": "changed"},
+        json={"bot_key": "changed", "owner_password": OWNER_PASSWORD},
     )
     assert unchanged.status_code == 200
     assert unchanged.json()["data"]["bot_key"] == "payment"

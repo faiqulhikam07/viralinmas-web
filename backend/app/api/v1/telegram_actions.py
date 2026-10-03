@@ -6,12 +6,14 @@ from fastapi import (
     Depends,
     HTTPException,
     Query,
+    Request,
     status,
 )
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.auth.rbac import require_owner
+from app.auth.reauth import require_fresh_owner_password
 from app.core.config import settings
 from app.db.session import get_db
 from app.models import (
@@ -44,6 +46,7 @@ router = APIRouter(
     prefix="/telegram-actions",
     tags=["telegram-actions"],
 )
+
 
 
 def serialize_action(
@@ -380,6 +383,7 @@ def get_telegram_action(
 def cancel_telegram_action(
     action_id: int,
     payload: TelegramActionCancelRequest,
+    request: Request,
     db: Session = Depends(
         get_db
     ),
@@ -387,6 +391,12 @@ def cancel_telegram_action(
         require_owner
     ),
 ):
+    require_fresh_owner_password(
+        db=db,
+        owner=owner,
+        owner_password=payload.owner_password,
+        request=request,
+    )
     try:
         action = db.scalar(
             select(
@@ -532,6 +542,7 @@ def cancel_telegram_action(
 def retry_telegram_action(
     action_id: int,
     payload: TelegramActionRetryRequest,
+    request: Request,
     db: Session = Depends(
         get_db
     ),
@@ -539,6 +550,12 @@ def retry_telegram_action(
         require_owner
     ),
 ):
+    require_fresh_owner_password(
+        db=db,
+        owner=owner,
+        owner_password=payload.owner_password,
+        request=request,
+    )
     clean_reason = (
         payload.reason.strip()
     )
@@ -659,6 +676,7 @@ def retry_telegram_action(
 def recover_transaction_action(
     action_id: int,
     payload: TelegramTransactionRecoveryRequest,
+    request: Request,
     db: Session = Depends(
         get_db
     ),
@@ -666,6 +684,12 @@ def recover_transaction_action(
         require_owner
     ),
 ):
+    require_fresh_owner_password(
+        db=db,
+        owner=owner,
+        owner_password=payload.owner_password,
+        request=request,
+    )
     try:
         action = (
             recover_ambiguous_transaction_action(

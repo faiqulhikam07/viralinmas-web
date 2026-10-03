@@ -84,6 +84,7 @@ export type BotUpdate = {
   telegram_bot_id?: string | null;
   username?: string | null;
   is_active?: boolean;
+  owner_password: string;
 };
 
 export type AuditLog = {

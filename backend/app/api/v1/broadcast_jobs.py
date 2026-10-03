@@ -2,12 +2,14 @@ from fastapi import (
     APIRouter,
     Depends,
     HTTPException,
+    Request,
     Response,
     status,
 )
 from sqlalchemy.orm import Session
 
 from app.auth.rbac import require_owner
+from app.auth.reauth import require_fresh_owner_password
 from app.db.session import get_db
 from app.models import AdminUser
 from app.schemas.broadcast_jobs import (
@@ -220,11 +222,18 @@ def plan_broadcast_job(
 def cancel_job(
     job_id: int,
     payload: BroadcastJobCancelRequest,
+    request: Request,
     db: Session = Depends(get_db),
     owner: AdminUser = Depends(
         require_owner
     ),
 ):
+    require_fresh_owner_password(
+        db=db,
+        owner=owner,
+        owner_password=payload.owner_password,
+        request=request,
+    )
     try:
         row = get_broadcast_job(
             db,
@@ -287,11 +296,18 @@ def cancel_job(
 def dispatch_job(
     job_id: int,
     payload: BroadcastJobDispatchRequest,
+    request: Request,
     db: Session = Depends(get_db),
     owner: AdminUser = Depends(
         require_owner
     ),
 ):
+    require_fresh_owner_password(
+        db=db,
+        owner=owner,
+        owner_password=payload.owner_password,
+        request=request,
+    )
     try:
         row = get_broadcast_job(
             db,

@@ -115,6 +115,7 @@ def test_restore_execution_blocks_expired_entitlement(
             payload=MembershipRestoreRequest(
                 confirmation="RESTORE",
                 reason="Perbaiki membership",
+                owner_password="service-level-placeholder",
             ),
         )
 
@@ -168,6 +169,7 @@ def test_restore_execution_preserves_valid_expiry(
         payload=MembershipRestoreRequest(
             confirmation="RESTORE",
             reason="Perbaiki membership",
+            owner_password="service-level-placeholder",
         ),
     )
 

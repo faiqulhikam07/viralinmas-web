@@ -9,10 +9,12 @@ from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 from sqlalchemy.dialects.postgresql import JSONB
 
+from app.auth.password import hash_password
 from app.auth.session import get_current_admin
 from app.db.session import get_db
 from app.main import app
 from app.models import (
+    AdminLoginAttempt,
     AdminRole,
     AdminUser,
     AuditLog,
@@ -41,6 +43,10 @@ from app.services.bot_definition_service import (
 )
 
 
+OWNER_PASSWORD = "SyntheticOwnerReauth12345!"
+OWNER_PASSWORD_HASH = hash_password(OWNER_PASSWORD)
+
+
 def make_session() -> Session:
     engine = create_engine(
         "sqlite+pysqlite://",
@@ -55,6 +61,7 @@ def make_session() -> Session:
         BotDefinitionRelease,
         AdminUser,
         AuditLog,
+        AdminLoginAttempt,
     ):
         table = model.__table__.to_metadata(metadata)
         for column in table.columns:
@@ -80,7 +87,7 @@ def make_owner(db: Session) -> AdminUser:
     owner = AdminUser(
         id=2001,
         username="owner",
-        password_hash="fake",
+        password_hash=OWNER_PASSWORD_HASH,
         role=AdminRole.OWNER,
         is_active=True,
     )
@@ -424,7 +431,7 @@ def test_api_requires_owner_for_mutations() -> None:
         app.dependency_overrides[get_current_admin] = lambda: owner
         resp = owner_client.post(
             "/api/v1/bot-definitions",
-            json={"key": "api1", "product_id": product.id},
+            json={"key": "api1", "product_id": product.id, "owner_password": OWNER_PASSWORD},
         )
         assert resp.status_code == 201
 
@@ -432,7 +439,7 @@ def test_api_requires_owner_for_mutations() -> None:
         admin_client = TestClient(app, raise_server_exceptions=False)
         resp = admin_client.post(
             "/api/v1/bot-definitions",
-            json={"key": "api2", "product_id": product.id},
+            json={"key": "api2", "product_id": product.id, "owner_password": OWNER_PASSWORD},
         )
         assert resp.status_code == 403
 
@@ -461,7 +468,7 @@ def test_api_read_only_admin_access() -> None:
 
         created = owner_client.post(
             "/api/v1/bot-definitions",
-            json={"key": "api3", "product_id": product.id},
+            json={"key": "api3", "product_id": product.id, "owner_password": OWNER_PASSWORD},
         )
         assert created.status_code == 201
         def_id = created.json()["data"]["id"]
@@ -474,7 +481,7 @@ def test_api_read_only_admin_access() -> None:
 
         resp = admin_client.post(
             "/api/v1/bot-definitions",
-            json={"key": "api4", "product_id": product.id},
+            json={"key": "api4", "product_id": product.id, "owner_password": OWNER_PASSWORD},
         )
         assert resp.status_code == 403
 

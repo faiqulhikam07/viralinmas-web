@@ -24,6 +24,12 @@ class VipPackageLifecycleUpdate(VipPackageReasonBase):
     confirmation: Literal["RETIRE"]
 
 
+class VipPackageLifecycleUpdateRequest(
+    VipPackageLifecycleUpdate
+):
+    owner_password: str
+
+
 class VipPackageCreate(BaseModel):
     nama: str = Field(
         min_length=1,
@@ -73,6 +79,10 @@ class VipPackageUpdate(BaseModel):
     is_visible: Literal[0, 1] | None = None
 
 
+class VipPackageUpdateRequest(VipPackageUpdate):
+    owner_password: str
+
+
 class VipPackageManageData(BaseModel):
     id: int
     nama: str | None
@@ -110,6 +120,12 @@ class VipPackageLifecycleData(BaseModel):
 
 class VipPackageDeleteRequest(VipPackageReasonBase):
     confirmation: Literal["HAPUS"]
+
+
+class VipPackageDeleteRequestPayload(
+    VipPackageDeleteRequest
+):
+    owner_password: str
 
 
 class VipPackageDeleteData(BaseModel):

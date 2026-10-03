@@ -7,7 +7,7 @@ test pattern (see test_rejoin_pending_service.py / test_rejoin_pending_api.py).
 from datetime import datetime, timezone
 
 import pytest
-from sqlalchemy import create_engine, select, func
+from sqlalchemy import BigInteger, Integer, MetaData, create_engine, select, func
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 from sqlalchemy.dialects.postgresql import JSONB
@@ -34,7 +34,11 @@ def _engine():
         connect_args={"check_same_thread": False},
         poolclass=StaticPool,
     )
-    metadata = BotRegistry.metadata
+    # Build an isolated MetaData copy. Reusing the shared BotRegistry/Base
+    # metadata here would permanently drop every non-operational table from the
+    # global model registry for the rest of the pytest session, breaking later
+    # suites that derive their own schema from the production models.
+    metadata = MetaData()
     for model in (
         AdminUser, AuditLog, BotRegistry,
         HealthComponent, OperationalAlert, OperationalIncident,
@@ -66,6 +70,8 @@ def _engine():
         for column in table.columns:
             if isinstance(column.type, JSONB):
                 column.type = JSON()
+            if column.primary_key and isinstance(column.type, BigInteger):
+                column.type = Integer()
     metadata.create_all(engine)
     return engine
 

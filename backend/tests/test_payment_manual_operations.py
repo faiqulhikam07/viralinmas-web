@@ -14,11 +14,13 @@ from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
 from app.api.v1.payment_manual_operations import router
+from app.auth.password import hash_password
 from app.auth.rbac import require_owner
 from app.auth.session import get_current_admin
 from app.db.session import get_db
 from app.main import app
 from app.models import (
+    AdminLoginAttempt,
     AdminRole,
     AdminUser,
     AuditLog,
@@ -51,7 +53,12 @@ MODELS = (
     Promo,
     PromoReservation,
     VipEntitlement,
+    AdminLoginAttempt,
 )
+
+
+OWNER_PASSWORD = "SyntheticOwnerReauth12345!"
+OWNER_PASSWORD_HASH = hash_password(OWNER_PASSWORD)
 
 
 def sale_body(**changes):
@@ -61,6 +68,7 @@ def sale_body(**changes):
         "package_id": 51,
         "amount": 149000,
         "owner_note": "Pembayaran tunai terverifikasi",
+        "owner_password": OWNER_PASSWORD,
     }
     body.update(changes)
     return body
@@ -72,6 +80,7 @@ def claim_body(**changes):
         "package_id": 51,
         "amount": 149000,
         "customer_note": "Claim untuk pembeli offline",
+        "owner_password": OWNER_PASSWORD,
     }
     body.update(changes)
     return body
@@ -82,6 +91,7 @@ def redeem_body(**changes):
         "request_id": "b05-claim-redeem-0001",
         "user_id": 1001,
         "owner_note": "Identitas Telegram telah diperiksa",
+        "owner_password": OWNER_PASSWORD,
     }
     body.update(changes)
     return body
@@ -126,7 +136,7 @@ def manual_api(monkeypatch):
         owner = AdminUser(
             id=7,
             username="b05-owner",
-            password_hash="fake",
+            password_hash=OWNER_PASSWORD_HASH,
             role=AdminRole.OWNER,
             is_active=True,
         )

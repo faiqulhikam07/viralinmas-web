@@ -10,6 +10,7 @@ class MembershipRevokeRequest(BaseModel):
         min_length=3,
         max_length=500,
     )
+    owner_password: str
 
     @field_validator("reason")
     @classmethod
@@ -48,6 +49,7 @@ class MembershipRestoreRequest(BaseModel):
         min_length=3,
         max_length=500,
     )
+    owner_password: str
 
     @field_validator("reason")
     @classmethod

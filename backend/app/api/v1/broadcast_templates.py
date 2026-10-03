@@ -2,17 +2,23 @@ from fastapi import (
     APIRouter,
     Depends,
     HTTPException,
+    Request,
     status,
 )
 from sqlalchemy.orm import Session
 
 from app.auth.rbac import require_owner
+from app.auth.reauth import (
+    require_fresh_owner_password,
+    service_payload,
+)
 from app.db.session import get_db
 from app.models import AdminUser
 from app.schemas.broadcast_templates import (
     BroadcastTemplateCreate,
     BroadcastTemplateData,
     BroadcastTemplateUpdate,
+    BroadcastTemplateUpdateRequest,
 )
 from app.schemas.common import ApiResponse
 from app.services.broadcast_templates_service import (
@@ -96,12 +102,19 @@ def create_template(
 )
 def replace_template(
     template_id: int,
-    payload: BroadcastTemplateUpdate,
+    payload: BroadcastTemplateUpdateRequest,
+    request: Request,
     db: Session = Depends(get_db),
     owner: AdminUser = Depends(
         require_owner
     ),
 ):
+    require_fresh_owner_password(
+        db=db,
+        owner=owner,
+        owner_password=payload.owner_password,
+        request=request,
+    )
     try:
         row = get_broadcast_template(
             db,
@@ -126,7 +139,10 @@ def replace_template(
             db=db,
             owner=owner,
             template=row,
-            payload=payload,
+            payload=service_payload(
+                payload,
+                BroadcastTemplateUpdate,
+            ),
         )
     )
 

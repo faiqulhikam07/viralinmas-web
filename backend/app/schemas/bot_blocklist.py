@@ -55,6 +55,8 @@ class BotBlockRequest(BaseModel):
 
     confirmation: str
 
+    owner_password: str
+
     @field_validator(
         "reason"
     )
@@ -114,6 +116,8 @@ class BotUnblockRequest(BaseModel):
     )
 
     confirmation: str
+
+    owner_password: str
 
     @field_validator(
         "reason"
