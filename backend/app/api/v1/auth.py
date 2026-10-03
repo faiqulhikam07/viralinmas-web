@@ -10,18 +10,31 @@ from app.models import AdminSession, AdminUser
 from app.schemas.auth import (
     AdminSessionInfo,
     AdminSessionsData,
+    AuthTokenRequest,
     AuthUser,
     LoginData,
     LoginRequest,
+    OwnerEmailVerificationRequest,
+    PasswordResetConfirmRequest,
+    PasswordResetRequest,
     RevokeSessionRequest,
 )
 from app.schemas.common import ApiResponse
+from app.services.admin_identity_service import (
+    AdminIdentityError,
+    request_owner_email_verification,
+    request_password_reset,
+    reset_password,
+    verify_owner_email,
+)
+from app.services.auth_email_service import AuthEmailDeliveryError
 from app.services.auth_service import (
     get_admin_sessions,
     login_admin,
     logout_admin,
     revoke_admin_session,
     revoke_all_other_sessions,
+    verify_sensitive_action_password,
 )
 
 router = APIRouter(
@@ -44,6 +57,8 @@ def _auth_user(db: Session, admin: AdminUser) -> AuthUser:
         username=admin.username,
         role=admin.role.name,
         permissions=effective_admin_permissions(db, admin),
+        email=admin.email,
+        email_verified=admin.email_verified_at is not None,
     )
 
 
@@ -66,6 +81,8 @@ def login(
     )
 
     if result is None:
+        # Preserve the existing generic response so account/identifier validity
+        # cannot be inferred and historical clients/tests keep the same contract.
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Username atau password salah.",
@@ -97,6 +114,107 @@ def me(
     db: Session = Depends(get_db),
 ) -> ApiResponse[AuthUser]:
     return ApiResponse(data=_auth_user(db, current_admin))
+
+
+@router.post("/owner-email/request-verification", response_model=ApiResponse[dict])
+def owner_email_request_verification(
+    payload: OwnerEmailVerificationRequest,
+    request: Request,
+    owner: AdminUser = Depends(require_owner),
+    db: Session = Depends(get_db),
+) -> ApiResponse[dict]:
+    # Fresh re-auth occurs before changing identity material. The current
+    # password is never stored or attached to audit metadata.
+    if not verify_sensitive_action_password(
+        db=db,
+        admin=owner,
+        password=payload.owner_password,
+        ip_address=request.client.host if request.client else None,
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Konfirmasi password OWNER gagal.",
+        )
+
+    try:
+        issued = request_owner_email_verification(
+            db,
+            owner=owner,
+            email=payload.email,
+        )
+    except AdminIdentityError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(exc),
+        ) from exc
+    except AuthEmailDeliveryError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Layanan verifikasi email belum tersedia.",
+        ) from exc
+
+    return ApiResponse(
+        data={
+            "message": (
+                "Link verifikasi email telah dikirim."
+                if issued
+                else "Email OWNER sudah terverifikasi."
+            )
+        }
+    )
+
+
+@router.post("/owner-email/verify", response_model=ApiResponse[dict])
+def owner_email_verify(
+    payload: AuthTokenRequest,
+    db: Session = Depends(get_db),
+) -> ApiResponse[dict]:
+    owner = verify_owner_email(db, raw_token=payload.token)
+    if owner is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Token verifikasi tidak valid atau sudah kedaluwarsa.",
+        )
+    return ApiResponse(data={"message": "Email OWNER berhasil diverifikasi."})
+
+
+@router.post("/password-reset/request", response_model=ApiResponse[dict])
+def password_reset_request(
+    payload: PasswordResetRequest,
+    db: Session = Depends(get_db),
+) -> ApiResponse[dict]:
+    # Never disclose whether the address exists, is verified, or whether the
+    # email provider is enabled. Provider failures stay behind this same reply.
+    request_password_reset(db, email=payload.email)
+    return ApiResponse(
+        data={
+            "message": (
+                "Jika email terdaftar dan memenuhi syarat, link reset password akan dikirim."
+            )
+        }
+    )
+
+
+@router.post("/password-reset/confirm", response_model=ApiResponse[dict])
+def password_reset_confirm(
+    payload: PasswordResetConfirmRequest,
+    db: Session = Depends(get_db),
+) -> ApiResponse[dict]:
+    admin = reset_password(
+        db,
+        raw_token=payload.token,
+        new_password=payload.new_password,
+    )
+    if admin is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Token reset tidak valid atau sudah kedaluwarsa.",
+        )
+    return ApiResponse(
+        data={
+            "message": "Password berhasil diganti. Silakan login kembali.",
+        }
+    )
 
 
 @router.post("/logout", response_model=ApiResponse[dict])
