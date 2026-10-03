@@ -20,6 +20,7 @@ export default function AdminProductsPage() {
   const [slug, setSlug] = useState("");
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
+  const [ownerPassword, setOwnerPassword] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [pendingLifecycle, setPendingLifecycle] = useState("");
@@ -62,17 +63,30 @@ export default function AdminProductsPage() {
     };
   }, [router]);
 
+  function requireOwnerPassword(): string {
+    if (ownerPassword.length === 0) {
+      setError("Password OWNER wajib diisi.");
+      return "";
+    }
+    return ownerPassword;
+  }
+
   async function submitCreate(e: FormEvent) {
     e.preventDefault();
+    const proof = requireOwnerPassword();
+    if (!proof) return;
     setError("");
     setSuccess("");
     setSaving(true);
     try {
-      await createManageProduct({
-        slug: slug.trim(),
-        name: name.trim(),
-        description: description.trim() === "" ? null : description.trim(),
-      });
+      await createManageProduct(
+        {
+          slug: slug.trim(),
+          name: name.trim(),
+          description: description.trim() === "" ? null : description.trim(),
+        },
+        proof,
+      );
       setSlug("");
       setName("");
       setDescription("");
@@ -81,16 +95,19 @@ export default function AdminProductsPage() {
     } catch (e) {
       setError(e instanceof Error ? e.message : "Gagal membuat product.");
     } finally {
+      setOwnerPassword("");
       setSaving(false);
     }
   }
 
   async function toggleActive(product: ManageProduct) {
+    const proof = requireOwnerPassword();
+    if (!proof) return;
     setError("");
     setSuccess("");
     setPendingLifecycle(String(product.id));
     try {
-      await changeProductLifecycle(product.id, !product.is_active);
+      await changeProductLifecycle(product.id, !product.is_active, proof);
       await loadProducts();
       setSuccess(
         product.is_active
@@ -100,6 +117,7 @@ export default function AdminProductsPage() {
     } catch (e) {
       setError(e instanceof Error ? e.message : "Gagal mengubah status product.");
     } finally {
+      setOwnerPassword("");
       setPendingLifecycle("");
     }
   }
@@ -202,7 +220,16 @@ export default function AdminProductsPage() {
                 placeholder="Deskripsi singkat product"
               />
             </label>
-            <button type="submit" disabled={busy}>
+            <label htmlFor="owner-password">Password OWNER saat ini</label>
+            <input
+              id="owner-password"
+              type="password"
+              value={ownerPassword}
+              onChange={(e) => setOwnerPassword(e.target.value)}
+              autoComplete="current-password"
+              placeholder="Password OWNER saat ini"
+            />
+            <button type="submit" disabled={busy || ownerPassword.length === 0}>
               {saving ? "Menyimpan..." : "Buat Product"}
             </button>
           </form>

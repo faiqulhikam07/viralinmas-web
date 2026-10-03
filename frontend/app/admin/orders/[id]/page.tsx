@@ -49,6 +49,7 @@ export default function AdminOrderDetailPage({
   const [payments, setPayments] = useState<CommercePayment[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [ownerPassword, setOwnerPassword] = useState("");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
@@ -93,20 +94,26 @@ export default function AdminOrderDetailPage({
   }, [router, loadOrder]);
 
   async function runTransition(
-    action: (orderId: number) => Promise<{ data: CommerceOrder }>,
+    action: (orderId: number, proof: string) => Promise<{ data: CommerceOrder }>,
     okMessage: string,
   ) {
     if (!order) return;
+    if (ownerPassword.length === 0) {
+      setError("Password OWNER wajib diisi.");
+      return;
+    }
+    const proof = ownerPassword;
     setError("");
     setSuccess("");
     setBusy(true);
     try {
-      const response = await action(order.id);
+      const response = await action(order.id, proof);
       setOrder(response.data);
       setSuccess(okMessage);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Transisi status gagal.");
     } finally {
+      setOwnerPassword("");
       setBusy(false);
     }
   }
@@ -256,11 +263,23 @@ export default function AdminOrderDetailPage({
                   <span className="panelMeta">OWNER only</span>
                 </div>
 
+                <div className="adminForm adminFormDense">
+                  <label htmlFor="owner-password">Password OWNER saat ini</label>
+                  <input
+                    id="owner-password"
+                    type="password"
+                    value={ownerPassword}
+                    onChange={(e) => setOwnerPassword(e.target.value)}
+                    autoComplete="current-password"
+                    disabled={busy}
+                  />
+                </div>
+
                 {order.status === "DRAFT" && (
                   <div className="botActions">
                     <button
                       type="button"
-                      disabled={busy}
+                      disabled={busy || ownerPassword.length === 0}
                       onClick={() =>
                         runTransition(
                           submitOrder,
@@ -281,7 +300,7 @@ export default function AdminOrderDetailPage({
                   <button
                     type="button"
                     className="dangerButton"
-                    disabled={busy}
+                    disabled={busy || ownerPassword.length === 0}
                     onClick={() =>
                       runTransition(cancelOrder, "Order dibatalkan.")
                     }

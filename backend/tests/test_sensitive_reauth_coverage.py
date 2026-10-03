@@ -369,6 +369,99 @@ COVERED_MUTATIONS = (
             "confirmation": "VCS",
         },
     ),
+    # === Catalog manage (AUTH-010 remainder) ===
+    (
+        "POST",
+        "/api/v1/catalog/manage/products",
+        {"slug": "reauth-product", "name": "Reauth Product"},
+    ),
+    (
+        "PATCH",
+        "/api/v1/catalog/manage/products/4242",
+        {"name": "Reauth Product v2"},
+    ),
+    (
+        "POST",
+        "/api/v1/catalog/manage/products/4242/lifecycle",
+        {"is_active": False},
+    ),
+    (
+        "POST",
+        "/api/v1/catalog/manage/plans",
+        {
+            "product_id": 4242,
+            "code": "REAUTH",
+            "slug": "reauth",
+            "name": "Reauth Plan",
+        },
+    ),
+    (
+        "PATCH",
+        "/api/v1/catalog/manage/plans/4242",
+        {"name": "Reauth Plan v2"},
+    ),
+    (
+        "POST",
+        "/api/v1/catalog/manage/plans/4242/lifecycle",
+        {"is_active": False},
+    ),
+    (
+        "POST",
+        "/api/v1/catalog/manage/capabilities",
+        {"key": "reauth_cap", "name": "Reauth Cap", "category": "general"},
+    ),
+    (
+        "PATCH",
+        "/api/v1/catalog/manage/capabilities/4242",
+        {"name": "Reauth Cap v2"},
+    ),
+    (
+        "POST",
+        "/api/v1/catalog/manage/capabilities/4242/lifecycle",
+        {"is_active": False},
+    ),
+    (
+        "POST",
+        "/api/v1/catalog/manage/plans/4242/capabilities",
+        {"capability_id": 4242},
+    ),
+    (
+        "PATCH",
+        "/api/v1/catalog/manage/plans/4242/capabilities/4243",
+        {"enabled": False},
+    ),
+    (
+        "POST",
+        "/api/v1/catalog/manage/offers",
+        {
+            "plan_id": 4242,
+            "slug": "reauth-offer",
+            "name": "Reauth Offer",
+            "offer_type": "rental",
+            "duration_days": 30,
+        },
+    ),
+    (
+        "PATCH",
+        "/api/v1/catalog/manage/offers/4242",
+        {"name": "Reauth Offer v2"},
+    ),
+    (
+        "POST",
+        "/api/v1/catalog/manage/offers/4242/lifecycle",
+        {"is_active": False},
+    ),
+    # === Commerce order transitions (AUTH-010 remainder) ===
+    (
+        "POST",
+        "/api/v1/commerce/orders/4242/submit",
+        {},
+    ),
+    (
+        "POST",
+        "/api/v1/commerce/orders/4242/cancel",
+        {},
+    ),
 )
 
 
@@ -578,3 +671,216 @@ def test_covered_password_is_never_persisted_or_audited(covered_env):
 
     assert WRONG_PASSWORD not in persisted
     assert OWNER_PASSWORD not in persisted
+
+
+def _seed_catalog_for_reauth(db) -> tuple[int, int, int, int]:
+    from app.models import Capability, Product, ProductOffer, ProductPlan
+
+    product = Product(slug="reauth-seed", name="Reauth Seed", description=None)
+    db.add(product)
+    db.flush()
+    plan = ProductPlan(
+        product_id=product.id,
+        code="REAUTH",
+        slug="reauth",
+        name="Reauth Plan",
+        description=None,
+        sort_order=0,
+    )
+    db.add(plan)
+    db.flush()
+    capability = Capability(
+        key="reauth_seed_cap", name="Reauth Seed", category="general"
+    )
+    db.add(capability)
+    db.flush()
+    offer = ProductOffer(
+        plan_id=plan.id,
+        slug="reauth-seed-offer",
+        name="Reauth Seed Offer",
+        offer_type="rental",
+        duration_days=30,
+    )
+    db.add(offer)
+    db.commit()
+    return product.id, plan.id, capability.id, offer.id
+
+
+def _seed_order_for_reauth(db) -> int:
+    from app.models import (
+        Capability,
+        CommerceOrder,
+        CommerceOrderItem,
+        Customer,
+        Product,
+        ProductOffer,
+        ProductPlan,
+    )
+
+    customer = Customer(telegram_user_id=7666099001)
+    db.add(customer)
+    db.flush()
+    product = Product(slug="reauth-order", name="Reauth Order", description=None)
+    db.add(product)
+    db.flush()
+    plan = ProductPlan(
+        product_id=product.id,
+        code="REAUTH",
+        slug="reauth",
+        name="Reauth Plan",
+        description=None,
+        sort_order=0,
+    )
+    db.add(plan)
+    db.flush()
+    offer = ProductOffer(
+        plan_id=plan.id,
+        slug="reauth-order-offer",
+        name="Reauth Offer",
+        offer_type="rental",
+        duration_days=30,
+    )
+    db.add(offer)
+    db.flush()
+    order = CommerceOrder(
+        order_reference="ORD-REAUTH-SEED-1",
+        customer_id=customer.id,
+        status="DRAFT",
+        currency="IDR",
+        subtotal_amount=50000,
+        total_amount=50000,
+        request_id="reauth-seed-1",
+    )
+    db.add(order)
+    db.flush()
+    db.add(
+        CommerceOrderItem(
+            order_id=order.id,
+            product_id=product.id,
+            plan_id=plan.id,
+            offer_id=offer.id,
+            product_slug=product.slug,
+            plan_slug=plan.slug,
+            offer_slug=offer.slug,
+            product_name=product.name,
+            plan_name=plan.name,
+            offer_name=offer.name,
+            offer_type="rental",
+            duration_days=30,
+            quantity=1,
+            unit_amount=50000,
+            line_total=50000,
+        )
+    )
+    db.commit()
+    return order.id
+
+
+def test_catalog_wrong_password_response_does_not_reveal_target_existence(
+    covered_env,
+):
+    client, db, _, _ = covered_env
+    product_id, _, _, _ = _seed_catalog_for_reauth(db)
+
+    on_existing = client.patch(
+        f"/api/v1/catalog/manage/products/{product_id}",
+        json={"name": "Probe Renamed", "owner_password": WRONG_PASSWORD},
+    )
+    on_missing = client.patch(
+        "/api/v1/catalog/manage/products/987654",
+        json={"name": "Probe Renamed", "owner_password": WRONG_PASSWORD},
+    )
+
+    assert on_existing.status_code == 403
+    assert on_missing.status_code == 403
+    assert on_existing.json() == on_missing.json()
+    assert on_existing.json()["detail"] == "Konfirmasi password OWNER gagal."
+
+
+def test_commerce_wrong_password_response_does_not_reveal_target_existence(
+    covered_env,
+):
+    client, db, _, _ = covered_env
+    order_id = _seed_order_for_reauth(db)
+
+    on_existing = client.post(
+        f"/api/v1/commerce/orders/{order_id}/submit",
+        json={"owner_password": WRONG_PASSWORD},
+    )
+    on_missing = client.post(
+        "/api/v1/commerce/orders/987654/submit",
+        json={"owner_password": WRONG_PASSWORD},
+    )
+
+    assert on_existing.status_code == 403
+    assert on_missing.status_code == 403
+    assert on_existing.json() == on_missing.json()
+    assert on_existing.json()["detail"] == "Konfirmasi password OWNER gagal."
+
+
+def test_correct_password_unlocks_catalog_and_order_mutations(covered_env):
+    client, db, _, _ = covered_env
+    from app.models import Product
+
+    created = client.post(
+        "/api/v1/catalog/manage/products",
+        json={
+            "slug": "reauth-unlock",
+            "name": "Reauth Unlock",
+            "owner_password": OWNER_PASSWORD,
+        },
+    )
+    assert created.status_code == 201, created.text
+    product_id = created.json()["data"]["id"]
+
+    renamed = client.patch(
+        f"/api/v1/catalog/manage/products/{product_id}",
+        json={"name": "Reauth Unlock v2", "owner_password": OWNER_PASSWORD},
+    )
+    assert renamed.status_code == 200, renamed.text
+    assert renamed.json()["data"]["name"] == "Reauth Unlock v2"
+    assert (
+        db.scalar(select(Product).where(Product.id == product_id)).name
+        == "Reauth Unlock v2"
+    )
+
+    order_id = _seed_order_for_reauth(db)
+    submitted = client.post(
+        f"/api/v1/commerce/orders/{order_id}/submit",
+        json={"owner_password": OWNER_PASSWORD},
+    )
+    assert submitted.status_code == 200, submitted.text
+    assert submitted.json()["data"]["status"] == "AWAITING_PAYMENT"
+
+    cancelled = client.post(
+        f"/api/v1/commerce/orders/{order_id}/cancel",
+        json={"owner_password": OWNER_PASSWORD},
+    )
+    assert cancelled.status_code == 200, cancelled.text
+    assert cancelled.json()["data"]["status"] == "CANCELLED"
+
+
+def test_catalog_service_never_receives_owner_password(covered_env, monkeypatch):
+    client, db, _, _ = covered_env
+    from app.services import catalog_manage_service
+
+    seen: list[dict] = []
+    original = catalog_manage_service.create_product
+
+    def spy(db, *, owner, payload):
+        seen.append(payload.model_dump())
+        return original(db, owner=owner, payload=payload)
+
+    monkeypatch.setattr(catalog_manage_service, "create_product", spy)
+    response = client.post(
+        "/api/v1/catalog/manage/products",
+        json={
+            "slug": "reauth-nosecret",
+            "name": "Reauth Nosecret",
+            "owner_password": OWNER_PASSWORD,
+        },
+    )
+    assert response.status_code == 201, response.text
+    assert seen and "owner_password" not in seen[0]
+    assert OWNER_PASSWORD not in str(seen[0])
+    assert WRONG_PASSWORD not in str(seen[0])

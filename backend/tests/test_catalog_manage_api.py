@@ -13,10 +13,12 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
+from app.auth.password import hash_password
 from app.auth.session import get_current_admin
 from app.db.session import get_db
 from app.main import app
 from app.models import (
+    AdminLoginAttempt,
     AdminRole,
     AdminUser,
     AuditLog,
@@ -43,6 +45,7 @@ def make_session() -> Session:
         PlanCapability,
         ProductOffer,
         AdminUser,
+        AdminLoginAttempt,
         AuditLog,
     ):
         table = model.__table__.to_metadata(metadata)
@@ -54,13 +57,20 @@ def make_session() -> Session:
     return Session(engine)
 
 
+OWNER_PASSWORD = "SyntheticCatalogOwner12345!"
+
+
 OWNER = AdminUser(
     id=2001,
     username="catalog-owner",
-    password_hash="fake",
+    password_hash=hash_password(OWNER_PASSWORD),
     role=AdminRole.OWNER,
     is_active=True,
 )
+
+
+def auth_json(payload: dict) -> dict:
+    return {**payload, "owner_password": OWNER_PASSWORD}
 ADMIN = AdminUser(
     id=2002,
     username="catalog-admin",
@@ -106,11 +116,11 @@ def test_owner_can_create_and_update_product() -> None:
         try:
             created = client.post(
                 "/api/v1/catalog/manage/products",
-                json={
+                json=auth_json({
                     "slug": "qa-widget",
                     "name": "QA Widget",
                     "description": "Widget for QA",
-                },
+                }),
             )
             assert created.status_code == 201
             assert created.json()["data"]["slug"] == "qa-widget"
@@ -119,7 +129,7 @@ def test_owner_can_create_and_update_product() -> None:
 
             updated = client.patch(
                 f"/api/v1/catalog/manage/products/{product_id}",
-                json={"name": "QA Widget v2"},
+                json=auth_json({"name": "QA Widget v2"}),
             )
             assert updated.status_code == 200
             assert updated.json()["data"]["name"] == "QA Widget v2"
@@ -135,13 +145,13 @@ def test_product_slug_conflict_returns_409() -> None:
         try:
             first = client.post(
                 "/api/v1/catalog/manage/products",
-                json={"slug": "dup-slug", "name": "First"},
+                json=auth_json({"slug": "dup-slug", "name": "First"}),
             )
             assert first.status_code == 201
 
             second = client.post(
                 "/api/v1/catalog/manage/products",
-                json={"slug": "dup-slug", "name": "Second"},
+                json=auth_json({"slug": "dup-slug", "name": "Second"}),
             )
             assert second.status_code == 409
         finally:
@@ -154,7 +164,7 @@ def test_product_deactivate_hides_from_public_and_reactivate_restores() -> None:
         try:
             created = client.post(
                 "/api/v1/catalog/manage/products",
-                json={"slug": "toggle-me", "name": "Toggle Me"},
+                json=auth_json({"slug": "toggle-me", "name": "Toggle Me"}),
             )
             product_id = created.json()["data"]["id"]
 
@@ -165,7 +175,7 @@ def test_product_deactivate_hides_from_public_and_reactivate_restores() -> None:
 
             deactivated = client.post(
                 f"/api/v1/catalog/manage/products/{product_id}/lifecycle",
-                json={"is_active": False},
+                json=auth_json({"is_active": False}),
             )
             assert deactivated.status_code == 200
             assert deactivated.json()["data"]["is_active"] is False
@@ -178,7 +188,7 @@ def test_product_deactivate_hides_from_public_and_reactivate_restores() -> None:
 
             reactivated = client.post(
                 f"/api/v1/catalog/manage/products/{product_id}/lifecycle",
-                json={"is_active": True},
+                json=auth_json({"is_active": True}),
             )
             assert reactivated.json()["data"]["is_active"] is True
 
@@ -193,7 +203,7 @@ def test_admin_can_read_but_cannot_mutate_product() -> None:
         try:
             created = owner_client.post(
                 "/api/v1/catalog/manage/products",
-                json={"slug": "readable", "name": "Readable"},
+                json=auth_json({"slug": "readable", "name": "Readable"}),
             )
             assert created.status_code == 201
         finally:
@@ -210,7 +220,7 @@ def test_admin_can_read_but_cannot_mutate_product() -> None:
 
             denied = admin_client.post(
                 "/api/v1/catalog/manage/products",
-                json={"slug": "nope", "name": "Nope"},
+                json=auth_json({"slug": "nope", "name": "Nope"}),
             )
             assert denied.status_code == 403
         finally:
@@ -233,16 +243,16 @@ def test_product_mutations_are_audited() -> None:
         try:
             created = client.post(
                 "/api/v1/catalog/manage/products",
-                json={"slug": "audited", "name": "Audited"},
+                json=auth_json({"slug": "audited", "name": "Audited"}),
             )
             product_id = created.json()["data"]["id"]
             client.patch(
                 f"/api/v1/catalog/manage/products/{product_id}",
-                json={"name": "Audited v2"},
+                json=auth_json({"name": "Audited v2"}),
             )
             client.post(
                 f"/api/v1/catalog/manage/products/{product_id}/lifecycle",
-                json={"is_active": False},
+                json=auth_json({"is_active": False}),
             )
 
             actions = [
@@ -267,7 +277,7 @@ def test_product_mutations_are_audited() -> None:
 def _create_product(client: TestClient, slug: str = "plan-parent") -> int:
     response = client.post(
         "/api/v1/catalog/manage/products",
-        json={"slug": slug, "name": slug},
+        json=auth_json({"slug": slug, "name": slug}),
     )
     assert response.status_code == 201
     return response.json()["data"]["id"]
@@ -281,20 +291,20 @@ def test_plan_create_update_sort_and_lifecycle() -> None:
 
             created = client.post(
                 "/api/v1/catalog/manage/plans",
-                json={
+                json=auth_json({
                     "product_id": product_id,
                     "code": "STARTER",
                     "slug": "starter",
                     "name": "Starter",
                     "sort_order": 5,
-                },
+                }),
             )
             assert created.status_code == 201
             plan_id = created.json()["data"]["id"]
 
             updated = client.patch(
                 f"/api/v1/catalog/manage/plans/{plan_id}",
-                json={"name": "Starter Plus", "sort_order": 1},
+                json=auth_json({"name": "Starter Plus", "sort_order": 1}),
             )
             assert updated.status_code == 200
             assert updated.json()["data"]["sort_order"] == 1
@@ -304,13 +314,13 @@ def test_plan_create_update_sort_and_lifecycle() -> None:
 
             deactivated = client.post(
                 f"/api/v1/catalog/manage/plans/{plan_id}/lifecycle",
-                json={"is_active": False},
+                json=auth_json({"is_active": False}),
             )
             assert deactivated.json()["data"]["is_active"] is False
 
             reactivated = client.post(
                 f"/api/v1/catalog/manage/plans/{plan_id}/lifecycle",
-                json={"is_active": True},
+                json=auth_json({"is_active": True}),
             )
             assert reactivated.json()["data"]["is_active"] is True
             assert reactivated.json()["data"]["changed"] is True
@@ -324,12 +334,12 @@ def test_plan_create_rejects_unknown_product() -> None:
         try:
             response = client.post(
                 "/api/v1/catalog/manage/plans",
-                json={
+                json=auth_json({
                     "product_id": 999999,
                     "code": "GHOST",
                     "slug": "ghost",
                     "name": "Ghost",
-                },
+                }),
             )
             assert response.status_code == 404
         finally:
@@ -343,12 +353,12 @@ def test_inactive_plan_excluded_from_public_detail() -> None:
             product_id = _create_product(client, slug="plan-visibility")
             created = client.post(
                 "/api/v1/catalog/manage/plans",
-                json={
+                json=auth_json({
                     "product_id": product_id,
                     "code": "HIDDEN",
                     "slug": "hidden",
                     "name": "Hidden",
-                },
+                }),
             )
             plan_id = created.json()["data"]["id"]
 
@@ -359,14 +369,14 @@ def test_inactive_plan_excluded_from_public_detail() -> None:
 
             client.post(
                 f"/api/v1/catalog/manage/plans/{plan_id}/lifecycle",
-                json={"is_active": False},
+                json=auth_json({"is_active": False}),
             )
             detail = client.get("/api/v1/catalog/products/plan-visibility")
             assert detail.json()["data"]["plans"] == []
 
             client.post(
                 f"/api/v1/catalog/manage/plans/{plan_id}/lifecycle",
-                json={"is_active": True},
+                json=auth_json({"is_active": True}),
             )
             detail = client.get("/api/v1/catalog/products/plan-visibility")
             assert [plan["code"] for plan in detail.json()["data"]["plans"]] == [
@@ -382,12 +392,12 @@ def test_inactive_plan_excluded_from_public_detail() -> None:
 def _create_plan(client: TestClient, product_id: int, code: str = "CAP") -> int:
     response = client.post(
         "/api/v1/catalog/manage/plans",
-        json={
+        json=auth_json({
             "product_id": product_id,
             "code": code,
             "slug": code.lower(),
             "name": code,
-        },
+        }),
     )
     assert response.status_code == 201
     return response.json()["data"]["id"]
@@ -402,25 +412,25 @@ def test_capability_crud_assignment_and_public_filtering() -> None:
 
             created = client.post(
                 "/api/v1/catalog/manage/capabilities",
-                json={
+                json=auth_json({
                     "key": "qa_feature",
                     "name": "QA Feature",
                     "category": "general",
-                },
+                }),
             )
             assert created.status_code == 201
             capability_id = created.json()["data"]["id"]
 
             updated = client.patch(
                 f"/api/v1/catalog/manage/capabilities/{capability_id}",
-                json={"name": "QA Feature v2", "is_customer_facing": False},
+                json=auth_json({"name": "QA Feature v2", "is_customer_facing": False}),
             )
             assert updated.json()["data"]["name"] == "QA Feature v2"
             assert updated.json()["data"]["key"] == "qa_feature"
 
             assigned = client.post(
                 f"/api/v1/catalog/manage/plans/{plan_id}/capabilities",
-                json={"capability_id": capability_id},
+                json=auth_json({"capability_id": capability_id}),
             )
             assert assigned.status_code == 200
             assert assigned.json()["data"]["enabled"] is True
@@ -428,7 +438,7 @@ def test_capability_crud_assignment_and_public_filtering() -> None:
             # Duplicate assignment is idempotent.
             again = client.post(
                 f"/api/v1/catalog/manage/plans/{plan_id}/capabilities",
-                json={"capability_id": capability_id},
+                json=auth_json({"capability_id": capability_id}),
             )
             assert again.status_code == 200
             assert again.json()["data"]["changed"] is False
@@ -439,7 +449,7 @@ def test_capability_crud_assignment_and_public_filtering() -> None:
 
             client.patch(
                 f"/api/v1/catalog/manage/capabilities/{capability_id}",
-                json={"is_customer_facing": True},
+                json=auth_json({"is_customer_facing": True}),
             )
             detail = client.get("/api/v1/catalog/products/cap-product")
             assert [cap["key"] for cap in detail.json()["data"]["plans"][0]["capabilities"]] == [
@@ -449,7 +459,7 @@ def test_capability_crud_assignment_and_public_filtering() -> None:
             # Disabled assignment excluded from public detail.
             disabled = client.patch(
                 f"/api/v1/catalog/manage/plans/{plan_id}/capabilities/{capability_id}",
-                json={"enabled": False},
+                json=auth_json({"enabled": False}),
             )
             assert disabled.json()["data"]["enabled"] is False
             detail = client.get("/api/v1/catalog/products/cap-product")
@@ -464,12 +474,12 @@ def test_capability_key_conflict_returns_409() -> None:
         try:
             first = client.post(
                 "/api/v1/catalog/manage/capabilities",
-                json={"key": "dup_key", "name": "A", "category": "general"},
+                json=auth_json({"key": "dup_key", "name": "A", "category": "general"}),
             )
             assert first.status_code == 201
             second = client.post(
                 "/api/v1/catalog/manage/capabilities",
-                json={"key": "dup_key", "name": "B", "category": "general"},
+                json=auth_json({"key": "dup_key", "name": "B", "category": "general"}),
             )
             assert second.status_code == 409
         finally:
@@ -484,16 +494,16 @@ def test_capability_mutations_are_audited() -> None:
             plan_id = _create_plan(client, product_id, code="AUD")
             created = client.post(
                 "/api/v1/catalog/manage/capabilities",
-                json={"key": "audit_cap", "name": "Audit", "category": "general"},
+                json=auth_json({"key": "audit_cap", "name": "Audit", "category": "general"}),
             )
             capability_id = created.json()["data"]["id"]
             client.post(
                 f"/api/v1/catalog/manage/plans/{plan_id}/capabilities",
-                json={"capability_id": capability_id},
+                json=auth_json({"capability_id": capability_id}),
             )
             client.patch(
                 f"/api/v1/catalog/manage/plans/{plan_id}/capabilities/{capability_id}",
-                json={"enabled": False},
+                json=auth_json({"enabled": False}),
             )
 
             actions = [
@@ -523,20 +533,20 @@ def test_offer_crud_lifecycle_and_public_filtering() -> None:
 
             created = client.post(
                 "/api/v1/catalog/manage/offers",
-                json={
+                json=auth_json({
                     "plan_id": plan_id,
                     "slug": "offer-product-rental",
                     "name": "Rental",
                     "offer_type": "rental",
                     "duration_days": 30,
-                },
+                }),
             )
             assert created.status_code == 201
             offer_id = created.json()["data"]["id"]
 
             updated = client.patch(
                 f"/api/v1/catalog/manage/offers/{offer_id}",
-                json={"name": "Rental Bulanan"},
+                json=auth_json({"name": "Rental Bulanan"}),
             )
             assert updated.json()["data"]["name"] == "Rental Bulanan"
             assert updated.json()["data"]["slug"] == "offer-product-rental"
@@ -548,14 +558,14 @@ def test_offer_crud_lifecycle_and_public_filtering() -> None:
 
             client.post(
                 f"/api/v1/catalog/manage/offers/{offer_id}/lifecycle",
-                json={"is_active": False},
+                json=auth_json({"is_active": False}),
             )
             detail = client.get("/api/v1/catalog/products/offer-product")
             assert detail.json()["data"]["plans"][0]["offers"] == []
 
             client.post(
                 f"/api/v1/catalog/manage/offers/{offer_id}/lifecycle",
-                json={"is_active": True},
+                json=auth_json({"is_active": True}),
             )
             detail = client.get("/api/v1/catalog/products/offer-product")
             assert [offer["slug"] for offer in detail.json()["data"]["plans"][0]["offers"]] == [
@@ -571,13 +581,13 @@ def test_offer_create_rejects_unknown_plan_and_bad_duration() -> None:
         try:
             missing = client.post(
                 "/api/v1/catalog/manage/offers",
-                json={
+                json=auth_json({
                     "plan_id": 999999,
                     "slug": "ghost-offer",
                     "name": "Ghost",
                     "offer_type": "rental",
                     "duration_days": 30,
-                },
+                }),
             )
             assert missing.status_code == 404
 
@@ -585,13 +595,13 @@ def test_offer_create_rejects_unknown_plan_and_bad_duration() -> None:
             plan_id = _create_plan(client, product_id, code="DUR")
             bad = client.post(
                 "/api/v1/catalog/manage/offers",
-                json={
+                json=auth_json({
                     "plan_id": plan_id,
                     "slug": "bad-duration",
                     "name": "Bad",
                     "offer_type": "rental",
                     "duration_days": 0,
-                },
+                }),
             )
             assert bad.status_code == 422
         finally:

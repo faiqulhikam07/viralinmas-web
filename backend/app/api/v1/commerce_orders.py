@@ -1,7 +1,8 @@
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy.orm import Session
 
 from app.auth.rbac import require_admin_or_owner, require_owner
+from app.auth.reauth import require_fresh_owner_password
 from app.db.session import get_db
 from app.models import AdminUser, CommerceOrderStatus, Customer
 from app.schemas.common import ApiResponse
@@ -11,6 +12,7 @@ from app.schemas.commerce_order import (
     OrderCustomerSummary,
     OrderData,
     OrderItemData,
+    OrderTransitionRequest,
 )
 from app.services import commerce_order_service as service
 from app.services.commerce_order_service import (
@@ -144,9 +146,17 @@ def create_order(
 )
 def submit_order(
     order_id: int,
+    payload: OrderTransitionRequest,
+    request: Request,
     db: Session = Depends(get_db),
     owner: AdminUser = Depends(require_owner),
 ):
+    require_fresh_owner_password(
+        db=db,
+        owner=owner,
+        owner_password=payload.owner_password,
+        request=request,
+    )
     order = service.get_order(db, order_id)
     if order is None:
         raise HTTPException(status_code=404, detail="Order tidak ditemukan.")
@@ -163,9 +173,17 @@ def submit_order(
 )
 def cancel_order(
     order_id: int,
+    payload: OrderTransitionRequest,
+    request: Request,
     db: Session = Depends(get_db),
     owner: AdminUser = Depends(require_owner),
 ):
+    require_fresh_owner_password(
+        db=db,
+        owner=owner,
+        owner_password=payload.owner_password,
+        request=request,
+    )
     order = service.get_order(db, order_id)
     if order is None:
         raise HTTPException(status_code=404, detail="Order tidak ditemukan.")

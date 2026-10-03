@@ -40,6 +40,7 @@ export default function AdminPlansPage() {
 
   const [assignPlan, setAssignPlan] = useState("");
   const [assignCap, setAssignCap] = useState("");
+  const [ownerPassword, setOwnerPassword] = useState("");
 
   const isOwner = user?.role === "OWNER";
 
@@ -87,17 +88,23 @@ export default function AdminPlansPage() {
     };
   }, [router]);
 
-  async function run(action: () => Promise<void>, okMessage: string) {
+  async function run(action: (proof: string) => Promise<void>, okMessage: string) {
+    if (ownerPassword.length === 0) {
+      setError("Password OWNER wajib diisi.");
+      return;
+    }
+    const proof = ownerPassword;
     setError("");
     setSuccess("");
     setBusy(true);
     try {
-      await action();
+      await action(proof);
       await loadAll();
       setSuccess(okMessage);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Operasi gagal.");
     } finally {
+      setOwnerPassword("");
       setBusy(false);
     }
   }
@@ -105,22 +112,29 @@ export default function AdminPlansPage() {
   async function submitCapability(e: FormEvent) {
     e.preventDefault();
     await run(
-      async () => {
+      async (proof) => {
         if (editingCap) {
-          await updateManageCapability(editingCap.id, {
-            name: capName.trim(),
-            category: capCategory.trim(),
-            availability: capAvailability as "available" | "planned" | "internal",
-            is_customer_facing: capFacing === "yes",
-          });
+          await updateManageCapability(
+            editingCap.id,
+            {
+              name: capName.trim(),
+              category: capCategory.trim(),
+              availability: capAvailability as "available" | "planned" | "internal",
+              is_customer_facing: capFacing === "yes",
+            },
+            proof,
+          );
         } else {
-          await createManageCapability({
-            key: capKey.trim(),
-            name: capName.trim(),
-            category: capCategory.trim(),
-            availability: capAvailability as "available" | "planned" | "internal",
-            is_customer_facing: capFacing === "yes",
-          });
+          await createManageCapability(
+            {
+              key: capKey.trim(),
+              name: capName.trim(),
+              category: capCategory.trim(),
+              availability: capAvailability as "available" | "planned" | "internal",
+              is_customer_facing: capFacing === "yes",
+            },
+            proof,
+          );
         }
         setCapKey("");
         setCapName("");
@@ -151,8 +165,8 @@ export default function AdminPlansPage() {
       return;
     }
     await run(
-      async () => {
-        await assignCapabilityToPlan(planId, { capability_id: capabilityId });
+      async (proof) => {
+        await assignCapabilityToPlan(planId, { capability_id: capabilityId }, proof);
         setAssignPlan("");
         setAssignCap("");
       },
@@ -255,11 +269,11 @@ export default function AdminPlansPage() {
                   <button
                     type="button"
                     className="secondaryButton smallButton"
-                    disabled={busy}
+                    disabled={busy || ownerPassword.length === 0}
                     onClick={() =>
                       run(
-                        async () => {
-                          await changeCapabilityLifecycle(cap.id, !cap.is_active);
+                        async (proof) => {
+                          await changeCapabilityLifecycle(cap.id, !cap.is_active, proof);
                         },
                         "Status capability diubah.",
                       )
@@ -332,7 +346,16 @@ export default function AdminPlansPage() {
                 ]}
               />
             </label>
-            <button type="submit" disabled={busy}>
+            <label htmlFor="cap-owner-password">Password OWNER saat ini</label>
+            <input
+              id="cap-owner-password"
+              type="password"
+              value={ownerPassword}
+              onChange={(e) => setOwnerPassword(e.target.value)}
+              autoComplete="current-password"
+              disabled={busy}
+            />
+            <button type="submit" disabled={busy || ownerPassword.length === 0}>
               {editingCap ? "Simpan Capability" : "Buat Capability"}
             </button>
             {editingCap && (
@@ -389,7 +412,16 @@ export default function AdminPlansPage() {
                 ]}
               />
             </label>
-            <button type="submit" disabled={busy}>
+            <label htmlFor="assign-owner-password">Password OWNER saat ini</label>
+            <input
+              id="assign-owner-password"
+              type="password"
+              value={ownerPassword}
+              onChange={(e) => setOwnerPassword(e.target.value)}
+              autoComplete="current-password"
+              disabled={busy}
+            />
+            <button type="submit" disabled={busy || ownerPassword.length === 0}>
               Assign
             </button>
           </form>

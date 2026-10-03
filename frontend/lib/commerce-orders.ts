@@ -119,14 +119,16 @@ export const createOrder = (payload: {
     { method: "POST", body: JSON.stringify(payload) },
   );
 
-export const submitOrder = (id: number) =>
+export const submitOrder = (id: number, ownerPassword: string) =>
   orderRequest<CommerceOrder>(`/commerce/orders/${id}/submit`, {
     method: "POST",
+    body: JSON.stringify({ owner_password: ownerPassword }),
   });
 
-export const cancelOrder = (id: number) =>
+export const cancelOrder = (id: number, ownerPassword: string) =>
   orderRequest<CommerceOrder>(`/commerce/orders/${id}/cancel`, {
     method: "POST",
+    body: JSON.stringify({ owner_password: ownerPassword }),
   });
 
 export function rupiah(value: number | null | undefined): string {
