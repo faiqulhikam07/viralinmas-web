@@ -8,10 +8,26 @@ export type ApiResponse<T> = {
   meta: Record<string, unknown>;
 };
 
+export type AdminPermissionValue =
+  | "audit.read"
+  | "bots.read"
+  | "customers.read"
+  | "dashboard.read"
+  | "analytics.read"
+  | "operations.read"
+  | "payment.read"
+  | "commerce.read"
+  | "catalog.read"
+  | "bot_definitions.read"
+  | "bot_instances.read"
+  | "support.read"
+  | "transactions.read";
+
 export type AuthUser = {
   id: number;
   username: string;
   role: "OWNER" | "ADMIN";
+  permissions: AdminPermissionValue[];
 };
 
 export type HealthData = {

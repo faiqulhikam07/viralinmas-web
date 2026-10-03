@@ -3,6 +3,8 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel, Field
 
+from app.schemas.admin import AdminPermissionValue
+
 
 class LoginRequest(BaseModel):
     username: str = Field(min_length=1, max_length=100)
@@ -13,6 +15,7 @@ class AuthUser(BaseModel):
     id: int
     username: str
     role: Literal["OWNER", "ADMIN"]
+    permissions: list[AdminPermissionValue] = Field(default_factory=list)
 
 
 class LoginData(BaseModel):
