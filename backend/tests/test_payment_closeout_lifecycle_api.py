@@ -1,4 +1,4 @@
-"""B14 — package/channel lifecycle API tests under V1 policy."""
+"""B14 â€” package/channel lifecycle API tests under V1 policy."""
 
 import httpx
 import pytest
@@ -9,10 +9,12 @@ from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 from unittest.mock import Mock
 
+from app.auth.password import hash_password
 from app.auth.rbac import require_owner
 from app.db.session import get_db
 from app.main import app
 from app.models import (
+    AdminLoginAttempt,
     AdminRole,
     AdminUser,
     AuditLog,
@@ -35,6 +37,7 @@ from app.models import (
 
 MODELS = (
     AdminUser,
+    AdminLoginAttempt,
     AuditLog,
     BroadcastJob,
     ManualClaim,
@@ -75,7 +78,7 @@ def _create_test_env(monkeypatch):
     previous_overrides = app.dependency_overrides.copy()
     db = Session(engine, expire_on_commit=False)
     owner = AdminUser(
-        id=1, username="b14-owner", password_hash="fake",
+        id=1, username="b14-owner", password_hash=hash_password(OWNER_PASSWORD),
         role=AdminRole.OWNER, is_active=True,
     )
     admin = AdminUser(
@@ -102,6 +105,9 @@ def test_env(monkeypatch):
     client = TestClient(app, raise_server_exceptions=False)
     yield client, db, owner, admin
     app.dependency_overrides = previous_overrides
+
+
+OWNER_PASSWORD = "SyntheticCloseoutOwner12345!"
 
 
 def _make_package(db: Session) -> VipPackage:
@@ -153,7 +159,7 @@ def test_package_lifecycle_retire_reactivate_idempotent(test_env):
 
     response = client.post(
         f"/api/v1/payment/packages/{package.id}/lifecycle",
-        json={"retired": True, "reason": "B14 retire", "confirmation": "RETIRE"},
+        json={"owner_password": OWNER_PASSWORD, "retired": True, "reason": "B14 retire", "confirmation": "RETIRE"},
     )
     assert response.status_code == 200
     assert response.json()["data"]["retired"] is True
@@ -161,14 +167,14 @@ def test_package_lifecycle_retire_reactivate_idempotent(test_env):
 
     response = client.post(
         f"/api/v1/payment/packages/{package.id}/lifecycle",
-        json={"retired": True, "reason": "B14 retire", "confirmation": "RETIRE"},
+        json={"owner_password": OWNER_PASSWORD, "retired": True, "reason": "B14 retire", "confirmation": "RETIRE"},
     )
     assert response.status_code == 200
     assert response.json()["meta"]["changed"] is False
 
     response = client.post(
         f"/api/v1/payment/packages/{package.id}/lifecycle",
-        json={"retired": False, "reason": "B14 reactivate", "confirmation": "RETIRE"},
+        json={"owner_password": OWNER_PASSWORD, "retired": False, "reason": "B14 reactivate", "confirmation": "RETIRE"},
     )
     assert response.status_code == 200
     assert response.json()["data"]["retired"] is False
@@ -181,7 +187,7 @@ def test_package_lifecycle_wrong_confirmation_rejected(test_env):
     package = _make_package(db)
     response = client.post(
         f"/api/v1/payment/packages/{package.id}/lifecycle",
-        json={"retired": True, "reason": "B14 retire", "confirmation": "WRONG"},
+        json={"owner_password": OWNER_PASSWORD, "retired": True, "reason": "B14 retire", "confirmation": "WRONG"},
     )
     assert response.status_code == 422
 
@@ -190,7 +196,7 @@ def test_package_lifecycle_missing_returns_404(test_env):
     client, db, owner, admin = test_env
     response = client.post(
         "/api/v1/payment/packages/99999/lifecycle",
-        json={"retired": True, "reason": "B14 retire", "confirmation": "RETIRE"},
+        json={"owner_password": OWNER_PASSWORD, "retired": True, "reason": "B14 retire", "confirmation": "RETIRE"},
     )
     assert response.status_code == 404
 
@@ -216,7 +222,7 @@ def test_package_retire_with_in_flight_transaction_succeeds(test_env):
 
     response = client.post(
         f"/api/v1/payment/packages/{package.id}/lifecycle",
-        json={"retired": True, "reason": "B14 retire", "confirmation": "RETIRE"},
+        json={"owner_password": OWNER_PASSWORD, "retired": True, "reason": "B14 retire", "confirmation": "RETIRE"},
     )
     assert response.status_code == 200
     assert response.json()["data"]["retired"] is True
@@ -227,7 +233,7 @@ def test_package_generic_patch_visibility_rejected(test_env):
     package = _make_package(db)
     response = client.patch(
         f"/api/v1/payment/packages/{package.id}",
-        json={"is_visible": 0},
+        json={"owner_password": OWNER_PASSWORD, "is_visible": 0},
     )
     assert response.status_code == 409
     db.rollback()
@@ -243,11 +249,11 @@ def test_package_reactivate_malformed_rejected(test_env):
     db.commit()
     client.post(
         f"/api/v1/payment/packages/{package.id}/lifecycle",
-        json={"retired": True, "reason": "B14 retire", "confirmation": "RETIRE"},
+        json={"owner_password": OWNER_PASSWORD, "retired": True, "reason": "B14 retire", "confirmation": "RETIRE"},
     )
     response = client.post(
         f"/api/v1/payment/packages/{package.id}/lifecycle",
-        json={"retired": False, "reason": "B14 reactivate", "confirmation": "RETIRE"},
+        json={"owner_password": OWNER_PASSWORD, "retired": False, "reason": "B14 reactivate", "confirmation": "RETIRE"},
     )
     assert response.status_code == 409
 
@@ -260,7 +266,7 @@ def test_package_visible_patch_blank_name_rejected_state_unchanged(test_env):
 
     response = client.patch(
         f"/api/v1/payment/packages/{package_id}",
-        json={"nama": "   "},
+        json={"owner_password": OWNER_PASSWORD, "nama": "   "},
     )
     assert response.status_code == 409
     db.rollback()
@@ -271,7 +277,7 @@ def test_package_visible_patch_blank_name_rejected_state_unchanged(test_env):
 
     response = client.patch(
         f"/api/v1/payment/packages/{package_id}",
-        json={"link": None, "group_id": None},
+        json={"owner_password": OWNER_PASSWORD, "link": None, "group_id": None},
     )
     assert response.status_code == 409
     db.rollback()
@@ -289,7 +295,7 @@ def test_package_visible_patch_single_delivery_leg_allowed(test_env):
 
     response = client.patch(
         f"/api/v1/payment/packages/{package_id}",
-        json={"link": None},
+        json={"owner_password": OWNER_PASSWORD, "link": None},
     )
     assert response.status_code == 200
     db.rollback()
@@ -300,7 +306,7 @@ def test_package_visible_patch_single_delivery_leg_allowed(test_env):
 
     response = client.patch(
         f"/api/v1/payment/packages/{package_id}",
-        json={"group_id": None, "link": "https://t.me/b14api"},
+        json={"owner_password": OWNER_PASSWORD, "group_id": None, "link": "https://t.me/b14api"},
     )
     assert response.status_code == 200
     db.rollback()
@@ -311,7 +317,7 @@ def test_package_visible_patch_single_delivery_leg_allowed(test_env):
 
     response = client.patch(
         f"/api/v1/payment/packages/{package_id}",
-        json={"harga": 60000},
+        json={"owner_password": OWNER_PASSWORD, "harga": 60000},
     )
     assert response.status_code == 200
     db.rollback()
@@ -330,7 +336,7 @@ def test_package_visible_patch_admin_role_forbidden(test_env):
 
     response = client.patch(
         f"/api/v1/payment/packages/{package.id}",
-        json={"nama": "Admin Edit Attempt"},
+        json={"owner_password": OWNER_PASSWORD, "nama": "Admin Edit Attempt"},
     )
     assert response.status_code == 403
 
@@ -351,7 +357,7 @@ def test_package_delete_always_409(test_env):
     response = client.request(
         "DELETE",
         f"/api/v1/payment/packages/{package.id}",
-        json={"reason": "B14 delete attempt", "confirmation": "HAPUS"},
+        json={"owner_password": OWNER_PASSWORD, "reason": "B14 delete attempt", "confirmation": "HAPUS"},
     )
     assert response.status_code == 409
     assert "Hard delete dinonaktifkan" in response.json()["detail"]
@@ -367,7 +373,7 @@ def test_package_delete_unused_still_409(test_env):
     response = client.request(
         "DELETE",
         f"/api/v1/payment/packages/{package_id}",
-        json={"reason": "B14 unused delete", "confirmation": "HAPUS"},
+        json={"owner_password": OWNER_PASSWORD, "reason": "B14 unused delete", "confirmation": "HAPUS"},
     )
     assert response.status_code == 409
     db.rollback()
@@ -382,14 +388,14 @@ def test_package_lifecycle_admin_forbidden(test_env):
 
     response = client.post(
         f"/api/v1/payment/packages/{package.id}/lifecycle",
-        json={"retired": True, "reason": "B14 retire", "confirmation": "RETIRE"},
+        json={"owner_password": OWNER_PASSWORD, "retired": True, "reason": "B14 retire", "confirmation": "RETIRE"},
     )
     assert response.status_code == 401
 
     response = client.request(
         "DELETE",
         f"/api/v1/payment/packages/{package.id}",
-        json={"reason": "B14 delete attempt", "confirmation": "HAPUS"},
+        json={"owner_password": OWNER_PASSWORD, "reason": "B14 delete attempt", "confirmation": "HAPUS"},
     )
     assert response.status_code == 401
 
@@ -400,7 +406,7 @@ def test_channel_lifecycle_retire_reactivate(test_env):
 
     response = client.post(
         f"/api/v1/payment/channels/{channel.id}/lifecycle",
-        json={"retired": True, "reason": "B14 retire", "confirmation": "CHANNEL"},
+        json={"owner_password": OWNER_PASSWORD, "retired": True, "reason": "B14 retire", "confirmation": "CHANNEL"},
     )
     assert response.status_code == 200
     assert response.json()["data"]["retired"] is True
@@ -408,7 +414,7 @@ def test_channel_lifecycle_retire_reactivate(test_env):
 
     response = client.post(
         f"/api/v1/payment/channels/{channel.id}/lifecycle",
-        json={"retired": False, "reason": "B14 reactivate", "confirmation": "CHANNEL"},
+        json={"owner_password": OWNER_PASSWORD, "retired": False, "reason": "B14 reactivate", "confirmation": "CHANNEL"},
     )
     assert response.status_code == 200
     assert response.json()["data"]["retired"] is False
@@ -428,7 +434,7 @@ def test_channel_retire_blocked_with_bound_package(test_env):
 
     response = client.post(
         f"/api/v1/payment/channels/{channel.id}/lifecycle",
-        json={"retired": True, "reason": "B14 retire", "confirmation": "CHANNEL"},
+        json={"owner_password": OWNER_PASSWORD, "retired": True, "reason": "B14 retire", "confirmation": "CHANNEL"},
     )
     assert response.status_code == 409
 
@@ -441,7 +447,7 @@ def test_channel_delete_always_409(test_env):
     response = client.request(
         "DELETE",
         f"/api/v1/payment/channels/{channel_id}",
-        json={"reason": "B14 unused delete", "confirmation": "HAPUS"},
+        json={"owner_password": OWNER_PASSWORD, "reason": "B14 unused delete", "confirmation": "HAPUS"},
     )
     assert response.status_code == 409
     assert "Hard delete dinonaktifkan" in response.json()["detail"]
@@ -463,6 +469,7 @@ def test_channel_identity_change_blocked_with_binding(test_env):
     response = client.put(
         f"/api/v1/payment/channels/{channel.id}",
         json={
+            "owner_password": OWNER_PASSWORD,
             "name": channel.name, "purpose": "connected", "access_type": "private",
             "chat_id": -1006666666666, "username": None, "link": None,
             "reason": "unsafe identity change", "confirmation": "CHANNEL",
@@ -478,14 +485,14 @@ def test_channel_lifecycle_admin_forbidden(test_env):
 
     response = client.post(
         f"/api/v1/payment/channels/{channel.id}/lifecycle",
-        json={"retired": True, "reason": "B14 retire", "confirmation": "CHANNEL"},
+        json={"owner_password": OWNER_PASSWORD, "retired": True, "reason": "B14 retire", "confirmation": "CHANNEL"},
     )
     assert response.status_code == 401
 
     response = client.request(
         "DELETE",
         f"/api/v1/payment/channels/{channel.id}",
-        json={"reason": "B14 delete attempt", "confirmation": "HAPUS"},
+        json={"owner_password": OWNER_PASSWORD, "reason": "B14 delete attempt", "confirmation": "HAPUS"},
     )
     assert response.status_code == 401
 
@@ -502,14 +509,14 @@ def test_package_lifecycle_admin_role_forbidden(test_env):
 
     response = client.post(
         f"/api/v1/payment/packages/{package.id}/lifecycle",
-        json={"retired": True, "reason": "B14 retire", "confirmation": "RETIRE"},
+        json={"owner_password": OWNER_PASSWORD, "retired": True, "reason": "B14 retire", "confirmation": "RETIRE"},
     )
     assert response.status_code == 403
 
     response = client.request(
         "DELETE",
         f"/api/v1/payment/packages/{package.id}",
-        json={"reason": "B14 delete attempt", "confirmation": "HAPUS"},
+        json={"owner_password": OWNER_PASSWORD, "reason": "B14 delete attempt", "confirmation": "HAPUS"},
     )
     assert response.status_code == 403
 
@@ -528,7 +535,7 @@ def test_channel_lifecycle_admin_role_forbidden(test_env):
 
     response = client.post(
         f"/api/v1/payment/channels/{channel.id}/lifecycle",
-        json={"retired": True, "reason": "B14 retire", "confirmation": "CHANNEL"},
+        json={"owner_password": OWNER_PASSWORD, "retired": True, "reason": "B14 retire", "confirmation": "CHANNEL"},
     )
     assert response.status_code == 403
 

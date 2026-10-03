@@ -4,7 +4,10 @@ import pytest
 from pydantic import ValidationError
 
 from app.models import AdminRole, AdminUser, AuditLog, PaymentBotAdmin
-from app.schemas.payment_talent import PaymentTalentCreateRequest, PaymentTalentUpdateRequest
+from app.schemas.payment_talent import (
+    PaymentTalentCreatePayload,
+    PaymentTalentUpdatePayload,
+)
 from app.services.payment_talent_service import (
     PaymentTalentNotFoundError, get_payment_talent, update_payment_talent,
 )
@@ -29,13 +32,13 @@ class FakeDb:
 
 
 def test_talent_name_normalized():
-    payload = PaymentTalentCreateRequest(id=10, nama="  Nama  ", vs_enabled=True)
+    payload = PaymentTalentCreatePayload(id=10, nama="  Nama  ", vs_enabled=True)
     assert payload.nama == "Nama"
 
 
 def test_talent_id_must_be_positive():
     with pytest.raises(ValidationError):
-        PaymentTalentCreateRequest(id=0, nama="Nama", vs_enabled=True)
+        PaymentTalentCreatePayload(id=0, nama="Nama", vs_enabled=True)
 
 
 def test_get_missing_talent():
@@ -48,7 +51,7 @@ def test_update_talent_audited():
     row=talent(); db=FakeDb(row)
     updated, changed = update_payment_talent(
         db=db, owner=owner(), talent=row,
-        payload=PaymentTalentUpdateRequest(nama="Talent Baru", vs_enabled=False),
+        payload=PaymentTalentUpdatePayload(nama="Talent Baru", vs_enabled=False),
     )
     assert updated.nama == "Talent Baru"
     assert updated.vs_enabled is False

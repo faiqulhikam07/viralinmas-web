@@ -13,7 +13,7 @@ from app.models import (
     PaymentVsConfig,
 )
 from app.schemas.payment_vs_config import (
-    PaymentVsConfigUpdateRequest,
+    PaymentVsConfigUpdate,
 )
 from app.services.payment_vs_config_service import (
     PaymentVsConfigNotFoundError,
@@ -95,7 +95,7 @@ def test_vcs_confirmation_required():
     with pytest.raises(
         ValidationError
     ):
-        PaymentVsConfigUpdateRequest(
+        PaymentVsConfigUpdate(
             caption="Test",
             image_file_id="img",
             prices=[],
@@ -106,7 +106,7 @@ def test_vcs_confirmation_required():
 
 def test_vcs_reason_trims_and_validates():
     payload = (
-        PaymentVsConfigUpdateRequest(
+        PaymentVsConfigUpdate(
             caption=" Test ",
             image_file_id=" img ",
             prices=[],
@@ -153,7 +153,7 @@ def test_vs_update_audit_redacts_values():
     db = FakeDb(row)
 
     payload = (
-        PaymentVsConfigUpdateRequest(
+        PaymentVsConfigUpdate(
             caption=(
                 "private-new-caption"
             ),
@@ -234,7 +234,7 @@ def test_vs_noop_has_no_audit():
     db = FakeDb(row)
 
     payload = (
-        PaymentVsConfigUpdateRequest(
+        PaymentVsConfigUpdate(
             caption=row.caption,
             image_file_id=(
                 row.image_file_id

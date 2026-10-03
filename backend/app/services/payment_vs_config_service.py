@@ -8,7 +8,7 @@ from app.models import (
 )
 from app.schemas.payment_vs_config import (
     PaymentVsConfigData,
-    PaymentVsConfigUpdateRequest,
+    PaymentVsConfigUpdate,
 )
 
 
@@ -75,7 +75,7 @@ def update_payment_vs_config(
     db: Session,
     owner: AdminUser,
     config: PaymentVsConfig,
-    payload: PaymentVsConfigUpdateRequest,
+    payload: PaymentVsConfigUpdate,
 ) -> tuple[
     PaymentVsConfig,
     list[str],

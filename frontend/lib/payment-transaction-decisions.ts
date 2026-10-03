@@ -71,7 +71,8 @@ export const getPaymentTransactionDecisionReadiness = (
   );
 
 export const queuePaymentTransactionApprove = (
-  transactionId: number
+  transactionId: number,
+  ownerPassword: string
 ) =>
   request<PaymentTransactionDecisionAction>(
     `/payment/transactions/${transactionId}/approve`,
@@ -82,13 +83,15 @@ export const queuePaymentTransactionApprove = (
       },
       body: JSON.stringify({
         confirmation: "APPROVE",
+        owner_password: ownerPassword,
       }),
     }
   );
 
 export const queuePaymentTransactionReject = (
   transactionId: number,
-  reason: string
+  reason: string,
+  ownerPassword: string
 ) =>
   request<PaymentTransactionDecisionAction>(
     `/payment/transactions/${transactionId}/reject`,
@@ -100,6 +103,7 @@ export const queuePaymentTransactionReject = (
       body: JSON.stringify({
         confirmation: "REJECT",
         reason,
+        owner_password: ownerPassword,
       }),
     }
   );

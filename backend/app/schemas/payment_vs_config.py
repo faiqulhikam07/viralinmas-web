@@ -20,7 +20,7 @@ class PaymentVsConfigData(BaseModel):
     updated_at: datetime
 
 
-class PaymentVsConfigUpdateRequest(
+class PaymentVsConfigUpdate(
     BaseModel
 ):
     caption: str = Field(
@@ -83,3 +83,9 @@ class PaymentVsConfigUpdateRequest(
             )
 
         return "VCS"
+
+
+class PaymentVsConfigUpdateRequest(
+    PaymentVsConfigUpdate
+):
+    owner_password: str

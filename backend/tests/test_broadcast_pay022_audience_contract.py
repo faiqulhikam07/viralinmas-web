@@ -58,11 +58,13 @@ from sqlalchemy.ext.compiler import compiles
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
+from app.auth.password import hash_password
 from app.auth.rbac import require_owner
 from app.auth.session import get_current_admin
 from app.db.session import get_db
 from app.main import app
 from app.models import (
+    AdminLoginAttempt,
     AdminRole,
     AdminUser,
     AuditLog,
@@ -117,8 +119,13 @@ def _compile_bigint_sqlite(
     return "INTEGER"
 
 
+OWNER_PASSWORD = "SyntheticOwnerReauth12345!"
+OWNER_PASSWORD_HASH = hash_password(OWNER_PASSWORD)
+
+
 TABLES = [
     AdminUser.__table__,
+    AdminLoginAttempt.__table__,
     AuditLog.__table__,
     PaymentUser.__table__,
     VipPackage.__table__,
@@ -162,7 +169,7 @@ def make_owner(
             if role == AdminRole.OWNER
             else "pay022-admin"
         ),
-        password_hash="local-test-only",
+        password_hash=OWNER_PASSWORD_HASH,
         role=role,
         is_active=True,
     )
@@ -847,6 +854,7 @@ def test_fresh_legacy_planned_job_is_rejected_at_dispatch():
             json={
                 "reason": "legacy dispatch",
                 "confirmation": "SEND",
+                "owner_password": OWNER_PASSWORD,
             },
         )
 

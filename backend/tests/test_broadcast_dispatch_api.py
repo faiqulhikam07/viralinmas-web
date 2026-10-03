@@ -15,16 +15,22 @@ from sqlalchemy.ext.compiler import compiles
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
+from app.auth.password import hash_password
 from app.auth.rbac import require_owner
 from app.db.session import get_db
 from app.main import app
 from app.models import (
+    AdminLoginAttempt,
     AdminRole,
     AdminUser,
     AuditLog,
     BroadcastJob,
     BroadcastJobRecipient,
 )
+
+
+OWNER_PASSWORD = "SyntheticOwnerReauth12345!"
+OWNER_PASSWORD_HASH = hash_password(OWNER_PASSWORD)
 
 
 @compiles(JSONB, "sqlite")
@@ -45,6 +51,7 @@ def make_test_session() -> Session:
     BroadcastJobRecipient.__table__.create(
         engine
     )
+    AdminLoginAttempt.__table__.create(engine)
 
     return Session(engine)
 
@@ -53,7 +60,7 @@ def make_admin_user(*, user_id: int = 1, role: AdminRole = AdminRole.OWNER) -> A
     return AdminUser(
         id=user_id,
         username="test-owner" if role == AdminRole.OWNER else "test-admin",
-        password_hash="fake_hash",
+        password_hash=OWNER_PASSWORD_HASH,
         role=role,
         is_active=True,
     )
@@ -108,6 +115,7 @@ def test_dispatch_api_success():
                 json={
                     "reason": "Broadcast campaign promo VIP",
                     "confirmation": "SEND",
+                    "owner_password": OWNER_PASSWORD,
                 },
             )
 
@@ -157,6 +165,7 @@ def test_dispatch_api_idempotent():
                 json={
                     "reason": "First dispatch",
                     "confirmation": "SEND",
+                    "owner_password": OWNER_PASSWORD,
                 },
             )
             assert r1.status_code == 200
@@ -168,6 +177,7 @@ def test_dispatch_api_idempotent():
                 json={
                     "reason": "Repeat dispatch",
                     "confirmation": "SEND",
+                    "owner_password": OWNER_PASSWORD,
                 },
             )
             assert r2.status_code == 200
@@ -196,6 +206,7 @@ def test_dispatch_api_case_insensitive_send_confirmation():
                 json={
                     "reason": "Valid reason",
                     "confirmation": "send",
+                    "owner_password": OWNER_PASSWORD,
                 },
             )
             assert response.status_code == 200
@@ -225,6 +236,7 @@ def test_dispatch_api_validation_errors():
                 json={
                     "reason": "Valid reason",
                     "confirmation": "PLAN",
+                    "owner_password": OWNER_PASSWORD,
                 },
             )
             assert r1.status_code == 422
@@ -235,6 +247,7 @@ def test_dispatch_api_validation_errors():
                 json={
                     "reason": "no",
                     "confirmation": "SEND",
+                    "owner_password": OWNER_PASSWORD,
                 },
             )
             assert r2.status_code == 422
@@ -244,6 +257,7 @@ def test_dispatch_api_validation_errors():
                 "/api/v1/payment/broadcast/jobs/1/dispatch",
                 json={
                     "reason": "Valid reason without confirmation",
+                    "owner_password": OWNER_PASSWORD,
                 },
             )
             assert r3.status_code == 422
@@ -272,6 +286,7 @@ def test_dispatch_api_unauthorized_non_owner():
                 json={
                     "reason": "Dispatch attempt by non-owner",
                     "confirmation": "SEND",
+                    "owner_password": OWNER_PASSWORD,
                 },
             )
             assert response.status_code == 403
@@ -297,6 +312,7 @@ def test_dispatch_api_job_not_found():
                 json={
                     "reason": "Non-existent job",
                     "confirmation": "SEND",
+                    "owner_password": OWNER_PASSWORD,
                 },
             )
             assert response.status_code == 404
@@ -333,6 +349,7 @@ def test_dispatch_api_rejects_invalid_status(invalid_status: str):
                 json={
                     "reason": "Dispatch invalid status job",
                     "confirmation": "SEND",
+                    "owner_password": OWNER_PASSWORD,
                 },
             )
             assert response.status_code == 409
@@ -397,6 +414,7 @@ def test_cancel_api_planned_job_returns_200():
                         "cancel planned campaign"
                     ),
                     "confirmation": "CANCEL",
+                    "owner_password": OWNER_PASSWORD,
                 },
             )
 
@@ -503,6 +521,7 @@ def test_cancel_api_rejects_invalid_status(
                         "cancel invalid status job"
                     ),
                     "confirmation": "CANCEL",
+                    "owner_password": OWNER_PASSWORD,
                 },
             )
 
@@ -559,6 +578,7 @@ def test_cancel_api_job_not_found():
                         "cancel missing job"
                     ),
                     "confirmation": "CANCEL",
+                    "owner_password": OWNER_PASSWORD,
                 },
             )
 

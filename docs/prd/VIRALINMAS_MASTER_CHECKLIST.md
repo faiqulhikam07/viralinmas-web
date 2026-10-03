@@ -26,7 +26,7 @@
 
 **Status dipakai:** `DONE` = selesai; `DONE LOCAL` = selesai lokal, belum production verified; `PROSES` = sedang berjalan/belum penuh; `PLANNING` = belum mulai; `PARKED` = ditunda eksplisit owner.
 
-**Portfolio execution state:** Payment Web UX UI01–UI05 DONE LOCAL. Auth/Security non-payment menjadi arah Web aktif; WEB-AUTH-01/02/03 sudah merged, sedangkan `AUTH-008` dan `AUTH-010` masih PARTIAL/PROSES di level platform. Status `PLANNING` lain di tabel bukan active task.
+**Portfolio execution state:** Payment Web UX UI01–UI05 DONE LOCAL. Auth/Security non-payment menjadi arah Web aktif; WEB-AUTH-01 s.d. 08 sudah merged dan WEB-AUTH-09 PASS on branch (belum merged), sedangkan `AUTH-008` dan `AUTH-010` masih PROSES di level platform. Status `PLANNING` lain di tabel bukan active task.
 
 ## Legenda Status
 
@@ -217,7 +217,7 @@ Status exit criteria:
 | AUTH-007 | Admin verify email + set password | PLANNING | Activation |
 | AUTH-008 | Granular admin permissions | PROSES | WEB-AUTH-03 merged `main @ 644bde0`: infrastructure `admin_permissions` + pilot `audit.read` dan `bots.read`, OWNER bypass, DB grant enforced per request, immediate revoke, owner-only permission patch + audit. Masih PARTIAL karena belum semua ADMIN-accessible surface memakai granular permission |
 | AUTH-009 | Login rate limiting | DONE | WEB-AUTH-01 merged: server-authoritative DB-backed `admin_login_attempts` (5 failed/5min per normalized IP+username, sliding window, generic invalid-login response, success resets throttle, no credential stored), PostgreSQL advisory-lock concurrency proof; migration `1a2b3c4d5e6f`; no production claim |
-| AUTH-010 | Sensitive-action re-auth | PROSES | WEB-AUTH-02 + WEB-AUTH-03 partial coverage: selected sensitive ADMIN mutations require fresh OWNER password; re-auth throttle `reauth:*`; anti-target-probing verifies password before target lookup where implemented; password not stored/logged. Belum seluruh high-risk platform mutation tercakup |
+| AUTH-010 | Sensitive-action re-auth | PROSES | WEB-AUTH-02 + WEB-AUTH-03 + WEB-AUTH-09: fresh OWNER password now required on **44** high-risk Web control-plane mutations via the shared guard `require_fresh_owner_password()`; verified before target lookup (anti-probing); generic `403`; re-auth throttle `reauth:*`; password never stored/logged/audited and never reaches a domain service; frontend prompts + clears the field per action. Validation: backend 1828 passed / 25 skipped / 0 failed, frontend tsc/lint/build PASS, `alembic check` UNVERIFIED (no local `DATABASE_URL`). Remaining unconverted: `catalog_manage`, `operations`, `commerce_orders` mutations (OWNER-only today, no fresh re-auth) — need explicit owner classification |
 | AUTH-011 | Customer Telegram passwordless identity | PROSES | Dedicated Login Bot V1 with signed proofs/replay defense is operational in production via `scripts/run_customer_login_bot.py`; frontend handle comes from `NEXT_PUBLIC_CUSTOMER_LOGIN_BOT_USERNAME`; secret values remain outside repo |
 
 **Password/credential policy (owner decision, 2026-10-02):** routine DEV/test credential management harus di-handle agent bila aman — inspect → reuse → provision dedicated DEV/test resource jika perlu; jangan meminta owner berulang kali mengurus password/database/service untuk development rutin. Nilai secret tidak boleh masuk repo/docs/report/chat dan credential production tidak boleh dipakai untuk DEV. Password OWNER untuk fresh re-auth adalah secret terpisah: backend wajib memverifikasi pada aksi sensitif yang sudah dikontrak, session saja tidak menggantikan re-auth, anti-probing melakukan re-auth sebelum target lookup, UI membersihkan field password setelah mutation flow, dan bypass/default/hardcoded password dilarang.
@@ -227,6 +227,8 @@ Status exit criteria:
 **WEB-AUTH-02 (merged):** fresh OWNER re-auth untuk selected sensitive ADMIN create/status mutation, anti-target-probing, re-auth throttle, revoke ADMIN sessions saat deactivated, serta konfirmasi password OWNER di UI. `AUTH-010` tetap PARTIAL/PROSES sampai surface high-risk lain dikonversi eksplisit.
 
 **WEB-AUTH-03 (merged, `main @ 644bde0`):** granular permission baseline dengan `audit.read` + `bots.read`, migration `2b3c4d5e6f70`, existing/new ADMIN grant compatibility, owner-only permission mutation dengan fresh re-auth sebelum target lookup, dan UI checkbox permission. Validation sebelum merge: 1704 backend passed / 24 skipped / 0 failed, Alembic head/check PASS, frontend lint/build PASS, deployment validation PASS. `AUTH-008` tetap PARTIAL/PROSES karena coverage baru pilot surfaces.
+
+**WEB-AUTH-09 (PASS on branch `feat/web-auth-09-sensitive-reauth-coverage`, not merged):** satu shared guard `require_fresh_owner_password()` sekarang menutup 44 high-risk Web control-plane mutation (dari 15). Missing proof menghasilkan `422` yang menyebut `owner_password`; proof salah menghasilkan `403` generik yang identik untuk target ada maupun tidak, karena verifikasi selalu jalan sebelum target lookup. Password tidak pernah disimpan, di-log, di-audit, atau diteruskan ke domain service — HTTP request schema dipisah dari domain payload schema dan `service_payload()` yang meneruskan payload bersih. Pemisahan itu juga menutup kebocoran secret nyata di `update_package`, yang menerapkan `model_dump()` field-per-field dengan `setattr` sehingga password OWNER sebelumnya bisa masuk ke baris ORM dan ke `changed_fields` audit. Frontend: sembilan halaman admin meminta `Password OWNER saat ini`, menonaktifkan aksi saat kosong, dan mengosongkan field setelah percobaan selesai baik sukses maupun gagal. Validation: backend 1828 passed / 25 skipped / 0 failed (urutan tetap dan acak), frontend `tsc`/lint/build PASS, `alembic check` UNVERIFIED karena tidak ada `DATABASE_URL` lokal dan tidak ada model atau revisi Alembic yang berubah pada slice ini. Tiga bug isolasi test yang sudah ada sebelumnya (bukan dari slice ini) ikut diperbaiki: `tests/test_backup_service.py`, `tests/test_operations_service.py`, dan `tests/test_operational_monitoring_service.py` membangun schema SQLite dari `Base.metadata` global lalu menghapus tabel yang tidak dipakai, yang merusak registry model produksi untuk sisa sesi pytest.
 
 ---
 
@@ -396,11 +398,11 @@ Status exit criteria:
 
 **Commerce:** DOKU sandbox + staging checkout proven; real `SUCCESS`→webhook→`PAID` NOT PROVEN; COM-008/009/010 PROSES; COM-011/012 DONE LOCAL.
 
-**Auth/Security:** WEB-AUTH-01/02/03 merged. `AUTH-009` DONE; `AUTH-008` granular permissions and `AUTH-010` sensitive-action re-auth remain PARTIAL/PROSES at platform level. Password/credential handling follows owner decision 2026-10-02.
+**Auth/Security:** WEB-AUTH-01 s.d. 08 merged, WEB-AUTH-09 PASS on branch (belum merged). `AUTH-009` DONE; `AUTH-008` granular permissions dan `AUTH-010` sensitive-action re-auth (44 covered mutations) masih PROSES di level platform. Password/credential handling follows owner decision 2026-10-02.
 
 **PARKED:** MEDIA→WEB, MENFESS→WEB, RENTAL continuation, SOURCE continuation, production deploy + migration. Payment Bot UX/UI re-audit berjalan di luar repo ini.
 
-**Latest Web checkpoint:** WEB-AUTH-03 merged/stable on `main @ 644bde0`. No new coding task is active until owner/Technical Lead selects the next small non-payment Auth/Security slice.
+**Latest Web checkpoint:** WEB-AUTH-08 merged/stable on `main @ 1587150`; WEB-AUTH-09 PASS on branch `feat/web-auth-09-sensitive-reauth-coverage`, awaiting merge. Next small non-payment Auth/Security slice is `WEB-AUTH-10` (`AUTH-011` closeout), plus the owner's classification call on the remaining `AUTH-010` surfaces.
 
 ---
 

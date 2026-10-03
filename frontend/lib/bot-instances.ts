@@ -59,6 +59,7 @@ export type CreateBotInstance = {
   release_id?: number | null;
   ownership: BotInstanceOwnership;
   customer_id?: number | null;
+  owner_password: string;
 };
 
 export type BotInstanceLifecycle = {
@@ -103,10 +104,17 @@ export const createBotInstance = (payload: CreateBotInstance) =>
     body: JSON.stringify(payload),
   });
 
-export const changeBotInstanceLifecycle = (id: number, isActive: boolean) =>
+export const changeBotInstanceLifecycle = (
+  id: number,
+  isActive: boolean,
+  ownerPassword: string,
+) =>
   botInstanceRequest<BotInstanceLifecycle>(`/bot-instances/${id}/lifecycle`, {
     method: "POST",
-    body: JSON.stringify({ is_active: isActive }),
+    body: JSON.stringify({
+      is_active: isActive,
+      owner_password: ownerPassword,
+    }),
   });
 
 export const listBotInstanceDefinitions = () =>

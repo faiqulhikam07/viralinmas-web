@@ -1,7 +1,8 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
 from app.auth.rbac import require_admin_or_owner, require_owner
+from app.auth.reauth import require_fresh_owner_password
 from app.db.session import get_db
 from app.models import AdminUser
 from app.schemas.common import ApiResponse
@@ -39,6 +40,7 @@ def transaction_decision_readiness(
         raise HTTPException(status_code=404, detail="Transaksi tidak ditemukan.")
 
 
+
 @router.post(
     "/{transaction_id}/approve",
     response_model=ApiResponse[PaymentTransactionDecisionAction],
@@ -47,10 +49,16 @@ def transaction_decision_readiness(
 def queue_transaction_approve(
     transaction_id: int,
     payload: PaymentTransactionApproveRequest,
+    request: Request,
     db: Session = Depends(get_db),
     owner: AdminUser = Depends(require_owner),
 ):
-    del payload
+    require_fresh_owner_password(
+        db=db,
+        owner=owner,
+        owner_password=payload.owner_password,
+        request=request,
+    )
     try:
         action = queue_transaction_decision(
             db=db, owner=owner, transaction_id=transaction_id, decision="approve"
@@ -82,9 +90,16 @@ def queue_transaction_approve(
 def queue_transaction_reject(
     transaction_id: int,
     payload: PaymentTransactionRejectRequest,
+    request: Request,
     db: Session = Depends(get_db),
     owner: AdminUser = Depends(require_owner),
 ):
+    require_fresh_owner_password(
+        db=db,
+        owner=owner,
+        owner_password=payload.owner_password,
+        request=request,
+    )
     try:
         action = queue_transaction_decision(
             db=db,

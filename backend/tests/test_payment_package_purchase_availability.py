@@ -123,6 +123,7 @@ def test_visible_package_with_valid_delivery_can_be_purchased(b08b_db):
             user_id=123456,
             package_id=package.id,
             amount=50000,
+            owner_password="service-level-placeholder",
         ),
     )
     
@@ -159,6 +160,7 @@ def test_hidden_package_cannot_start_new_purchase(b08b_db):
                 user_id=123456,
                 package_id=package.id,
                 amount=50000,
+                owner_password="service-level-placeholder",
             ),
         )
     
@@ -194,6 +196,7 @@ def test_direct_hidden_package_id_cannot_bypass_visibility(b08b_db):
                 user_id=789012,
                 package_id=package.id,
                 amount=100000,
+                owner_password="service-level-placeholder",
             ),
         )
     
@@ -228,6 +231,7 @@ def test_static_link_package_with_valid_link_works(b08b_db):
             user_id=345678,
             package_id=package.id,
             amount=75000,
+            owner_password="service-level-placeholder",
         ),
     )
     
@@ -263,6 +267,7 @@ def test_static_link_package_with_zero_group_id_and_valid_link_works(b08b_db):
             user_id=456789,
             package_id=package.id,
             amount=75000,
+            owner_password="service-level-placeholder",
         ),
     )
     
@@ -298,6 +303,7 @@ def test_package_without_usable_link_is_rejected(b08b_db):
                 user_id=567890,
                 package_id=package.id,
                 amount=50000,
+                owner_password="service-level-placeholder",
             ),
         )
     
@@ -333,6 +339,7 @@ def test_package_with_blank_link_and_no_group_is_rejected(b08b_db):
                 user_id=678901,
                 package_id=package.id,
                 amount=50000,
+                owner_password="service-level-placeholder",
             ),
         )
     
@@ -367,6 +374,7 @@ def test_telegram_package_with_valid_group_preserves_existing_path(b08b_db):
             user_id=234567,
             package_id=package.id,
             amount=100000,
+            owner_password="service-level-placeholder",
         ),
     )
     
@@ -397,6 +405,7 @@ def test_hidden_package_blocks_manual_claim_creation(b08b_db):
                 request_id="test-hidden-claim",
                 package_id=package.id,
                 amount=50000,
+                owner_password="service-level-placeholder",
             ),
         )
 
@@ -557,6 +566,7 @@ def test_inflight_transaction_survives_package_hiding(b08b_db):
             user_id=555555,
             package_id=package.id,
             amount=120000,
+            owner_password="service-level-placeholder",
         ),
     )
     tx_id = result.transaction.id
@@ -633,6 +643,7 @@ def test_rejected_hidden_purchase_has_no_side_effects(b08b_db):
                 user_id=888888,
                 package_id=package.id,
                 amount=50000,
+                owner_password="service-level-placeholder",
             ),
         )
 
@@ -679,6 +690,7 @@ def test_package_with_group_id_none_and_empty_link_is_rejected(b08b_db):
                 user_id=111111,
                 package_id=package.id,
                 amount=50000,
+                owner_password="service-level-placeholder",
             ),
         )
 

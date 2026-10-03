@@ -1,12 +1,12 @@
 # CURRENT TASK
 
 DOMAIN: WEB — AUTH / SECURITY
-STATUS: WEB-AUTH-06 PASS ON BRANCH — AUTO-MERGE AUTH FLOW
-TASK: Complete permission-aware authenticated identity/navigation
+STATUS: WEB-AUTH-09 PASS ON BRANCH — SENSITIVE-ACTION RE-AUTH COVERAGE
+TASK: Complete reusable high-risk sensitive-action fresh OWNER re-auth coverage
 Updated: 2026-10-03
-Branch: `feat/web-auth-06-permission-aware-identity-nav`
-Base main checkpoint: `64ff43a`
-Validated implementation head: `46013f9`
+Branch: `feat/web-auth-09-sensitive-reauth-coverage`
+Base main checkpoint: `1587150`
+Validated implementation head: `1587150` + uncommitted WEB-AUTH-09 work
 
 ## OWNER DECISIONS
 
@@ -42,13 +42,49 @@ Validated implementation head: `46013f9`
 - Session ownership and safe metadata enforced.
 - Migration `1a2b3c4d5e6f`.
 
-### WEB-AUTH-02 / AUTH-010 PARTIAL
+### WEB-AUTH-02 / AUTH-010 FOUNDATION
 
 - Fresh OWNER password re-auth for selected ADMIN mutations.
 - Re-auth throttle namespace `reauth:*`.
 - Anti-target-probing before target lookup on covered flows.
 - ADMIN sessions revoked on deactivation.
-- `AUTH-010` remains PARTIAL until high-risk mutation coverage is completed.
+
+## PASS — WEB-AUTH-09 / AUTH-010 COVERAGE
+
+Reusable fresh OWNER re-auth now covers **44 high-risk Web control-plane mutations** (up from 15), enforced by the single shared guard `require_fresh_owner_password()` in `backend/app/auth/reauth.py`.
+
+Contract, identical on every covered endpoint and fail-closed:
+
+- an authenticated session alone never reaches the mutation;
+- the proof is verified as the first statement of the endpoint body, **before any target lookup**, so a missing or wrong proof cannot be used to discover whether the target exists;
+- missing proof → `422` naming `owner_password`; wrong proof → generic `403 "Konfirmasi password OWNER gagal."`, identical for existing and missing targets;
+- the existing `reauth:*` DB-backed throttle still applies, and a correct proof is refused once throttled;
+- the submitted password is never persisted, logged, or audited, and never reaches a domain service.
+
+Implementation notes:
+
+- HTTP request schemas are now separated from domain-service payload schemas (`…Request` adds `owner_password`; the service receives the pure payload via `service_payload()`). This matches the pattern already used by bots, bot definitions, and bot instances.
+- This separation closed a real secret-leak bug: `update_package` applies `model_dump()` field-by-field with `setattr`, so the OWNER password would previously have been written onto the ORM row and into the audit `changed_fields`.
+- Frontend: every covered admin surface now prompts `Password OWNER saat ini`, disables its action while empty, and clears the field after the attempt completes (success or failure). Nine pages were updated — bot blocklist, bots, bot instances, bot instance detail, payment manual claims, payment manual claim detail, payment manual sales, payment transaction detail.
+
+Covered surfaces (44): admin create/invite/status/permissions; broadcast job dispatch+cancel, broadcast templates; bot blocklist block/unblock; bot registry create/update; bot definitions, releases, instances (incl. rental + lifecycle); Telegram action cancel/retry/transaction-recovery; payment manual sales, manual claims, claim redeem; membership revoke/restore; rejoin approve/reject; transaction approve/reject; payment support reply/close/reopen; payment channels update/lifecycle/delete; VIP package update/lifecycle/delete; promo update/lifecycle; talent create/update/delete; VS config update.
+
+Validation evidence:
+
+- Full backend: **1828 passed / 25 skipped / 0 failed**, reproduced in both fixed and randomized collection order.
+- Frontend `tsc --noEmit`: PASS. Frontend lint: PASS. Frontend build: PASS.
+- `alembic check`: **UNVERIFIED / BLOCKED** — no `.env` and no `DATABASE_URL` available locally, and no DEV PostgreSQL credential on hand. No SQLAlchemy model and no Alembic revision was modified by WEB-AUTH-09, so migration state is unchanged by construction, but no PASS is claimed without a real run.
+
+Pre-existing defects found and fixed while closing this slice (none introduced by WEB-AUTH-09):
+
+- `backend/tests/test_backup_service.py`, `backend/tests/test_operations_service.py`, and `backend/tests/test_operational_monitoring_service.py` each built their SQLite schema from the **global** SQLAlchemy `Base.metadata` and then removed every table they did not need. That permanently destroyed the production model registry for the rest of the pytest session, so any later suite deriving its schema from `Base.metadata` failed with `no such table: admin_login_attempts` — which is why `test_sensitive_reauth_coverage.py` passed alone (94 passed) but produced 500s in the full suite. Each now copies into a fresh `MetaData()`.
+
+Remaining `AUTH-010` scope decision (NOT converted in this slice, requires explicit owner classification):
+
+- `catalog_manage` — product/plan/capability/offer create, update, and lifecycle (OWNER-only today, but no fresh re-auth).
+- `operations` — health component, alert, and incident write paths.
+- `commerce_orders` submit/cancel — customer order state transitions.
+- Intentionally **not** re-auth candidates: provider webhooks (`commerce_webhooks`), customer portal auth flows, and self-service session logout/revoke.
 
 ### WEB-AUTH-03..05 / AUTH-008 BACKEND
 
@@ -89,11 +125,11 @@ Result: `AUTH-008` is **DONE at code + automated-verification level**. Backend r
 
 ## NEXT AUTH SLICES
 
-1. `WEB-AUTH-07`: production OWNER verified-email + password identity, OWNER email verification, and provider-neutral password-reset foundation (`AUTH-003`, `AUTH-004`).
-2. `WEB-AUTH-08`: ADMIN PENDING → owner approval → invitation → verify email → set password → ACTIVE (`AUTH-005`, `AUTH-006`, `AUTH-007`).
-3. `WEB-AUTH-09`: finish reusable high-risk sensitive-action fresh re-auth coverage (`AUTH-010`).
-4. `WEB-AUTH-10`: final code/security/checklist closeout for customer Telegram passwordless identity (`AUTH-011`), with live provider verification deferred to final owner boundary.
-5. Final Auth checkpoint: synchronize permanent docs/checklist, remove temporary `docs/TASK.md`, run final automated gates, then give owner one consolidated manual verification list.
+1. `WEB-AUTH-10`: final code/security/checklist closeout for customer Telegram passwordless identity (`AUTH-011`), with live provider verification deferred to final owner boundary.
+2. Optional `AUTH-010` extension: classify `catalog_manage`, `operations`, and `commerce_orders` mutations as in-scope or out-of-scope for fresh re-auth, then convert the ones agreed to be high-risk.
+3. Final Auth checkpoint: synchronize permanent docs/checklist, remove temporary `docs/TASK.md`, run final automated gates, then give owner one consolidated manual verification list.
+
+Already merged and closed: `WEB-AUTH-01`, `WEB-AUTH-02`, `WEB-AUTH-03`, `WEB-AUTH-04`, `WEB-AUTH-05`, `WEB-AUTH-06`, `WEB-AUTH-07`, `WEB-AUTH-08`.
 
 ## OTHER PROJECT STATE
 

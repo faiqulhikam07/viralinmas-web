@@ -59,6 +59,7 @@ export default function ManualClaimsPage() {
   const [pkgId, setPkgId] = useState("");
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
+  const [ownerPassword, setOwnerPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -128,6 +129,10 @@ export default function ManualClaimsPage() {
       setError("Amount harus angka 0 atau lebih.");
       return;
     }
+    if (ownerPassword.length === 0) {
+      setError("Password OWNER wajib diisi.");
+      return;
+    }
     const cleanNote = note.trim() || null;
     const payloadKey = JSON.stringify({
       package_id: pid,
@@ -148,6 +153,7 @@ export default function ManualClaimsPage() {
         package_id: pid,
         amount: amt,
         customer_note: cleanNote,
+        owner_password: ownerPassword,
       });
       stableCreateRef.current = null;
       setCreated(response.data);
@@ -160,6 +166,7 @@ export default function ManualClaimsPage() {
     } catch (e) {
       setError(e instanceof Error ? e.message : "Gagal membuat claim.");
     } finally {
+      setOwnerPassword("");
       setBusy(false);
     }
   }
@@ -184,6 +191,10 @@ export default function ManualClaimsPage() {
       setError('Ketik "REDEEM" untuk konfirmasi.');
       return;
     }
+    if (ownerPassword.length === 0) {
+      setError("Password OWNER wajib diisi.");
+      return;
+    }
     const payloadKey = JSON.stringify({ claim_code: code, user_id: uid });
     if (!stableRedeemRef.current || stableRedeemRef.current.key !== payloadKey) {
       stableRedeemRef.current = {
@@ -197,6 +208,7 @@ export default function ManualClaimsPage() {
       const response = await redeemManualClaim(code, {
         request_id: requestId,
         user_id: uid,
+        owner_password: ownerPassword,
       });
       stableRedeemRef.current = null;
       setRedeemed(response.data);
@@ -209,6 +221,7 @@ export default function ManualClaimsPage() {
     } catch (e) {
       setError(e instanceof Error ? e.message : "Redeem gagal.");
     } finally {
+      setOwnerPassword("");
       setRedeemBusy(false);
     }
   }
@@ -431,7 +444,18 @@ export default function ManualClaimsPage() {
               maxLength={500}
             />
 
-            <button type="submit" disabled={busy}>
+            <label htmlFor="manual-claim-owner-password">
+              Password OWNER saat ini
+            </label>
+            <input
+              id="manual-claim-owner-password"
+              type="password"
+              value={ownerPassword}
+              onChange={(e) => setOwnerPassword(e.target.value)}
+              autoComplete="current-password"
+            />
+
+            <button type="submit" disabled={busy || ownerPassword.length === 0}>
               {busy ? "Memproses..." : "Buat Claim"}
             </button>
           </form>
@@ -490,7 +514,25 @@ export default function ManualClaimsPage() {
               autoComplete="off"
             />
 
-            <button type="submit" disabled={redeemBusy || redeemConfirm !== "REDEEM"}>
+            <label htmlFor="redeem-owner-password">
+              Password OWNER saat ini
+            </label>
+            <input
+              id="redeem-owner-password"
+              type="password"
+              value={ownerPassword}
+              onChange={(e) => setOwnerPassword(e.target.value)}
+              autoComplete="current-password"
+            />
+
+            <button
+              type="submit"
+              disabled={
+                redeemBusy ||
+                redeemConfirm !== "REDEEM" ||
+                ownerPassword.length === 0
+              }
+            >
               {redeemBusy ? "Memproses..." : "Redeem Claim"}
             </button>
           </form>

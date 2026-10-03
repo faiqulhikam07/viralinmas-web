@@ -72,6 +72,23 @@ class BotInstanceRentalCreate(BaseModel):
         return value.strip()
 
 
+class BotInstanceCreateRequest(BotInstanceCreate):
+    """Covered mutation input: fresh OWNER password is mandatory."""
+
+    owner_password: str
+
+
+class BotInstanceRentalCreateRequest(BotInstanceRentalCreate):
+    """Covered mutation input: fresh OWNER password is mandatory."""
+
+    owner_password: str
+
+
+class BotInstanceUpdateRequest(BotInstanceUpdate):
+    """Covered mutation input: fresh OWNER password is mandatory."""
+
+    owner_password: str
+
 class BotInstanceListFilter(BaseModel):
     ownership: BotInstanceOwnership | None = None
     customer_id: int | None = Field(default=None, gt=0)

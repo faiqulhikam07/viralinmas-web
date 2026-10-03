@@ -721,18 +721,27 @@ class TestRejectRejoin:
 
 class TestSchemaValidation:
     def test_approve_confirmation_must_be_approve(self):
-        req = RejoinPendingApproveRequest(confirmation="APPROVE")
+        req = RejoinPendingApproveRequest(
+            confirmation="APPROVE",
+            owner_password="service-level-placeholder",
+        )
         assert req.confirmation == "APPROVE"
 
     def test_reject_reason_is_trimmed(self):
         req = RejoinPendingRejectRequest(
-            confirmation="REJECT", reason="  bukti tidak valid  "
+            confirmation="REJECT",
+            reason="  bukti tidak valid  ",
+            owner_password="service-level-placeholder",
         )
         assert req.reason == "bukti tidak valid"
 
     def test_reject_reason_min_length(self):
         with pytest.raises(Exception):
-            RejoinPendingRejectRequest(confirmation="REJECT", reason="ab")
+            RejoinPendingRejectRequest(
+                confirmation="REJECT",
+                reason="ab",
+                owner_password="service-level-placeholder",
+            )
 
 
 class TestBotFormatCompatibility:

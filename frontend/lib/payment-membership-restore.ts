@@ -54,6 +54,7 @@ export type MembershipRestoreResult = {
 export type MembershipRestorePayload = {
   confirmation: "RESTORE";
   reason: string;
+  ownerPassword: string;
 };
 
 
@@ -112,9 +113,11 @@ export function restorePaymentMembership(
           "application/json",
       },
 
-      body: JSON.stringify(
-        payload
-      ),
+      body: JSON.stringify({
+        confirmation: payload.confirmation,
+        reason: payload.reason,
+        owner_password: payload.ownerPassword,
+      }),
     }
   );
 }

@@ -106,6 +106,7 @@ def test_reject_reason_is_trimmed_and_required():
     payload = PaymentTransactionRejectRequest(
         confirmation="REJECT",
         reason="  bukti tidak valid  ",
+        owner_password="service-level-placeholder",
     )
     assert payload.reason == "bukti tidak valid"
 
@@ -113,6 +114,7 @@ def test_reject_reason_is_trimmed_and_required():
         PaymentTransactionRejectRequest(
             confirmation="REJECT",
             reason="x",
+            owner_password="service-level-placeholder",
         )
 
 

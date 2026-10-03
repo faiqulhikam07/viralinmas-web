@@ -11,10 +11,12 @@ from sqlalchemy.dialects.postgresql import ENUM, JSONB
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
+from app.auth.password import hash_password
 from app.auth.session import get_current_admin
 from app.db.session import get_db
 from app.main import app
 from app.models import (
+    AdminLoginAttempt,
     AdminRole,
     AdminUser,
     AuditLog,
@@ -48,6 +50,10 @@ from app.services.bot_instance_service import get_instance_for_rental_entitlemen
 from app.services import rental_entitlement_service as rental_entitlements
 
 
+OWNER_PASSWORD = "SyntheticOwnerReauth12345!"
+OWNER_PASSWORD_HASH = hash_password(OWNER_PASSWORD)
+
+
 def make_session() -> Session:
     engine = create_engine(
         "sqlite+pysqlite://",
@@ -77,6 +83,7 @@ def make_session() -> Session:
         AdminUser,
         AuditLog,
         RentalEntitlement,
+        AdminLoginAttempt,
     ):
         table = model.__table__.to_metadata(metadata)
         for column in table.columns:
@@ -136,7 +143,7 @@ def seed_owner(db: Session) -> AdminUser:
     owner = AdminUser(
         id=2001,
         username="owner",
-        password_hash="fake",
+        password_hash=OWNER_PASSWORD_HASH,
         role=AdminRole.OWNER,
         is_active=True,
     )
@@ -713,6 +720,7 @@ def test_api_rental_create_endpoint() -> None:
                 "definition_id": definition.id,
                 "release_id": release.id,
                 "instance_key": "api-rental-inst",
+                "owner_password": OWNER_PASSWORD,
             },
         )
         assert resp.status_code == 201
@@ -742,6 +750,7 @@ def test_api_rental_create_idempotent() -> None:
                 "definition_id": definition.id,
                 "release_id": release.id,
                 "instance_key": "api-rental-inst-2",
+                "owner_password": OWNER_PASSWORD,
             },
         )
         assert resp1.status_code == 201
@@ -754,6 +763,7 @@ def test_api_rental_create_idempotent() -> None:
                 "definition_id": definition.id,
                 "release_id": release.id,
                 "instance_key": "api-rental-inst-2",
+                "owner_password": OWNER_PASSWORD,
             },
         )
         assert resp2.status_code == 201
@@ -779,6 +789,7 @@ def test_api_rental_create_expired_entitlement_rejected() -> None:
                 "definition_id": definition.id,
                 "release_id": release.id,
                 "instance_key": "api-rental-expired",
+                "owner_password": OWNER_PASSWORD,
             },
         )
         assert resp.status_code == 422
@@ -803,6 +814,7 @@ def test_api_list_includes_rental_fields() -> None:
                 "definition_id": definition.id,
                 "release_id": release.id,
                 "instance_key": "api-list-rental",
+                "owner_password": OWNER_PASSWORD,
             },
         )
 
@@ -832,6 +844,7 @@ def test_api_detail_includes_rental_fields() -> None:
                 "definition_id": definition.id,
                 "release_id": release.id,
                 "instance_key": "api-detail-rental",
+                "owner_password": OWNER_PASSWORD,
             },
         )
         instance_id = create_resp.json()["data"]["id"]

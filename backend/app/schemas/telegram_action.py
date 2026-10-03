@@ -61,6 +61,7 @@ class TelegramActionCancelRequest(BaseModel):
         min_length=3,
         max_length=500,
     )
+    owner_password: str
 
 
 class TelegramActionRetryRequest(BaseModel):
@@ -70,6 +71,7 @@ class TelegramActionRetryRequest(BaseModel):
         min_length=3,
         max_length=500,
     )
+    owner_password: str
 
 
 class TelegramTransactionRecoveryRequest(
@@ -96,6 +98,7 @@ class TelegramTransactionRecoveryRequest(
     )
 
     telegram_chat_id: int | None = Field(default=None, gt=0, strict=True)
+    owner_password: str
 
     @field_validator("reason", mode="before")
     @classmethod

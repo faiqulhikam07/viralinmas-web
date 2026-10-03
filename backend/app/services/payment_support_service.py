@@ -13,9 +13,9 @@ from sqlalchemy.orm import Session
 from app.models import PaymentSupportTicket
 from app.models import AdminUser, AuditLog, TelegramAction
 from app.schemas.payment_support import (
+    PaymentSupportAction,
     PaymentSupportActionData,
-    PaymentSupportActionRequest,
-    PaymentSupportReplyRequest,
+    PaymentSupportReply,
     PaymentSupportTicketData,
     PaymentSupportTelegramActionData,
 )
@@ -204,7 +204,7 @@ def queue_support_reply(
     *,
     owner: AdminUser,
     ticket_id: int,
-    payload: PaymentSupportReplyRequest,
+    payload: PaymentSupportReply,
 ) -> SupportActionResult:
     try:
         ticket = _locked_ticket(db, ticket_id)
@@ -278,7 +278,7 @@ def close_support_ticket(
     *,
     owner: AdminUser,
     ticket_id: int,
-    payload: PaymentSupportActionRequest,
+    payload: PaymentSupportAction,
 ) -> SupportActionResult:
     try:
         ticket = _locked_ticket(db, ticket_id)
@@ -354,7 +354,7 @@ def reopen_support_ticket(
     *,
     owner: AdminUser,
     ticket_id: int,
-    payload: PaymentSupportActionRequest,
+    payload: PaymentSupportAction,
 ) -> SupportActionResult:
     try:
         ticket = _locked_ticket(db, ticket_id)

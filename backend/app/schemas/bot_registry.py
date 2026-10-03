@@ -25,6 +25,7 @@ class BotRegistryCreate(BaseModel):
     telegram_bot_id: str | None = Field(default=None, max_length=50)
     username: str | None = Field(default=None, max_length=100)
 
+
 class BotRegistryUpdate(BaseModel):
     name: str | None = Field(
         default=None,
@@ -40,6 +41,18 @@ class BotRegistryUpdate(BaseModel):
         max_length=100,
     )
     is_active: bool | None = None
+
+
+class BotRegistryCreateRequest(BotRegistryCreate):
+    """Covered mutation input: fresh OWNER password is mandatory."""
+
+    owner_password: str
+
+
+class BotRegistryUpdateRequest(BotRegistryUpdate):
+    """Covered mutation input: fresh OWNER password is mandatory."""
+
+    owner_password: str
 
 class BotHeartbeat(BaseModel):
     status: Literal["online", "degraded"] = "online"

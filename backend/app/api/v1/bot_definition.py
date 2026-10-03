@@ -1,16 +1,21 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
 from app.auth.rbac import require_admin_or_owner, require_owner
+from app.auth.reauth import require_fresh_owner_password, service_payload
 from app.db.session import get_db
 from app.models import AdminUser, BotDefinition, BotDefinitionRelease
 from app.schemas.bot_definition import (
     BotDefinitionCreate,
+    BotDefinitionCreateRequest,
     BotDefinitionData,
     BotDefinitionUpdate,
+    BotDefinitionUpdateRequest,
     BotReleaseCreate,
+    BotReleaseCreateRequest,
     BotReleaseData,
     BotReleaseUpdate,
+    BotReleaseUpdateRequest,
 )
 from app.schemas.common import ApiResponse
 from app.services.bot_definition_service import (
@@ -81,12 +86,21 @@ def list_definitions_route(
     status_code=status.HTTP_201_CREATED,
 )
 def create_definition_route(
-    payload: BotDefinitionCreate,
+    payload: BotDefinitionCreateRequest,
+    request: Request,
     db: Session = Depends(get_db),
     current_admin: AdminUser = Depends(require_owner),
 ) -> ApiResponse[BotDefinitionData]:
+    require_fresh_owner_password(
+        db=db,
+        owner=current_admin,
+        owner_password=payload.owner_password,
+        request=request,
+    )
     try:
-        definition = create_definition(db, owner=current_admin, payload=payload)
+        definition = create_definition(
+            db, owner=current_admin, payload=service_payload(payload, BotDefinitionCreate)
+        )
     except BotDefinitionConflictError as e:
         db.rollback()
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
@@ -118,12 +132,24 @@ def get_definition_route(
 @router.patch("/{definition_id}", response_model=ApiResponse[BotDefinitionData])
 def update_definition_route(
     definition_id: int,
-    payload: BotDefinitionUpdate,
+    payload: BotDefinitionUpdateRequest,
+    request: Request,
     db: Session = Depends(get_db),
     current_admin: AdminUser = Depends(require_owner),
 ) -> ApiResponse[BotDefinitionData]:
+    require_fresh_owner_password(
+        db=db,
+        owner=current_admin,
+        owner_password=payload.owner_password,
+        request=request,
+    )
     definition = get_definition(db, definition_id)
-    definition, _ = update_definition(db, owner=current_admin, definition=definition, payload=payload)
+    definition, _ = update_definition(
+        db,
+        owner=current_admin,
+        definition=definition,
+        payload=service_payload(payload, BotDefinitionUpdate),
+    )
 
     db.add(
         AuditLog(
@@ -158,13 +184,25 @@ def list_releases_route(
 )
 def create_release_route(
     definition_id: int,
-    payload: BotReleaseCreate,
+    payload: BotReleaseCreateRequest,
+    request: Request,
     db: Session = Depends(get_db),
     current_admin: AdminUser = Depends(require_owner),
 ) -> ApiResponse[BotReleaseData]:
+    require_fresh_owner_password(
+        db=db,
+        owner=current_admin,
+        owner_password=payload.owner_password,
+        request=request,
+    )
     definition = get_definition(db, definition_id)
     try:
-        release = create_release(db, owner=current_admin, definition=definition, payload=payload)
+        release = create_release(
+            db,
+            owner=current_admin,
+            definition=definition,
+            payload=service_payload(payload, BotReleaseCreate),
+        )
     except BotDefinitionConflictError as e:
         db.rollback()
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
@@ -204,14 +242,26 @@ def get_release_route(
 def update_release_route(
     definition_id: int,
     release_id: int,
-    payload: BotReleaseUpdate,
+    payload: BotReleaseUpdateRequest,
+    request: Request,
     db: Session = Depends(get_db),
     current_admin: AdminUser = Depends(require_owner),
 ) -> ApiResponse[BotReleaseData]:
+    require_fresh_owner_password(
+        db=db,
+        owner=current_admin,
+        owner_password=payload.owner_password,
+        request=request,
+    )
     release = get_release(db, release_id)
     if release.definition_id != definition_id:
         raise HTTPException(status_code=404, detail="Release tidak ditemukan.")
-    release, _ = update_release(db, owner=current_admin, release=release, payload=payload)
+    release, _ = update_release(
+        db,
+        owner=current_admin,
+        release=release,
+        payload=service_payload(payload, BotReleaseUpdate),
+    )
 
     db.add(
         AuditLog(

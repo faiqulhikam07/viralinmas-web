@@ -2,11 +2,13 @@ from fastapi import (
     APIRouter,
     Depends,
     HTTPException,
+    Request,
     status,
 )
 from sqlalchemy.orm import Session
 
 from app.auth.rbac import require_owner
+from app.auth.reauth import require_fresh_owner_password
 from app.db.session import get_db
 from app.models import AdminUser
 from app.schemas.common import ApiResponse
@@ -36,6 +38,7 @@ router = APIRouter(
 )
 
 
+
 @router.post(
     "/{user_id}/packages/{package_id}/revoke",
     response_model=ApiResponse[
@@ -46,6 +49,7 @@ def revoke_user_membership(
     user_id: int,
     package_id: int,
     payload: MembershipRevokeRequest,
+    request: Request,
     db: Session = Depends(
         get_db
     ),
@@ -53,6 +57,12 @@ def revoke_user_membership(
         require_owner
     ),
 ):
+    require_fresh_owner_password(
+        db=db,
+        owner=owner,
+        owner_password=payload.owner_password,
+        request=request,
+    )
     try:
         result = revoke_membership(
             db=db,
@@ -103,6 +113,7 @@ def restore_user_membership(
     user_id: int,
     package_id: int,
     payload: MembershipRestoreRequest,
+    request: Request,
     db: Session = Depends(
         get_db
     ),
@@ -110,6 +121,12 @@ def restore_user_membership(
         require_owner
     ),
 ):
+    require_fresh_owner_password(
+        db=db,
+        owner=owner,
+        owner_password=payload.owner_password,
+        request=request,
+    )
     try:
         result = restore_membership(
             db=db,

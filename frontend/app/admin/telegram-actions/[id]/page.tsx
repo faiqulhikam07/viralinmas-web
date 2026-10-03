@@ -109,6 +109,12 @@ export default function TelegramActionDetailPage() {
     useState("");
 
   const [
+    ownerPassword,
+    setOwnerPassword,
+  ] =
+    useState("");
+
+  const [
     submitting,
     setSubmitting,
   ] =
@@ -269,7 +275,8 @@ export default function TelegramActionDetailPage() {
       ) {
         await cancelTelegramAction(
           action.id,
-          cleanReason
+          cleanReason,
+          ownerPassword
         );
 
         setSuccess(
@@ -279,7 +286,8 @@ export default function TelegramActionDetailPage() {
       } else {
         await retryTelegramAction(
           action.id,
-          cleanReason
+          cleanReason,
+          ownerPassword
         );
 
         setSuccess(
@@ -289,6 +297,7 @@ export default function TelegramActionDetailPage() {
 
       setReason("");
       setConfirmation("");
+      setOwnerPassword("");
 
       await loadAction();
 
@@ -415,6 +424,7 @@ export default function TelegramActionDetailPage() {
             messageId,
           telegramChatId:
             chatId,
+          ownerPassword,
         }
       );
 
@@ -429,6 +439,7 @@ export default function TelegramActionDetailPage() {
       setRecoveryConfirmation("");
       setRecoveryMessageId("");
       setRecoveryChatId("");
+      setOwnerPassword("");
 
       await loadAction();
     } catch (e) {
@@ -765,6 +776,21 @@ export default function TelegramActionDetailPage() {
                   }
                 />
 
+<label>
+                  Password OWNER saat ini
+                </label>
+
+                <input
+                  type="password"
+                  value={ownerPassword}
+                  onChange={(e) =>
+                    setOwnerPassword(
+                      e.target.value
+                    )
+                  }
+                  autoComplete="current-password"
+                />
+
                 <label>
                   Ketik{" "}
                   {action.status ===
@@ -793,6 +819,8 @@ export default function TelegramActionDetailPage() {
                 <button
                   disabled={
                     submitting ||
+                    ownerPassword.length ===
+                      0 ||
                     reason.trim().length <
                       3
                   }
@@ -915,6 +943,21 @@ export default function TelegramActionDetailPage() {
                   />
 
                   <label>
+                    Password OWNER saat ini
+                  </label>
+
+                  <input
+                    type="password"
+                    value={ownerPassword}
+                    onChange={(e) =>
+                      setOwnerPassword(
+                        e.target.value
+                      )
+                    }
+                    autoComplete="current-password"
+                  />
+
+                  <label>
                     Ketik RECOVER
                   </label>
 
@@ -933,6 +976,8 @@ export default function TelegramActionDetailPage() {
                   <button
                     disabled={
                       recoverySubmitting ||
+                      ownerPassword.length ===
+                        0 ||
                       reason.trim().length <
                         3 ||
                       recoveryConfirmation !==

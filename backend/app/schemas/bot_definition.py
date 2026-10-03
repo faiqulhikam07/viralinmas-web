@@ -89,6 +89,29 @@ class BotReleaseUpdate(BaseModel):
         return _validate_runtime_metadata(value)
 
 
+class BotDefinitionCreateRequest(BotDefinitionCreate):
+    """Covered mutation input: fresh OWNER password is mandatory."""
+
+    owner_password: str
+
+
+class BotDefinitionUpdateRequest(BotDefinitionUpdate):
+    """Covered mutation input: fresh OWNER password is mandatory."""
+
+    owner_password: str
+
+
+class BotReleaseCreateRequest(BotReleaseCreate):
+    """Covered mutation input: fresh OWNER password is mandatory."""
+
+    owner_password: str
+
+
+class BotReleaseUpdateRequest(BotReleaseUpdate):
+    """Covered mutation input: fresh OWNER password is mandatory."""
+
+    owner_password: str
+
 class BotReleaseData(BaseModel):
     id: int
     definition_id: int

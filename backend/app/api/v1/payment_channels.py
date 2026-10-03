@@ -2,11 +2,16 @@ from fastapi import (
     APIRouter,
     Depends,
     HTTPException,
+    Request,
     status,
 )
 from sqlalchemy.orm import Session
 
 from app.auth.rbac import require_owner
+from app.auth.reauth import (
+    require_fresh_owner_password,
+    service_payload,
+)
 from app.db.session import get_db
 from app.models import AdminUser
 from app.schemas.common import ApiResponse
@@ -15,9 +20,12 @@ from app.schemas.payment_channels import (
     PaymentChannelData,
     PaymentChannelDeleteData,
     PaymentChannelDeleteRequest,
+    PaymentChannelDeleteRequestPayload,
     PaymentChannelLifecycleData,
     PaymentChannelLifecycleUpdate,
+    PaymentChannelLifecycleUpdateRequest,
     PaymentChannelUpdate,
+    PaymentChannelUpdateRequest,
 )
 from app.services.payment_channels_service import (
     PaymentChannelConflictError,
@@ -103,12 +111,19 @@ def create_channel(
 )
 def replace_channel(
     channel_id: int,
-    payload: PaymentChannelUpdate,
+    payload: PaymentChannelUpdateRequest,
+    request: Request,
     db: Session = Depends(get_db),
     owner: AdminUser = Depends(
         require_owner
     ),
 ):
+    require_fresh_owner_password(
+        db=db,
+        owner=owner,
+        owner_password=payload.owner_password,
+        request=request,
+    )
     try:
         row = get_payment_channel(
             db,
@@ -132,7 +147,10 @@ def replace_channel(
                 db=db,
                 owner=owner,
                 channel=row,
-                payload=payload,
+                payload=service_payload(
+                    payload,
+                    PaymentChannelUpdate,
+                ),
             )
         )
     except PaymentChannelConflictError as exc:
@@ -161,12 +179,19 @@ def replace_channel(
 )
 def change_channel_lifecycle(
     channel_id: int,
-    payload: PaymentChannelLifecycleUpdate,
+    payload: PaymentChannelLifecycleUpdateRequest,
+    request: Request,
     db: Session = Depends(get_db),
     owner: AdminUser = Depends(
         require_owner
     ),
 ):
+    require_fresh_owner_password(
+        db=db,
+        owner=owner,
+        owner_password=payload.owner_password,
+        request=request,
+    )
     try:
         row = get_payment_channel(
             db,
@@ -184,7 +209,10 @@ def change_channel_lifecycle(
             db=db,
             owner=owner,
             channel=row,
-            payload=payload,
+            payload=service_payload(
+                payload,
+                PaymentChannelLifecycleUpdate,
+            ),
         )
     except PaymentChannelConflictError as exc:
         db.rollback()
@@ -212,12 +240,19 @@ def change_channel_lifecycle(
 )
 def remove_channel(
     channel_id: int,
-    payload: PaymentChannelDeleteRequest,
+    payload: PaymentChannelDeleteRequestPayload,
+    request: Request,
     db: Session = Depends(get_db),
     owner: AdminUser = Depends(
         require_owner
     ),
 ):
+    require_fresh_owner_password(
+        db=db,
+        owner=owner,
+        owner_password=payload.owner_password,
+        request=request,
+    )
     try:
         row = get_payment_channel(
             db,
@@ -235,7 +270,10 @@ def remove_channel(
             db=db,
             owner=owner,
             channel=row,
-            payload=payload,
+            payload=service_payload(
+                payload,
+                PaymentChannelDeleteRequest,
+            ),
         )
     except PaymentChannelHardDeleteDisabledError as exc:
         db.rollback()

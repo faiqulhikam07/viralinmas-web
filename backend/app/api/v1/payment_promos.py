@@ -2,11 +2,16 @@ from fastapi import (
     APIRouter,
     Depends,
     HTTPException,
+    Request,
     status,
 )
 from sqlalchemy.orm import Session
 
 from app.auth.rbac import require_owner
+from app.auth.reauth import (
+    require_fresh_owner_password,
+    service_payload,
+)
 from app.db.session import get_db
 from app.models import AdminUser
 from app.schemas.common import ApiResponse
@@ -14,7 +19,9 @@ from app.schemas.payment_promos import (
     PaymentPromoCreate,
     PaymentPromoData,
     PaymentPromoLifecycleUpdate,
+    PaymentPromoLifecycleUpdateRequest,
     PaymentPromoUpdate,
+    PaymentPromoUpdateRequest,
 )
 from app.services.payment_promo_management_service import (
     PaymentPromoConflictError,
@@ -107,10 +114,17 @@ def add_payment_promo(
 )
 def replace_payment_promo(
     promo_code: str,
-    payload: PaymentPromoUpdate,
+    payload: PaymentPromoUpdateRequest,
+    request: Request,
     db: Session = Depends(get_db),
     owner: AdminUser = Depends(require_owner),
 ):
+    require_fresh_owner_password(
+        db=db,
+        owner=owner,
+        owner_password=payload.owner_password,
+        request=request,
+    )
     try:
         promo = get_payment_promo(db, promo_code)
     except PaymentPromoNotFoundError:
@@ -123,7 +137,10 @@ def replace_payment_promo(
         db=db,
         owner=owner,
         promo=promo,
-        payload=payload,
+        payload=service_payload(
+            payload,
+            PaymentPromoUpdate,
+        ),
     )
     return ApiResponse(
         data=serialize_payment_promo(promo),
@@ -137,10 +154,17 @@ def replace_payment_promo(
 )
 def change_payment_promo_lifecycle(
     promo_code: str,
-    payload: PaymentPromoLifecycleUpdate,
+    payload: PaymentPromoLifecycleUpdateRequest,
+    request: Request,
     db: Session = Depends(get_db),
     owner: AdminUser = Depends(require_owner),
 ):
+    require_fresh_owner_password(
+        db=db,
+        owner=owner,
+        owner_password=payload.owner_password,
+        request=request,
+    )
     try:
         promo = get_payment_promo(db, promo_code)
     except PaymentPromoNotFoundError:

@@ -5,11 +5,13 @@ from pydantic import BaseModel, Field, field_validator
 
 class PaymentTransactionApproveRequest(BaseModel):
     confirmation: Literal["APPROVE"]
+    owner_password: str
 
 
 class PaymentTransactionRejectRequest(BaseModel):
     confirmation: Literal["REJECT"]
     reason: str = Field(min_length=3, max_length=500)
+    owner_password: str
 
     @field_validator("reason")
     @classmethod

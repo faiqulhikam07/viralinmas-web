@@ -133,6 +133,12 @@ export default function MembershipManagementPage() {
     useState("");
 
   const [
+    ownerPassword,
+    setOwnerPassword,
+  ] =
+    useState("");
+
+  const [
     revokeReason,
     setRevokeReason,
   ] =
@@ -556,6 +562,16 @@ export default function MembershipManagementPage() {
       return;
     }
 
+    if (
+      ownerPassword.length === 0
+    ) {
+      setError(
+        "Password OWNER wajib diisi."
+      );
+
+      return;
+    }
+
     const cleanReason =
       revokeReason.trim();
 
@@ -584,6 +600,7 @@ export default function MembershipManagementPage() {
               "REVOKE",
             reason:
               cleanReason,
+            ownerPassword,
           }
         );
 
@@ -609,6 +626,9 @@ export default function MembershipManagementPage() {
       );
 
       setRevokeReason(
+        ""
+      );
+      setOwnerPassword(
         ""
       );
 
@@ -686,6 +706,16 @@ export default function MembershipManagementPage() {
       return;
     }
 
+    if (
+      ownerPassword.length === 0
+    ) {
+      setError(
+        "Password OWNER wajib diisi."
+      );
+
+      return;
+    }
+
     const cleanReason =
       restoreReason.trim();
 
@@ -714,6 +744,7 @@ export default function MembershipManagementPage() {
               "RESTORE",
             reason:
               cleanReason,
+            ownerPassword,
           }
         );
 
@@ -739,6 +770,9 @@ export default function MembershipManagementPage() {
       );
 
       setRestoreReason(
+        ""
+      );
+      setOwnerPassword(
         ""
       );
 
@@ -1720,6 +1754,21 @@ export default function MembershipManagementPage() {
                   />
 
                   <label>
+                    Password OWNER saat ini
+                  </label>
+
+                  <input
+                    type="password"
+                    value={ownerPassword}
+                    onChange={(e) =>
+                      setOwnerPassword(
+                        e.target.value
+                      )
+                    }
+                    autoComplete="current-password"
+                  />
+
+                  <label>
                     Ketik REVOKE untuk konfirmasi
                   </label>
 
@@ -1742,6 +1791,8 @@ export default function MembershipManagementPage() {
                       revoking ||
                       revokeConfirmation !==
                         "REVOKE" ||
+                      ownerPassword.length ===
+                        0 ||
                       revokeReason.trim().length <
                         3
                     }
@@ -2026,6 +2077,21 @@ export default function MembershipManagementPage() {
                   />
 
                   <label>
+                    Password OWNER saat ini
+                  </label>
+
+                  <input
+                    type="password"
+                    value={ownerPassword}
+                    onChange={(e) =>
+                      setOwnerPassword(
+                        e.target.value
+                      )
+                    }
+                    autoComplete="current-password"
+                  />
+
+                  <label>
                     Ketik RESTORE untuk konfirmasi
                   </label>
 
@@ -2047,6 +2113,8 @@ export default function MembershipManagementPage() {
                       restoring ||
                       restoreConfirmation !==
                         "RESTORE" ||
+                      ownerPassword.length ===
+                        0 ||
                       restoreReason.trim().length <
                         3
                     }

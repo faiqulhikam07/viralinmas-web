@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
 from app.api.v1.payment_support import router
+from app.auth.password import hash_password
 from app.auth.rbac import require_owner
 from app.auth.session import get_current_admin
 from app.db.session import get_db
@@ -22,6 +23,7 @@ from app.models import (
     AdminRole,
     AdminUser,
     AuditLog,
+    AdminLoginAttempt,
     PaymentSupportTicket,
     TelegramAction,
 )
@@ -37,15 +39,21 @@ from app.services.telegram_worker_service import (
 )
 
 
-MODELS = (AdminUser, PaymentSupportTicket, TelegramAction, AuditLog)
+MODELS = (AdminUser, AdminLoginAttempt, PaymentSupportTicket, TelegramAction, AuditLog)
+
+OWNER_PASSWORD = "SyntheticSupportOwner12345!"
 
 
 def action_body(request_id="b06-action-0001"):
-    return {"request_id": request_id}
+    return {"request_id": request_id, "owner_password": OWNER_PASSWORD}
 
 
 def reply_body(request_id="b06-reply-0001", message="Kami sedang membantu."):
-    return {"request_id": request_id, "message": message}
+    return {
+        "request_id": request_id,
+        "message": message,
+        "owner_password": OWNER_PASSWORD,
+    }
 
 
 @pytest.fixture
@@ -81,7 +89,7 @@ def support_api(monkeypatch):
         owner = AdminUser(
             id=7,
             username="b06-owner",
-            password_hash="fake",
+            password_hash=hash_password(OWNER_PASSWORD),
             role=AdminRole.OWNER,
             is_active=True,
         )

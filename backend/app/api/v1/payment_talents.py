@@ -1,13 +1,20 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
 from app.auth.rbac import require_owner
+from app.auth.reauth import (
+    require_fresh_owner_password,
+    service_payload,
+)
 from app.db.session import get_db
 from app.models import AdminUser
 from app.schemas.common import ApiResponse
 from app.schemas.payment_talent import (
+    PaymentTalentCreatePayload,
     PaymentTalentCreateRequest,
     PaymentTalentData,
+    PaymentTalentDeleteRequest,
+    PaymentTalentUpdatePayload,
     PaymentTalentUpdateRequest,
 )
 from app.services.payment_talent_service import (
@@ -42,11 +49,25 @@ def read_payment_talents(
 )
 def add_payment_talent(
     payload: PaymentTalentCreateRequest,
+    request: Request,
     db: Session = Depends(get_db),
     owner: AdminUser = Depends(require_owner),
 ):
+    require_fresh_owner_password(
+        db=db,
+        owner=owner,
+        owner_password=payload.owner_password,
+        request=request,
+    )
     try:
-        row = create_payment_talent(db=db, owner=owner, payload=payload)
+        row = create_payment_talent(
+            db=db,
+            owner=owner,
+            payload=service_payload(
+                payload,
+                PaymentTalentCreatePayload,
+            ),
+        )
     except PaymentTalentConflictError:
         raise HTTPException(status_code=409, detail="Telegram user ID talent sudah terdaftar.")
     return ApiResponse(data=serialize_payment_talent(row))
@@ -56,16 +77,29 @@ def add_payment_talent(
 def replace_payment_talent(
     talent_id: int,
     payload: PaymentTalentUpdateRequest,
+    request: Request,
     db: Session = Depends(get_db),
     owner: AdminUser = Depends(require_owner),
 ):
+    require_fresh_owner_password(
+        db=db,
+        owner=owner,
+        owner_password=payload.owner_password,
+        request=request,
+    )
     try:
         talent = get_payment_talent(db, talent_id)
     except PaymentTalentNotFoundError:
         raise HTTPException(status_code=404, detail="Talent tidak ditemukan.")
 
     row, changed_fields = update_payment_talent(
-        db=db, owner=owner, talent=talent, payload=payload
+        db=db,
+        owner=owner,
+        talent=talent,
+        payload=service_payload(
+            payload,
+            PaymentTalentUpdatePayload,
+        ),
     )
     return ApiResponse(data=serialize_payment_talent(row), meta={"changed_fields": changed_fields})
 
@@ -73,9 +107,17 @@ def replace_payment_talent(
 @router.delete("/{talent_id}", response_model=ApiResponse[dict])
 def remove_payment_talent(
     talent_id: int,
+    payload: PaymentTalentDeleteRequest,
+    request: Request,
     db: Session = Depends(get_db),
     owner: AdminUser = Depends(require_owner),
 ):
+    require_fresh_owner_password(
+        db=db,
+        owner=owner,
+        owner_password=payload.owner_password,
+        request=request,
+    )
     try:
         talent = get_payment_talent(db, talent_id)
     except PaymentTalentNotFoundError:

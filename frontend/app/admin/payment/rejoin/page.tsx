@@ -49,6 +49,7 @@ export default function RejoinManagementPage() {
   const [approveConfirm, setApproveConfirm] = useState("");
   const [rejectReason, setRejectReason] = useState("");
   const [rejectConfirm, setRejectConfirm] = useState("");
+  const [ownerPassword, setOwnerPassword] = useState("");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
@@ -92,6 +93,7 @@ export default function RejoinManagementPage() {
     setApproveConfirm("");
     setRejectReason("");
     setRejectConfirm("");
+    setOwnerPassword("");
     setBusy("load");
     try {
       const response = await getRejoinDetail(userId);
@@ -113,11 +115,19 @@ export default function RejoinManagementPage() {
       setError('Ketik "APPROVE" untuk konfirmasi.');
       return;
     }
+    if (ownerPassword.length === 0) {
+      setError("Password OWNER wajib diisi.");
+      return;
+    }
     setBusy("approve");
     try {
-      const response = await approveRejoin(detail.user_id);
+      const response = await approveRejoin(
+        detail.user_id,
+        ownerPassword
+      );
       setSuccess(response.data.message);
       setApproveConfirm("");
+      setOwnerPassword("");
       const refreshed = await getRejoinDetail(detail.user_id);
       setDetail(refreshed.data);
       await loadList(statusFilter);
@@ -141,15 +151,21 @@ export default function RejoinManagementPage() {
       setError("Alasan reject minimal 3 karakter.");
       return;
     }
+    if (ownerPassword.length === 0) {
+      setError("Password OWNER wajib diisi.");
+      return;
+    }
     setBusy("reject");
     try {
       const response = await rejectRejoin(
         detail.user_id,
-        rejectReason.trim()
+        rejectReason.trim(),
+        ownerPassword
       );
       setSuccess(response.data.message);
       setRejectReason("");
       setRejectConfirm("");
+      setOwnerPassword("");
       const refreshed = await getRejoinDetail(detail.user_id);
       setDetail(refreshed.data);
       await loadList(statusFilter);
@@ -477,11 +493,19 @@ export default function RejoinManagementPage() {
                   placeholder="APPROVE"
                   autoComplete="off"
                 />
+                <label>Password OWNER saat ini</label>
+                <input
+                  type="password"
+                  value={ownerPassword}
+                  onChange={(e) => setOwnerPassword(e.target.value)}
+                  autoComplete="current-password"
+                />
                 <button
                   disabled={
                     !detail.can_approve ||
                     busy !== null ||
-                    approveConfirm !== "APPROVE"
+                    approveConfirm !== "APPROVE" ||
+                    ownerPassword.length === 0
                   }
                   type="submit"
                 >
@@ -523,9 +547,20 @@ export default function RejoinManagementPage() {
                     placeholder="REJECT"
                     autoComplete="off"
                   />
+                  <label>Password OWNER saat ini</label>
+                  <input
+                    type="password"
+                    value={ownerPassword}
+                    onChange={(e) => setOwnerPassword(e.target.value)}
+                    autoComplete="current-password"
+                  />
                   <button
                     className="dangerButton"
-                    disabled={busy !== null || rejectConfirm !== "REJECT"}
+                    disabled={
+                      busy !== null ||
+                      rejectConfirm !== "REJECT" ||
+                      ownerPassword.length === 0
+                    }
                     type="submit"
                   >
                     {busy === "reject" ? "Memproses..." : "Reject Rejoin"}

@@ -500,13 +500,35 @@ export default function BroadcastJobsPage() {
       return;
     }
 
+    const ownerPassword =
+      window.prompt(
+        "Password OWNER (wajib untuk membatalkan job):"
+      );
+
+    if (
+      ownerPassword === null
+    ) {
+      return;
+    }
+
+    if (
+      ownerPassword.length === 0
+    ) {
+      setError(
+        "Password OWNER wajib diisi."
+      );
+
+      return;
+    }
+
     setError("");
     setSuccess("");
 
     try {
       await cancelBroadcastJob(
         job.id,
-        cancelReason.trim()
+        cancelReason.trim(),
+        ownerPassword
       );
 
       setSuccess(
@@ -572,13 +594,35 @@ export default function BroadcastJobsPage() {
       return;
     }
 
+    const ownerPassword =
+      window.prompt(
+        "Password OWNER (wajib untuk dispatch):"
+      );
+
+    if (
+      ownerPassword === null
+    ) {
+      return;
+    }
+
+    if (
+      ownerPassword.length === 0
+    ) {
+      setError(
+        "Password OWNER wajib diisi."
+      );
+
+      return;
+    }
+
     setError("");
     setSuccess("");
 
     try {
       await dispatchBroadcastJob(
         job.id,
-        dispatchReason.trim()
+        dispatchReason.trim(),
+        ownerPassword
       );
 
       setSuccess(

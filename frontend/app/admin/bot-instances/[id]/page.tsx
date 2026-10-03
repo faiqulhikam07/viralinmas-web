@@ -30,6 +30,7 @@ export default function BotInstanceDetailPage({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [ownerPassword, setOwnerPassword] = useState("");
 
   const isOwner = user?.role === "OWNER";
 
@@ -68,11 +69,19 @@ export default function BotInstanceDetailPage({
 
   async function toggleLifecycle() {
     if (!instance || !isOwner) return;
+    if (ownerPassword.length === 0) {
+      setError("Password OWNER wajib diisi.");
+      return;
+    }
     setError("");
     setSuccess("");
     setBusy(true);
     try {
-      await changeBotInstanceLifecycle(instance.id, !instance.is_active);
+      await changeBotInstanceLifecycle(
+        instance.id,
+        !instance.is_active,
+        ownerPassword,
+      );
       await loadInstance();
       setSuccess(
         instance.is_active
@@ -82,6 +91,7 @@ export default function BotInstanceDetailPage({
     } catch (e) {
       setError(e instanceof Error ? e.message : "Gagal mengubah lifecycle.");
     } finally {
+      setOwnerPassword("");
       setBusy(false);
     }
   }
@@ -205,20 +215,32 @@ export default function BotInstanceDetailPage({
           </div>
 
           {isOwner ? (
-            <div className="botActions" style={{ marginTop: "12px" }}>
-              <button
-                type="button"
-                className={instance.is_active ? "dangerButton" : "secondaryButton"}
-                disabled={busy}
-                onClick={toggleLifecycle}
-              >
-                {busy
-                  ? "Memproses..."
-                  : instance.is_active
-                    ? "Nonaktifkan Instance"
-                    : "Aktifkan Instance"}
-              </button>
-            </div>
+            <>
+              <div style={{ marginTop: "12px" }}>
+                <label>Password OWNER saat ini</label>
+                <input
+                  type="password"
+                  value={ownerPassword}
+                  onChange={(e) => setOwnerPassword(e.target.value)}
+                  autoComplete="current-password"
+                  disabled={busy}
+                />
+              </div>
+              <div className="botActions" style={{ marginTop: "12px" }}>
+                <button
+                  type="button"
+                  className={instance.is_active ? "dangerButton" : "secondaryButton"}
+                  disabled={busy || ownerPassword.length === 0}
+                  onClick={toggleLifecycle}
+                >
+                  {busy
+                    ? "Memproses..."
+                    : instance.is_active
+                      ? "Nonaktifkan Instance"
+                      : "Aktifkan Instance"}
+                </button>
+              </div>
+            </>
           ) : (
             <p className="muted" style={{ marginTop: "12px" }}>
               ADMIN memiliki akses baca. Perubahan lifecycle hanya dapat dilakukan OWNER.

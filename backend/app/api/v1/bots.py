@@ -1,11 +1,19 @@
 import hmac
 
-from fastapi import APIRouter, Depends, Header, HTTPException, status
+from fastapi import (
+    APIRouter,
+    Depends,
+    Header,
+    HTTPException,
+    Request,
+    status,
+)
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.auth.rbac import require_owner, require_permission
+from app.auth.reauth import require_fresh_owner_password, service_payload
 from app.core.config import settings
 from app.db.session import get_db
 from app.models import (
@@ -19,8 +27,10 @@ from app.schemas.bot_registry import (
     BotHeartbeat,
     BotMonitoringSummary,
     BotRegistryCreate,
+    BotRegistryCreateRequest,
     BotRegistryData,
     BotRegistryUpdate,
+    BotRegistryUpdateRequest,
 )
 from app.schemas.common import ApiResponse
 from app.services.bot_registry_service import (
@@ -93,12 +103,22 @@ def get_bots(
     status_code=status.HTTP_201_CREATED,
 )
 def add_bot(
-    payload: BotRegistryCreate,
+    payload: BotRegistryCreateRequest,
+    request: Request,
     db: Session = Depends(get_db),
     current_admin: AdminUser = Depends(require_owner),
 ) -> ApiResponse[BotRegistryData]:
+    require_fresh_owner_password(
+        db=db,
+        owner=current_admin,
+        owner_password=payload.owner_password,
+        request=request,
+    )
     try:
-        bot = create_bot(db, payload)
+        bot = create_bot(
+            db,
+            service_payload(payload, BotRegistryCreate),
+        )
     except IntegrityError:
         db.rollback()
         raise HTTPException(
@@ -125,16 +145,28 @@ def add_bot(
 @router.patch("/{bot_id}", response_model=ApiResponse[BotRegistryData])
 def edit_bot(
     bot_id: int,
-    payload: BotRegistryUpdate,
+    payload: BotRegistryUpdateRequest,
+    request: Request,
     db: Session = Depends(get_db),
     current_admin: AdminUser = Depends(require_owner),
 ) -> ApiResponse[BotRegistryData]:
+    require_fresh_owner_password(
+        db=db,
+        owner=current_admin,
+        owner_password=payload.owner_password,
+        request=request,
+    )
+
     bot = db.get(BotRegistry, bot_id)
     if not bot:
         raise HTTPException(status_code=404, detail="Bot tidak ditemukan.")
 
     try:
-        bot = update_bot(db, bot, payload)
+        bot = update_bot(
+            db,
+            bot,
+            service_payload(payload, BotRegistryUpdate),
+        )
     except IntegrityError:
         db.rollback()
         raise HTTPException(status_code=409, detail="telegram_bot_id sudah digunakan.")

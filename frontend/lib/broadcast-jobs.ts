@@ -179,7 +179,8 @@ export function getBroadcastChatTargets() {
 
 export function cancelBroadcastJob(
   jobId: number,
-  reason: string
+  reason: string,
+  ownerPassword: string
 ) {
   return request<BroadcastJob>(
     `/payment/broadcast/jobs/${jobId}/cancel`,
@@ -194,6 +195,7 @@ export function cancelBroadcastJob(
       body: JSON.stringify({
         reason,
         confirmation: "CANCEL",
+        owner_password: ownerPassword,
       }),
     }
   );
@@ -202,7 +204,8 @@ export function cancelBroadcastJob(
 
 export function dispatchBroadcastJob(
   jobId: number,
-  reason: string
+  reason: string,
+  ownerPassword: string
 ) {
   return request<BroadcastJob>(
     `/payment/broadcast/jobs/${jobId}/dispatch`,
@@ -217,6 +220,7 @@ export function dispatchBroadcastJob(
       body: JSON.stringify({
         reason,
         confirmation: "SEND",
+        owner_password: ownerPassword,
       }),
     }
   );

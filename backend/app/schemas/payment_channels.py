@@ -175,6 +175,12 @@ class PaymentChannelUpdate(
     pass
 
 
+class PaymentChannelUpdateRequest(
+    PaymentChannelUpdate
+):
+    owner_password: str
+
+
 class PaymentChannelReasonBase(BaseModel):
     reason: str = Field(
         min_length=3,
@@ -196,6 +202,12 @@ class PaymentChannelLifecycleUpdate(PaymentChannelReasonBase):
     confirmation: Literal["CHANNEL"]
 
 
+class PaymentChannelLifecycleUpdateRequest(
+    PaymentChannelLifecycleUpdate
+):
+    owner_password: str
+
+
 class PaymentChannelLifecycleData(BaseModel):
     id: int
     retired: bool
@@ -205,6 +217,12 @@ class PaymentChannelLifecycleData(BaseModel):
 
 class PaymentChannelDeleteRequest(PaymentChannelReasonBase):
     confirmation: Literal["HAPUS"]
+
+
+class PaymentChannelDeleteRequestPayload(
+    PaymentChannelDeleteRequest
+):
+    owner_password: str
 
 
 class PaymentChannelDeleteData(BaseModel):

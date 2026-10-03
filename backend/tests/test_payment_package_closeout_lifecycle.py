@@ -214,6 +214,7 @@ def test_future_acquisition_after_retire_blocked(
                 user_id=4242,
                 package_id=int(package.id),
                 amount=50000,
+                owner_password="service-level-placeholder",
             ),
         )
 

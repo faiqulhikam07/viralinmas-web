@@ -3,6 +3,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from app.auth.password import hash_password
 from app.models import AdminRole, AdminUser
 from app.services import payment_transaction_decision_service as decision
 from app.services import payment_transaction_worker_service as worker
@@ -24,8 +25,32 @@ def _context():
     )
 
 
+def _request():
+    from starlette.requests import Request
+
+    return Request(
+        {
+            "type": "http",
+            "method": "POST",
+            "path": "/api/v1/telegram-actions/9/transaction-recovery",
+            "headers": [],
+            "client": ("testclient", 50000),
+        }
+    )
+
+
+OWNER_PASSWORD = "SyntheticOwnerReauth12345!"
+OWNER_PASSWORD_HASH = hash_password(OWNER_PASSWORD)
+
+
 def _owner():
-    return AdminUser(id=1, username="owner", password_hash="x", role=AdminRole.OWNER, is_active=True)
+    return AdminUser(
+        id=1,
+        username="owner",
+        password_hash=OWNER_PASSWORD_HASH,
+        role=AdminRole.OWNER,
+        is_active=True,
+    )
 
 
 class FakeDb:
@@ -43,6 +68,16 @@ class FakeDb:
         return None
 
     def refresh(self, row):
+        return None
+
+    def get_bind(self):
+        # Fresh re-auth skips PostgreSQL advisory locks on non-PG test doubles.
+        return SimpleNamespace(dialect=SimpleNamespace(name="sqlite"))
+
+    def scalar(self, *args, **kwargs):
+        return None
+
+    def execute(self, *args, **kwargs):
         return None
 
 
@@ -463,10 +498,12 @@ def test_staging_recovery_api_passes_staging_environment(monkeypatch):
         reason="Owner confirmed",
         telegram_message_id=1,
         telegram_chat_id=123,
+        owner_password=OWNER_PASSWORD,
     )
     telegram_actions.recover_transaction_action(
         action_id=9,
         payload=request,
+        request=_request(),
         db=FakeDb(),
         owner=_owner(),
     )
@@ -509,10 +546,12 @@ def test_production_recovery_api_keeps_production_environment(monkeypatch):
         reason="Owner confirmed",
         telegram_message_id=1,
         telegram_chat_id=123,
+        owner_password=OWNER_PASSWORD,
     )
     telegram_actions.recover_transaction_action(
         action_id=9,
         payload=request,
+        request=_request(),
         db=FakeDb(),
         owner=_owner(),
     )

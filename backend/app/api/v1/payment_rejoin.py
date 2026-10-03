@@ -1,10 +1,11 @@
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.auth.rbac import require_owner
+from app.auth.reauth import require_fresh_owner_password
 from app.db.session import get_db
 from app.models import AdminUser, RejoinPending
 from app.schemas.common import ApiResponse
@@ -140,6 +141,7 @@ def get_rejoin_detail(
     )
 
 
+
 @router.post(
     "/{user_id}/approve",
     response_model=ApiResponse[RejoinPendingActionResult],
@@ -148,10 +150,16 @@ def get_rejoin_detail(
 def approve_rejoin_request(
     user_id: int,
     payload: RejoinPendingApproveRequest,
+    request: Request,
     db: Session = Depends(get_db),
     owner: AdminUser = Depends(require_owner),
 ):
-    del payload
+    require_fresh_owner_password(
+        db=db,
+        owner=owner,
+        owner_password=payload.owner_password,
+        request=request,
+    )
     try:
         result = approve_rejoin(db, owner=owner, user_id=user_id)
         return ApiResponse(
@@ -177,9 +185,16 @@ def approve_rejoin_request(
 def reject_rejoin_request(
     user_id: int,
     payload: RejoinPendingRejectRequest,
+    request: Request,
     db: Session = Depends(get_db),
     owner: AdminUser = Depends(require_owner),
 ):
+    require_fresh_owner_password(
+        db=db,
+        owner=owner,
+        owner_password=payload.owner_password,
+        request=request,
+    )
     try:
         result = reject_rejoin(
             db, owner=owner, user_id=user_id, reason=payload.reason,

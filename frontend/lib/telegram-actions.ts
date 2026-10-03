@@ -179,7 +179,8 @@ export function getTelegramAction(
 
 export function cancelTelegramAction(
   actionId: number,
-  reason: string
+  reason: string,
+  ownerPassword: string
 ) {
   return request<TelegramAction>(
     `/telegram-actions/${actionId}/cancel`,
@@ -196,6 +197,9 @@ export function cancelTelegramAction(
           "CANCEL",
 
         reason,
+
+        owner_password:
+          ownerPassword,
       }),
     }
   );
@@ -204,7 +208,8 @@ export function cancelTelegramAction(
 
 export function retryTelegramAction(
   actionId: number,
-  reason: string
+  reason: string,
+  ownerPassword: string
 ) {
   return request<TelegramAction>(
     `/telegram-actions/${actionId}/retry`,
@@ -221,6 +226,9 @@ export function retryTelegramAction(
           "RETRY",
 
         reason,
+
+        owner_password:
+          ownerPassword,
       }),
     }
   );
@@ -239,6 +247,7 @@ export function recoverTelegramTransactionAction(
     reason: string;
     telegramMessageId?: number | null;
     telegramChatId?: number | null;
+    ownerPassword: string;
   }
 ) {
   return request<TelegramAction>(
@@ -268,6 +277,9 @@ export function recoverTelegramTransactionAction(
         telegram_chat_id:
           input.telegramChatId ??
           null,
+
+        owner_password:
+          input.ownerPassword,
       }),
     }
   );
