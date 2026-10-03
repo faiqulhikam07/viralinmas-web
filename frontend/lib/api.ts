@@ -28,6 +28,8 @@ export type AuthUser = {
   username: string;
   role: "OWNER" | "ADMIN";
   permissions: AdminPermissionValue[];
+  email?: string | null;
+  email_verified?: boolean;
 };
 
 export type HealthData = {

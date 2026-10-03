@@ -57,8 +57,8 @@ def _auth_user(db: Session, admin: AdminUser) -> AuthUser:
         username=admin.username,
         role=admin.role.name,
         permissions=effective_admin_permissions(db, admin),
-        email=admin.email,
-        email_verified=admin.email_verified_at is not None,
+        email=getattr(admin, "email", None),
+        email_verified=getattr(admin, "email_verified_at", None) is not None,
     )
 
 
