@@ -1,66 +1,141 @@
 # VIRALINMAS — START HERE
 
-Panduan praktis owner untuk **warnet / laptop teman / fresh Windows**.
+Panduan praktis owner untuk **fresh Windows / warnet / laptop teman / PC baru**.
 
-Urutan kerja dibuat sengaja terpisah supaya mudah dibaca dan dicopy-paste:
-
-1. install aplikasi
-2. install extension VS Code
-3. clone semua repo
-4. install dependency per repo
-5. verify
-6. kerja
-7. cleanup sebelum pulang
+Tujuan file ini: owner cukup mengikuti urutan dari atas tanpa harus mengingat setup dari percakapan lama.
 
 Untuk aturan AI/provider/model gunakan `AI_OPERATING_RULES.md`.
-Untuk task aktif suatu repo, baca `docs/CURRENT_TASK.md` atau current-task canonical repo tersebut.
+Untuk task aktif suatu repo, baca current-task canonical repo tersebut.
 
 ---
 
-# 0. RULES PALING PENTING
+# 0. ALUR BESAR — KAPAN SETUP APA
+
+Gunakan urutan ini.
+
+```text
+PC BARU / FRESH WINDOWS
+↓
+1. Pastikan WinGet tersedia
+2. Install aplikasi dasar
+3. Verifikasi npm + PostgreSQL PATH
+4. Install OpenSSH Client HANYA jika butuh akses VPS/SSH
+5. Install extension VS Code
+6. Clone repo
+7. Install dependency per repo
+8. Buka C:\dev-vir di VS Code lokal
+9. Ready check
+↓
+SETIAP MULAI KERJA
+10. Sync repo yang akan dikerjakan
+11. Jalankan test sesuai task
+12. Coding dengan Kilo/agent
+↓
+HANYA JIKA TASK MENYENTUH VPS
+13. Buka terminal VPS lewat SSH di terminal VS Code lokal
+↓
+SEBELUM PULANG DARI WARNET / LAPTOP PINJAMAN
+14. Pastikan WIP aman di remote
+15. Logout + cleanup credential/session milik owner
+```
+
+Yang penting:
+
+- **Setup aplikasi dilakukan sekali per PC.**
+- `.venv` dan dependency dibuat **per repo** setelah clone.
+- SSH tidak wajib untuk coding lokal. Install saat owner memang perlu akses VPS.
+- Normal workflow owner adalah **VS Code lokal + Kilo + terminal lokal + terminal SSH VPS dalam satu window**.
+- Jangan memakai VS Code Remote-SSH untuk workflow normal hanya karena ingin membuka shell VPS.
+
+---
+
+# 1. RULES PALING PENTING
 
 - Root workspace: `C:\dev-vir`.
-- Repo aktif yang biasa dibuka owner di warnet: **5 repo**.
+- Repo aktif owner: **5 repo**.
 - `C:\dev-vir` hanya container folder. **Jangan `git init` di root ini.**
 - Setiap repo Python memakai `.venv` sendiri.
 - Jangan membuat shared `C:\dev-vir\.venv`.
 - Jangan install dependency project dengan global `pip`.
 - Jangan copy/simpan `.env` production, DB dump production, SSH private key, token, API key, Telegram session, cookie, recovery material, atau credential production ke PC publik.
 - Jangan menjalankan production migration, deploy, live Telegram/payment, restart service production, atau destructive action tanpa instruksi owner eksplisit.
-- Git mutation tetap owner-only. Jangan `git add .`; stage exact path.
+- Jangan `git add .`; stage exact path.
 - Exact model/provider/combo 9Router hanya dibaca dari `AI_OPERATING_RULES.md`.
+- `/root/viralinmas/` adalah area production. SSH login bukan izin untuk mengubah production.
 
 ---
 
-# 1. INSTALL APLIKASI
+# 2. FRESH WINDOWS — INSTALL APLIKASI DASAR
 
-## Windows / PowerShell baseline
+## 2.1 Baseline Windows
 
-Recommended:
+Tutorial ini mendukung:
 
 ```text
+Windows 10 22H2 64-bit
+atau
 Windows 11 64-bit
 ```
 
-Baseline yang dipakai tutorial ini:
+Windows PowerShell bawaan Windows sudah cukup. PowerShell 7 boleh, tetapi tidak wajib.
+
+Untuk tahap install aplikasi / Windows Capability, gunakan:
 
 ```text
-Windows 10 22H2 64-bit atau Windows 11 64-bit
-Windows PowerShell bawaan Windows (PowerShell 5.1) sudah cukup
-PowerShell 7 juga boleh, tetapi tidak wajib
+Windows PowerShell → Run as Administrator
 ```
 
-Untuk tahap **install aplikasi**, buka **Windows PowerShell → Run as Administrator**.
+Setelah aplikasi terpasang, coding sehari-hari tidak perlu selalu Administrator.
 
-Setelah aplikasi terpasang, command repo sehari-hari tidak harus selalu dijalankan sebagai Administrator.
+---
 
-Cek WinGet:
+## 2.2 Cek WinGet DULU
+
+Jalankan:
 
 ```powershell
 winget --version
 ```
 
-Install aplikasi menggunakan source `winget` secara eksplisit. Ini menghindari kegagalan bootstrap jika source `msstore` di PC/warnet bermasalah, termasuk error certificate seperti `0x8a15005e`.
+### Jika WinGet tersedia
+
+Lanjut ke bagian **2.3 Install aplikasi**.
+
+### Jika muncul `winget is not recognized`
+
+WinGet belum tersedia. Pasang/update **App Installer** terlebih dahulu.
+
+Dari CMD atau PowerShell:
+
+```powershell
+start ms-windows-store://pdp/?ProductId=9NBLGGH4NNS1
+```
+
+Di Microsoft Store:
+
+```text
+App Installer
+→ Install / Update
+```
+
+Setelah selesai:
+
+1. tutup CMD/PowerShell;
+2. buka terminal baru;
+3. cek lagi:
+
+```powershell
+winget --version
+winget source list
+```
+
+Jangan lanjut menjalankan command `winget install ...` sebelum `winget --version` berhasil.
+
+---
+
+## 2.3 Install aplikasi
+
+Gunakan source `winget` secara eksplisit. Ini menghindari bootstrap gagal hanya karena source `msstore` bermasalah, termasuk error certificate seperti `0x8a15005e`.
 
 ```powershell
 winget install --id Git.Git -e --source winget --accept-package-agreements --accept-source-agreements
@@ -76,25 +151,162 @@ winget install --id OpenJS.NodeJS.LTS -e --source winget --accept-package-agreem
 winget install --id PostgreSQL.PostgreSQL.18 -e --source winget --accept-package-agreements --accept-source-agreements
 ```
 
-Jika tanpa `--source winget` muncul error `msstore` tetapi paket tetap ditemukan dari source `winget`, gunakan command canonical di atas. Tidak perlu memperbaiki Microsoft Store hanya untuk bootstrap VIRALINMAS.
-
 PostgreSQL dapat meminta password saat install. Gunakan credential **LOCAL/DEV khusus PC tersebut**, jangan reuse password VPS/production.
 
-Setelah selesai, **tutup PowerShell lalu buka lagi**.
+Setelah instalasi selesai, **tutup terminal lalu buka PowerShell baru**.
 
-Cek instalasi:
+Cek:
 
 ```powershell
 git --version
-py -3.12 --version
 python --version
+py --version
 node --version
 npm.cmd --version
 code --version
 psql --version
+winget --version
 ```
 
-## Aplikasi yang tidak wajib saat bootstrap warnet
+---
+
+## 2.4 Jika `npm` diblokir PowerShell
+
+Gejala umum:
+
+```text
+npm.ps1 cannot be loaded because running scripts is disabled on this system
+```
+
+Cara paling aman untuk warnet/laptop pinjaman: gunakan executable CMD-nya tanpa mengubah Execution Policy:
+
+```powershell
+npm.cmd --version
+```
+
+Untuk project VIRALINMAS, command di tutorial memang boleh menggunakan `npm.cmd`.
+
+Jika ini PC owner / akun Windows development dan owner memang ingin command `npm` biasa bekerja di PowerShell, boleh set:
+
+```powershell
+Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned
+```
+
+Pilih `Y`, lalu:
+
+```powershell
+npm --version
+```
+
+Jangan mengubah Execution Policy seluruh machine hanya untuk npm.
+
+---
+
+## 2.5 Jika PostgreSQL terpasang tetapi `psql` tidak dikenal
+
+Cek file canonical PostgreSQL 18:
+
+```powershell
+Test-Path "C:\Program Files\PostgreSQL\18\bin\psql.exe"
+```
+
+Jika `True`, test langsung:
+
+```powershell
+& "C:\Program Files\PostgreSQL\18\bin\psql.exe" --version
+```
+
+Untuk terminal saat ini saja:
+
+```powershell
+$env:Path += ";C:\Program Files\PostgreSQL\18\bin"
+psql --version
+```
+
+Jika ini PC owner / akun development dan ingin PATH permanen untuk user tersebut:
+
+```powershell
+$pgPath = "C:\Program Files\PostgreSQL\18\bin"
+$userPath = [Environment]::GetEnvironmentVariable("Path","User")
+
+if (($userPath -split ";") -notcontains $pgPath) {
+    [Environment]::SetEnvironmentVariable(
+        "Path",
+        ($userPath.TrimEnd(";") + ";" + $pgPath),
+        "User"
+    )
+}
+```
+
+Lalu tutup PowerShell/VS Code dan buka lagi.
+
+Pada warnet/laptop pinjaman, temporary PATH biasanya cukup dan meninggalkan perubahan sistem lebih sedikit.
+
+---
+
+## 2.6 OpenSSH Client — install HANYA jika perlu VPS/SSH
+
+OpenSSH **tidak wajib** untuk coding lokal karena clone repo di tutorial menggunakan HTTPS.
+
+Install OpenSSH saat owner perlu salah satu ini:
+
+```text
+- login VPS dari terminal
+- SSH tunnel
+- Git remote berbasis SSH yang memang diperlukan
+```
+
+Cek dulu:
+
+```powershell
+Test-Path "C:\Windows\System32\OpenSSH\ssh.exe"
+Get-WindowsCapability -Online -Name OpenSSH.Client~~~~0.0.1.0
+```
+
+Jika status:
+
+```text
+State : NotPresent
+```
+
+buka **PowerShell as Administrator**, lalu:
+
+```powershell
+Add-WindowsCapability -Online -Name OpenSSH.Client~~~~0.0.1.0
+```
+
+Verifikasi:
+
+```powershell
+Get-WindowsCapability -Online -Name OpenSSH.Client~~~~0.0.1.0
+Test-Path "C:\Windows\System32\OpenSSH\ssh.exe"
+```
+
+Target:
+
+```text
+State : Installed
+True
+```
+
+Setelah itu **tutup VS Code/PowerShell dan buka lagi**, lalu:
+
+```powershell
+ssh -V
+```
+
+Jika file `ssh.exe` sudah ada tetapi command `ssh` masih belum dikenal di terminal yang sedang terbuka:
+
+```powershell
+$env:Path += ";C:\Windows\System32\OpenSSH"
+ssh -V
+```
+
+Ini hanya refresh untuk terminal tersebut. Setelah aplikasi dibuka ulang, PATH Windows normalnya terbaca.
+
+---
+
+## 2.7 Aplikasi yang tidak wajib saat bootstrap
 
 Install hanya jika task memang membutuhkan:
 
@@ -114,9 +326,9 @@ Browser ChatGPT cukup untuk Technical Lead.
 
 ---
 
-# 2. INSTALL EXTENSION VS CODE
+# 3. INSTALL EXTENSION VS CODE
 
-Jalankan setelah VS Code tersedia di PATH.
+Jalankan setelah `code --version` berhasil.
 
 ```powershell
 code --install-extension ms-python.python --force
@@ -139,13 +351,14 @@ code --list-extensions
 
 Catatan:
 
-- Tidak perlu install extension Tailwind khusus VIRALINMAS Web karena frontend saat ini tidak memakai Tailwind.
+- Copilot bersifat optional jika owner sedang tidak memakainya.
+- Tidak perlu extension Tailwind khusus VIRALINMAS Web karena frontend saat ini tidak memakai Tailwind.
 - VS Code Settings Sync boleh menyimpan profile/settings/extensions.
 - Settings Sync **bukan** tempat `.env`, token, password, API key, SSH key, Telegram session, atau credential lain.
 
 ---
 
-# 3. CLONE FULL 5 REPO
+# 4. CLONE FULL 5 REPO
 
 Buat workspace:
 
@@ -170,7 +383,7 @@ git clone https://github.com/faiqulhikam07/bot-postx.git C:\dev-vir\bot-postx
 
 Clone private repo dapat meminta login GitHub pada clone pertama.
 
-Hasil yang diharapkan:
+Hasil:
 
 ```text
 C:\dev-vir
@@ -180,8 +393,6 @@ C:\dev-vir
 ├── menfess
 └── bot-postx
 ```
-
-Canonical repo mapping:
 
 | Domain | Local path | Remote |
 |---|---|---|
@@ -199,153 +410,272 @@ git init C:\dev-vir
 
 ---
 
-# 4. INSTALL DEPENDENCY PER REPO
+# 5. INSTALL DEPENDENCY PER REPO
 
-Dependency dipasang **per repo**, bukan sekaligus secara global.
+Dependency dipasang **per repo**, bukan global.
 
----
-
-## 4.1 WEB — Backend
+## 5.1 WEB — Backend
 
 ```powershell
 Set-Location C:\dev-vir\viralinmas-web\backend
-
 py -3.12 -m venv .venv
-
 .\.venv\Scripts\python.exe -m pip install --upgrade pip
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe -m pip check
 ```
 
-Expected venv:
+Expected:
 
 ```text
 C:\dev-vir\viralinmas-web\backend\.venv
 ```
 
----
-
-## 4.2 WEB — Frontend
-
-Frontend memiliki `package-lock.json`, jadi fresh clone memakai `npm ci`.
+## 5.2 WEB — Frontend
 
 ```powershell
 Set-Location C:\dev-vir\viralinmas-web\frontend
-
 npm.cmd ci
 ```
 
-Tidak perlu menjalankan Docker hanya untuk memasang dependency.
+Frontend memiliki `package-lock.json`, jadi fresh clone memakai `npm ci`.
 
----
-
-## 4.3 PAYMENT BOT
+## 5.3 PAYMENT BOT
 
 ```powershell
 Set-Location C:\dev-vir\payment-bot
-
 py -3.12 -m venv .venv
-
 .\.venv\Scripts\python.exe -m pip install --upgrade pip
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe -m pip check
 ```
 
-Playwright Python package ikut dependency repo, tetapi browser Chromium **tidak perlu diunduh secara default**.
-
-Hanya jika task Payment memang membutuhkan browser automation / Premium Profile UI:
+Playwright browser Chromium hanya dipasang jika task Payment benar-benar membutuhkannya:
 
 ```powershell
 Set-Location C:\dev-vir\payment-bot
 .\.venv\Scripts\python.exe -m playwright install chromium
 ```
 
----
-
-## 4.4 MEDIA BOT
+## 5.4 MEDIA BOT
 
 ```powershell
 Set-Location C:\dev-vir\media-bot
-
 py -3.12 -m venv .venv
-
 .\.venv\Scripts\python.exe -m pip install --upgrade pip
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe -m pip check
 ```
 
-Media tidak membutuhkan Node/npm untuk baseline repo saat ini.
-
----
-
-## 4.5 MENFESS
+## 5.5 MENFESS
 
 ```powershell
 Set-Location C:\dev-vir\menfess
-
 py -3.12 -m venv .venv
-
 .\.venv\Scripts\python.exe -m pip install --upgrade pip
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe -m pip check
 ```
 
-Gunakan dependency PostgreSQL tambahan hanya jika task Menfess memang memerlukannya dan mengikuti file dependency canonical repo.
+Gunakan dependency PostgreSQL tambahan hanya jika task Menfess memerlukannya dan mengikuti file dependency canonical repo.
 
----
+## 5.6 BOT-POSTX
 
-## 4.6 BOT-POSTX
-
-`bot-postx` memakai `pyproject.toml`, bukan `requirements.txt` sebagai dependency utama.
-
-Untuk workstation development gunakan editable install + dev dependency:
+`bot-postx` memakai `pyproject.toml` sebagai dependency utama.
 
 ```powershell
 Set-Location C:\dev-vir\bot-postx
-
 py -3.12 -m venv .venv
-
 .\.venv\Scripts\python.exe -m pip install --upgrade pip
 .\.venv\Scripts\python.exe -m pip install -e ".[dev]"
 .\.venv\Scripts\python.exe -m pip check
 ```
 
-Jangan mengganti command di atas dengan `pip install -r requirements.txt` kecuali repo nanti benar-benar menambahkan dan menetapkan file tersebut sebagai dependency canonical.
+---
+
+# 6. BUKA VS CODE — DEFAULT OWNER WORKFLOW
+
+Default owner workflow sekarang adalah **satu VS Code lokal dengan root `C:\dev-vir`**, sehingga Explorer menampilkan semua repo dan owner bisa memakai Kilo + terminal Git + terminal VPS dalam satu layar.
+
+Buka:
+
+```powershell
+code -n C:\dev-vir
+```
+
+Expected Explorer:
+
+```text
+dev-vir
+├── bot-postx
+├── media-bot
+├── menfess
+├── payment-bot
+└── viralinmas-web
+```
+
+Saat memberi task ke Kilo/agent, selalu sebut repo exact, misalnya:
+
+```text
+REPO:
+C:\dev-vir\media-bot
+```
+
+Tujuannya agar satu workspace multi-repo tidak membuat agent menulis repo yang salah.
+
+Jika task besar membutuhkan isolasi context, owner masih boleh membuka repo pada window terpisah:
+
+```powershell
+code -n C:\dev-vir\payment-bot
+```
+
+Tetapi itu optional, bukan default.
 
 ---
 
-# 5. BUKA SEMUA REPO DI VS CODE
+# 7. TERMINAL VS CODE — LOCAL + VPS DALAM SATU WINDOW
 
-Gunakan window terpisah supaya context Kilo/agent tidak tercampur antar repo.
+Buka terminal VS Code:
+
+```text
+Ctrl + `
+```
+
+Buat beberapa terminal dengan tombol `+`.
+
+Contoh layout:
+
+```text
+powershell / GIT
+→ command lokal C:\dev-vir
+
+VPS MASTER
+→ shell SSH ke VPS
+
+repo-specific terminal bila perlu
+→ test / dependency / git repo tertentu
+```
+
+## 7.1 Login VPS dari terminal PowerShell lokal
+
+Pastikan dulu:
 
 ```powershell
-code -n C:\dev-vir\viralinmas-web
-code -n C:\dev-vir\payment-bot
-code -n C:\dev-vir\media-bot
-code -n C:\dev-vir\menfess
-code -n C:\dev-vir\bot-postx
+ssh -V
+```
+
+Lalu, hanya jika task memang membutuhkan VPS/runtime:
+
+```powershell
+ssh root@<VPS_IP>
+```
+
+Gunakan alamat VPS aktual dari baseline/task infrastructure terbaru. Jangan menulis password VPS ke source, docs, command history yang dibagikan, atau chat.
+
+Setelah berhasil login, prompt terminal berubah menjadi shell Linux VPS, tetapi **VS Code tetap lokal** dan Explorer/Kilo tetap bekerja di `C:\dev-vir`.
+
+Untuk keluar:
+
+```bash
+exit
+```
+
+## 7.2 Jangan pilih `Remote-SSH: Connect to Host` untuk workflow normal
+
+VS Code **Remote-SSH** dipakai hanya jika owner memang sengaja ingin seluruh window VS Code bekerja pada filesystem remote VPS.
+
+Kalau tujuan hanya:
+
+```text
+- Explorer repo lokal tetap terlihat
+- Kilo tetap bekerja di repo lokal
+- terminal Git lokal tetap ada
+- satu terminal tambahan membuka VPS
+```
+
+maka **cukup gunakan `ssh root@<VPS_IP>` di terminal PowerShell lokal**.
+
+Jika tidak sengaja masuk Remote-SSH dan pojok kiri bawah menunjukkan `SSH: ...`:
+
+```text
+Ctrl + Shift + P
+→ Remote-SSH: Close Remote Connection
+```
+
+Kembali ke window lokal `C:\dev-vir`.
+
+---
+
+# 8. SETIAP MULAI KERJA — SYNC REPO DULU
+
+Jalankan hanya pada repo yang akan dikerjakan.
+
+Contoh Payment:
+
+```powershell
+Set-Location C:\dev-vir\payment-bot
+
+git status --short
+git branch --show-current
+git log -1 --oneline
+```
+
+Jika working tree bersih dan branch memang siap disync:
+
+```powershell
+git pull --ff-only origin main
+```
+
+Jika `git status --short` menunjukkan file berubah/untracked penting, **jangan pull/reset/clean secara buta**. Lindungi WIP dulu.
+
+Untuk audit semua repo cepat:
+
+```powershell
+$repos = @(
+    "viralinmas-web",
+    "payment-bot",
+    "media-bot",
+    "menfess",
+    "bot-postx"
+)
+
+foreach ($repo in $repos) {
+    $path = "C:\dev-vir\$repo"
+    Write-Host "`n--- $repo ---" -ForegroundColor Yellow
+    git -C $path branch --show-current
+    git -C $path log -1 --oneline
+    git -C $path status --short
+}
 ```
 
 ---
 
-# 6. READY CHECK
+# 9. READY CHECK
 
-Jalankan setelah setup selesai.
+Jalankan setelah fresh setup selesai.
 
 ```powershell
 Write-Host "`n=== SOFTWARE ===" -ForegroundColor Cyan
 
 git --version
-py -3.12 --version
+python --version
+py --version
 node --version
 npm.cmd --version
 code --version
+winget --version
 
 if (Get-Command psql -ErrorAction SilentlyContinue) {
     psql --version
 }
 else {
     Write-Warning "psql belum tersedia pada PATH."
+}
+
+if (Get-Command ssh -ErrorAction SilentlyContinue) {
+    ssh -V
+}
+else {
+    Write-Warning "ssh belum tersedia; ini OK jika sesi tidak membutuhkan VPS/SSH."
 }
 
 Write-Host "`n=== REPOSITORIES ===" -ForegroundColor Cyan
@@ -401,16 +731,14 @@ Select-String -Pattern "ms-python.python|ms-python.vscode-pylance|dbaeumer.vscod
 
 ---
 
-# 7. WEB LOCAL DATABASE — HANYA JIKA WEB AKAN DIJALANKAN
+# 10. WEB LOCAL DATABASE — HANYA JIKA WEB AKAN DIJALANKAN
 
-Setup warnet di atas hanya memasang PostgreSQL dan dependency.
+Fresh-PC setup hanya memasang PostgreSQL dan dependency. Setup tersebut **tidak**:
 
-Setup tersebut **tidak**:
-
-- membuat `.env` production
-- memasukkan secret
-- menjalankan migration production
-- mengambil production database
+- membuat `.env` production;
+- memasukkan secret;
+- menjalankan migration production;
+- mengambil production database.
 
 Gunakan local/dev credential saja.
 
@@ -420,7 +748,7 @@ Contoh membuat database development:
 psql -U postgres -c "CREATE DATABASE viralinmas_dev;"
 ```
 
-Konfigurasi koneksi development:
+Konfigurasi development:
 
 ```text
 C:\dev-vir\viralinmas-web\backend\.env
@@ -428,11 +756,10 @@ C:\dev-vir\viralinmas-web\backend\.env
 
 Gunakan variable dari `.env.example`. Jangan commit `.env` asli.
 
-Setelah local `.env` benar-benar siap:
+Setelah local `.env` siap:
 
 ```powershell
 Set-Location C:\dev-vir\viralinmas-web\backend
-
 .\.venv\Scripts\python.exe -m alembic upgrade head
 .\.venv\Scripts\python.exe -m scripts.seed_dev_owner
 ```
@@ -441,7 +768,7 @@ Jangan menjalankan migration production sebagai bagian fresh-PC setup.
 
 ---
 
-# 8. RUN WEB LOCAL
+# 11. RUN WEB LOCAL
 
 Backend:
 
@@ -457,8 +784,6 @@ Set-Location C:\dev-vir\viralinmas-web\frontend
 npm.cmd run dev
 ```
 
-Local URL:
-
 ```text
 Frontend: http://localhost:3000
 API:      http://127.0.0.1:8000
@@ -466,7 +791,7 @@ API:      http://127.0.0.1:8000
 
 ---
 
-# 9. TEST / VALIDATION
+# 12. TEST / VALIDATION
 
 ## Web backend
 
@@ -499,11 +824,11 @@ Set-Location C:\dev-vir\bot-postx
 .\.venv\Scripts\python.exe -m pytest -q
 ```
 
-Jangan memakai live Telegram, production payment, production DB, atau production migration sebagai test rutin jika mock/fake/staging/offline harness masih dapat digunakan.
+Jangan memakai live Telegram, production payment, production DB, atau production migration sebagai test rutin jika mock/fake/staging/offline harness masih cukup.
 
 ---
 
-# 10. GIT CHECKPOINT READ-ONLY
+# 13. GIT CHECKPOINT READ-ONLY
 
 ```powershell
 $repos = @(
@@ -528,25 +853,21 @@ foreach ($repo in $repos) {
 }
 ```
 
-Aturan Git:
-
-- Executor tidak melakukan Git mutation.
-- Owner menjalankan stage/commit/push/merge.
-- Jangan `git add .`.
-- Setelah PASS, stage exact path.
-- Sebelum menghapus workspace warnet, pastikan WIP penting sudah aman di remote.
+Jangan `git add .`.
+Jangan reset/clean/discard WIP yang belum dipastikan aman.
 
 ---
 
-# 11. VS CODE / AI WORKFLOW
+# 14. VS CODE / AI WORKFLOW
 
-Baseline lokal:
+Baseline:
 
 ```text
-VS Code
-  → Kilo Code / GitHub Copilot sesuai pilihan owner
-  → 9Router jika task membutuhkan gateway
-  → executor/model dipilih owner sesuai AI_OPERATING_RULES.md
+VS Code lokal: C:\dev-vir
+  ├─ Explorer semua repo
+  ├─ Kilo Code / executor
+  ├─ terminal Git/test lokal
+  └─ terminal SSH VPS jika dibutuhkan
 ```
 
 9Router adalah model gateway, bukan source of truth project.
@@ -558,9 +879,9 @@ Jangan menduplikasi exact daftar model/provider/combo 9Router ke file ini.
 
 ---
 
-# 12. SEBELUM PULANG DARI WARNET
+# 15. SEBELUM PULANG DARI WARNET / LAPTOP PINJAMAN
 
-## 12.1 Audit repo dulu
+## 15.1 Audit repo dulu
 
 ```powershell
 $repos = @(
@@ -576,7 +897,6 @@ foreach ($repo in $repos) {
 
     if (Test-Path "$path\.git") {
         Write-Host "`n--- $repo ---" -ForegroundColor Yellow
-
         git -C $path branch --show-current
         git -C $path rev-parse --short HEAD
         git -C $path status --short
@@ -587,15 +907,13 @@ foreach ($repo in $repos) {
 Write-Host "`nSTOP: jangan hapus C:\dev-vir jika ada pekerjaan penting yang belum aman di GitHub." -ForegroundColor Red
 ```
 
-## 12.2 Cleanup lokal
+## 15.2 Cleanup lokal
 
-Jalankan **hanya setelah owner memastikan pekerjaan penting sudah aman di GitHub**.
+Jalankan **hanya setelah pekerjaan penting aman di remote**.
 
 ```powershell
-# Hapus workspace project lokal.
 Remove-Item -Recurse -Force "C:\dev-vir" -ErrorAction SilentlyContinue
 
-# Hapus GitHub credentials yang diketahui berasal dari workflow owner.
 $gitCredentials = @(
     "LegacyGeneric:target=git:https://github.com",
     "LegacyGeneric:target=gh:github.com:viralinmas",
@@ -606,11 +924,8 @@ foreach ($credential in $gitCredentials) {
     cmdkey /delete:$credential 2>$null
 }
 
-# Hapus PowerShell history akun Windows yang sedang digunakan.
-# Jika akun Windows juga dipakai pemilik PC, history mereka ikut terhapus.
 try {
     $history = (Get-PSReadLineOption).HistorySavePath
-
     Set-PSReadLineOption -HistorySaveStyle SaveNothing
     [Microsoft.PowerShell.PSConsoleReadLine]::ClearHistory()
     Clear-History
@@ -621,20 +936,17 @@ catch {}
 Set-Clipboard -Value ""
 
 Write-Host "`n=== VERIFY CLEANUP ===" -ForegroundColor Cyan
-
-Write-Host "Workspace C:\dev-vir exists?"
 Test-Path "C:\dev-vir"
 
-Write-Host "`nStored credential yang masih match project/GitHub:"
 cmdkey /list |
 Select-String -Pattern "github|faiqulhikam07|viralinmas" -CaseSensitive:$false
 ```
 
-Jangan menghapus seluruh `.ssh`, browser profile, Credential Manager, atau data Windows lain secara membabi-buta karena dapat menjadi milik pemilik PC/warnet.
+Jangan menghapus seluruh `.ssh`, browser profile, Credential Manager, atau data Windows lain secara membabi-buta karena dapat menjadi milik pemilik PC/laptop.
 
-## 12.3 Logout manual
+## 15.3 Logout manual
 
-Logout akun yang benar-benar dipakai, misalnya:
+Logout akun owner yang benar-benar dipakai, misalnya:
 
 ```text
 GitHub
@@ -648,46 +960,56 @@ payment gateway
 layanan lain yang dibuka selama sesi
 ```
 
-Jika memakai browser profile milik warnet/orang lain, jangan hapus seluruh profile. Logout akun owner satu per satu dan bersihkan hanya credential/session milik owner.
-
 ---
 
-# 13. QUICK CHECKLIST
+# 16. QUICK CHECKLIST
 
 ```text
-[ ] PowerShell Administrator dipakai saat install aplikasi
+FRESH PC
+[ ] winget --version berhasil
 [ ] Git tersedia
 [ ] VS Code tersedia
 [ ] Python 3.12 tersedia
 [ ] Node/npm tersedia
 [ ] PostgreSQL 18 tersedia bila Web akan dijalankan
-[ ] Extension VS Code yang dibutuhkan sudah terpasang
+[ ] psql PATH bekerja bila PostgreSQL dibutuhkan
+[ ] OpenSSH Client tersedia bila sesi membutuhkan VPS/SSH
+[ ] Extension VS Code yang dibutuhkan terpasang
+
+WORKSPACE
 [ ] Semua 5 repo ada di C:\dev-vir
 [ ] Tidak ada shared C:\dev-vir\.venv
-[ ] Web backend memiliki backend\.venv
-[ ] Payment memiliki .venv
-[ ] Media memiliki .venv
-[ ] Menfess memiliki .venv
-[ ] Bot-PostX memiliki .venv
-[ ] Dependency tiap repo terpasang dengan command repo masing-masing
-[ ] AGENTS.md + CURRENT_TASK repo relevan dibaca sebelum coding
-[ ] Git branch/HEAD/status dicek sebelum coding
-[ ] Tidak ada production secret yang ditinggalkan di PC publik
-[ ] Test sesuai task PASS sebelum checkpoint
-[ ] Owner melakukan Git mutation setelah PASS
-[ ] Sebelum pulang, WIP penting sudah aman di remote
+[ ] Dependency tiap repo terpasang
+[ ] VS Code lokal membuka C:\dev-vir
+[ ] Kilo diberi exact repo path untuk tiap task
+
+SETIAP MULAI KERJA
+[ ] Git branch/HEAD/status dicek
+[ ] Repo yang dikerjakan disync dengan aman
+[ ] Current task/docs relevan dibaca
+
+VPS — HANYA JIKA DIPERLUKAN
+[ ] ssh -V berhasil
+[ ] VPS dibuka lewat terminal lokal jika hanya butuh shell
+[ ] Remote-SSH tidak dipakai kecuali memang ingin remote workspace
+[ ] Tidak ada mutation production tanpa izin eksplisit
+
+SEBELUM PULANG
+[ ] Test sesuai task dijalankan
+[ ] WIP penting aman di remote
+[ ] Tidak ada production secret tertinggal
 [ ] Logout akun owner
-[ ] Hapus C:\dev-vir setelah aman
-[ ] Bersihkan credential/session/history yang memang milik owner
+[ ] Cleanup workspace/credential/session milik owner
 ```
 
 ---
 
-# 14. SIGNATURE SAFETY
+# 17. SIGNATURE SAFETY
 
 - Jangan expose/commit env asli, token, password, private key, cookie, Telegram session, DB dump, recovery material, atau data user.
 - Jangan sentuh production DB, live Telegram/payment, VPS deploy/restart, migration production, atau destructive action tanpa izin owner eksplisit.
-- Jangan melakukan Git mutation tanpa instruksi owner untuk exact action.
+- SSH login hanya membuka akses shell; bukan izin mutation production.
 - Jangan `git add .`; stage exact path.
+- Jangan discard WIP yang belum aman.
 - Owner adalah final authority.
 - Bila authority, contract, atau data-safety ambigu: stop dan eskalasi ke owner.
