@@ -17,12 +17,22 @@ from app.models import (
     AuditLog,
 )
 from app.schemas.admin import (
+    AdminActivateRequest,
+    AdminApproveRequest,
     AdminCreate,
     AdminData,
+    AdminInviteRequest,
     AdminPermissionUpdate,
     AdminUpdate,
 )
 from app.schemas.common import ApiResponse
+from app.services.admin_identity_service import (
+    AdminIdentityError,
+    activate_invited_admin,
+    approve_admin_invitation,
+    invite_admin,
+)
+from app.services.auth_email_service import AuthEmailDeliveryError
 from app.services.auth_service import verify_sensitive_action_password
 
 router = APIRouter(prefix="/admins", tags=["admins"])
@@ -31,6 +41,12 @@ router = APIRouter(prefix="/admins", tags=["admins"])
 def _permissions_for_admin(db: Session, admin: AdminUser) -> list[str]:
     if admin.role == AdminRole.OWNER:
         return list(BASELINE_ADMIN_PERMISSIONS)
+
+    if (
+        not admin.is_active
+        or getattr(admin, "admin_status", "ACTIVE") != "ACTIVE"
+    ):
+        return []
 
     return list(
         db.scalars(
@@ -47,6 +63,9 @@ def data(db: Session, admin: AdminUser) -> AdminData:
         username=admin.username,
         role=admin.role.name,
         is_active=admin.is_active,
+        admin_status=getattr(admin, "admin_status", "ACTIVE"),
+        email=getattr(admin, "email", None),
+        email_verified=getattr(admin, "email_verified_at", None) is not None,
         permissions=_permissions_for_admin(db, admin),
         created_at=admin.created_at,
     )
@@ -100,6 +119,7 @@ def create_admin(
         password_hash=hash_password(p.password),
         role=AdminRole.ADMIN,
         is_active=True,
+        admin_status="ACTIVE",
     )
     try:
         db.add(admin)
@@ -126,6 +146,74 @@ def create_admin(
         db.rollback()
         raise HTTPException(409, "Username sudah digunakan.")
 
+    return ApiResponse(data=data(db, admin))
+
+
+@router.post("/invites", response_model=ApiResponse[AdminData], status_code=status.HTTP_201_CREATED)
+def invite_admin_endpoint(
+    p: AdminInviteRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+    owner: AdminUser = Depends(require_owner),
+):
+    _require_owner_password(
+        db=db,
+        owner=owner,
+        owner_password=p.owner_password,
+        request=request,
+    )
+
+    try:
+        admin, _ = invite_admin(
+            db,
+            owner=owner,
+            username=p.username,
+            email=p.email,
+        )
+    except AdminIdentityError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(exc),
+        ) from exc
+    except AuthEmailDeliveryError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Layanan undangan ADMIN belum tersedia.",
+        ) from exc
+
+    return ApiResponse(data=data(db, admin))
+
+
+@router.post("/invites/approve", response_model=ApiResponse[AdminData])
+def approve_admin_invite_endpoint(
+    p: AdminApproveRequest,
+    db: Session = Depends(get_db),
+    owner: AdminUser = Depends(require_owner),
+):
+    admin = approve_admin_invitation(db, raw_token=p.token)
+    if admin is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Token persetujuan tidak valid atau sudah kedaluwarsa.",
+        )
+    return ApiResponse(data=data(db, admin))
+
+
+@router.post("/invites/activate", response_model=ApiResponse[AdminData])
+def activate_admin_invite_endpoint(
+    p: AdminActivateRequest,
+    db: Session = Depends(get_db),
+):
+    admin = activate_invited_admin(
+        db,
+        raw_token=p.token,
+        new_password=p.new_password,
+    )
+    if admin is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Token aktivasi tidak valid atau sudah kedaluwarsa.",
+        )
     return ApiResponse(data=data(db, admin))
 
 
@@ -205,6 +293,11 @@ def update_admin(
         raise HTTPException(404, "Admin tidak ditemukan.")
     if admin.role != AdminRole.ADMIN:
         raise HTTPException(400, "Akun OWNER tidak dapat diubah dari endpoint ini.")
+    if getattr(admin, "admin_status", "ACTIVE") != "ACTIVE":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="ADMIN undangan belum aktif; selesaikan aktivasi dulu.",
+        )
 
     admin.is_active = p.is_active
     if not p.is_active:

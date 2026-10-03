@@ -8,9 +8,16 @@ from sqlalchemy.orm import Session
 
 from app.auth.password import hash_password
 from app.models import (
+    ACTIVE_ADMIN_STATUS,
+    ADMIN_APPROVAL_PURPOSE,
+    ADMIN_INVITATION_PURPOSE,
+    BASELINE_ADMIN_PERMISSIONS,
     EMAIL_VERIFICATION_PURPOSE,
+    INVITED_ADMIN_STATUS,
     PASSWORD_RESET_PURPOSE,
+    PENDING_ADMIN_STATUS,
     AdminAuthToken,
+    AdminPermission,
     AdminRole,
     AdminSession,
     AdminUser,
@@ -253,6 +260,228 @@ def request_password_reset(db: Session, *, email: str) -> bool:
     )
     db.commit()
     return True
+
+
+def _audit(
+    db: Session,
+    *,
+    admin_id: int,
+    action: str,
+    description: str,
+) -> None:
+    db.add(
+        AuditLog(
+            admin_user_id=admin_id,
+            action=action,
+            resource_type="admin_user",
+            resource_id=str(admin_id),
+            description=description,
+        )
+    )
+
+
+def _grant_baseline_permissions(db: Session, *, admin_id: int) -> None:
+    db.query(AdminPermission).filter(
+        AdminPermission.admin_user_id == admin_id
+    ).delete(synchronize_session=False)
+    for permission in BASELINE_ADMIN_PERMISSIONS:
+        db.add(
+            AdminPermission(
+                admin_user_id=admin_id,
+                permission=permission,
+            )
+        )
+
+
+def invite_admin(
+    db: Session,
+    *,
+    owner: AdminUser,
+    username: str,
+    email: str,
+) -> tuple[AdminUser, str]:
+    """Create a PENDING ADMIN and issue a single-use invitation token.
+
+    The invited ADMIN receives no privilege before activation: the account is
+    created inactive with ``admin_status=PENDING`` and an empty permission
+    set. Only ``approve_admin_invitation`` transitions PENDING to INVITED,
+    and only ``activate_invited_admin`` transitions INVITED to ACTIVE with
+    baseline grants. Raw tokens are returned once to the caller and only
+    SHA-256 hashes are persisted, so invitation material is never stored,
+    logged, or audited in plaintext.
+    """
+    if owner.role != AdminRole.OWNER:
+        raise AdminIdentityError("Akses hanya untuk OWNER.")
+
+    clean_username = username.strip()
+    if not clean_username or len(clean_username) > 100:
+        raise AdminIdentityError("Username ADMIN tidak valid.")
+    normalized = normalize_admin_email(email)
+
+    username_conflict = db.scalar(
+        select(AdminUser.id).where(AdminUser.username == clean_username)
+    )
+    if username_conflict is not None:
+        raise AdminIdentityError("Username sudah digunakan.")
+    email_conflict = db.scalar(
+        select(AdminUser.id).where(func.lower(AdminUser.email) == normalized)
+    )
+    if email_conflict is not None:
+        raise AdminIdentityError("Email sudah digunakan akun lain.")
+
+    admin = AdminUser(
+        username=clean_username,
+        password_hash=hash_password(secrets.token_urlsafe(32)),
+        role=AdminRole.ADMIN,
+        is_active=False,
+        admin_status=PENDING_ADMIN_STATUS,
+        email=normalized,
+        email_verified_at=None,
+    )
+    db.add(admin)
+    db.flush()
+
+    raw_token = _issue_token(
+        db,
+        admin=admin,
+        purpose=ADMIN_APPROVAL_PURPOSE,
+        ttl_minutes=_ttl_minutes("AUTH_ADMIN_APPROVAL_TTL_MINUTES", 1440),
+    )
+    url = f"{auth_public_base_url()}/admin/approve?token={raw_token}"
+
+    try:
+        send_auth_email(
+            recipient=auth_owner_notification_recipient(db, owner=owner),
+            subject="Persetujuan ADMIN baru VIRALINMAS",
+            text_body=(
+                f"OWNER diminta menyetujui ADMIN baru '{clean_username}'. "
+                "Tautan persetujuan bersifat sekali pakai dan memiliki batas waktu.\n\n"
+                f"{url}"
+            ),
+        )
+    except Exception:
+        db.rollback()
+        raise
+
+    _audit(
+        db,
+        admin_id=admin.id,
+        action="admin.invite.created",
+        description=f"Undangan ADMIN dibuat: {clean_username}.",
+    )
+    db.commit()
+    db.refresh(admin)
+    return admin, raw_token
+
+
+def auth_owner_notification_recipient(db: Session, *, owner: AdminUser) -> str:
+    """Resolve the OWNER notification address without exposing account state."""
+    current = db.get(AdminUser, owner.id) or owner
+    if current.email and current.email_verified_at is not None:
+        return current.email
+    raise AuthEmailDeliveryError("Email OWNER terverifikasi belum tersedia.")
+
+
+def approve_admin_invitation(db: Session, *, raw_token: str) -> AdminUser | None:
+    """OWNER approval transitions PENDING to INVITED and issues invite token."""
+    token = _valid_token(
+        db,
+        raw_token=raw_token,
+        purpose=ADMIN_APPROVAL_PURPOSE,
+    )
+    if token is None:
+        return None
+
+    admin = db.get(AdminUser, token.admin_user_id)
+    if (
+        admin is None
+        or admin.role != AdminRole.ADMIN
+        or getattr(admin, "admin_status", ACTIVE_ADMIN_STATUS) != PENDING_ADMIN_STATUS
+        or not admin.email
+    ):
+        return None
+
+    now = datetime.now(timezone.utc)
+    token.used_at = now
+    admin.admin_status = INVITED_ADMIN_STATUS
+
+    raw_token = _issue_token(
+        db,
+        admin=admin,
+        purpose=ADMIN_INVITATION_PURPOSE,
+        ttl_minutes=_ttl_minutes("AUTH_ADMIN_INVITATION_TTL_MINUTES", 1440),
+    )
+    url = f"{auth_public_base_url()}/admin/activate?token={raw_token}"
+
+    try:
+        send_auth_email(
+            recipient=admin.email,
+            subject="Undangan ADMIN VIRALINMAS",
+            text_body=(
+                "Undangan ADMIN VIRALINMAS telah disetujui OWNER. "
+                "Tautan aktivasi bersifat sekali pakai dan memiliki batas waktu.\n\n"
+                f"{url}"
+            ),
+        )
+    except Exception:
+        db.rollback()
+        return None
+
+    _audit(
+        db,
+        admin_id=admin.id,
+        action="admin.invite.approved",
+        description="Undangan ADMIN disetujui OWNER.",
+    )
+    db.commit()
+    db.refresh(admin)
+    return admin
+
+
+def activate_invited_admin(
+    db: Session,
+    *,
+    raw_token: str,
+    new_password: str,
+) -> AdminUser | None:
+    """Email verification + set password transitions INVITED to ACTIVE."""
+    token = _valid_token(
+        db,
+        raw_token=raw_token,
+        purpose=ADMIN_INVITATION_PURPOSE,
+    )
+    if token is None:
+        return None
+
+    admin = db.get(AdminUser, token.admin_user_id)
+    if (
+        admin is None
+        or admin.role != AdminRole.ADMIN
+        or admin.is_active is not False
+        or getattr(admin, "admin_status", None) != INVITED_ADMIN_STATUS
+        or not admin.email
+    ):
+        return None
+    if len(new_password) < 12 or len(new_password) > 255:
+        return None
+
+    now = datetime.now(timezone.utc)
+    admin.password_hash = hash_password(new_password)
+    admin.email_verified_at = now
+    admin.admin_status = ACTIVE_ADMIN_STATUS
+    admin.is_active = True
+    token.used_at = now
+    _grant_baseline_permissions(db, admin_id=admin.id)
+
+    _audit(
+        db,
+        admin_id=admin.id,
+        action="admin.invite.activated",
+        description="ADMIN diaktivasi melalui verifikasi email dan password baru.",
+    )
+    db.commit()
+    db.refresh(admin)
+    return admin
 
 
 def reset_password(

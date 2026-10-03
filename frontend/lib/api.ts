@@ -101,6 +101,9 @@ export type AdminData = {
   username: string;
   role: "OWNER" | "ADMIN";
   is_active: boolean;
+  admin_status?: "PENDING" | "INVITED" | "ACTIVE";
+  email?: string | null;
+  email_verified?: boolean;
   created_at: string;
 };
 

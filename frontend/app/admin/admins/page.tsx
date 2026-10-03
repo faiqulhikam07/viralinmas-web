@@ -74,6 +74,7 @@ export default function AdminsPage() {
   const [admins, setAdmins] = useState<AdminData[]>([]);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [inviteEmail, setInviteEmail] = useState("");
   const [ownerPassword, setOwnerPassword] = useState("");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -115,6 +116,31 @@ export default function AdminsPage() {
     } catch (e) {
       setError(
         e instanceof Error ? e.message : "Gagal membuat ADMIN."
+      );
+    } finally {
+      setOwnerPassword("");
+      setSaving(false);
+    }
+  }
+
+  async function submitInvite(e: FormEvent) {
+    e.preventDefault();
+    setError("");
+    setSaving(true);
+
+    try {
+      await sensitiveAdminRequest<AdminData>("/admins/invites", {
+        username,
+        email: inviteEmail,
+        owner_password: ownerPassword,
+      });
+
+      setUsername("");
+      setInviteEmail("");
+      await loadAdmins();
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Gagal mengundang ADMIN."
       );
     } finally {
       setOwnerPassword("");
@@ -217,11 +243,38 @@ export default function AdminsPage() {
 
       <section className="grid">
         <section className="card">
-          <p className="eyebrow">CREATE ADMIN</p>
-          <h2>Tambah Admin</h2>
+          <p className="eyebrow">INVITE ADMIN</p>
+          <h2>Undang Admin</h2>
+          <p>
+            ADMIN baru dibuat PENDING tanpa privilege, OWNER menyetujui
+            undangan, lalu ADMIN verifikasi email dan set password sendiri
+            untuk menjadi ACTIVE.
+          </p>
+
+          <form className="adminForm" onSubmit={submitInvite}>
+            <label>Username ADMIN baru</label>
+            <input
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              required
+            />
+
+            <label>Email ADMIN baru</label>
+            <input
+              type="email"
+              value={inviteEmail}
+              onChange={(e) => setInviteEmail(e.target.value)}
+              autoComplete="email"
+              required
+            />
+
+            <button disabled={saving || !ownerPassword}>
+              {saving ? "Menyimpan..." : "Kirim Undangan ADMIN"}
+            </button>
+          </form>
 
           <form className="adminForm" onSubmit={submit}>
-            <label>Username</label>
+            <label>Username (langsung aktif — kompatibilitas DEV)</label>
             <input
               value={username}
               onChange={(e) => setUsername(e.target.value)}
@@ -239,7 +292,7 @@ export default function AdminsPage() {
             />
 
             <button disabled={saving || !ownerPassword}>
-              {saving ? "Menyimpan..." : "Buat ADMIN"}
+              {saving ? "Menyimpan..." : "Buat ADMIN Langsung"}
             </button>
           </form>
         </section>
@@ -255,6 +308,10 @@ export default function AdminsPage() {
                   <strong>{admin.username}</strong>
                   <span>
                     {admin.role} · {admin.is_active ? "Aktif" : "Nonaktif"}
+                    {admin.admin_status && admin.admin_status !== "ACTIVE"
+                      ? ` · ${admin.admin_status}`
+                      : ""}
+                    {admin.email ? ` · ${admin.email}` : ""}
                   </span>
 
                   {admin.role === "ADMIN" && (

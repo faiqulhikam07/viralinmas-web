@@ -54,7 +54,11 @@ def get_current_admin(
 
     admin = db.get(AdminUser, admin_session.admin_user_id)
 
-    if admin is None or not admin.is_active:
+    if (
+        admin is None
+        or not admin.is_active
+        or getattr(admin, "admin_status", "ACTIVE") != "ACTIVE"
+    ):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Akun tidak aktif.",

@@ -194,6 +194,7 @@ def login_admin(
     credentials_valid = (
         admin is not None
         and admin.is_active
+        and getattr(admin, "admin_status", "ACTIVE") == "ACTIVE"
         and verify_password(password, admin.password_hash)
     )
 

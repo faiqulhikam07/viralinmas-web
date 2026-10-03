@@ -26,6 +26,9 @@ class AdminData(BaseModel):
     username: str
     role: str
     is_active: bool
+    admin_status: str = "ACTIVE"
+    email: str | None = None
+    email_verified: bool = False
     permissions: list[AdminPermissionValue] = Field(default_factory=list)
     created_at: datetime
 
@@ -47,3 +50,18 @@ class AdminUpdate(BaseModel):
 class AdminPermissionUpdate(BaseModel):
     permissions: list[AdminPermissionValue] = Field(default_factory=list)
     owner_password: str
+
+
+class AdminInviteRequest(BaseModel):
+    username: str = Field(min_length=1, max_length=100)
+    email: str = Field(min_length=3, max_length=320)
+    owner_password: str
+
+
+class AdminApproveRequest(BaseModel):
+    token: str = Field(min_length=1, max_length=512)
+
+
+class AdminActivateRequest(BaseModel):
+    token: str = Field(min_length=1, max_length=512)
+    new_password: str = Field(min_length=12, max_length=255)

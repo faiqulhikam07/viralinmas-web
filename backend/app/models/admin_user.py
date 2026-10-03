@@ -12,6 +12,11 @@ class AdminRole(str, enum.Enum):
     ADMIN = "admin"
 
 
+PENDING_ADMIN_STATUS = "PENDING"
+INVITED_ADMIN_STATUS = "INVITED"
+ACTIVE_ADMIN_STATUS = "ACTIVE"
+
+
 class AdminUser(Base):
     __tablename__ = "admin_users"
 
@@ -45,6 +50,11 @@ class AdminUser(Base):
         Boolean,
         nullable=False,
         default=True,
+    )
+    admin_status: Mapped[str] = mapped_column(
+        String(16),
+        nullable=False,
+        default=ACTIVE_ADMIN_STATUS,
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
