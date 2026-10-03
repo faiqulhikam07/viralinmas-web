@@ -1,17 +1,24 @@
 import hashlib
+import os
 import secrets
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import delete, select, text
+from sqlalchemy import delete, func, or_, select, text
 from sqlalchemy.orm import Session
 
 from app.auth.password import verify_password
-from app.models import AdminLoginAttempt, AdminSession, AdminUser, AuditLog
+from app.models import (
+    AdminLoginAttempt,
+    AdminRole,
+    AdminSession,
+    AdminUser,
+    AuditLog,
+)
 
 
 SESSION_DURATION = timedelta(hours=12)
 
-# Rate limiting settings: 5 failed attempts per 5 minutes per IP/username
+# Rate limiting settings: 5 failed attempts per 5 minutes per IP/username/email.
 LOGIN_MAX_FAILED_ATTEMPTS = 5
 LOGIN_LOCKOUT_WINDOW = timedelta(minutes=5)
 
@@ -21,7 +28,7 @@ def _normalize_identifier(identifier: str | None) -> str:
 
 
 def _rate_limit_identifiers(*identifiers: str | None) -> tuple[str, ...]:
-    """Return stable unique throttle keys so equal IP/username values count once."""
+    """Return stable unique throttle keys so equal IP/identity values count once."""
     return tuple(sorted({_normalize_identifier(identifier) for identifier in identifiers}))
 
 
@@ -51,9 +58,7 @@ def _acquire_login_rate_limit_locks(db: Session, *identifiers: str) -> None:
 
 
 def is_login_rate_limited(db: Session, identifier: str) -> bool:
-    """Check if the given identifier (IP or username) is rate-limited."""
-    from sqlalchemy import func
-
+    """Check if the given identifier (IP, username, or email) is rate-limited."""
     key = _normalize_identifier(identifier)
     window_start = _get_window_start()
 
@@ -145,6 +150,18 @@ def _hash_session_token(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 
+def _owner_verified_email_login_enforced() -> bool:
+    """Production rollout gate for OWNER verified-email login.
+
+    The code path is complete but disabled by default so an existing production
+    OWNER can attach and verify an email before operators flip the deployment
+    flag. Tests enable it explicitly. No provider/production mutation is
+    required to exercise the contract.
+    """
+    value = os.getenv("AUTH_OWNER_EMAIL_LOGIN_ENFORCED", "false")
+    return value.strip().casefold() in {"1", "true", "yes", "on"}
+
+
 def login_admin(
     db: Session,
     username: str,
@@ -152,8 +169,9 @@ def login_admin(
     ip_address: str | None = None,
     user_agent: str | None = None,
 ) -> tuple[AdminUser, str, datetime] | None:
-    username = username.strip()
-    identifiers = _rate_limit_identifiers(ip_address, username)
+    identifier = username.strip()
+    normalized_identifier = _normalize_identifier(identifier)
+    identifiers = _rate_limit_identifiers(ip_address, normalized_identifier)
 
     _acquire_login_rate_limit_locks(db, *identifiers)
 
@@ -161,11 +179,33 @@ def login_admin(
         db.rollback()
         return None
 
+    # Preserve username login for DEV/current ADMIN compatibility while also
+    # allowing verified-email login. Production OWNER enforcement below can
+    # require the email path after rollout configuration is enabled.
     admin = db.scalar(
-        select(AdminUser).where(AdminUser.username == username)
+        select(AdminUser).where(
+            or_(
+                AdminUser.username == identifier,
+                func.lower(AdminUser.email) == normalized_identifier,
+            )
+        )
     )
 
-    if admin is None or not admin.is_active or not verify_password(password, admin.password_hash):
+    credentials_valid = (
+        admin is not None
+        and admin.is_active
+        and verify_password(password, admin.password_hash)
+    )
+
+    if credentials_valid and admin is not None:
+        if admin.role == AdminRole.OWNER and _owner_verified_email_login_enforced():
+            credentials_valid = (
+                admin.email is not None
+                and admin.email_verified_at is not None
+                and normalized_identifier == admin.email.casefold()
+            )
+
+    if not credentials_valid or admin is None:
         for key in identifiers:
             record_failed_login(db, key)
         db.commit()
