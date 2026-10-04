@@ -17,17 +17,22 @@ Base main checkpoint: `77099e9`
 
 ## COM-008 KLIKQRIS MY PG ADAPTER
 
-- New `klikqris_mypg_sandbox_adapter.py` with MY PG contract (`/qrisv2/create`, `/qrisv2/status/{id_merchant}/{order_id}`).
+- New `klikqris_mypg_sandbox_adapter.py` with MY PG contract (`/qrisv2/create`, `/qrisv2/status/{merchant_id}/{order_id}`).
 - Provider code `KLIKQRIS_MYPG_SANDBOX` (separate from existing `KLIKQRIS_SANDBOX` for regular KlikQRIS).
 - `SecretStr` / secret-safe handling; bounded timeout; HTTPS only; sandbox host allowlist; no credential logging.
 - Canonical statuses: PENDING, PAID, EXPIRED; unknown fails closed.
 - `total_amount` stored as `payable_amount`; requested amount preserved separately.
+- Status URL builder fixed: includes `merchant_id` in path per MY PG contract, with path-safe URL encoding.
 
 ## COM-009 KLIKQRIS VERIFIED IDEMPOTENT WEBHOOK
 
 - New `klikqris_mypg_notification.py` for MY PG webhook signature verification.
 - Webhook route `POST /api/v1/commerce/webhooks/klikqris-mypg`.
-- Signature verified against stored transaction signature from create response.
+- Signature verified against stored transaction signature from create response (persisted in `provider_payload`).
+- No static webhook secret — callback signature compared with CREATE response signature via constant-time comparison.
+- Official MY PG payload contract: top-level `status`/`message`/`data`, data contains `order_id`, `amount_request`, `amount_paid`, `payment_date`, `status`, `merchant_id`, `via`, `signature`.
+- Amount contract: `amount_request` must match server-side payment amount; `amount_paid` must match persisted provider payable_amount.
+- Deterministic idempotency event ID from hash of provider_code + order_id + status + payment_date + signature.
 - Idempotent: duplicate webhook acknowledged without mutation.
 - Fail closed: invalid signature, wrong order, wrong amount, unknown status, wrong provider all rejected.
 
@@ -38,13 +43,38 @@ Base main checkpoint: `77099e9`
 - Checkout response includes `payable_amount`, `checkout_url`, `qr_payload`.
 - DOKU implementation retained but not primary for this task.
 
-## VALIDATION
+## CONTRACT AUDIT (GPT Technical Lead, post-checkpoint 53e6ad6)
+
+Three contract issues found and fixed:
+
+1. **Status URL bug**: `check_status()` only appended `order_id` to `/qrisv2/status/`. Fixed to include `merchant_id` per MY PG contract: `/qrisv2/status/{merchant_id}/{order_id}`. Path segments are URL-encoded for safety.
+
+2. **Webhook payload mismatch**: Parser expected `order`/`transaction` structure. Refactored to official MY PG payload: top-level `status`/`message`/`data`, data contains `order_id`, `amount_request`, `amount_paid`, `payment_date`, `status`, `merchant_id`, `via`, `signature`.
+
+3. **Fake webhook_secret**: `klikqris_mypg_webhook_secret` had no contract evidence. Removed from settings, notification config, tests, and docs. Signature verified against CREATE response signature (constant-time comparison).
+
+Additional fixes:
+- **Amount contract**: `amount_request` must match server-side payment amount; `amount_paid` must match persisted provider payable_amount.
+- **Event idempotency**: Deterministic event ID from hash of provider_code + order_id + status + payment_date + signature (not raw signature).
+- **Signature not exposed**: No signature in public checkout/admin API responses.
+
+## SANDBOX STATUS
+
+- Code + automated contract verification: PASS
+- Real KlikQRIS sandbox CREATE -> SUCCESS -> webhook -> PAID: UNVERIFIED (waiting for credential)
+- Sandbox endpoint `/qrisv2/create` verified via official simulator
+- Sandbox status URL NOT VERIFIED (public docs unclear); isolated contract for easy correction
+
+## BUTUH OWNER
+
+- Real sandbox E2E credential: TIDAK for this fix phase
 
 - Tests written for adapter, notification, public checkout, webhook.
-- Targeted tests PASS: 45 new tests.
-- Full backend regression: 1941 passed / 26 skipped / 0 failed.
-- Frontend tsc PASS, lint PASS, build PASS.
-- Alembic migration created for new columns.
+- Targeted tests PASS: 50 tests (adapter + notification).
+- Full backend regression: 1956 passed / 26 skipped / 0 failed.
+- Frontend tsc PASS.
+- `git diff --check` PASS (no whitespace errors).
+- Alembic migration exists for new columns (no schema change in this fix).
 
 ## OWNER DECISIONS
 
