@@ -22,7 +22,10 @@ PC BARU / FRESH WINDOWS
 4. Siapkan SSH HANYA jika butuh VPS/SSH
    - utamakan Windows OpenSSH bila tersedia
    - fallback ke SSH bawaan Git bila Windows Capability gagal
-5. Install extension VS Code
+5. Login VS Code + aktifkan Settings Sync
+   - pakai profile owner/VIRALINMAS yang biasa dipakai
+   - tunggu settings/profile/extensions tersinkron
+   - install extension manual hanya sebagai fallback
 6. Set/verifikasi Git identity owner + clone repo
 7. Install dependency per repo
 8. Buka C:\dev-vir di VS Code lokal
@@ -45,6 +48,7 @@ Yang penting:
 
 - **Setup aplikasi dilakukan sekali per PC.**
 - `.venv` dan dependency dibuat **per repo** setelah clone.
+- VS Code Settings Sync dapat memulihkan profile/settings/extensions, sehingga fresh PC tidak perlu selalu install extension satu per satu.
 - SSH tidak wajib untuk coding lokal. Siapkan saat owner memang perlu akses VPS.
 - Normal workflow owner adalah **VS Code lokal + Kilo + terminal lokal + terminal SSH VPS dalam satu window**.
 - Jangan memakai VS Code Remote-SSH untuk workflow normal hanya karena ingin membuka shell VPS.
@@ -293,6 +297,8 @@ Siapkan SSH saat owner perlu salah satu ini:
 - Git remote berbasis SSH yang memang diperlukan
 ```
 
+VS Code Settings Sync dapat menyinkronkan **setting terminal/profile VS Code**, tetapi tidak memasang SSH client pada Windows dan tidak membawa credential SSH. Jadi bagian SSH di bawah tetap diverifikasi per-PC.
+
 ### Opsi A — Windows OpenSSH Client
 
 Cek dulu:
@@ -384,6 +390,22 @@ Pada PC baru, SSH dapat menampilkan prompt authenticity/fingerprint karena host 
 
 Jangan menulis password VPS, private key, atau fingerprint yang belum diverifikasi ke source/docs/chat publik.
 
+### Yang tidak ikut Settings Sync
+
+Anggap item berikut **per-PC**, bukan bagian dari profile VS Code:
+
+```text
+ssh.exe / Windows OpenSSH Capability
+PATH Windows
+%USERPROFILE%\.ssh\config
+%USERPROFILE%\.ssh\known_hosts
+SSH private key
+password VPS
+credential/session SSH lain
+```
+
+Jangan mencoba memasukkan private key/password ke Settings Sync.
+
 ---
 
 ## 2.7 Aplikasi yang tidak wajib saat bootstrap
@@ -406,9 +428,63 @@ Browser ChatGPT cukup untuk Technical Lead.
 
 ---
 
-# 3. INSTALL EXTENSION VS CODE
+# 3. VS CODE LOGIN + SETTINGS SYNC + EXTENSION
 
 Jalankan setelah `code --version` berhasil.
+
+## 3.1 Dua login GitHub di VS Code — beda fungsi
+
+Pada fresh PC, VS Code dapat terlihat meminta login GitHub pada dua konteks yang berbeda. Keduanya boleh memakai akun GitHub owner yang sama.
+
+```text
+GitHub account / authentication
+→ dipakai fitur atau extension yang membutuhkan akses GitHub
+→ contoh: GitHub integration / Copilot sesuai extension yang digunakan
+
+VS Code Settings Sync
+→ dipakai untuk membawa konfigurasi VS Code antar-PC
+→ settings, profile, extensions, keybindings, snippets, dan state VS Code yang didukung
+```
+
+Jadi dua permintaan login tersebut **bukan berarti harus mempunyai dua akun GitHub berbeda**.
+
+Pada warnet/laptop pinjaman, logout keduanya sebelum pulang jika keduanya digunakan.
+
+## 3.2 Settings Sync adalah jalur utama
+
+Pada fresh PC:
+
+1. buka VS Code;
+2. login account owner yang biasa dipakai;
+3. aktifkan **Settings Sync**;
+4. pilih profile owner/VIRALINMAS yang biasa dipakai bila tersedia;
+5. tunggu extension/settings selesai dipulihkan;
+6. baru cek extension yang masih kurang.
+
+Cek extension:
+
+```powershell
+code --list-extensions
+```
+
+Extension yang biasanya dibutuhkan VIRALINMAS antara lain:
+
+```text
+ms-python.python
+ms-python.vscode-pylance
+dbaeumer.vscode-eslint
+esbenp.prettier-vscode
+kilocode.Kilo-Code
+GitHub.copilot
+GitHub.copilot-chat
+```
+
+Copilot bersifat optional jika owner sedang tidak memakainya.
+Tidak perlu extension Tailwind khusus VIRALINMAS Web karena frontend saat ini tidak memakai Tailwind.
+
+## 3.3 Install manual hanya fallback
+
+Jika Settings Sync tidak aktif, belum selesai, atau ada extension yang tidak ikut terpasang, jalankan hanya extension yang memang kurang:
 
 ```powershell
 code --install-extension ms-python.python --force
@@ -423,18 +499,47 @@ code --install-extension GitHub.copilot --force
 code --install-extension GitHub.copilot-chat --force
 ```
 
-Cek:
+Jangan reinstall semua extension secara buta jika Settings Sync sudah memulihkannya.
 
-```powershell
-code --list-extensions
+## 3.4 Terminal profile yang boleh ikut sync
+
+Setting terminal VS Code dapat disimpan pada profile/settings owner, misalnya default integrated terminal menggunakan PowerShell. Setting seperti ini dapat ikut Settings Sync karena merupakan konfigurasi VS Code.
+
+Contoh setting yang aman untuk disinkronkan:
+
+```json
+{
+  "terminal.integrated.defaultProfile.windows": "PowerShell"
+}
 ```
 
-Catatan:
+Jika owner membuat `terminal.integrated.profiles.windows`, pastikan isinya hanya konfigurasi executable/profile yang aman dan memang tersedia di banyak PC.
 
-- Copilot bersifat optional jika owner sedang tidak memakainya.
-- Tidak perlu extension Tailwind khusus VIRALINMAS Web karena frontend saat ini tidak memakai Tailwind.
-- VS Code Settings Sync boleh menyimpan profile/settings/extensions.
-- Settings Sync **bukan** tempat `.env`, token, password, API key, SSH key, Telegram session, atau credential lain.
+Yang penting:
+
+```text
+VS Code terminal/profile setting  → boleh ikut Settings Sync
+ssh.exe / PATH Windows             → setup per-PC
+.ssh/config + known_hosts          → file user Windows, bukan Settings Sync
+SSH private key / password         → jangan sync
+```
+
+Normal VIRALINMAS tetap memakai **VS Code lokal**. Untuk membuka VPS cukup jalankan `ssh ...` pada terminal lokal ketika task memang membutuhkan VPS; tidak perlu menjadikan Remote-SSH sebagai default.
+
+## 3.5 Data yang tidak boleh masuk Settings Sync
+
+Settings Sync **bukan** tempat menyimpan:
+
+```text
+.env asli
+token / API key
+password
+SSH private key
+Telegram session
+cookie/session login
+recovery code/material
+production credential
+```
 
 ---
 
@@ -675,6 +780,8 @@ repo-specific terminal bila perlu
 → test / dependency repo tertentu
 ```
 
+Jika profile/settings VS Code owner sudah tersinkron, default terminal dan preference integrated terminal dapat ikut kembali. Tetapi command `ssh` tetap hanya akan bekerja bila SSH client/PATH pada PC tersebut sudah tersedia.
+
 ## 7.1 Login VPS dari terminal PowerShell lokal
 
 Pastikan dulu:
@@ -862,6 +969,8 @@ code --list-extensions |
 Select-String -Pattern "ms-python.python|ms-python.vscode-pylance|dbaeumer.vscode-eslint|esbenp.prettier-vscode|kilocode.Kilo-Code|GitHub.copilot|GitHub.copilot-chat"
 ```
 
+Jika Settings Sync sudah selesai tetapi extension yang diharapkan tidak muncul pada check di atas, install hanya extension yang kurang memakai fallback pada bagian 3.3.
+
 ---
 
 # 10. WEB LOCAL DATABASE — HANYA JIKA WEB AKAN DIJALANKAN
@@ -1003,6 +1112,8 @@ VS Code lokal: C:\dev-vir
   └─ terminal SSH VPS jika dibutuhkan
 ```
 
+Profile/settings/extensions VS Code owner boleh dipulihkan lewat Settings Sync. SSH client, PATH OS, `.ssh` files, private key, password, dan credential tetap state per-PC dan tidak boleh dianggap ikut sync.
+
 9Router adalah model gateway, bukan source of truth project.
 
 Runtime location, endpoint, tunnel, provider credential, dan deployed combo bersifat dinamis. Verifikasi lewat task VPS/infrastructure jika dibutuhkan.
@@ -1093,11 +1204,12 @@ Jangan menghapus seluruh `.ssh`, browser profile, Credential Manager, atau data 
 Logout akun owner yang benar-benar dipakai, misalnya:
 
 ```text
-GitHub
+GitHub authentication di VS Code / extension yang dipakai
+VS Code Settings Sync
+GitHub di browser / Git Credential Manager bila login dibuat selama sesi
 ChatGPT / OpenAI
 Google / Gmail
 Telegram Desktop
-VS Code / Settings Sync
 Kilo/provider AI
 Netlify
 domain/VPS provider
@@ -1106,6 +1218,8 @@ layanan lain yang dibuka selama sesi
 ```
 
 Jika login Telegram Desktop di warnet/laptop pinjaman, logout akun Telegram sebelum pulang dan jangan meninggalkan session aktif pada PC tersebut.
+
+Jika Settings Sync dipakai di PC publik, pastikan akun owner benar-benar sign out dari VS Code sebelum meninggalkan PC. Logout Settings Sync tidak otomatis berarti seluruh login GitHub lain pada browser/extension sudah logout; cek konteks login yang benar-benar dipakai selama sesi.
 
 ---
 
@@ -1118,6 +1232,9 @@ FRESH PC
 [ ] Git tersedia
 [ ] Git identity user.name + user.email owner sudah benar
 [ ] VS Code tersedia
+[ ] Login VS Code / Settings Sync owner berhasil bila profile akan dipulihkan
+[ ] Profile/settings/extensions selesai tersinkron
+[ ] Extension manual hanya dipasang jika masih kurang setelah sync
 [ ] Python 3.12 tersedia
 [ ] Node/npm tersedia
 [ ] Telegram Desktop terpasang
@@ -1125,7 +1242,7 @@ FRESH PC
 [ ] psql PATH bekerja bila PostgreSQL dibutuhkan
 [ ] ssh -V berhasil bila sesi membutuhkan VPS/SSH
 [ ] Jika Windows OpenSSH gagal, Git SSH fallback sudah diverifikasi
-[ ] Extension VS Code yang dibutuhkan terpasang
+[ ] SSH executable/PATH diverifikasi per-PC; jangan diasumsikan ikut Settings Sync
 
 WORKSPACE
 [ ] Semua 5 repo ada di C:\dev-vir
@@ -1143,6 +1260,7 @@ VPS — HANYA JIKA DIPERLUKAN
 [ ] ssh -V berhasil
 [ ] VPS dibuka lewat terminal lokal jika hanya butuh shell
 [ ] Remote-SSH tidak dipakai kecuali memang ingin remote workspace
+[ ] `.ssh` config/known_hosts/key diperlakukan sebagai state per-PC, bukan Settings Sync
 [ ] Tidak ada mutation production tanpa izin eksplisit
 
 SEBELUM PULANG
@@ -1150,6 +1268,7 @@ SEBELUM PULANG
 [ ] WIP penting aman di remote
 [ ] Git identity owner dibersihkan dari PC publik bila diset global
 [ ] Telegram Desktop sudah logout jika login
+[ ] VS Code Settings Sync / GitHub authentication yang dipakai sudah logout
 [ ] Tidak ada production secret tertinggal
 [ ] Logout akun owner
 [ ] Cleanup workspace/credential/session milik owner
