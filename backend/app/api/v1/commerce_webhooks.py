@@ -128,16 +128,33 @@ def _parse_mypg_reference(raw_body: bytes) -> str | None:
     return data.get("order_id")
 
 
-def _get_expected_mypg_signature(db: Session, order_id: str) -> str:
+def _resolve_mypg_payment_context(
+    db: Session, order_id: str
+) -> tuple[CommercePayment, str] | None:
+    """Return (payment, expected_signature) for a KlikQRIS MY PG callback.
+
+    Fails closed when:
+    - payment not found
+    - provider_code mismatch
+    - no stored signature
+    - payable_amount missing for MY PG transaction
+    """
     payment = db.scalar(
         select(CommercePayment).where(
-            CommercePayment.provider_payment_id == order_id
+            CommercePayment.provider_code == "KLIKQRIS_MYPG_SANDBOX",
+            CommercePayment.payment_reference == order_id,
+            CommercePayment.provider_payment_id == order_id,
         )
     )
     if payment is None:
-        return ""
+        return None
     provider_payload = payment.provider_payload or {}
-    return str(provider_payload.get("signature", "")).strip()
+    signature = str(provider_payload.get("signature", "")).strip()
+    if not signature:
+        return None
+    if payment.payable_amount is None:
+        return None
+    return payment, signature
 
 
 @router.post(
@@ -170,9 +187,10 @@ async def klikqris_mypg_payment_notification(
     if not order_id:
         return _rejected(ProviderWebhookReason.MALFORMED)
 
-    expected_signature = _get_expected_mypg_signature(db, order_id)
-    if not expected_signature:
-        return _rejected(ProviderWebhookReason.SIGNATURE_INVALID)
+    context = _resolve_mypg_payment_context(db, order_id)
+    if context is None:
+        return _rejected(ProviderWebhookReason.UNKNOWN_REFERENCE)
+    payment, expected_signature = context
 
     try:
         event = build_mypg_notification_event(
@@ -181,6 +199,8 @@ async def klikqris_mypg_payment_notification(
             raw_body=raw_body,
             request_path=request.url.path,
             expected_signature=expected_signature,
+            server_amount=payment.amount,
+            provider_payable_amount=payment.payable_amount,
         )
     except KlikQRISMyPGNotificationError as error:
         return _rejected(error.reason)

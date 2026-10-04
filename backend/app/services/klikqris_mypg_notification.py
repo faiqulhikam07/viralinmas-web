@@ -42,10 +42,7 @@ import hashlib
 import hmac
 import json
 from dataclasses import dataclass
-from datetime import datetime
 from typing import Any, Mapping
-
-from pydantic import SecretStr
 
 from app.services.commerce_payment_webhook_service import (
     NEUTRAL_EXPIRED,
@@ -296,6 +293,12 @@ def build_notification_event(
     raw_status = _required_text(data, "status", max_length=32)
     payment_date = _optional_text(data, "payment_date", max_length=64)
     signature = _optional_text(data, "signature", max_length=128) or ""
+
+    normalized = normalize_notification_status(raw_status)
+    if normalized == NEUTRAL_UNKNOWN:
+        raise KlikQRISMyPGNotificationPayloadError(
+            "Undocumented MY PG notification status."
+        )
 
     if server_amount is not None and amount_request != server_amount:
         raise KlikQRISMyPGNotificationPayloadError(

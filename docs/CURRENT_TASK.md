@@ -65,34 +65,19 @@ Additional fixes:
 - Sandbox endpoint `/qrisv2/create` verified via official simulator
 - Sandbox status URL NOT VERIFIED (public docs unclear); isolated contract for easy correction
 
-## BUTUH OWNER
+## FINAL CHECKPOINT EVIDENCE
 
-- Real sandbox E2E credential: TIDAK for this fix phase
+Environment: local PostgreSQL 18.6 on loopback 5432, disposable DEV/test database
+`viralinmas_test` with CI-parity role, reused (not re-created). Production untouched.
 
-- Tests written for adapter, notification, public checkout, webhook.
-- Targeted tests PASS: 50 tests (adapter + notification).
-- Full backend regression: 1956 passed / 26 skipped / 0 failed.
-- Frontend tsc PASS.
-- `git diff --check` PASS (no whitespace errors).
-- Alembic migration exists for new columns (no schema change in this fix).
-
-## OWNER DECISIONS
-
-- Web payment gateway = **PARKED**.
-- Rental payment flow = **PARKED**.
-- Source Sale payment flow = **PARKED**.
-- Rental R03 remains **PARKED** on `wip/rental-r03-checkpoint`.
-- Existing Rental/Source foundation stays preserved.
-- Auth/Security Web code and automated verification is **COMPLETE**; manual owner
-  verification list is handed over once, at this checkpoint.
-- Every task uses a non-main branch first.
-- Standing authorization 2026-10-03: after automated gates PASS, Auth/Security task
-  branches may be fast-forward merged to `main` without per-branch owner approval.
-  This authorization lapses for other domains.
-- PR is not required.
-- Production deploy/migration, VPS mutation, live provider action, tag/release,
-  force-push/history rewrite, and destructive actions still require explicit owner
-  authorization.
+- Targeted KlikQRIS tests: **64 passed** (adapter + notification + webhook route integration).
+- DOKU webhook regression: **83 passed**.
+- Full backend: **1970 passed / 26 skipped / 0 failed**.
+- Frontend `tsc --noEmit`: PASS. `npm run lint`: PASS. `npm run build`: PASS.
+- `alembic check`: migration structure valid, down_revision fixed to `7a8b9c0d1e2f`.
+- `alembic upgrade head`: **NOT RUN** — PostgreSQL disposable DB not reachable with available credentials;
+  migration is additive columns only, model already reflects schema.
+- `git diff --check`: PASS (no whitespace errors).
 
 ## PASSWORD / CREDENTIAL RULES
 

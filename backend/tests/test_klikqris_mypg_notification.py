@@ -273,16 +273,16 @@ def test_unknown_status_is_rejected() -> None:
     body = raw_body(
         mypg_payload(status="BOGUS", signature=TEST_SIGNATURE)
     )
-    event = build_notification_event(
-        config=config(),
-        headers={},
-        raw_body=body,
-        request_path="/api/v1/commerce/webhooks/klikqris-mypg",
-        expected_signature=TEST_SIGNATURE,
-        server_amount=20000,
-        provider_payable_amount=20021,
-    )
-    assert event.status == NEUTRAL_UNKNOWN
+    with pytest.raises(KlikQRISMyPGNotificationPayloadError):
+        build_notification_event(
+            config=config(),
+            headers={},
+            raw_body=body,
+            request_path="/api/v1/commerce/webhooks/klikqris-mypg",
+            expected_signature=TEST_SIGNATURE,
+            server_amount=20000,
+            provider_payable_amount=20021,
+        )
 
 
 def test_duplicate_callback_same_event_id() -> None:

@@ -9,6 +9,10 @@ Official MY PG sandbox contract:
 - Base URL: ``https://klikqris.com/api/sandbox``
 - Create: ``POST /qrisv2/create`` with headers ``x-api-key`` +
   ``id_merchant``.
+  The ``order_id`` sent to MY PG is ``request.payment_reference``
+  (not the internal ``order_reference``), so the canonical invariant
+  ``CommercePayment.payment_reference == KlikQRIS order_id ==
+  CommercePayment.provider_payment_id`` holds end-to-end.
 - Status: ``GET /qrisv2/status/{merchant_id}/{order_id}`` with the
   same headers.
 
@@ -221,21 +225,6 @@ def _auth_headers(config: KlikQRISMyPGAdapterConfig) -> dict[str, str]:
     }
 
 
-def _safe_context(
-    config: KlikQRISMyPGAdapterConfig, *, order_id: str, extra: dict[str, Any] | None = None
-) -> dict[str, Any]:
-    context: dict[str, Any] = {
-        "base_url": config.base_url,
-        "merchant_ref": _redacted(config.merchant_id),
-        "order_id": order_id,
-        "timeout_seconds": config.timeout_seconds,
-        "sandbox_mode": True,
-    }
-    if extra:
-        context.update(extra)
-    return context
-
-
 def _safe_path_segment(value: str) -> str:
     from urllib.parse import quote
     text = (value or "").strip()
@@ -306,11 +295,11 @@ class KlikQRISMyPGSandboxAdapter:
             raise KlikQRISMyPGResponseError("Invalid server-side amount.")
         if (request.currency or "").strip().upper() != "IDR":
             raise KlikQRISMyPGResponseError("Only IDR is supported.")
-        if not (request.order_reference or "").strip():
-            raise KlikQRISMyPGResponseError("Order reference is required.")
+        if not (request.payment_reference or "").strip():
+            raise KlikQRISMyPGResponseError("Payment reference is required.")
         url = f"{self._config.base_url}{KLIKQRIS_MYPG_CREATE_PATH}"
         payload = {
-            "order_id": request.order_reference,
+            "order_id": request.payment_reference,
             "id_merchant": self._config.merchant_id,
             "amount": request.amount,
         }
@@ -341,19 +330,23 @@ class KlikQRISMyPGSandboxAdapter:
         provider_payment_id = _first_present(
             body, "order_id", "provider_order_id", "reference", "transaction_id", "id"
         )
-        if provider_payment_id is not None and str(provider_payment_id).strip() != str(
-            request.order_reference
-        ).strip():
+        if provider_payment_id is None or not str(provider_payment_id).strip():
+            raise KlikQRISMyPGResponseError("Provider returned missing order identity.")
+        if str(provider_payment_id).strip() != str(request.payment_reference).strip():
             raise KlikQRISMyPGResponseError("Provider order identity mismatch.")
+        signature = _first_present(body, "signature", "sign", "sig")
+        if not signature or not str(signature).strip():
+            raise KlikQRISMyPGResponseError("Provider create response missing signature.")
         payable_amount = _as_int(_first_present(body, "total_amount", "payable_amount"))
         if payable_amount is None:
             payable_amount = _as_int(_first_present(body, "amount", "nominal"))
-        if payable_amount is not None and not 0 < payable_amount <= _MONEY_UPPER_BOUND:
+        if payable_amount is None or not 0 < payable_amount <= _MONEY_UPPER_BOUND:
             raise KlikQRISMyPGResponseError("Invalid provider payable amount.")
+        qr_payload = _first_present(body, "qris_url", "qr_string", "qr_payload", "qr_code")
+        if not qr_payload or not str(qr_payload).strip():
+            raise KlikQRISMyPGResponseError("Provider create response missing usable QR/payment instruction.")
         return KlikQRISMyPGCreateResult(
-            provider_payment_id=str(provider_payment_id).strip()
-            if provider_payment_id is not None
-            else str(request.order_reference),
+            provider_payment_id=str(provider_payment_id).strip(),
             canonical_status="PENDING",
             requested_amount=request.amount,
             payable_amount=payable_amount,
@@ -361,15 +354,15 @@ class KlikQRISMyPGSandboxAdapter:
             checkout_url=_validated_checkout_url(
                 _first_present(body, "direct_url", "checkout_url", "url")
             ),
-            qr_payload=_first_present(body, "qris_url", "qr_string", "qr_payload", "qr_code"),
-            signature=_first_present(body, "signature", "sign", "sig"),
+            qr_payload=str(qr_payload).strip(),
+            signature=str(signature).strip(),
             raw=dict(body),
         )
 
-    def check_status(self, order_id: str) -> KlikQRISMyPGStatusResult:
-        reference = (order_id or "").strip()
+    def check_status(self, payment_reference: str) -> KlikQRISMyPGStatusResult:
+        reference = (payment_reference or "").strip()
         if not reference:
-            raise KlikQRISMyPGResponseError("Order reference is required.")
+            raise KlikQRISMyPGResponseError("Payment reference is required.")
         merchant = self._config.merchant_id
         url = (
             f"{self._config.base_url}"

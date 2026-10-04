@@ -118,7 +118,7 @@ NEUTRAL_WEBHOOK_STATUSES = frozenset(
 )
 
 #: Provider codes allowed to drive this webhook path. Keep in sync when a new
-#: adapter grows a verified notification contract (KlikQRIS MY PG: none yet).
+#: adapter grows a verified notification contract (KlikQRIS MY PG: verified).
 SUPPORTED_WEBHOOK_PROVIDER_CODES = frozenset(
     {"DOKU_CHECKOUT_SANDBOX", "KLIKQRIS_MYPG_SANDBOX"}
 )
@@ -126,6 +126,10 @@ SUPPORTED_WEBHOOK_PROVIDER_CODES = frozenset(
 #: Neutral outcomes that may (only after every identity check passed) mutate a
 #: canonical payment. COM-009 V1 is intentionally this narrow.
 APPLICABLE_STATUSES = frozenset({NEUTRAL_PAID})
+
+#: Provider-specific additional transitions: KlikQRIS MY PG documents
+#: EXPIRED as authoritative for PENDING/INITIATED transactions.
+PROVIDER_EXPIRED_APPLICABLE = frozenset({NEUTRAL_EXPIRED})
 
 
 @dataclass(frozen=True)
@@ -263,17 +267,24 @@ def _duplicate_result(
 
 
 def _decide_transition(
-    payment: CommercePayment, *, normalized_status: str
+    payment: CommercePayment,
+    *,
+    normalized_status: str,
+    provider_code: str,
 ) -> tuple[CommercePaymentWebhookOutcome, ProviderWebhookReason]:
     """Canonical transition decision for an already fully verified event.
 
-    COM-009 V1 applies exactly one transition: verified ``PAID`` (DOKU
-    ``SUCCESS``) on an ACTIVE payment. Every other documented status is
-    recorded only — DOKU's own Checkout guidance requires FAILED to be
-    ignored (a customer may switch payment channel), and no canonical
-    refund/void/expire lifecycle is represented yet.
+    COM-009 V1 applies exactly one transition: verified ``PAID`` on an
+    ACTIVE payment.  KlikQRIS MY PG additionally applies ``EXPIRED``
+    (PENDING/INITIATED -> EXPIRED) because the MY PG contract documents
+    EXPIRED as authoritative.  DOKU retains record-only for EXPIRED.
+    Every other documented status is recorded only.  Terminal states
+    are never downgraded or resurrected.
     """
-    if normalized_status not in APPLICABLE_STATUSES:
+    applicable = APPLICABLE_STATUSES
+    if provider_code == "KLIKQRIS_MYPG_SANDBOX":
+        applicable = applicable | PROVIDER_EXPIRED_APPLICABLE
+    if normalized_status not in applicable:
         return CommercePaymentWebhookOutcome.RECORDED, ProviderWebhookReason.RECORDED
     if payment.status is CommercePaymentStatus.PAID:
         return CommercePaymentWebhookOutcome.NOOP, ProviderWebhookReason.NOOP
@@ -350,7 +361,11 @@ def process_provider_webhook(
         db.rollback()
         return _duplicate_result(db, event=event, payment=payment)
 
-    outcome, reason = _decide_transition(payment, normalized_status=normalized_status)
+    outcome, reason = _decide_transition(
+        payment,
+        normalized_status=normalized_status,
+        provider_code=provider_code,
+    )
 
     row = CommercePaymentWebhookEvent(
         provider_code=provider_code,
@@ -384,8 +399,12 @@ def process_provider_webhook(
         return _duplicate_result(db, event=event, payment=payment)
 
     if outcome is CommercePaymentWebhookOutcome.APPLIED:
-        payment.status = CommercePaymentStatus.PAID
-        payment.paid_at = now
+        if normalized_status == NEUTRAL_PAID:
+            payment.status = CommercePaymentStatus.PAID
+            payment.paid_at = now
+        elif normalized_status == NEUTRAL_EXPIRED:
+            payment.status = CommercePaymentStatus.EXPIRED
+            payment.expires_at = payment.expires_at or now
         row.applied_at = now
         db.flush()
 
