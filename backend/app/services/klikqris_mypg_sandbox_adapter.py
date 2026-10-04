@@ -288,6 +288,7 @@ class KlikQRISMyPGSandboxAdapter:
             checkout_url=created.checkout_url,
             qr_payload=created.qr_payload,
             signature=created.signature,
+            payable_amount=created.payable_amount,
         )
 
     def create(self, request: PaymentProviderRequest) -> KlikQRISMyPGCreateResult:

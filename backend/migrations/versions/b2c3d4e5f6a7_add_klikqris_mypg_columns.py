@@ -1,7 +1,7 @@
 """add KlikQRIS MY PG columns to commerce_payments
 
 Revision ID: b2c3d4e5f6a7
-Revises: c4a91f2e7b60
+Revises: 7a8b9c0d1e2f
 Create Date: 2026-10-04
 """
 

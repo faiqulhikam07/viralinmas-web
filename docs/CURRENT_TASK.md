@@ -57,6 +57,7 @@ Additional fixes:
 - **Amount contract**: `amount_request` must match server-side payment amount; `amount_paid` must match persisted provider payable_amount.
 - **Event idempotency**: Deterministic event ID from hash of provider_code + order_id + status + payment_date + signature (not raw signature).
 - **Signature not exposed**: No signature in public checkout/admin API responses.
+- **payable_amount DTO gap**: `ProviderPaymentResult` lacked `payable_amount` field, causing `commerce_payment_service.prepare_payment()` to always persist `None` for KlikQRIS payable amount. Fixed: added `payable_amount: int | None = None` to `ProviderPaymentResult`, propagated from `KlikQRISMyPGSandboxAdapter.request_payment()`, and replaced `getattr` with direct field access in `commerce_payment_service`. End-to-end regression test added.
 
 ## SANDBOX STATUS
 
@@ -72,12 +73,15 @@ Environment: local PostgreSQL 18.6 on loopback 5432, disposable DEV/test databas
 
 - Targeted KlikQRIS tests: **64 passed** (adapter + notification + webhook route integration).
 - DOKU webhook regression: **83 passed**.
-- Full backend: **1970 passed / 26 skipped / 0 failed**.
+- Full backend: **1973 passed / 26 skipped / 0 failed** (includes new payable_amount propagation + E2E + public checkout regressions).
 - Frontend `tsc --noEmit`: PASS. `npm run lint`: PASS. `npm run build`: PASS.
 - `alembic check`: migration structure valid, down_revision fixed to `7a8b9c0d1e2f`.
-- `alembic upgrade head`: **NOT RUN** — PostgreSQL disposable DB not reachable with available credentials;
-  migration is additive columns only, model already reflects schema.
+- `alembic upgrade head`: **PASS** — additive columns `qr_payload`, `payable_amount`, `provider_payload` added to `commerce_payments`.
+- `alembic current`: `b2c3d4e5f6a7 (head)`.
+- `alembic check`: **No new upgrade operations detected.**
+- Downgrade `b2c3d4e5f6a7 -> 7a8b9c0d1e2f` → columns disappeared → upgrade head → columns returned: PASS.
 - `git diff --check`: PASS (no whitespace errors).
+- Migration docstring fixed: `Revises: c4a91f2e7b60` -> `Revises: 7a8b9c0d1e2f`.
 
 ## PASSWORD / CREDENTIAL RULES
 

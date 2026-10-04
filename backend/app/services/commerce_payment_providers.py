@@ -35,6 +35,7 @@ class ProviderPaymentResult:
     checkout_url: str | None = None
     qr_payload: str | None = None
     signature: str | None = None
+    payable_amount: int | None = None
 
 
 class PaymentProvider(Protocol):

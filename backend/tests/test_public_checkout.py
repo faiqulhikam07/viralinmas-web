@@ -441,3 +441,58 @@ def test_stale_non_paid_event_cannot_downgrade_paid_order() -> None:
         )
         assert db.scalar(select(CommercePayment)).status is CommercePaymentStatus.PAID
         assert db.scalar(select(CommerceOrder)).status is CommerceOrderStatus.PAID
+
+
+class FakeKlikQRISProvider:
+    """Fake KlikQRIS MY PG provider that returns payable_amount."""
+
+    provider_code = "KLIKQRIS_MYPG_SANDBOX"
+
+    def __init__(self, *, payable_amount: int | None = 30021, missing_provider_id: bool = False):
+        self._payable_amount = payable_amount
+        self._missing_provider_id = missing_provider_id
+        self.requests: list[PaymentProviderRequest] = []
+
+    def request_payment(self, request: PaymentProviderRequest) -> ProviderPaymentResult:
+        self.requests.append(request)
+        return ProviderPaymentResult(
+            provider_payment_id=(
+                None if self._missing_provider_id else request.payment_reference
+            ),
+            status="PENDING",
+            checkout_url="https://klikqris.com/pay/REF",
+            qr_payload="QR-UNDER-TEST",
+            signature="synthetic-test-signature",
+            payable_amount=self._payable_amount,
+        )
+
+
+def test_public_checkout_response_shows_payable_amount() -> None:
+    """Public checkout response must show payable_amount from provider."""
+    with make_session() as db:
+        _, _, _, offer, token = seed(db)
+        provider = FakeKlikQRISProvider(payable_amount=30021)
+        response = client_for(db, provider).post(
+            "/api/v1/checkout", json=payload(), headers=auth(token)
+        )
+        assert response.status_code == 201
+        data = response.json()["data"]
+        assert data["total_amount"] == offer.price == 125_000
+        assert data["payable_amount"] == 30021
+        assert data["checkout_url"].startswith("https://klikqris.com/")
+        assert data["qr_payload"] == "QR-UNDER-TEST"
+        assert "signature" not in str(data)
+        assert "synthetic" not in str(data)
+
+
+def test_public_checkout_payable_amount_fallback_when_none() -> None:
+    """When provider returns None payable_amount, checkout falls back to amount."""
+    with make_session() as db:
+        _, _, _, offer, token = seed(db)
+        provider = FakeKlikQRISProvider(payable_amount=None)
+        response = client_for(db, provider).post(
+            "/api/v1/checkout", json=payload(), headers=auth(token)
+        )
+        assert response.status_code == 201
+        data = response.json()["data"]
+        assert data["payable_amount"] == offer.price

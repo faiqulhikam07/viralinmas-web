@@ -114,6 +114,108 @@ def test_provider_boundary_request_payment_returns_pending() -> None:
     assert result.status == "PENDING"
     assert result.provider_payment_id == "PAY-TEST-1"
     assert result.signature == "sig-under-test"
+    assert result.payable_amount == 15123
+
+
+def test_request_payment_persists_payable_amount_through_prepare() -> None:
+    """End-to-end regression: adapter -> request_payment -> prepare_payment -> persisted.
+
+    Verifies that payable_amount propagates through the full provider
+    abstraction and survives persistence, catching the DTO gap where
+    ProviderPaymentResult previously lacked the field.
+    """
+    from hashlib import sha256
+    from sqlalchemy import JSON, MetaData, create_engine
+    from sqlalchemy.dialects.postgresql import JSONB, ENUM
+    from sqlalchemy.orm import Session
+    from sqlalchemy.pool import StaticPool
+
+    from app.models.base import Base
+    from app.models import (
+        AdminUser,
+        AuditLog,
+        CommerceOrder,
+        CommerceOrderStatus,
+        CommercePayment,
+        CommercePaymentStatus,
+        Customer,
+    )
+    from app.services import commerce_payment_service as payment_service
+
+    metadata = MetaData()
+    for model in (
+        AdminUser,
+        AuditLog,
+        CommerceOrder,
+        CommercePayment,
+        Customer,
+    ):
+        table = model.__table__.to_metadata(metadata)
+        for column in table.columns:
+            if isinstance(column.type, JSONB):
+                column.type = JSON()
+            if isinstance(column.type, ENUM):
+                column.type = column.type.as_generic()
+
+    engine = create_engine(
+        "sqlite+pysqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    metadata.create_all(engine)
+
+    request_id = "e2e-request-1"
+    payment_reference = f"PAY-{sha256(request_id.encode('utf-8')).hexdigest().upper()[:20]}"
+
+    transport = FakeTransport(
+        post_response={
+            "status": "PENDING",
+            "order_id": payment_reference,
+            "amount": 30000,
+            "total_amount": 30021,
+            "signature": "synthetic-test-signature-endtoend",
+            "qris_url": "qris://sandbox/endtoend",
+        }
+    )
+    adapter = KlikQRISMyPGSandboxAdapter(make_config(), transport)
+
+    with Session(engine) as db:
+        admin = AdminUser(id=1, username="test-admin", password_hash="x", role="OWNER", is_active=True)
+        db.add(admin)
+        customer = Customer(telegram_user_id=9990001, telegram_username="e2e-user", is_active=True)
+        db.add(customer)
+        db.flush()
+        order = CommerceOrder(
+            order_reference="ORD-ENDTOEND-1",
+            customer_id=customer.id,
+            request_id="req-endtoend-1",
+            subtotal_amount=30000,
+            total_amount=30000,
+            currency="IDR",
+            status=CommerceOrderStatus.AWAITING_PAYMENT,
+        )
+        db.add(order)
+        db.flush()
+
+        payment, replayed = payment_service.prepare_payment(
+            db=db,
+            owner=admin,
+            order=order,
+            request_id=request_id,
+            provider_code="KLIKQRIS_MYPG_SANDBOX",
+            provider=adapter,
+            commit=True,
+        )
+
+        assert payment.amount == 30000
+        assert payment.payable_amount == 30021
+        assert payment.provider_payment_id == payment_reference
+        assert payment.status == CommercePaymentStatus.PENDING
+        assert payment.provider_payload is not None
+        assert "synthetic-test-signature-endtoend" in str(payment.provider_payload)
+
+        fresh = db.get(CommercePayment, payment.id)
+        assert fresh.payable_amount == 30021
 
 
 def test_status_success_maps_to_paid_only_from_provider_evidence() -> None:
