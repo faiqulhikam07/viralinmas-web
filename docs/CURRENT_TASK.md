@@ -66,22 +66,74 @@ Additional fixes:
 - Sandbox endpoint `/qrisv2/create` verified via official simulator
 - Sandbox status URL NOT VERIFIED (public docs unclear); isolated contract for easy correction
 
-## FINAL CHECKPOINT EVIDENCE
+## WORK CLOUD CHECKPOINT EVIDENCE (2026-10-04)
 
-Environment: local PostgreSQL 18.6 on loopback 5432, disposable DEV/test database
-`viralinmas_test` with CI-parity role, reused (not re-created). Production untouched.
+GitHub source at task start was `8182e7bec04f45eec8e4c7c9031a54528f22630d`,
+one commit newer than the supplied `ec7ab6a` checkpoint. Its `payable_amount`
+fix was already present: provider-neutral DTO default `None`, real MY PG
+adapter propagation, and direct field access in `prepare_payment()`.
+DOKU remains compatible through the default `None`.
 
-- Targeted KlikQRIS tests: **64 passed** (adapter + notification + webhook route integration).
-- DOKU webhook regression: **83 passed**.
-- Full backend: **1973 passed / 26 skipped / 0 failed** (includes new payable_amount propagation + E2E + public checkout regressions).
-- Frontend `tsc --noEmit`: PASS. `npm run lint`: PASS. `npm run build`: PASS.
-- `alembic check`: migration structure valid, down_revision fixed to `7a8b9c0d1e2f`.
-- `alembic upgrade head`: **PASS** — additive columns `qr_payload`, `payable_amount`, `provider_payload` added to `commerce_payments`.
-- `alembic current`: `b2c3d4e5f6a7 (head)`.
-- `alembic check`: **No new upgrade operations detected.**
-- Downgrade `b2c3d4e5f6a7 -> 7a8b9c0d1e2f` → columns disappeared → upgrade head → columns returned: PASS.
-- `git diff --check`: PASS (no whitespace errors).
-- Migration docstring fixed: `Revises: c4a91f2e7b60` -> `Revises: 7a8b9c0d1e2f`.
+Cloud validation commit: `6d0dc89309e5077209717fbc4ca1ce1a936d5901`.
+[GitHub Actions run 37224387045](https://github.com/faiqulhikam07/viralinmas-web/actions/runs/37224387045)
+completed **SUCCESS**. Environment: `ubuntu-latest`, Python 3.12,
+PostgreSQL **17.11 (Debian 17.11-1.pgdg13+2)** via disposable `postgres:17`
+CI service. No production database/credential or VPS was accessed.
+
+- Focused Commerce/provider suite: **216 passed / 0 failed**, both in Work
+  and CI (MY PG adapter + notification + webhook, public checkout,
+  payment/order services and DOKU regressions).
+- Separate Work runs: **65 KlikQRIS passed**; **103 DOKU passed**
+  (adapter + webhook regression).
+- New actual-layer regression: real `KlikQRISMyPGSandboxAdapter` with fake
+  transport -> public checkout -> `request_payment()` -> provider DTO ->
+  `prepare_payment()` -> persisted payment. Requested amount **30000**,
+  payable amount **30021**, equal payment/provider references, internal
+  CREATE signature persisted, initial status **PENDING**.
+- The same regression exercises the real HTTP webhook route: wrong
+  `amount_request`, wrong `amount_paid`, and wrong signature are rejected
+  without payment/order/event mutation; matching SUCCESS makes payment and
+  order **PAID**; duplicate event is idempotent. Public create/status/replay
+  responses retain the payable amount and expose no provider payload,
+  signature, or API key. No real provider request was sent.
+- Full backend CI: **1975 passed / 26 skipped / 0 failed**. Work with SQLite:
+  **1974 passed / 27 skipped / 0 failed**. Opt-in suites remain skipped in
+  the default run; the new PostgreSQL migration test runs separately below.
+- Initial Work full run had 3 failures due to missing `socksio` required by
+  the Work SOCKS proxy environment. Installing it only in the disposable
+  test environment produced **3/3 passing focused reruns** and the full
+  passing rerun above. Repository requirements/source were not changed.
+- Frontend Work and CI: `tsc --noEmit`, `npm run lint`, and `npm run build`
+  **PASS**. Work `compileall` and `git diff --check`: **PASS**.
+
+### Real PostgreSQL migration proof
+
+`tests/test_klikqris_mypg_migration_postgres.py`: **1 passed / 0 skipped**
+in the explicit CI migration step. It creates a separate random
+`klikqris_migration_test_*` database on the guarded loopback test server;
+it never resets/downgrades the configured CI database. The generated
+database was removed after successful verification.
+
+1. Real upgrade on the empty disposable database to **7a8b9c0d1e2f**:
+   revision verified, the three new columns absent.
+2. Upgrade **7a8b9c0d1e2f -> b2c3d4e5f6a7**: `qr_payload` varchar(2048),
+   `payable_amount` bigint, and `provider_payload` JSON present; all nullable
+   with no column default.
+3. `alembic current`: **b2c3d4e5f6a7 (head)**.
+   `alembic check`: **No new upgrade operations detected.**
+4. Downgrade exactly **b2c3d4e5f6a7 -> 7a8b9c0d1e2f**: revision verified,
+   all three columns absent. **No downgrade base.**
+5. Re-upgrade `head`: all three columns restored, revision verified;
+   `alembic current` and `alembic check` returned the same clean results.
+
+The ordinary CI database also passed upgrade head/current/check after the
+full backend suite. Migration `revision`, `down_revision`, and docstring
+`Revises:` match **b2c3d4e5f6a7 / 7a8b9c0d1e2f**.
+
+COM-008 / COM-009 / COM-010 remain **PROSES**. Real provider sandbox
+CREATE -> simulator SUCCESS -> webhook -> PAID remains **UNVERIFIED**;
+authorized sandbox credentials were not available to this Work task.
+No merge to main, deployment, real-money payment, or production mutation.
 
 ## PASSWORD / CREDENTIAL RULES
 
