@@ -3,13 +3,29 @@
 Provider-specific boundary. This module never touches the database, the
 canonical payment state machine, or another provider.
 
-Official MY PG contract (sandbox):
+Official MY PG contract (sandbox + production):
 
-- Webhook callback sends a JSON body with the transaction notification.
-- ``signature`` callback must be matched against ``signature`` transaction
-  from the create response.
-- The expected provider transaction signature must be available securely
-  for verification (stored in ``commerce_payments.provider_payload``).
+- Webhook callback sends a JSON body:
+
+    {
+      "status": "success",
+      "message": "Payment received successfully",
+      "data": {
+        "order_id": "...",
+        "amount_request": 30000,
+        "amount_paid": 30021,
+        "payment_date": "...",
+        "status": "PAID",
+        "merchant_id": "...",
+        "via": "QRIS",
+        "signature": "..."
+      }
+    }
+
+- ``signature`` inside ``data`` must be matched against the
+  ``signature`` from the CREATE response (persisted in
+  ``commerce_payments.provider_payload``).
+- No static webhook secret is required or used.
 
 Security rules:
 
@@ -17,6 +33,7 @@ Security rules:
 - Signature verification uses constant-time comparison.
 - Raw body is not stored; only a payload digest is persisted.
 - Unknown/undocumented statuses fail closed.
+- Missing/malformed fields fail closed.
 """
 
 from __future__ import annotations
@@ -43,13 +60,11 @@ from app.services.commerce_payment_webhook_service import (
 
 
 KLIKQRIS_MYPG_NOTIFICATION_PROVIDER_CODE = "KLIKQRIS_MYPG_SANDBOX"
-KLIKQRIS_MYPG_SIGNATURE_PREFIX = "KLIKQRIS:"
 
 _MAX_EVENT_ID_LENGTH = 128
 _MAX_IDENTIFIER_LENGTH = 64
 _MAX_AMOUNT = 10**15
-
-_SANDBOX_HOSTS = {"klikqris.com"}
+_MAX_PAYLOAD_BYTES = 65_536
 
 _STATUS_MAP: dict[str, str] = {
     "SUCCESS": NEUTRAL_PAID,
@@ -106,18 +121,16 @@ class KlikQRISMyPGNotificationPayloadError(KlikQRISMyPGNotificationError):
 
 @dataclass(frozen=True)
 class KlikQRISMyPGNotificationConfig:
-    """Notification verification configuration."""
+    """Notification verification configuration.
 
-    secret_key: SecretStr | str | None = None
+    No static webhook secret: the callback signature is verified
+    against the transaction signature returned by CREATE.
+    """
+
     merchant_id: str = ""
     max_body_bytes: int = 65_536
 
     def validated(self) -> KlikQRISMyPGNotificationConfig:
-        secret = _secret_value(self.secret_key)
-        if not secret:
-            raise KlikQRISMyPGNotificationConfigError(
-                "KlikQRIS MY PG notification secret is not configured."
-            )
         merchant_id = (self.merchant_id or "").strip()
         if not merchant_id:
             raise KlikQRISMyPGNotificationConfigError(
@@ -129,7 +142,6 @@ class KlikQRISMyPGNotificationConfig:
                 "KlikQRIS MY PG notification body limit is out of range."
             )
         return KlikQRISMyPGNotificationConfig(
-            secret_key=self.secret_key,
             merchant_id=merchant_id,
             max_body_bytes=max_body,
         )
@@ -137,7 +149,6 @@ class KlikQRISMyPGNotificationConfig:
     @classmethod
     def from_settings(cls, settings: Any) -> KlikQRISMyPGNotificationConfig:
         return cls(
-            secret_key=getattr(settings, "klikqris_mypg_webhook_secret", None),
             merchant_id=str(
                 getattr(settings, "klikqris_mypg_merchant_id", "") or ""
             ),
@@ -145,14 +156,6 @@ class KlikQRISMyPGNotificationConfig:
                 getattr(settings, "klikqris_mypg_webhook_max_body_bytes", 65_536)
             ),
         ).validated()
-
-
-def _secret_value(secret: SecretStr | str | None) -> str:
-    if secret is None:
-        return ""
-    if isinstance(secret, SecretStr):
-        return secret.get_secret_value()
-    return str(secret)
 
 
 def normalize_notification_status(raw_status: str | None) -> str:
@@ -187,41 +190,58 @@ def parse_notification_amount(value: Any) -> int:
     return amount
 
 
-def _parse_signature_header(value: str | None) -> str:
+def _parse_signature(value: str | None) -> str:
     raw = (value or "").strip()
     if not raw:
         raise KlikQRISMyPGNotificationSignatureError("Missing notification signature.")
-    scheme, separator, payload = raw.partition("=")
-    if not separator or scheme.strip().upper() != "HMACSHA256":
-        raise KlikQRISMyPGNotificationSignatureError("Malformed notification signature.")
-    payload = payload.strip()
-    if not payload:
-        raise KlikQRISMyPGNotificationSignatureError("Malformed notification signature.")
     return raw
 
 
-def _verify_signature(
-    *,
-    config: KlikQRISMyPGNotificationConfig,
-    raw_body: bytes,
-    provided_signature: str,
-    expected_signature: str,
+def _constant_time_verify(
+    provided: str,
+    expected: str,
 ) -> None:
-    """Verify the notification signature against the expected transaction signature.
-
-    The expected signature comes from the create response (stored in
-    ``provider_payload``). The provided signature comes from the webhook
-    callback header/body.
-    """
-    expected = (expected_signature or "").strip()
-    if not expected:
+    """Verify signatures with constant-time comparison."""
+    expected_clean = (expected or "").strip()
+    provided_clean = (provided or "").strip()
+    if not expected_clean:
         raise KlikQRISMyPGNotificationSignatureError(
             "No expected signature available for verification."
         )
-    if not hmac.compare_digest(provided_signature, expected):
+    if not provided_clean:
+        raise KlikQRISMyPGNotificationSignatureError(
+            "Missing notification signature."
+        )
+    if not hmac.compare_digest(provided_clean, expected_clean):
         raise KlikQRISMyPGNotificationSignatureError(
             "Notification signature verification failed."
         )
+
+
+def _build_event_id(
+    *,
+    provider_code: str,
+    order_id: str,
+    status: str,
+    payment_date: str | None,
+    signature: str | None,
+) -> str:
+    """Deterministic idempotency identity from documented fields only.
+
+    No raw signature stored; a hash digest is used instead.
+    """
+    digest = hashlib.sha256(
+        "|".join(
+            [
+                provider_code,
+                order_id,
+                status,
+                payment_date or "",
+                signature or "",
+            ]
+        ).encode("utf-8")
+    ).hexdigest()
+    return f"mypg-{digest[:32]}"
 
 
 def build_notification_event(
@@ -231,6 +251,8 @@ def build_notification_event(
     raw_body: bytes,
     request_path: str,
     expected_signature: str,
+    server_amount: int | None = None,
+    provider_payable_amount: int | None = None,
 ) -> ProviderWebhookEvent:
     """Verify authenticity, then parse one MY PG notification.
 
@@ -238,6 +260,11 @@ def build_notification_event(
     (missing/malformed/non-matching authentication) or
     :class:`KlikQRISMyPGNotificationPayloadError` (malformed documented body).
     Never raises with a secret or raw signature inside the message.
+
+    ``server_amount`` is the canonical CommercePayment.amount used to
+    verify ``data.amount_request``.  ``provider_payable_amount`` is the
+    persisted provider ``payable_amount`` used to verify
+    ``data.amount_paid``.
     """
     checked = config.validated()
     if len(raw_body) > checked.max_body_bytes:
@@ -247,49 +274,75 @@ def build_notification_event(
         )
 
     payload = _parse_notification_body(raw_body)
-    order = _required_mapping(payload, "order")
-    transaction = _required_mapping(payload, "transaction")
+    data = _required_mapping(payload, "data")
 
     order_id = _required_text(
-        order, "order_id", "id_merchant", max_length=_MAX_IDENTIFIER_LENGTH
+        data, "order_id", max_length=_MAX_IDENTIFIER_LENGTH
     )
-    amount = parse_notification_amount(_first_present(order, "amount", "total_amount", "nominal"))
-    raw_status = _required_text(transaction, "status", max_length=32)
-
-    merchant_id = _optional_text(order, "id_merchant", max_length=_MAX_IDENTIFIER_LENGTH)
-    if merchant_id and merchant_id != checked.merchant_id:
+    merchant_id = _required_text(
+        data, "merchant_id", max_length=_MAX_IDENTIFIER_LENGTH
+    )
+    if merchant_id != checked.merchant_id:
         raise KlikQRISMyPGNotificationSignatureError(
             "Notification merchant identity mismatch."
         )
 
-    # Verify signature against the expected transaction signature.
-    provided_signature_header = _header_value(headers, "Signature")
-    if not provided_signature_header:
-        # Also check the body for a signature field.
-        provided_signature_header = _optional_text(transaction, "signature", max_length=128) or ""
-    _verify_signature(
-        config=checked,
-        raw_body=raw_body,
-        provided_signature=provided_signature_header,
-        expected_signature=expected_signature,
+    amount_request = parse_notification_amount(
+        _first_present(data, "amount_request")
+    )
+    amount_paid = parse_notification_amount(
+        _first_present(data, "amount_paid")
+    )
+    raw_status = _required_text(data, "status", max_length=32)
+    payment_date = _optional_text(data, "payment_date", max_length=64)
+    signature = _optional_text(data, "signature", max_length=128) or ""
+
+    if server_amount is not None and amount_request != server_amount:
+        raise KlikQRISMyPGNotificationPayloadError(
+            "Notification amount_request does not match server-side payment amount."
+        )
+    if provider_payable_amount is not None and amount_paid != provider_payable_amount:
+        raise KlikQRISMyPGNotificationPayloadError(
+            "Notification amount_paid does not match persisted provider payable amount."
+        )
+
+    _constant_time_verify(
+        provided=signature,
+        expected=expected_signature,
+    )
+
+    event_id = _build_event_id(
+        provider_code=KLIKQRIS_MYPG_NOTIFICATION_PROVIDER_CODE,
+        order_id=order_id,
+        status=raw_status,
+        payment_date=payment_date,
+        signature=signature,
     )
 
     return ProviderWebhookEvent(
         provider_code=KLIKQRIS_MYPG_NOTIFICATION_PROVIDER_CODE,
-        provider_event_id=_required_text(
-            transaction, "transaction_id", "request_id", max_length=_MAX_EVENT_ID_LENGTH
-        ),
+        provider_event_id=event_id,
         provider_reference=order_id,
         status=normalize_notification_status(raw_status),
         raw_status=raw_status,
-        amount=amount,
+        amount=amount_request,
         currency="IDR",
-        provider_timestamp=_optional_text(transaction, "date", max_length=64),
-        occurred_at=_optional_text(transaction, "date", max_length=64),
-        service_id=_optional_text(_first_present(payload, "service"), "id", max_length=64),
-        channel_id=_optional_text(_first_present(payload, "channel"), "id", max_length=64),
+        provider_timestamp=payment_date,
+        occurred_at=payment_date,
         payload_digest=hashlib.sha256(raw_body).hexdigest(),
     )
+
+
+def _parse_notification_body(raw_body: bytes) -> dict[str, Any]:
+    if not raw_body:
+        raise KlikQRISMyPGNotificationPayloadError("Empty notification body.")
+    try:
+        payload = json.loads(raw_body.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        raise KlikQRISMyPGNotificationPayloadError("Malformed notification body.")
+    if not isinstance(payload, dict):
+        raise KlikQRISMyPGNotificationPayloadError("Malformed notification body.")
+    return payload
 
 
 def _required_mapping(payload: dict[str, Any], key: str) -> dict[str, Any]:
@@ -300,14 +353,13 @@ def _required_mapping(payload: dict[str, Any], key: str) -> dict[str, Any]:
 
 
 def _required_text(
-    mapping: dict[str, Any], *keys: str, max_length: int
+    mapping: dict[str, Any], key: str, *, max_length: int
 ) -> str:
-    for key in keys:
-        value = mapping.get(key)
-        if isinstance(value, str):
-            text = value.strip()
-            if text and len(text) <= max_length:
-                return text
+    value = mapping.get(key)
+    if isinstance(value, str):
+        text = value.strip()
+        if text and len(text) <= max_length:
+            return text
     raise KlikQRISMyPGNotificationPayloadError("Malformed notification body.")
 
 
@@ -335,29 +387,3 @@ def _first_present(payload: dict[str, Any], *keys: str) -> Any:
         if val not in (None, ""):
             return val
     return None
-
-
-def _header_value(headers: Mapping[str, Any], name: str) -> str | None:
-    value = None
-    try:
-        value = headers.get(name)
-    except AttributeError:
-        value = None
-    if value is None:
-        lowered = {str(key).lower(): item for key, item in dict(headers).items()}
-        value = lowered.get(name.lower())
-    if value is None:
-        return None
-    return str(value).strip()
-
-
-def _parse_notification_body(raw_body: bytes) -> dict[str, Any]:
-    if not raw_body:
-        raise KlikQRISMyPGNotificationPayloadError("Empty notification body.")
-    try:
-        payload = json.loads(raw_body.decode("utf-8"))
-    except (UnicodeDecodeError, json.JSONDecodeError):
-        raise KlikQRISMyPGNotificationPayloadError("Malformed notification body.")
-    if not isinstance(payload, dict):
-        raise KlikQRISMyPGNotificationPayloadError("Malformed notification body.")
-    return payload

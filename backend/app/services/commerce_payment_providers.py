@@ -34,6 +34,7 @@ class ProviderPaymentResult:
     expires_at: datetime | None = None
     checkout_url: str | None = None
     qr_payload: str | None = None
+    signature: str | None = None
 
 
 class PaymentProvider(Protocol):

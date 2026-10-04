@@ -120,10 +120,12 @@ def _parse_mypg_reference(raw_body: bytes) -> str | None:
         payload = json.loads(raw_body.decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError):
         return None
-    order = payload.get("order") if isinstance(payload, dict) else None
-    if not isinstance(order, dict):
+    if not isinstance(payload, dict):
         return None
-    return order.get("order_id")
+    data = payload.get("data")
+    if not isinstance(data, dict):
+        return None
+    return data.get("order_id")
 
 
 def _get_expected_mypg_signature(db: Session, order_id: str) -> str:

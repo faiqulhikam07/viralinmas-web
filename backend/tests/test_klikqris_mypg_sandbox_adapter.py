@@ -104,6 +104,7 @@ def test_provider_boundary_request_payment_returns_pending() -> None:
             "status": "pending",
             "order_id": "ORD-TEST-1",
             "total_amount": 15123,
+            "signature": "sig-under-test",
         }
     )
     adapter = KlikQRISMyPGSandboxAdapter(make_config(), transport)
@@ -111,6 +112,7 @@ def test_provider_boundary_request_payment_returns_pending() -> None:
     result = adapter.request_payment(make_request())
     assert result.status == "PENDING"
     assert result.provider_payment_id == "ORD-TEST-1"
+    assert result.signature == "sig-under-test"
 
 
 def test_status_success_maps_to_paid_only_from_provider_evidence() -> None:
@@ -126,7 +128,22 @@ def test_status_success_maps_to_paid_only_from_provider_evidence() -> None:
     assert status.raw_status == "SUCCESS"
     assert status.canonical_status == "PAID"
     assert status.payable_amount == 15042
-    assert transport.gets[0]["url"].endswith("/qrisv2/status/ORD-TEST-1")
+    url = transport.gets[0]["url"]
+    assert "/qrisv2/status/" in url
+    assert "merchant-under-test" in url
+    assert "ORD-TEST-1" in url
+
+
+def test_status_url_includes_merchant_id_and_order_id() -> None:
+    adapter = KlikQRISMyPGSandboxAdapter(make_config(), FakeTransport())
+    try:
+        adapter.check_status("ORD-TEST-1")
+    except Exception:
+        pass
+    url = adapter._transport.gets[0]["url"]
+    assert "merchant-under-test" in url
+    assert "ORD-TEST-1" in url
+    assert url.startswith(KLIKQRIS_MYPG_SANDBOX_BASE_URL)
 
 
 def test_status_expired_and_pending_mapping() -> None:
@@ -291,3 +308,68 @@ def test_mypg_sandbox_host_allowlist() -> None:
     parsed = urlsplit(url)
     assert parsed.hostname in {"klikqris.com"}
     assert parsed.scheme == "https"
+
+
+def test_status_url_uses_exact_contract() -> None:
+    adapter = KlikQRISMyPGSandboxAdapter(make_config(), FakeTransport())
+    try:
+        adapter.check_status("ORD-TEST-1")
+    except Exception:
+        pass
+    url = adapter._transport.gets[0]["url"]
+    assert url == (
+        f"{KLIKQRIS_MYPG_SANDBOX_BASE_URL}"
+        f"/qrisv2/status/merchant-under-test/ORD-TEST-1"
+    )
+
+
+def test_unsafe_order_id_is_url_encoded() -> None:
+    from urllib.parse import quote, urlsplit
+
+    unsafe_id = "ORD/TEST\\XX"
+    transport = FakeTransport(
+        get_response={"status": "PENDING", "order_id": unsafe_id}
+    )
+    adapter = KlikQRISMyPGSandboxAdapter(make_config(), transport)
+    status = adapter.check_status(unsafe_id)
+    url = transport.gets[0]["url"]
+    encoded = quote(unsafe_id, safe="")
+    assert encoded in url
+    assert status.canonical_status == "PENDING"
+
+
+def test_headers_in_status_request() -> None:
+    adapter = KlikQRISMyPGSandboxAdapter(make_config(), FakeTransport())
+    try:
+        adapter.check_status("ORD-TEST-1")
+    except Exception:
+        pass
+    headers = adapter._transport.gets[0].get("headers", adapter._transport.last_headers)
+    assert headers.get("x-api-key") == "sandbox-key-under-test"
+    assert headers.get("id_merchant") == "merchant-under-test"
+
+
+def test_status_response_identity_mismatch() -> None:
+    transport = FakeTransport(
+        get_response={
+            "status": "SUCCESS",
+            "order_id": "ORD-OTHER",
+            "total_amount": 15042,
+        }
+    )
+    adapter = KlikQRISMyPGSandboxAdapter(make_config(), transport)
+    with pytest.raises(KlikQRISMyPGResponseError):
+        adapter.check_status("ORD-TEST-1")
+
+
+def test_total_amount_preserved_in_status() -> None:
+    transport = FakeTransport(
+        get_response={
+            "status": "PAID",
+            "order_id": "ORD-TEST-1",
+            "total_amount": 15999,
+        }
+    )
+    adapter = KlikQRISMyPGSandboxAdapter(make_config(), transport)
+    status = adapter.check_status("ORD-TEST-1")
+    assert status.payable_amount == 15999

@@ -284,7 +284,6 @@ class Settings(BaseSettings):
     klikqris_mypg_sandbox_base_url: str = "https://klikqris.com/api/sandbox"
     klikqris_mypg_merchant_id: str = ""
     klikqris_mypg_api_key: SecretStr | None = None
-    klikqris_mypg_webhook_secret: SecretStr | None = None
     klikqris_mypg_sandbox_mode: bool = True
     klikqris_mypg_request_timeout_seconds: float = Field(
         default=10.0, ge=1.0, le=30.0

@@ -9,7 +9,7 @@ Official MY PG sandbox contract:
 - Base URL: ``https://klikqris.com/api/sandbox``
 - Create: ``POST /qrisv2/create`` with headers ``x-api-key`` +
   ``id_merchant``.
-- Status: ``GET /qrisv2/status/{id_merchant}/{order_id}`` with the
+- Status: ``GET /qrisv2/status/{merchant_id}/{order_id}`` with the
   same headers.
 
 Security rules:
@@ -44,7 +44,6 @@ from app.services.commerce_payment_providers import (
 KLIKQRIS_MYPG_SANDBOX_BASE_URL = "https://klikqris.com/api/sandbox"
 KLIKQRIS_MYPG_PROVIDER_CODE = "KLIKQRIS_MYPG_SANDBOX"
 KLIKQRIS_MYPG_CREATE_PATH = "/qrisv2/create"
-KLIKQRIS_MYPG_STATUS_PATH_PREFIX = "/qrisv2/status/"
 
 _SANDBOX_HOSTS = {"klikqris.com"}
 
@@ -237,6 +236,19 @@ def _safe_context(
     return context
 
 
+def _safe_path_segment(value: str) -> str:
+    from urllib.parse import quote
+    text = (value or "").strip()
+    if not text:
+        raise KlikQRISMyPGResponseError("Invalid path segment.")
+    encoded = quote(text, safe="")
+    if not encoded or len(encoded) > 500:
+        raise KlikQRISMyPGResponseError("Invalid path segment.")
+    if "/" in encoded or "\\" in encoded or "%00" in encoded or ".." in encoded:
+        raise KlikQRISMyPGResponseError("Invalid path segment.")
+    return encoded
+
+
 def _validated_checkout_url(value: str | None) -> str | None:
     checkout_url = (value or "").strip()
     if not checkout_url:
@@ -286,6 +298,7 @@ class KlikQRISMyPGSandboxAdapter:
             expires_at=created.expires_at,
             checkout_url=created.checkout_url,
             qr_payload=created.qr_payload,
+            signature=created.signature,
         )
 
     def create(self, request: PaymentProviderRequest) -> KlikQRISMyPGCreateResult:
@@ -357,7 +370,12 @@ class KlikQRISMyPGSandboxAdapter:
         reference = (order_id or "").strip()
         if not reference:
             raise KlikQRISMyPGResponseError("Order reference is required.")
-        url = f"{self._config.base_url}{KLIKQRIS_MYPG_STATUS_PATH_PREFIX}{reference}"
+        merchant = self._config.merchant_id
+        url = (
+            f"{self._config.base_url}"
+            f"/qrisv2/status/{_safe_path_segment(merchant)}"
+            f"/{_safe_path_segment(reference)}"
+        )
         try:
             response = self._transport.get(
                 url,
