@@ -182,6 +182,22 @@ export default function SupportInboxPage() {
     setReopenConfirm,
   ] = useState("");
 
+  // Covered high-risk support mutations require a fresh OWNER password.
+  const [
+    ownerPassword,
+    setOwnerPassword,
+  ] = useState("");
+
+  function missingOwnerPassword(): boolean {
+    if (ownerPassword.length > 0) {
+      return false;
+    }
+    setActionError(
+      "Password OWNER wajib diisi."
+    );
+    return true;
+  }
+
 
   async function loadTickets(
     status: (
@@ -459,6 +475,7 @@ export default function SupportInboxPage() {
       );
       return;
     }
+    if (missingOwnerPassword()) return;
     setActionBusy("reply");
     try {
       const response =
@@ -471,6 +488,7 @@ export default function SupportInboxPage() {
                 "reply"
               ),
             message: clean,
+            owner_password: ownerPassword,
           }
         );
       setLastAction(
@@ -487,6 +505,7 @@ export default function SupportInboxPage() {
           : "Reply gagal."
       );
     } finally {
+      setOwnerPassword("");
       setActionBusy(null);
     }
   }
@@ -503,6 +522,7 @@ export default function SupportInboxPage() {
       );
       return;
     }
+    if (missingOwnerPassword()) return;
     setActionBusy("close");
     try {
       const response =
@@ -514,6 +534,7 @@ export default function SupportInboxPage() {
                 selected.id,
                 "close"
               ),
+            owner_password: ownerPassword,
           }
         );
       setLastAction(
@@ -530,6 +551,7 @@ export default function SupportInboxPage() {
           : "Close gagal."
       );
     } finally {
+      setOwnerPassword("");
       setActionBusy(null);
     }
   }
@@ -547,6 +569,7 @@ export default function SupportInboxPage() {
       );
       return;
     }
+    if (missingOwnerPassword()) return;
     setActionBusy("reopen");
     try {
       const response =
@@ -558,6 +581,7 @@ export default function SupportInboxPage() {
                 selected.id,
                 "reopen"
               ),
+            owner_password: ownerPassword,
           }
         );
       setLastAction(
@@ -574,6 +598,7 @@ export default function SupportInboxPage() {
           : "Reopen gagal."
       );
     } finally {
+      setOwnerPassword("");
       setActionBusy(null);
     }
   }
@@ -970,11 +995,24 @@ export default function SupportInboxPage() {
                       rows={4}
                       maxLength={3900}
                     />
+                    <label htmlFor="support-owner-password">
+                      Password OWNER saat ini
+                    </label>
+                    <input
+                      id="support-owner-password"
+                      type="password"
+                      value={ownerPassword}
+                      onChange={(e) =>
+                        setOwnerPassword(e.target.value)
+                      }
+                      autoComplete="current-password"
+                    />
                     <button
                       type="submit"
                       disabled={
                         actionBusy !== null ||
-                        !replyMessage.trim()
+                        !replyMessage.trim() ||
+                        ownerPassword.length === 0
                       }
                     >
                       {actionBusy === "reply"
@@ -1008,12 +1046,25 @@ export default function SupportInboxPage() {
                         placeholder="CLOSE"
                         autoComplete="off"
                       />
+                      <label htmlFor="support-close-owner-password">
+                        Password OWNER saat ini
+                      </label>
+                      <input
+                        id="support-close-owner-password"
+                        type="password"
+                        value={ownerPassword}
+                        onChange={(e) =>
+                          setOwnerPassword(e.target.value)
+                        }
+                        autoComplete="current-password"
+                      />
                       <button
                         type="submit"
                         className="dangerButton"
                         disabled={
                           actionBusy !== null ||
-                          closeConfirm !== "CLOSE"
+                          closeConfirm !== "CLOSE" ||
+                          ownerPassword.length === 0
                         }
                       >
                         {actionBusy === "close"
@@ -1042,12 +1093,25 @@ export default function SupportInboxPage() {
                         placeholder="REOPEN"
                         autoComplete="off"
                       />
+                      <label htmlFor="support-reopen-owner-password">
+                        Password OWNER saat ini
+                      </label>
+                      <input
+                        id="support-reopen-owner-password"
+                        type="password"
+                        value={ownerPassword}
+                        onChange={(e) =>
+                          setOwnerPassword(e.target.value)
+                        }
+                        autoComplete="current-password"
+                      />
                       <button
                         type="submit"
                         className="secondaryButton"
                         disabled={
                           actionBusy !== null ||
-                          reopenConfirm !== "REOPEN"
+                          reopenConfirm !== "REOPEN" ||
+                          ownerPassword.length === 0
                         }
                       >
                         {actionBusy === "reopen"

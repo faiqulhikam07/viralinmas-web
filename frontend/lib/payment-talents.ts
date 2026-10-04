@@ -21,15 +21,27 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<ApiResp
 
 export const getPaymentTalents = () => request<PaymentTalent[]>("/payment/talents");
 
-export const createPaymentTalent = (input: { id: number; nama: string; vs_enabled: boolean }) =>
+export const createPaymentTalent = (input: {
+  id: number;
+  nama: string;
+  vs_enabled: boolean;
+  owner_password: string;
+}) =>
   request<PaymentTalent>("/payment/talents", {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input),
   });
 
-export const updatePaymentTalent = (id: number, input: { nama: string; vs_enabled: boolean }) =>
+export const updatePaymentTalent = (
+  id: number,
+  input: { nama: string; vs_enabled: boolean; owner_password: string }
+) =>
   request<PaymentTalent>(`/payment/talents/${id}`, {
     method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input),
   });
 
-export const deletePaymentTalent = (id: number) =>
-  request<{ deleted: boolean; id: number }>(`/payment/talents/${id}`, { method: "DELETE" });
+export const deletePaymentTalent = (id: number, ownerPassword: string) =>
+  request<{ deleted: boolean; id: number }>(`/payment/talents/${id}`, {
+    method: "DELETE",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ owner_password: ownerPassword }),
+  });

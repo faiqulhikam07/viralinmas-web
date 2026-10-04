@@ -20,8 +20,18 @@ export default function PaymentTalentsPage() {
   const [telegramId, setTelegramId] = useState("");
   const [nama, setNama] = useState("");
   const [vsEnabled, setVsEnabled] = useState(true);
+  // Covered high-risk talent mutations require a fresh OWNER password.
+  const [ownerPassword, setOwnerPassword] = useState("");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+
+  function missingOwnerPassword(): boolean {
+    if (ownerPassword.length > 0) {
+      return false;
+    }
+    setError("Password OWNER wajib diisi.");
+    return true;
+  }
 
   async function load() {
     const response = await getPaymentTalents();
@@ -40,25 +50,30 @@ export default function PaymentTalentsPage() {
     e.preventDefault(); setError("");
     const id = Number(telegramId);
     if (!Number.isSafeInteger(id) || id <= 0) { setError("Telegram user ID harus berupa angka positif."); return; }
+    if (missingOwnerPassword()) return;
     setSaving(true);
     try {
-      await createPaymentTalent({ id, nama: nama.trim(), vs_enabled: vsEnabled });
+      await createPaymentTalent({ id, nama: nama.trim(), vs_enabled: vsEnabled, owner_password: ownerPassword });
       setTelegramId(""); setNama(""); setVsEnabled(true); await load();
     } catch (e) { setError(e instanceof Error ? e.message : "Gagal menambah talent."); }
-    finally { setSaving(false); }
+    finally { setOwnerPassword(""); setSaving(false); }
   }
 
   async function toggle(talent: PaymentTalent) {
     setError("");
-    try { await updatePaymentTalent(talent.id, { nama: talent.nama, vs_enabled: !talent.vs_enabled }); await load(); }
+    if (missingOwnerPassword()) return;
+    try { await updatePaymentTalent(talent.id, { nama: talent.nama, vs_enabled: !talent.vs_enabled, owner_password: ownerPassword }); await load(); }
     catch (e) { setError(e instanceof Error ? e.message : "Gagal mengubah talent."); }
+    finally { setOwnerPassword(""); }
   }
 
   async function remove(talent: PaymentTalent) {
     if (!window.confirm(`Hapus talent ${talent.nama} (${talent.id})?`)) return;
     setError("");
-    try { await deletePaymentTalent(talent.id); await load(); }
+    if (missingOwnerPassword()) return;
+    try { await deletePaymentTalent(talent.id, ownerPassword); await load(); }
     catch (e) { setError(e instanceof Error ? e.message : "Gagal menghapus talent."); }
+    finally { setOwnerPassword(""); }
   }
 
   if (!user) return (
@@ -125,6 +140,34 @@ export default function PaymentTalentsPage() {
           entitlement user.
         </p>
       </div>
+
+      <section className="card cardDense">
+        <div className="panelHeading">
+          <div>
+            <p className="eyebrow">OWNER RE-AUTH</p>
+            <h2>Password OWNER saat ini</h2>
+          </div>
+        </div>
+
+        <div className="adminForm adminFormDense">
+          <label htmlFor="talent-owner-password">
+            Password OWNER saat ini
+          </label>
+          <input
+            autoComplete="current-password"
+            id="talent-owner-password"
+            onChange={(e) => setOwnerPassword(e.target.value)}
+            type="password"
+            value={ownerPassword}
+          />
+
+          <p className="fieldHint">
+            Wajib untuk tambah, ubah, dan hapus
+            talent. Field dikosongkan setelah
+            setiap percobaan.
+          </p>
+        </div>
+      </section>
 
       <section className="opsLayout">
         <section className="card cardTable">
@@ -207,6 +250,9 @@ export default function PaymentTalentsPage() {
                       <div className="botActions">
                         <button
                           className="secondaryButton smallButton"
+                          disabled={
+                            ownerPassword.length === 0
+                          }
                           onClick={() => toggle(talent)}
                           type="button"
                         >
@@ -217,6 +263,9 @@ export default function PaymentTalentsPage() {
 
                         <button
                           className="dangerButton smallButton"
+                          disabled={
+                            ownerPassword.length === 0
+                          }
                           onClick={() => remove(talent)}
                           type="button"
                         >
@@ -285,7 +334,9 @@ export default function PaymentTalentsPage() {
 
             <div className="formActions">
               <button
-                disabled={saving}
+                disabled={
+                  saving || ownerPassword.length === 0
+                }
                 type="submit"
               >
                 {saving ? "Menyimpan..." : "Tambah Talent"}

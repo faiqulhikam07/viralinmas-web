@@ -12,6 +12,76 @@
 - Role aktual: `OWNER` dan `ADMIN`; endpoint memakai dependency RBAC.
 - Login/logout dan tindakan administratif terkait dicatat dalam audit log.
 
+## Identitas OWNER dan ADMIN
+
+- Login menerima username maupun email terverifikasi. `AUTH_OWNER_EMAIL_LOGIN_ENFORCED`
+  (default `false`) — saat diaktifkan operator — mewajibkan OWNER login memakai email
+  yang sudah terverifikasi. Ini rollout gate, bukan default production.
+- Email OWNER diverifikasi lewat token sekali pakai `secrets.token_urlsafe(48)`; hanya
+  SHA-256 hash yang disimpan di `admin_auth_tokens`. Issuance baru membatalkan token
+  aktif sebelumnya, TTL bounded 5–1440 menit.
+- Password reset provider-neutral: request tidak membocorkan keberadaan akun, token
+  single-use, dan penyelesaian mencabut seluruh session aktif admin tersebut.
+- Undangan ADMIN: `invite_admin` membuat akun **inactive** dengan status `PENDING` dan
+  grant permission kosong. Hanya `approve_admin_invitation` (PENDING → INVITED, OWNER-only,
+  fresh re-auth, audited) lalu `activate_invited_admin` (INVITED → ACTIVE, verifikasi
+  email, password minimal 12 karakter, baseline grant) yang memberi privilege. Token
+  invitation tidak dapat dipakai sebagai token reset password.
+- Dependency email auth fail closed saat `AUTH_EMAIL_*` belum dikonfigurasi.
+
+## Granular permission ADMIN
+
+- `admin_permissions` menyimpan grant exact per ADMIN; OWNER bypass tanpa baris grant.
+- Setiap route ADMIN-readable legacy dipetakan ke satu permission exact secara terpusat
+  dan **fail closed** bila belum dipetakan.
+- Effective permission dihitung server dan dikirim pada login maupun `GET /auth/me`,
+  sehingga pencabutan grant langsung berlaku tanpa menerbitkan sesi baru.
+- Mutasi permission OWNER-only, fresh-re-authenticated sebelum target lookup, dan audited.
+
+## Rate limiting login
+
+- Counter DB-backed `admin_login_attempts`: 5 kegagalan / 5 menit per identifier IP dan
+  identifier login ternormalisasi, sliding window, response login gagal generik, dan
+  login sukses mereset counter. Tidak ada credential yang tersimpan.
+- PostgreSQL advisory transaction lock membuat serialize check→record antar worker.
+- Re-auth memakai namespace `reauth:*`; budget customer Telegram memakai namespace
+  `ctlg:*` pada counter yang sama, sehingga tidak saling mengganggu.
+
+## Fresh re-auth untuk aksi sensitif
+
+- Satu shared guard `require_fresh_owner_password()` melindungi seluruh high-risk
+  control-plane mutation Web. Session terautentikasi saja tidak cukup.
+- Proof diverifikasi sebagai statement pertama endpoint, **sebelum** target lookup, agar
+  keberadaan target tidak bocor. Missing proof → `422` yang menyebut `owner_password`;
+  proof salah → `403` generik yang identik untuk target ada maupun tidak.
+- Password yang dikirim tidak pernah disimpan, di-log, di-audit, atau diteruskan ke
+  domain service: HTTP `*Request` schema memisahkan `owner_password` dari payload
+  domain melalui `service_payload()`.
+- UI meminta `Password OWNER saat ini`, menonaktifkan aksi saat field kosong, dan
+  mengosongkan field setelah setiap percobaan.
+- `operations` write API tetap OWNER-only + audited tanpa fresh re-auth karena service
+  layer yang sama juga dipakai collector `scripts/run_operations_checks.py` dan Monitor
+  Bot `/ack`.
+
+## Customer Telegram passwordless identity
+
+- Challenge login bersifat opaque (`secrets.token_urlsafe(48)`), purpose-bound ke login
+  saja, TTL bounded 1–60 menit, dan hanya SHA-256 hash-nya yang disimpan.
+- `telegram_user_id` hanya diterima dari proof Telegram yang sudah diverifikasi server
+  (HMAC-SHA256 atas pesan kanonik method/path/key-id/timestamp/event-id/body-digest,
+  perbandingan constant-time, configured `key_id` dan `bot_key`, serta jendela skew).
+  Schema browser dan exchange menolak field tambahan, sehingga client tidak bisa
+  mengarang identitas.
+- Anti-replay: `event_id` tersimpan sebagai hash secara atomik, dan state challenge hanya
+  boleh maju `PENDING → VERIFIED → CONSUMED` satu kali lewat conditional update.
+- Binding customer sepenuhnya server-authoritative dari identitas terverifikasi; akun
+  existing dipakai ulang, username hanya snapshot, dan customer nonaktif ditolak saat
+  exchange.
+- Session token dibuat server-side, hanya hash-nya disimpan, dan dikirim sebagai cookie
+  `HttpOnly` `SameSite=Lax` (+`Secure` di production) dengan expiry server-authoritative.
+- Empat entry point publik punya budget tak terautentikasi pada namespace `ctlg:`; seluruh
+  identifier di-hash, response `429` generik, dan budget ditagih sebelum lookup apa pun.
+
 ## Secret classification
 
 Jangan commit atau tampilkan:

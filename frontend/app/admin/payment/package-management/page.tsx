@@ -85,6 +85,22 @@ export default function PackageManagementPage() {
   const [lifecycleBusy, setLifecycleBusy] =
     useState(false);
 
+  // Covered high-risk package mutations require a fresh OWNER password.
+  const [ownerPassword, setOwnerPassword] =
+    useState("");
+
+  function missingOwnerPassword(): boolean {
+    if (ownerPassword.length > 0) {
+      return false;
+    }
+
+    setError(
+      "Password OWNER wajib diisi."
+    );
+
+    return true;
+  }
+
   const [lifecycleReason, setLifecycleReason] =
     useState("");
 
@@ -349,6 +365,12 @@ export default function PackageManagementPage() {
         mode === "edit" &&
         selected
       ) {
+        if (missingOwnerPassword()) {
+          setSaving(false);
+
+          return;
+        }
+
         const response =
           await updatePaymentPackage(
             selected.id,
@@ -376,6 +398,9 @@ export default function PackageManagementPage() {
               caption:
                 caption ||
                 null,
+
+              owner_password:
+                ownerPassword,
             }
           );
 
@@ -435,6 +460,10 @@ export default function PackageManagementPage() {
           : "Gagal menyimpan paket."
       );
     } finally {
+      if (mode === "edit") {
+        setOwnerPassword("");
+      }
+
       setSaving(false);
     }
   }
@@ -464,6 +493,10 @@ export default function PackageManagementPage() {
       return;
     }
 
+    if (missingOwnerPassword()) {
+      return;
+    }
+
     setLifecycleBusy(true);
 
     try {
@@ -474,6 +507,7 @@ export default function PackageManagementPage() {
             retired,
             reason:
               lifecycleReason.trim(),
+            owner_password: ownerPassword,
           }
         );
 
@@ -508,6 +542,7 @@ export default function PackageManagementPage() {
           : "Gagal mengubah lifecycle paket."
       );
     } finally {
+      setOwnerPassword("");
       setLifecycleBusy(false);
     }
   }
@@ -897,7 +932,13 @@ export default function PackageManagementPage() {
             </p>
 
             <button
-              disabled={saving}
+              disabled={
+                saving ||
+                (
+                  mode === "edit" &&
+                  ownerPassword.length === 0
+                )
+              }
               type="submit"
             >
               {saving
@@ -1057,6 +1098,29 @@ export default function PackageManagementPage() {
                   </p>
 
                   <div className="adminForm adminFormDense">
+                    <label htmlFor="package-owner-password">
+                      Password OWNER saat ini
+                    </label>
+
+                    <input
+                      autoComplete="current-password"
+                      id="package-owner-password"
+                      onChange={(e) =>
+                        setOwnerPassword(
+                          e.target.value
+                        )
+                      }
+                      type="password"
+                      value={ownerPassword}
+                    />
+
+                    <p className="fieldHint">
+                      Wajib untuk memperbarui paket dan
+                      mengubah lifecycle. Field
+                      dikosongkan setelah setiap
+                      percobaan.
+                    </p>
+
                     <label>
                       Alasan lifecycle / hapus
                     </label>
@@ -1085,7 +1149,8 @@ export default function PackageManagementPage() {
                       className="smallButton dangerButton"
                       disabled={
                         lifecycleBusy ||
-                        !selected
+                        !selected ||
+                        ownerPassword.length === 0
                       }
                       onClick={() =>
                         void changeLifecycle(true)
@@ -1101,7 +1166,8 @@ export default function PackageManagementPage() {
                       className="secondaryButton smallButton"
                       disabled={
                         lifecycleBusy ||
-                        !selected
+                        !selected ||
+                        ownerPassword.length === 0
                       }
                       onClick={() =>
                         void changeLifecycle(false)

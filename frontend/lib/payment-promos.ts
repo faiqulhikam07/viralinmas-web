@@ -91,9 +91,18 @@ export function createPaymentPromo(
   );
 }
 
+/** Covered high-risk promo mutation: a fresh OWNER password is mandatory. */
+export type PaymentPromoUpdateInput = PaymentPromoUpdate & {
+  owner_password: string;
+};
+
+export type PaymentPromoLifecycleInput = PaymentPromoLifecycleUpdate & {
+  owner_password: string;
+};
+
 export function updatePaymentPromo(
   promoCode: string,
-  input: PaymentPromoUpdate,
+  input: PaymentPromoUpdateInput,
 ) {
   return request<PaymentPromo>(
     `/payment/promos/${encodeURIComponent(promoCode)}`,
@@ -109,7 +118,7 @@ export function updatePaymentPromo(
 
 export function updatePaymentPromoLifecycle(
   promoCode: string,
-  input: PaymentPromoLifecycleUpdate,
+  input: PaymentPromoLifecycleInput,
 ) {
   return request<PaymentPromo>(
     `/payment/promos/${encodeURIComponent(promoCode)}/lifecycle`,

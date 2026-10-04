@@ -126,6 +126,25 @@ export default function BroadcastPage() {
   ] =
     useState("");
 
+  // Covered high-risk template mutation requires a fresh OWNER password.
+  const [
+    ownerPassword,
+    setOwnerPassword,
+  ] =
+    useState("");
+
+  function missingOwnerPassword(): boolean {
+    if (ownerPassword.length > 0) {
+      return false;
+    }
+
+    setError(
+      "Password OWNER wajib diisi."
+    );
+
+    return true;
+  }
+
 
   async function loadTemplates() {
     const response =
@@ -359,9 +378,18 @@ export default function BroadcastPage() {
         mode === "edit"
         && selected
       ) {
+        if (missingOwnerPassword()) {
+          setSaving(false);
+
+          return;
+        }
+
         await updateBroadcastTemplate(
           selected.id,
-          payload
+          {
+            ...payload,
+            owner_password: ownerPassword,
+          }
         );
 
         setSuccess(
@@ -404,6 +432,10 @@ export default function BroadcastPage() {
       );
 
     } finally {
+      if (mode === "edit") {
+        setOwnerPassword("");
+      }
+
       setSaving(false);
     }
   }
@@ -899,9 +931,40 @@ export default function BroadcastPage() {
               }
             />
 
+            <label htmlFor="broadcast-template-owner-password">
+              Password OWNER saat ini
+            </label>
+
+            <input
+              autoComplete="current-password"
+              id="broadcast-template-owner-password"
+              onChange={(e) =>
+                setOwnerPassword(
+                  e.target.value
+                )
+              }
+              type="password"
+              value={ownerPassword}
+            />
+
+            <p className="fieldHint">
+              Wajib untuk memperbarui template.
+              Field dikosongkan setelah setiap
+              percobaan.
+            </p>
+
             <div className="formActions">
               <button
-                disabled={saving}
+                disabled={
+                  saving
+                  || (
+                    mode === "edit"
+                    && (
+                      ownerPassword.length
+                      === 0
+                    )
+                  )
+                }
                 type="submit"
               >
                 {saving

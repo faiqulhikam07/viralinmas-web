@@ -163,6 +163,25 @@ export default function PaymentChannelsPage() {
   ] =
     useState(false);
 
+  // Covered high-risk channel mutations require a fresh OWNER password.
+  const [
+    ownerPassword,
+    setOwnerPassword,
+  ] =
+    useState("");
+
+  function missingOwnerPassword(): boolean {
+    if (ownerPassword.length > 0) {
+      return false;
+    }
+
+    setError(
+      "Password OWNER wajib diisi."
+    );
+
+    return true;
+  }
+
   const [
     loading,
     setLoading,
@@ -419,9 +438,18 @@ export default function PaymentChannelsPage() {
         mode === "edit"
         && selected
       ) {
+        if (missingOwnerPassword()) {
+          setSaving(false);
+
+          return;
+        }
+
         await updatePaymentChannel(
           selected.id,
-          payload
+          {
+            ...payload,
+            owner_password: ownerPassword,
+          }
         );
 
         setSuccess(
@@ -465,6 +493,10 @@ export default function PaymentChannelsPage() {
       );
 
     } finally {
+      if (mode === "edit") {
+        setOwnerPassword("");
+      }
+
       setSaving(false);
     }
   }
@@ -495,6 +527,10 @@ export default function PaymentChannelsPage() {
       return;
     }
 
+    if (missingOwnerPassword()) {
+      return;
+    }
+
     setLifecycleBusy(true);
 
     try {
@@ -505,6 +541,7 @@ export default function PaymentChannelsPage() {
             retired,
             reason:
               lifecycleReason.trim(),
+            owner_password: ownerPassword,
           }
         );
 
@@ -537,6 +574,7 @@ export default function PaymentChannelsPage() {
             )
       );
     } finally {
+      setOwnerPassword("");
       setLifecycleBusy(false);
     }
   }
@@ -1051,9 +1089,41 @@ export default function PaymentChannelsPage() {
               }
             />
 
+            <label htmlFor="channel-owner-password">
+              Password OWNER saat ini
+            </label>
+
+            <input
+              autoComplete="current-password"
+              id="channel-owner-password"
+              onChange={(e) =>
+                setOwnerPassword(
+                  e.target.value
+                )
+              }
+              type="password"
+              value={ownerPassword}
+            />
+
+            <p className="fieldHint">
+              Wajib untuk memperbarui channel dan
+              mengubah lifecycle. Field
+              dikosongkan setelah setiap
+              percobaan.
+            </p>
+
             <div className="formActions">
               <button
-                disabled={saving}
+                disabled={
+                  saving
+                  || (
+                    mode === "edit"
+                    && (
+                      ownerPassword.length
+                      === 0
+                    )
+                  )
+                }
                 type="submit"
               >
                 {saving
@@ -1108,7 +1178,10 @@ export default function PaymentChannelsPage() {
                 <button
                   type="button"
                   className="dangerButton smallButton"
-                  disabled={lifecycleBusy}
+                  disabled={
+                    lifecycleBusy
+                    || ownerPassword.length === 0
+                  }
                   onClick={() =>
                     void changeLifecycle(
                       true
@@ -1123,7 +1196,10 @@ export default function PaymentChannelsPage() {
                 <button
                   type="button"
                   className="secondaryButton smallButton"
-                  disabled={lifecycleBusy}
+                  disabled={
+                    lifecycleBusy
+                    || ownerPassword.length === 0
+                  }
                   onClick={() =>
                     void changeLifecycle(
                       false

@@ -139,7 +139,7 @@ export type SupportTicketAction = {
 
 export function replySupportTicket(
   ticketId: number,
-  payload: { request_id: string; message: string }
+  payload: { request_id: string; message: string; owner_password: string }
 ) {
   return request<SupportTicketAction>(
     `/payment/support/${ticketId}/reply`,
@@ -153,7 +153,7 @@ export function replySupportTicket(
 
 export function closeSupportTicket(
   ticketId: number,
-  payload: { request_id: string }
+  payload: { request_id: string; owner_password: string }
 ) {
   return request<SupportTicketAction>(
     `/payment/support/${ticketId}/close`,
@@ -167,7 +167,7 @@ export function closeSupportTicket(
 
 export function reopenSupportTicket(
   ticketId: number,
-  payload: { request_id: string }
+  payload: { request_id: string; owner_password: string }
 ) {
   return request<SupportTicketAction>(
     `/payment/support/${ticketId}/reopen`,

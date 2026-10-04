@@ -786,9 +786,25 @@ export const createPaymentPackage = (
     }
   );
 
+/** Covered high-risk package mutations: a fresh OWNER password is mandatory. */
+export type VipPackageUpdateInput = VipPackageUpdate & {
+  owner_password: string;
+};
+
+export type VipPackageLifecycleInput = {
+  retired: boolean;
+  reason: string;
+  owner_password: string;
+};
+
+export type VipPackageDeleteInput = {
+  reason: string;
+  owner_password: string;
+};
+
 export const updatePaymentPackage = (
   packageId: number,
-  payload: VipPackageUpdate
+  payload: VipPackageUpdateInput
 ) =>
   request<VipPackageManage>(
     `/payment/packages/${packageId}`,
@@ -806,10 +822,7 @@ export const updatePaymentPackage = (
 
 export const changePaymentPackageLifecycle = (
   packageId: number,
-  payload: {
-    retired: boolean;
-    reason: string;
-  }
+  payload: VipPackageLifecycleInput
 ) =>
   request<VipPackageLifecycle>(
     `/payment/packages/${packageId}/lifecycle`,
@@ -828,7 +841,7 @@ export const changePaymentPackageLifecycle = (
 
 export const deletePaymentPackage = (
   packageId: number,
-  reason: string
+  input: VipPackageDeleteInput
 ) =>
   request<VipPackageDeleteResult>(
     `/payment/packages/${packageId}`,
@@ -839,7 +852,7 @@ export const deletePaymentPackage = (
           "application/json",
       },
       body: JSON.stringify({
-        reason,
+        ...input,
         confirmation: "HAPUS",
       }),
     }

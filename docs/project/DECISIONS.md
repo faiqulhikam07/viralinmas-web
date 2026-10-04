@@ -4,6 +4,50 @@ Keputusan yang sudah dikunci. File ini bukan changelog — hanya keputusan.
 
 ---
 
+## 2026-10-04 — Final Auth closeout (`AUTH-003` s.d. `AUTH-011`)
+
+Keputusan/keadaan yang dikunci pada checkpoint akhir fase Auth/Security Web:
+
+- `AUTH-003` s.d. `AUTH-011` **DONE pada level code + automated verification**.
+  `docs/TASK.md` dihapus; tidak ada active task Auth yang tersisa.
+- **Redundant unique constraint dibuang lewat migration, bukan lewat metadata.**
+  `5e6f708192a3` membuat `UNIQUE (token_hash)` table-level sekaligus unique index
+  `ix_admin_auth_tokens_token_hash` pada kolom yang sama, sementara model hanya
+  mendeklarasikan `unique=True, index=True` yang di-render SQLAlchemy sebagai unique
+  index. Migration `7a8b9c0d1e2f` menghapus constraint yang redundant itu; uniqueness
+  tetap ditegakkan unique index, dan downgrade recreate constraint secara utuh.
+  Preseden repo: `019c24190698_align_catalog_unique_metadata`. Migration/column/data
+  lain tidak disentuh.
+- **Coverage matrix `AUTH-010` harus self-verifying.** `COVERED_MUTATIONS` di
+  `backend/tests/test_sensitive_reauth_coverage.py` dibandingkan dengan router
+  sungguhan: `test_covered_matrix_matches_every_guarded_route` mencari setiap handler
+  yang memanggil `require_fresh_owner_password()` dan gagal bila kedua set menyimpang
+  di arah mana pun atau jumlahnya berubah. Guarded surface terkunci di **61** endpoint,
+  dan `POST /payment/talents` create yang terlewat dari matrix ikut ditambahkan.
+- **Tidak boleh ada covered endpoint tanpa UI proof.** Backend sudah mewajibkan
+  `owner_password` sejak WEB-AUTH-02/09, tetapi enam payment admin page (broadcast
+  templates, channels, package management, promos, talents, VS config) belum mengirim
+  proof sehingga form-nya gagal `422`/`403`. Semuanya kini prompt
+  `Password OWNER saat ini`, disable aksi saat kosong, dan mengosongkan field setelah
+  percobaan — mengikuti pola 25 halaman admin lain. Total covered UI surface: 25 halaman.
+- **`operations` write API tetap OWNER-only + audited tanpa fresh re-auth** sebagai
+  intentional non-candidate: service layer yang sama dipakai collector non-interaktif
+  `scripts/run_operations_checks.py` dan Monitor Bot `/ack`. Provider webhook, customer
+  portal auth flow, dan self-service logout/session revoke juga non-candidate.
+- **Rollout verified-email OWNER login tetap berupa flag operator.**
+  `AUTH_OWNER_EMAIL_LOGIN_ENFORCED` default `false` agar OWNER production yang sudah ada
+  bisa memasang dan memverifikasi email lebih dulu; production deployment/mutation tetap
+  PARKED.
+- **Temuan di luar Auth dicatat, tidak diperbaiki di slice ini:** `alembic downgrade base`
+  meninggalkan empat PostgreSQL ENUM type karena fungsi downgrade-nya tidak men-drop
+  type, sehingga siklus `downgrade base → upgrade head` gagal. Pre-existing, tidak terkait
+  Auth, follow-up Payment/ops.
+- Manual verification yang benar-benar tidak dapat diotomasi diserahkan satu kali pada
+  checkpoint ini: delivery email auth sungguhan, rollout flag production, dan konfirmasi
+  browser untuk enam payment page yang baru dikonversi.
+
+---
+
 ## 2026-10-03 — Standing authorization penyelesaian Auth/Security
 
 Keputusan owner terbaru untuk fase Auth/Security Web:

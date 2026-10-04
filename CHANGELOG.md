@@ -3,6 +3,45 @@
 This changelog records stable/merged milestones only. Active work belongs in
 `docs/CURRENT_TASK.md`; portfolio status belongs in the Master Checklist.
 
+## 2026-10-04
+
+### Web — FINAL-AUTH-CLOSEOUT — AUTH-003 s.d. AUTH-011 selesai
+
+- Stable on `main` after this branch: WEB-AUTH-01 s.d. 10 plus the Final Auth closeout
+  branch `final/auth-closeout` (base `e730941`).
+- `AUTH-003` s.d. `AUTH-011` **DONE at code + automated-verification level**:
+  production-ready OWNER verified-email + password login behind an explicit operator
+  rollout flag, OWNER email verification, ADMIN pending/invitation state, OWNER approval,
+  ADMIN email verification + password activation, granular ADMIN permissions, DB-backed
+  login rate limiting, fresh OWNER re-auth for sensitive actions, and customer Telegram
+  passwordless identity. Provider-neutral password reset is implemented and audited.
+- Alembic drift closed: migration `7a8b9c0d1e2f` drops the redundant
+  `admin_auth_tokens_token_hash_key` unique constraint. `5e6f708192a3` had created both a
+  table-level `UNIQUE (token_hash)` constraint and the unique index
+  `ix_admin_auth_tokens_token_hash` on the same column, while the model declares only the
+  unique index. Uniqueness is still enforced by the index (duplicate insert is rejected);
+  no column, type, or row changed, and the downgrade recreates the constraint.
+- `AUTH-010` now covers **61** high-risk control-plane mutations, and the coverage matrix
+  is self-verifying: `test_covered_matrix_matches_every_guarded_route` compares
+  `COVERED_MUTATIONS` against the real router tree and fails on any divergence. The
+  previously untested `POST /payment/talents` create was added.
+- Fixed a real break: the payment admin surfaces (broadcast templates, channels, package
+  management, promos, talents, VS config) had never sent `owner_password`, so those forms
+  failed closed with `422`/`403` even though the backend required the proof. All of them now
+  prompt `Password OWNER saat ini`, disable the action while empty, and clear the field
+  after each attempt — 25 covered admin pages in total.
+- Validation: targeted Auth **261 passed**; full backend **1907 passed / 25 skipped /
+  0 failed**; AUTH-011 opt-in PostgreSQL concurrency module **4 passed**;
+  `alembic current` `7a8b9c0d1e2f (head)`; `alembic check` **No new upgrade operations
+  detected**; fresh `base → head` upgrade, one-step downgrade, and re-upgrade all PASS on
+  a disposable DEV/test PostgreSQL database; frontend `tsc --noEmit`, `npm run lint`, and
+  `npm run build` PASS; deployment configuration validation PASS.
+- Manual owner verification that cannot be automated is handed over once at this
+  checkpoint: real auth e-mail delivery, the production rollout flag, and browser
+  confirmation of the newly converted payment pages.
+- No production deployment, production migration, VPS mutation, live Telegram/provider
+  action, tag, or release was performed.
+
 ## 2026-09-27
 
 ### Web — PAYMENT-UX-CLOSEOUT02 — Payment Web UX UI01–UI05 Final Closeout

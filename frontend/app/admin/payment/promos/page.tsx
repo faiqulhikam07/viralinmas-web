@@ -57,10 +57,20 @@ export default function PaymentPromosPage() {
   const [detailLoading, setDetailLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [pendingLifecycle, setPendingLifecycle] = useState("");
+  // Covered high-risk promo mutations require a fresh OWNER password.
+  const [ownerPassword, setOwnerPassword] = useState("");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const interactionPending =
     detailLoading || saving || pendingLifecycle !== "";
+
+  function missingOwnerPassword(): boolean {
+    if (ownerPassword.length > 0) {
+      return false;
+    }
+    setError("Password OWNER wajib diisi.");
+    return true;
+  }
 
   function applyPromo(promo: PaymentPromo) {
     setSelected(promo);
@@ -202,10 +212,12 @@ export default function PaymentPromosPage() {
         resetForm();
         setSuccess(`Promo ${response.data.kode} berhasil dibuat.`);
       } else if (selected) {
+        if (missingOwnerPassword()) return;
         const response = await updatePaymentPromo(selected.kode, {
           kuota: parsedKuota,
           type,
           ...values,
+          owner_password: ownerPassword,
         });
         setPromos((current) =>
           current.map((promo) =>
@@ -218,6 +230,7 @@ export default function PaymentPromosPage() {
     } catch (e) {
       setError(e instanceof Error ? e.message : "Gagal menyimpan promo.");
     } finally {
+      if (mode === "edit") setOwnerPassword("");
       setSaving(false);
     }
   }
@@ -230,10 +243,12 @@ export default function PaymentPromosPage() {
 
     setError("");
     setSuccess("");
+    if (missingOwnerPassword()) return;
     setPendingLifecycle(promo.kode);
     try {
       const response = await updatePaymentPromoLifecycle(promo.kode, {
         is_active: nextState,
+        owner_password: ownerPassword,
       });
       setPromos((current) =>
         current.map((item) =>
@@ -247,6 +262,7 @@ export default function PaymentPromosPage() {
     } catch (e) {
       setError(e instanceof Error ? e.message : "Gagal mengubah status promo.");
     } finally {
+      setOwnerPassword("");
       setPendingLifecycle("");
     }
   }
@@ -390,7 +406,7 @@ export default function PaymentPromosPage() {
                           className={`smallButton ${
                             promo.is_active ? "dangerButton" : "secondaryButton"
                           }`}
-                          disabled={interactionPending}
+                          disabled={interactionPending || ownerPassword.length === 0}
                           onClick={() => toggleLifecycle(promo)}
                           type="button"
                         >
@@ -448,7 +464,21 @@ export default function PaymentPromosPage() {
             <input id="promo-kuota" min="1" step="1" type="number" disabled={interactionPending} onChange={(event) => setKuota(event.target.value)} placeholder="10" value={kuota} />
             <p className="fieldHint">Wajib diisi minimal 1. Promo tanpa kuota tidak dapat dipakai saat redemption.</p>
 
-            <button disabled={interactionPending} type="submit">{saving ? "Menyimpan..." : mode === "edit" ? "Simpan Perubahan" : "Buat Promo"}</button>
+            {mode === "edit" && (
+              <p className="fieldHint">Simpan perubahan memerlukan password OWNER saat ini.</p>
+            )}
+
+            <label htmlFor="promo-owner-password">Password OWNER saat ini</label>
+            <input
+              autoComplete="current-password"
+              id="promo-owner-password"
+              onChange={(event) => setOwnerPassword(event.target.value)}
+              type="password"
+              value={ownerPassword}
+            />
+            <p className="fieldHint">Wajib untuk memperbarui promo dan mengubah status promo. Field dikosongkan setelah setiap percobaan.</p>
+
+            <button disabled={interactionPending || (mode === "edit" && ownerPassword.length === 0)} type="submit">{saving ? "Menyimpan..." : mode === "edit" ? "Simpan Perubahan" : "Buat Promo"}</button>
           </form>
 
           {mode === "edit" && <button className="secondaryButton" disabled={interactionPending} onClick={resetForm} type="button">Batal Edit</button>}

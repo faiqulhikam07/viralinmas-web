@@ -286,6 +286,11 @@ COVERED_MUTATIONS = (
     ),
     # === Payment talents ===
     (
+        "POST",
+        "/api/v1/payment/talents",
+        {"id": 987654321, "nama": "Covered Talent", "vs_enabled": True},
+    ),
+    (
         "PUT",
         "/api/v1/payment/talents/4242",
         {"nama": "Updated", "vs_enabled": False},
@@ -884,3 +889,98 @@ def test_catalog_service_never_receives_owner_password(covered_env, monkeypatch)
     assert seen and "owner_password" not in seen[0]
     assert OWNER_PASSWORD not in str(seen[0])
     assert WRONG_PASSWORD not in str(seen[0])
+
+
+def _iter_api_routes(routes, prefix: str = ""):
+    """Yield ``(path, APIRoute)`` for every route, including included routers.
+
+    FastAPI keeps included routers as a lazy wrapper instead of flattening them
+    into ``app.routes``, so the tree has to be walked explicitly.
+    """
+    from fastapi.routing import APIRoute
+
+    for route in routes:
+        if isinstance(route, APIRoute):
+            yield prefix + route.path, route
+            continue
+        original = getattr(route, "original_router", None)
+        if original is not None:
+            context = getattr(route, "include_context", None)
+            nested_prefix = getattr(context, "prefix", "") or ""
+            yield from _iter_api_routes(original.routes, prefix + nested_prefix)
+            continue
+        nested = getattr(route, "routes", None)
+        if nested:
+            yield from _iter_api_routes(nested, prefix + getattr(route, "path", ""))
+
+
+def _guarded_route_signatures() -> set[tuple[str, str]]:
+    """Collect every API route whose handler calls the shared re-auth guard.
+
+    The guard is a plain function call in the endpoint body, so introspecting the
+    handler source is an exact, offline inventory of the covered surface. This is
+    what makes the matrix below verifiable instead of a hand-maintained list.
+    """
+    import inspect
+
+    signatures: set[tuple[str, str]] = set()
+    for path, route in _iter_api_routes(app.routes):
+        endpoint = inspect.unwrap(route.endpoint)
+        try:
+            source = inspect.getsource(endpoint)
+        except (OSError, TypeError):  # pragma: no cover - defensive
+            raise AssertionError(
+                f"Cannot introspect handler for {path}; the guard inventory "
+                "would silently be incomplete."
+            )
+        if "require_fresh_owner_password(" not in source:
+            continue
+        for method in route.methods:
+            if method in {"HEAD", "OPTIONS"}:
+                continue
+            signatures.add((method, path))
+    return signatures
+
+
+def test_covered_matrix_matches_every_guarded_route():
+    import re
+
+    guarded = _guarded_route_signatures()
+    matrix = {(method, path) for method, path, _ in COVERED_MUTATIONS}
+
+    def as_pattern(path: str) -> re.Pattern[str]:
+        # A matrix entry may use a concrete id (``4242``) or a literal code
+        # (``TESTCODE``) where the route declares a path parameter, so every
+        # non-empty segment is matched loosely and the route template decides the
+        # real shape.
+        body = "/".join(
+            segment if segment == "" else "[^/]+" for segment in path.split("/")
+        )
+        return re.compile("^" + body + "$")
+
+    unmatched_matrix = {
+        entry
+        for entry in matrix
+        if not any(
+            method == entry[0] and as_pattern(entry[1]).match(route_path)
+            for method, route_path in guarded
+        )
+    }
+    unmatched_guarded = {
+        entry
+        for entry in guarded
+        if not any(
+            entry[0] == method and as_pattern(matrix_path).match(entry[1])
+            for method, matrix_path in matrix
+        )
+    }
+
+    assert not unmatched_matrix, (
+        "COVERED_MUTATIONS lists endpoints that are not guarded: "
+        f"{sorted(unmatched_matrix)}"
+    )
+    assert not unmatched_guarded, (
+        "Guarded endpoints missing from COVERED_MUTATIONS: "
+        f"{sorted(unmatched_guarded)}"
+    )
+    assert len(guarded) == 61, sorted(guarded)

@@ -124,6 +124,25 @@ export default function PaymentVsConfigPage() {
   ] =
     useState(false);
 
+  // Covered high-risk VS config mutation requires a fresh OWNER password.
+  const [
+    ownerPassword,
+    setOwnerPassword,
+  ] =
+    useState("");
+
+  function missingOwnerPassword(): boolean {
+    if (ownerPassword.length > 0) {
+      return false;
+    }
+
+    setError(
+      "Password OWNER wajib diisi."
+    );
+
+    return true;
+  }
+
   const [
     error,
     setError,
@@ -317,6 +336,10 @@ export default function PaymentVsConfigPage() {
       return;
     }
 
+    if (missingOwnerPassword()) {
+      return;
+    }
+
     setSaving(true);
 
     try {
@@ -335,6 +358,9 @@ export default function PaymentVsConfigPage() {
 
             reason:
               reason.trim(),
+
+            owner_password:
+              ownerPassword,
           }
         );
 
@@ -359,6 +385,7 @@ export default function PaymentVsConfigPage() {
       );
 
     } finally {
+      setOwnerPassword("");
       setSaving(false);
     }
   }
@@ -738,9 +765,34 @@ export default function PaymentVsConfigPage() {
                   }
                 />
 
+                <label htmlFor="vs-config-owner-password">
+                  Password OWNER saat ini
+                </label>
+
+                <input
+                  autoComplete="current-password"
+                  id="vs-config-owner-password"
+                  onChange={(e) =>
+                    setOwnerPassword(
+                      e.target.value
+                    )
+                  }
+                  type="password"
+                  value={ownerPassword}
+                />
+
+                <p className="fieldHint">
+                  Wajib untuk menyimpan perubahan
+                  VCS Config. Field dikosongkan
+                  setelah setiap percobaan.
+                </p>
+
                 <div className="formActions">
                   <button
-                    disabled={saving}
+                    disabled={
+                      saving
+                      || ownerPassword.length === 0
+                    }
                     type="submit"
                   >
                     {saving

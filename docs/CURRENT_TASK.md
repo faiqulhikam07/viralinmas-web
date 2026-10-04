@@ -1,12 +1,11 @@
 # CURRENT TASK
 
 DOMAIN: WEB — AUTH / SECURITY
-STATUS: WEB-AUTH-10 / AUTH-011 IMPLEMENTED ON BRANCH — CUSTOMER TELEGRAM PASSWORDLESS
-TASK: Final code/security/checklist closeout for customer Telegram passwordless identity
+STATUS: AUTH-003 s.d. AUTH-011 DONE (CODE + AUTOMATED VERIFICATION) — FINAL AUTH CLOSED
+TASK: None active. Temporary `docs/TASK.md` removed at the final Auth branch.
 Updated: 2026-10-04
-Branch: `feat/web-auth-10-customer-telegram-passwordless`
-Base main checkpoint: `260da7a`
-Validated implementation head: `260da7a` + uncommitted WEB-AUTH-10 work
+Branch: `final/auth-closeout`
+Base main checkpoint: `e730941`
 
 ## OWNER DECISIONS
 
@@ -15,12 +14,16 @@ Validated implementation head: `260da7a` + uncommitted WEB-AUTH-10 work
 - Source Sale payment flow = **PARKED**.
 - Rental R03 remains **PARKED** on `wip/rental-r03-checkpoint`.
 - Existing Rental/Source foundation stays preserved.
-- Active Web direction = complete Auth/Security code and automated verification before final owner manual verification.
+- Auth/Security Web code and automated verification is **COMPLETE**; manual owner
+  verification list is handed over once, at this checkpoint.
 - Every task uses a non-main branch first.
-- Standing authorization 2026-10-03: after automated gates PASS, Auth/Security task branches may be fast-forward merged to `main` without per-branch owner approval.
+- Standing authorization 2026-10-03: after automated gates PASS, Auth/Security task
+  branches may be fast-forward merged to `main` without per-branch owner approval.
+  This authorization lapses for other domains.
 - PR is not required.
-- Production deploy/migration, VPS mutation, live provider action, tag/release, force-push/history rewrite, and destructive actions still require explicit owner authorization.
-- Manual owner test is deferred until the final Auth checkpoint unless a requirement truly cannot be implemented or validated without an owner decision.
+- Production deploy/migration, VPS mutation, live provider action, tag/release,
+  force-push/history rewrite, and destructive actions still require explicit owner
+  authorization.
 
 ## PASSWORD / CREDENTIAL RULES
 
@@ -31,202 +34,101 @@ Validated implementation head: `260da7a` + uncommitted WEB-AUTH-10 work
 - Anti-target-probing flows verify re-auth before target lookup.
 - No bypass/default/hardcoded password.
 
-## MERGED AUTH BASELINE
+## FINAL AUTH STATUS (AUDITED AGAINST MERGED EVIDENCE)
 
-### WEB-AUTH-01
+| Item | Status | Evidence |
+|---|---|---|
+| AUTH-001 DEV owner credential | DONE | `.env.example` + `scripts/seed_dev_owner.py`, no secret in repo |
+| AUTH-002 DEV seed refuses production | DONE | safety baseline |
+| AUTH-003 Production OWNER verified email + password | DONE (code + automated verification) | `login_admin` enforces verified-email OWNER login when `AUTH_OWNER_EMAIL_LOGIN_ENFORCED=true`; `tests/test_admin_owner_email_auth.py::test_owner_email_login_enforcement_is_fail_closed_after_rollout_flag` |
+| AUTH-004 OWNER email verification | DONE | single-use hashed token + audit in `admin_identity_service.request_owner_email_verification` / `verify_owner_email`; `POST /auth/owner-email/request-verification`, `POST /auth/owner-email/verify` |
+| AUTH-005 ADMIN pending/invitation state | DONE | `admin_users.admin_status` PENDING/INVITED/ACTIVE (migration `6f708192a3b4`); invite creates inactive PENDING ADMIN with zero grants |
+| AUTH-006 OWNER approval ADMIN | DONE | `invite_admin` -> owner e-mail approval link -> `approve_admin_invitation` (PENDING -> INVITED); OWNER-only + fresh re-auth + audited |
+| AUTH-007 ADMIN verify email + set password | DONE | `activate_invited_admin` (INVITED -> ACTIVE, email verified, baseline grants); invitation token cannot be reused as a reset token |
+| AUTH-008 granular ADMIN permissions | DONE | `admin_permissions` exact grants, OWNER bypass, central fail-closed mapping for legacy ADMIN read routes, effective permissions on login and `/auth/me`, immediate revoke |
+| AUTH-009 login rate limiting | DONE | DB-backed `admin_login_attempts`, 5 failures / 5 min per normalized IP+identifier, advisory-lock serialization, generic response, success resets |
+| AUTH-010 sensitive-action fresh re-auth | DONE | shared guard `require_fresh_owner_password()` on **61** high-risk control-plane mutations, verified before target lookup, generic 403, `reauth:*` throttle, password never persisted/logged/audited and never reaches a domain service |
+| AUTH-011 customer Telegram passwordless identity | DONE | opaque hashed challenge, server-verified HMAC proof, replay store, single-use exchange, server-authoritative binding, HttpOnly/SameSite/Secure session, unauthenticated budgets |
 
-- DB-backed login throttle (`admin_login_attempts`), 5 failures / 5 minutes per normalized IP and username.
-- PostgreSQL advisory lock serializes shared-worker throttle mutations.
-- Generic invalid-login response; successful login resets failures.
-- Active-session list/revoke/logout-all-others API + `/admin/sessions` UI.
-- Session ownership and safe metadata enforced.
-- Migration `1a2b3c4d5e6f`.
+Provider-neutral password reset (part of the AUTH-003/004 contract) is implemented,
+tested, and audited: request is non-enumerating, token is single-use, completion
+revokes every active session of that admin.
 
-### WEB-AUTH-02 / AUTH-010 FOUNDATION
+### AUTH-010 coverage boundary (locked)
 
-- Fresh OWNER password re-auth for selected ADMIN mutations.
-- Re-auth throttle namespace `reauth:*`.
-- Anti-target-probing before target lookup on covered flows.
-- ADMIN sessions revoked on deactivation.
+- **61** guarded endpoints, all listed in `backend/tests/test_sensitive_reauth_coverage.py::COVERED_MUTATIONS`.
+- That matrix is now **verified against the running app**: `test_covered_matrix_matches_every_guarded_route`
+  walks the real router tree, finds every handler that calls the shared guard, and
+  fails if the two sets diverge in either direction or if the count changes. A guarded
+  endpoint can no longer be added without a matching automated contract case.
+- Every covered endpoint that has a Web UI surface now prompts `Password OWNER saat ini`,
+  disables the action while the field is empty, and clears the field after each attempt
+  (success or failure). Covered UI surfaces: 25 admin pages.
+- `operations` write API stays OWNER-only + audited and is an intentional
+  non-candidate: the same service layer backs non-interactive automation
+  (`scripts/run_operations_checks.py`, Monitor Bot `/ack`). Provider webhooks, customer
+  portal auth flows, and self-service logout/session revoke are also intentional
+  non-candidates.
 
-## PASS — WEB-AUTH-09 / AUTH-010 COVERAGE (AUTH-010 COMPLETE)
+### AUTH-010 gap closed in this final slice
 
-Reusable fresh OWNER re-auth now covers **60 high-risk Web control-plane mutations** (44 prior + 14 catalog manage + 2 commerce order transitions), enforced by the single shared guard `require_fresh_owner_password()` in `backend/app/auth/reauth.py`.
+Two real defects were found and fixed:
 
-Operations audit outcome (intentional non-candidate, documented): the `operations` write API (`POST /operations/health/components`, `/operations/alerts`, `/operations/alerts/{id}/ack|resolve`, `/operations/incidents`, `/operations/incidents/{id}/ack|resolve`) is OWNER-only and audited today, but is also reachable via non-interactive paths — the scheduled collector `scripts/run_operations_checks.py` writes health/alert state through the same service layer, and the Monitor Bot acknowledge path (`monitor_bot_service._cmd_ack`) drives `acknowledge_alert`/`acknowledge_incident` without an interactive OWNER password. Adding an interactive fresh-password requirement on those HTTP endpoints would break monitoring/automation parity without adding a distinct interactive control-plane risk. `operations` therefore stays OWNER-only + audited, with no fresh re-auth, by explicit owner-classified decision. Provider webhooks, customer portal auth flows, and self-service logout/session revoke remain intentional non-candidates as before.
+1. **Covered payment admin surfaces could not be used.** The backend has required
+   `owner_password` since WEB-AUTH-02/09, but the Web UI for payment talents, promos,
+   channels, packages, VS config, broadcast templates, and support tickets never sent
+   it, so those forms failed closed with `422`/`403`. The frontend API client and all
+   caller pages now send the proof, prompt for it, disable the action while empty, and
+   clear it afterwards. `createPaymentTalent` was also still missing the field.
+2. **`POST /payment/talents` (create) was guarded but had no automated contract case.**
+   Added to `COVERED_MUTATIONS`; the matrix-sync test above would have caught it.
 
-Contract, identical on every covered endpoint and fail-closed:
+## FINAL CHECKPOINT EVIDENCE
 
-- an authenticated session alone never reaches the mutation;
-- the proof is verified as the first statement of the endpoint body, **before any target lookup**, so a missing or wrong proof cannot be used to discover whether the target exists;
-- missing proof → `422` naming `owner_password`; wrong proof → generic `403 "Konfirmasi password OWNER gagal."`, identical for existing and missing targets;
-- the existing `reauth:*` DB-backed throttle still applies, and a correct proof is refused once throttled;
-- the submitted password is never persisted, logged, or audited, and never reaches a domain service.
+Environment: local PostgreSQL 18.6 on loopback 5432, disposable DEV/test database
+`viralinmas_test` with CI-parity role, reused (not re-created). Production untouched.
 
-Implementation notes:
+- Targeted Auth suites: **261 passed**.
+- Full backend: **1907 passed / 25 skipped / 0 failed** (CI parity:
+  `APP_ENV=test`, `DATABASE_URL` pointing at the disposable database, no opt-in flags).
+- AUTH-011 PostgreSQL concurrency module (opt-in): **4 passed** — concurrent exchange
+  yields exactly one session, one canonical event row, one identity binding, and one
+  admitted caller per budget unit.
+- `alembic current`: `7a8b9c0d1e2f (head)`.
+- `alembic check`: **No new upgrade operations detected.**
+- Migration proof for the new revision: fresh empty-database upgrade `base -> head`
+  PASS, `downgrade 6f708192a3b4` recreates the constraint PASS, re-`upgrade head` PASS,
+  and `token_hash` uniqueness is still enforced after the constraint is dropped
+  (duplicate insert rejected by `ix_admin_auth_tokens_token_hash`).
+- Frontend `tsc --noEmit`: PASS. `npm run lint`: PASS. `npm run build`: PASS (53 routes).
+- Deployment configuration: shell syntax + executability + pm2 config validation PASS;
+  deployment contract tests PASS. The POSIX `chmod 600` env-permission assertions cannot
+  be executed on Windows/MSYS and remain covered by CI on `ubuntu-latest`.
 
-- HTTP request schemas are now separated from domain-service payload schemas (`…Request` adds `owner_password`; the service receives the pure payload via `service_payload()`). This matches the pattern already used by bots, bot definitions, and bot instances.
-- This separation closed a real secret-leak bug: `update_package` applies `model_dump()` field-by-field with `setattr`, so the OWNER password would previously have been written onto the ORM row and into the audit `changed_fields`.
-- Frontend: every covered admin surface now prompts `Password OWNER saat ini`, disables its action while empty, and clears the field after the attempt completes (success or failure). Thirteen pages now covered — the prior nine (bot blocklist, bots, bot instances, bot instance detail, payment manual claims, payment manual claim detail, payment manual sales, payment transaction detail) plus products, product detail, plans, and order detail for this AUTH-010 closeout.
+## Known non-Auth finding (not fixed, out of scope)
 
-Covered surfaces (60): all 44 prior surfaces, plus catalog manage product create/update/lifecycle; plan create/update/lifecycle; capability create/update/lifecycle; plan-capability assign/update; offer create/update/lifecycle; plus commerce order submit and cancel. All follow the same Request/service_payload split: `owner_password` lives only on the `*Request` HTTP schema, is verified first via the shared guard before any target lookup, and never reaches the domain service, ORM row, or audit payload.
+`alembic downgrade base` leaves four PostgreSQL ENUM types behind
+(`payment_channel_purpose`, `telegram_channel_access_type`, `payment_channel_status`,
+`broadcast_media_type`) because their downgrade functions do not drop them, so a
+`downgrade base` -> `upgrade head` cycle fails on `CREATE TYPE ... already exists`.
+This is pre-existing, unrelated to Auth, and only affects full rollback to the very
+first revision. Recorded in the Master Checklist as a Payment/ops follow-up.
 
-Validation evidence (AUTH-010 closeout):
+## MANUAL OWNER VERIFICATION HANDED OVER AT THIS CHECKPOINT
 
-- Full backend: **1864 passed / 25 skipped / 0 failed** (single fixed-order run on this branch).
-- Frontend `tsc --noEmit`: PASS. Frontend lint: PASS. Frontend build: PASS.
-- `alembic current`: `6f708192a3b4 (head)` on disposable DEV DB `viralinmas_test` (existing local PostgreSQL service reused, disposable role+DB created with CI-parity credentials; production untouched).
-- `alembic check`: **FAIL (pre-existing drift, not from AUTH-010)** — `New upgrade operations detected: [('remove_constraint', UniqueConstraint(token_hash on admin_auth_tokens))]`. Migration `5e6f708192a3` creates both a `UniqueConstraint("token_hash")` and a unique index `ix_admin_auth_tokens_token_hash` on the same column, while the model declares only the unique index. Reproduced on the clean tree via stash, so no AUTH-010 file introduced it. Fix belongs to a dedicated migration-alignment slice, not to this auth slice; no migration was modified here.
+Only three items cannot be proven by the repository's automated/offline tooling:
 
-Pre-existing defects found and fixed while closing this slice (none introduced by WEB-AUTH-09):
-
-- `backend/tests/test_backup_service.py`, `backend/tests/test_operations_service.py`, and `backend/tests/test_operational_monitoring_service.py` each built their SQLite schema from the **global** SQLAlchemy `Base.metadata` and then removed every table they did not need. That permanently destroyed the production model registry for the rest of the pytest session, so any later suite deriving its schema from `Base.metadata` failed with `no such table: admin_login_attempts` — which is why `test_sensitive_reauth_coverage.py` passed alone (94 passed) but produced 500s in the full suite. Each now copies into a fresh `MetaData()`.
-
-`AUTH-010` closeout decision (owner-classified, implemented in this slice):
-
-- `catalog_manage` — CONVERTED (all 14 OWNER mutations listed above).
-- `commerce_orders` — CONVERTED submit/cancel only; create/list/detail and the wider commerce/payment lifecycle are unchanged per task boundary.
-- `operations` — INTENTIONAL NON-CANDIDATE: OWNER-only + audited write API stays as-is because the same service layer backs non-interactive automation (`scripts/run_operations_checks.py` collectors, Monitor Bot `/ack` paths); an interactive fresh-password requirement would break monitoring/automation parity.
-- Intentionally **not** re-auth candidates (unchanged): provider webhooks (`commerce_webhooks`), customer portal auth flows, and self-service session logout/revoke.
-
-### WEB-AUTH-03..05 / AUTH-008 BACKEND
-
-- `admin_permissions` stores live exact grants; OWNER bypasses grants.
-- Current read permissions cover Audit, Bots, Customers, Dashboard, Analytics, Operations, Payment, Commerce, Catalog, Bot Definitions, Bot Instances, Support, and Transactions.
-- Legacy ADMIN-readable routes map centrally to an exact permission and fail closed when unmapped.
-- Existing ADMINs are migration-backfilled; new ADMINs receive the baseline read set.
-- Permission mutation remains OWNER-only, fresh-re-authenticated, and audited.
-- Latest permission migration: `4d5e6f708192`.
-- WEB-AUTH-05 CI evidence: backend **1721 passed / 24 skipped / 0 failed**, Alembic current/check PASS, frontend lint/build PASS, deployment PASS.
-
-## PASS — WEB-AUTH-06 / AUTH-008 COMPLETE
-
-Implemented:
-
-- Authenticated identity now exposes server-computed current effective permissions on both login response and `GET /api/v1/auth/me`.
-- OWNER identity receives the complete baseline permission set without stored grants.
-- ADMIN identity receives only current DB grants; revoked grants disappear on the next identity fetch without issuing a new session.
-- Frontend `AuthUser` has the same typed permission vocabulary as the backend contract.
-- Admin navigation hides permission-scoped links for ADMIN accounts without the exact read grant.
-- OWNER navigation remains unrestricted for permission-scoped links.
-- Existing OWNER-only Telegram Actions, Bot Blocklist, talent, and sensitive configuration surfaces remain OWNER-only instead of being weakened to a read grant.
-- Session Security remains visible to authenticated users because it is self-service session management.
-- Navigation filtering is UX parity only; backend authorization remains the security authority.
-- Added backend contract coverage for OWNER effective permissions, ADMIN exact grants, and immediate revoke behavior.
-- Historical partial SQLite session tests now include the `admin_permissions` table without changing their original behavioral assertions.
-
-Validation evidence — GitHub Actions run `37094049334`, implementation head `46013f9`:
-
-- Full backend: **1723 passed / 24 skipped / 0 failed**.
-- `alembic current`: `4d5e6f708192 (head)`.
-- `alembic check`: `No new upgrade operations detected.`
-- Frontend lint: PASS.
-- Frontend build: PASS.
-- Deployment configuration validation: PASS.
-
-Result: `AUTH-008` is **DONE at code + automated-verification level**. Backend remains authoritative and frontend identity/navigation now matches the permission contract.
-
-## PASS — WEB-AUTH-10 / AUTH-011 (CUSTOMER TELEGRAM PASSWORDLESS)
-
-Audit of the existing V1 adapter first, then only the controls the contract
-required but the code did not yet have. Everything below is automated-verified.
-
-Contract already implemented and now covered by explicit tests:
-
-- Challenge is opaque and unpredictable (`secrets.token_urlsafe(48)`), short-lived
-  (TTL setting, 1–60 min, default 5), purpose-bound to login only, and stored
-  exclusively as a SHA-256 hash.
-- Telegram identity proof is verified server-side: HMAC-SHA256 over a canonical
-  method/path/key-id/timestamp/event-id/body-digest message, constant-time
-  comparison, configured `key_id`, configured `bot_key`, and a bounded
-  timestamp-skew window. `telegram_user_id` is accepted only from a verified
-  proof; the browser request and exchange schemas forbid extra fields, so no
-  client-supplied `telegram_user_id`/`customer_id` can influence identity.
-- Replay defense: hashed `event_id` recorded atomically (identical retry
-  idempotent, changed payload `409`), and `PENDING → VERIFIED → CONSUMED`
-  single-use enforced by a conditional update whose row count must be exactly 1.
-- Customer binding is server-authoritative from the verified identity, existing
-  customers are reused, username stays a mutable snapshot, inactive customers
-  are refused at exchange, and the unique `telegram_user_id` plus IntegrityError
-  retry prevents duplicate customers from a race.
-- Session token is generated server-side, stored only as a hash, and set as an
-  HttpOnly `SameSite=Lax` cookie with `Secure` in production and server-authoritative
-  expiry; logout revokes the row and clears the cookie.
-
-Gap closed in this slice — **unauthenticated budgets**. The four customer
-Telegram entry points were the only public unauthenticated surfaces with no
-rate limit, while the adapter contract requires limiting by source identity,
-per-challenge budget, bot credential, and a bounded global budget:
-
-- New `backend/app/services/customer_telegram_rate_limit.py` reuses the existing
-  `admin_login_attempts` table and its PostgreSQL advisory-lock serialization
-  under a dedicated `ctlg:` namespace, so customer traffic never consumes or
-  resets ADMIN login throttle counters (same precedent as `reauth:*`).
-- Budgets: request creation 10/source/window plus a global 600 budget; status
-  polling 1200/source plus 240/challenge; exchange 10/source plus 5/challenge;
-  bot proof 120/source plus 600 per `key_id`. Window and limits are bounded,
-  operator-tunable settings.
-- Every budget component is hashed before storage, so no raw challenge, IP, or
-  credential key id is written to the throttle table. Exhaustion returns one
-  generic `429` with no identity or existence signal, charged **before** any
-  challenge/proof/customer/session lookup, so it fails closed.
-- Hardening: `Cache-Control: no-store` now also on the login-request response and
-  on internal proof error responses; customer logout clears the cookie with the
-  same `HttpOnly`/`SameSite`/`Secure` attributes used when setting it.
-
-New coverage: `backend/tests/test_customer_telegram_login_security.py` (39 tests)
-covers valid challenge → verified proof → session, invalid signature, unsigned and
-header-less proof, stale proof timestamp, unknown `key_id`, bot self-assertion,
-malformed proof payload, challenge mismatch, `event_id` replay conflict, second-user
-takeover, single-use exchange, expired/unknown/pending exchange, identity binding
-and non-duplication, inactive customer, cookie/secret/expiry contract, logout and
-revocation, budget enforcement and fail-closed behavior, secret hygiene, and the
-admin/customer session boundary.
-
-`backend/tests/test_customer_telegram_login_security_postgres.py` (4 tests, real
-PostgreSQL, opt-in) proves on a live database that concurrent exchange of one
-verified challenge yields exactly one session, concurrent identical proofs keep one
-canonical event row and one identity binding, concurrent different-user proofs
-cannot produce two bindings, and concurrent budget charges admit exactly one caller.
-
-Also fixed a genuinely vacuous pre-existing test: the "no public verification
-endpoint" guard iterated `app.routes`, which FastAPI now wraps lazily and never
-flattens, so it asserted nothing. It now asserts against the flattened OpenAPI
-path map.
-
-Validation evidence (AUTH-011):
-
-- Targeted: **97 passed** across the customer Telegram login/proof/bot/session/core suites.
-- Full backend: **1903 passed / 26 skipped / 0 failed**.
-- Frontend `tsc --noEmit`: PASS. Frontend lint: PASS. Frontend build: PASS.
-- `alembic current`: `6f708192a3b4 (head)` on the existing disposable DEV/test DB
-  `viralinmas_test` (local PostgreSQL service on loopback 5432, reused; no owner
-  credential handling, production untouched).
-- `alembic check`: still **FAIL** on the same pre-existing
-  `admin_auth_tokens.token_hash` redundant-unique-constraint drift. This slice
-  added no model and no migration, so the drift is unchanged from `main @ 260da7a`;
-  it is fixed in the Final Auth checkpoint, not here.
-- New PostgreSQL concurrency module: **4 passed** on the disposable DEV/test DB.
-- Legacy `test_customer_telegram_login_postgres.py` remains unrun: its guard
-  hard-refuses port 5432, and a disposable non-5432 PostgreSQL could not be
-  provisioned in this environment (Windows PostgreSQL accepts only the `windows`
-  shared-memory backend and the resulting cluster crash-looped on
-  `could not reserve shared memory region`; Docker is unavailable). The new
-  AUTH-011 module covers the same concurrency claims against the existing safe
-  disposable path instead, so no coverage is lost.
-
-Manual boundary unchanged: no live Telegram mutation, no provider action, no
-production deploy, no VPS change. Only automated/offline verification was used.
-
-## NEXT AUTH SLICES
-
-1. Final Auth checkpoint: audit `AUTH-003` s.d. `AUTH-011` against merged evidence,
-   synchronize the Master Checklist and permanent docs, resolve the
-   `admin_auth_tokens` Alembic drift, run the final automated gates, remove the
-   temporary `docs/TASK.md`, then give the owner one consolidated manual
-   verification list.
-
-Already merged and closed: `WEB-AUTH-01`, `WEB-AUTH-02`, `WEB-AUTH-03`, `WEB-AUTH-04`, `WEB-AUTH-05`, `WEB-AUTH-06`, `WEB-AUTH-07`, `WEB-AUTH-08`, `WEB-AUTH-09`, `AUTH-010`.
+1. **Real auth e-mail delivery.** Verification, invitation, and password-reset mails were
+   exercised through a fake provider inside the test suite only. A real mailbox delivery
+   in an operator environment is still unverified. No live provider action was performed.
+2. **Production rollout of verified-email OWNER login.** `AUTH_OWNER_EMAIL_LOGIN_ENFORCED`
+   is a deliberate operator flag, default `false`, so an existing production OWNER can
+   attach and verify an email before enforcement is switched on. Turning it on and logging
+   in with the verified email requires the production environment, which stays untouched.
+3. **Browser confirmation of the OWNER-password prompts** on the payment admin surfaces
+   converted in this slice — broadcast templates, channels, package management, promos,
+   talents, and VS config. The repository has no frontend test runner, so these pages are
+   only covered by `tsc`, ESLint, and the production build.
 
 ## OTHER PROJECT STATE
 

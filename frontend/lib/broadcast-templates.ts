@@ -111,7 +111,9 @@ export function createBroadcastTemplate(
 
 export function updateBroadcastTemplate(
   templateId: number,
-  input: BroadcastTemplateMutation
+  input: BroadcastTemplateMutation & {
+    owner_password: string;
+  }
 ) {
   return request<BroadcastTemplate>(
     `/payment/broadcast/templates/${templateId}`,

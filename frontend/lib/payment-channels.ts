@@ -66,6 +66,23 @@ export type PaymentChannelMutation = {
   reason: string;
 };
 
+/** Covered high-risk channel mutation: a fresh OWNER password is mandatory. */
+export type PaymentChannelUpdateInput =
+  PaymentChannelMutation & {
+    owner_password: string;
+  };
+
+export type PaymentChannelLifecycleInput = {
+  retired: boolean;
+  reason: string;
+  owner_password: string;
+};
+
+export type PaymentChannelDeleteInput = {
+  reason: string;
+  owner_password: string;
+};
+
 
 async function request<T>(
   path: string,
@@ -130,7 +147,7 @@ export function createPaymentChannel(
 
 export function updatePaymentChannel(
   channelId: number,
-  input: PaymentChannelMutation
+  input: PaymentChannelUpdateInput
 ) {
   return request<PaymentChannel>(
     `/payment/channels/${channelId}`,
@@ -154,10 +171,7 @@ export function updatePaymentChannel(
 
 export function changePaymentChannelLifecycle(
   channelId: number,
-  input: {
-    retired: boolean;
-    reason: string;
-  }
+  input: PaymentChannelLifecycleInput
 ) {
   return request<PaymentChannelLifecycle>(
     `/payment/channels/${channelId}/lifecycle`,
@@ -181,7 +195,7 @@ export function changePaymentChannelLifecycle(
 
 export function deletePaymentChannel(
   channelId: number,
-  reason: string
+  input: PaymentChannelDeleteInput
 ) {
   return request<PaymentChannelDeleteResult>(
     `/payment/channels/${channelId}`,
@@ -194,7 +208,7 @@ export function deletePaymentChannel(
       },
 
       body: JSON.stringify({
-        reason,
+        ...input,
         confirmation:
           "HAPUS",
       }),

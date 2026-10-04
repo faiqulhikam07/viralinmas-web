@@ -67,9 +67,15 @@ export function getPaymentVsConfigs() {
 }
 
 
+/** Covered high-risk VS config mutation: a fresh OWNER password is mandatory. */
+export type PaymentVsConfigUpdateInput =
+  PaymentVsConfigMutation & {
+    owner_password: string;
+  };
+
 export function updatePaymentVsConfig(
   legacyAdminId: number,
-  input: PaymentVsConfigMutation
+  input: PaymentVsConfigUpdateInput
 ) {
   return request<
     PaymentVsConfig
