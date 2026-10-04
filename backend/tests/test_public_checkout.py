@@ -496,3 +496,130 @@ def test_public_checkout_payable_amount_fallback_when_none() -> None:
         assert response.status_code == 201
         data = response.json()["data"]
         assert data["payable_amount"] == offer.price
+
+
+def test_mypg_adapter_checkout_and_verified_webhook_preserve_payable_amount(monkeypatch) -> None:
+    """Exercise the real adapter, DTO, prepare/persistence and HTTP webhook path."""
+    from app.api.v1.commerce_webhooks import KLIKQRIS_MYPG_NOTIFICATION_ROUTE_PATH
+    from app.services.klikqris_mypg_sandbox_adapter import (
+        KLIKQRIS_MYPG_SANDBOX_BASE_URL,
+        KlikQRISMyPGAdapterConfig,
+        KlikQRISMyPGSandboxAdapter,
+    )
+
+    merchant = "checkout-regression-merchant"
+    signature = "checkout-regression-create-signature"
+    api_key = "checkout-regression-api-key"
+
+    class CreateTransport:
+        def __init__(self):
+            self.requests = []
+
+        def post(self, url, *, headers, payload, timeout_seconds):
+            self.requests.append(dict(payload))
+            assert payload["amount"] == 30_000
+            return {
+                "status": True,
+                "message": "Transaction Created Successfully",
+                "data": {
+                    "status": "PENDING",
+                    "order_id": payload["order_id"],
+                    "amount": "30000.00",
+                    "total_amount": "30021.00",
+                    "signature": signature,
+                    "qris_url": "QR-CHECKOUT-REGRESSION",
+                },
+            }
+
+    transport = CreateTransport()
+    adapter = KlikQRISMyPGSandboxAdapter(
+        KlikQRISMyPGAdapterConfig(
+            base_url=KLIKQRIS_MYPG_SANDBOX_BASE_URL,
+            merchant_id=merchant,
+            api_key=SecretStr(api_key),
+            timeout_seconds=10,
+            sandbox_mode=True,
+        ),
+        transport,
+    )
+    monkeypatch.setattr(settings, "klikqris_mypg_sandbox_enabled", True)
+    monkeypatch.setattr(settings, "klikqris_mypg_merchant_id", merchant)
+
+    with make_session() as db:
+        _, _, _, _, token = seed(db, price=30_000)
+        with client_for(db, adapter) as client:
+            created = client.post("/api/v1/checkout", json=payload(), headers=auth(token))
+            assert created.status_code == 201
+            data = created.json()["data"]
+            assert data["total_amount"] == 30_000
+            assert data["payable_amount"] == 30_021
+            assert data["payment_status"] == "PENDING"
+            payment = db.scalar(select(CommercePayment))
+            payment_id = payment.id
+            db.expire_all()
+            payment = db.get(CommercePayment, payment_id)
+            assert payment.amount == 30_000
+            assert payment.payable_amount == 30_021
+            assert payment.provider_payment_id == payment.payment_reference
+            assert transport.requests[0]["order_id"] == payment.payment_reference
+            assert payment.provider_payload["signature"] == signature
+            assert payment.status is CommercePaymentStatus.PENDING
+
+            def assert_public_safe(response):
+                assert response.status_code in (200, 201)
+                exposed = str(response.json())
+                for internal in ("provider_payload", "signature", "api_key", signature, api_key):
+                    assert internal not in exposed
+
+            assert_public_safe(created)
+            webhook = {
+                "status": "success",
+                "message": "Payment received",
+                "data": {
+                    "order_id": payment.payment_reference,
+                    "amount_request": "30000.00",
+                    "amount_paid": "30021.00",
+                    "payment_date": "2026-10-04 12:00:00",
+                    "status": "SUCCESS",
+                    "merchant_id": merchant,
+                    "via": "QRIS",
+                    "signature": signature,
+                },
+            }
+            route = settings.api_v1_prefix + KLIKQRIS_MYPG_NOTIFICATION_ROUTE_PATH
+            for field, incorrect in (
+                ("amount_request", "30021.00"),
+                ("amount_paid", "30000.00"),
+                ("signature", "wrong-create-signature"),
+            ):
+                wrong = {**webhook, "data": {**webhook["data"], field: incorrect}}
+                rejected = client.post(route, json=wrong)
+                assert rejected.status_code == (401 if field == "signature" else 400)
+                db.expire_all()
+                assert db.get(CommercePayment, payment_id).status is CommercePaymentStatus.PENDING
+                assert db.scalar(select(CommerceOrder)).status is CommerceOrderStatus.AWAITING_PAYMENT
+                assert db.scalar(select(func.count()).select_from(CommercePaymentWebhookEvent)) == 0
+
+            applied = client.post(route, json=webhook)
+            assert applied.status_code == 200
+            assert applied.json()["outcome"] == "paid-transition-applied"
+            db.expire_all()
+            assert db.get(CommercePayment, payment_id).status is CommercePaymentStatus.PAID
+            assert db.scalar(select(CommerceOrder)).status is CommerceOrderStatus.PAID
+            duplicate = client.post(route, json=webhook)
+            assert duplicate.status_code == 200
+            assert duplicate.json()["outcome"] == "duplicate-event"
+            assert db.scalar(select(func.count()).select_from(CommercePaymentWebhookEvent)) == 1
+
+            status = client.get(
+                f"/api/v1/checkout/{data['order_reference']}", headers=auth(token)
+            )
+            assert_public_safe(status)
+            assert status.json()["data"]["payable_amount"] == 30_021
+            assert status.json()["data"]["payment_status"] == "PAID"
+            assert status.json()["data"]["order_status"] == "PAID"
+            replay = client.post("/api/v1/checkout", json=payload(), headers=auth(token))
+            assert_public_safe(replay)
+            assert replay.json()["data"]["replayed"] is True
+            assert replay.json()["data"]["payable_amount"] == 30_021
+            assert len(transport.requests) == 1

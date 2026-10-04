@@ -60,6 +60,23 @@ jobs:
       - name: Apply migrations
         run: alembic upgrade head
 
+      - name: Prove KlikQRIS one-step PostgreSQL migration
+        env:
+          KLIKQRIS_MIGRATION_POSTGRES_TEST: "1"
+        run: python -m pytest -q -s tests/test_klikqris_mypg_migration_postgres.py
+
+      - name: Run commerce provider and checkout regressions
+        run: >-
+          python -m pytest -q
+          tests/test_klikqris_mypg_sandbox_adapter.py
+          tests/test_klikqris_mypg_notification.py
+          tests/test_commerce_payment_webhook_klikqris.py
+          tests/test_public_checkout.py
+          tests/test_commerce_payment_api.py
+          tests/test_commerce_order_api.py
+          tests/test_doku_checkout_sandbox_adapter.py
+          tests/test_commerce_payment_webhook_doku.py
+
       - name: Run backend tests
         run: python -m pytest -q
 
@@ -96,6 +113,9 @@ jobs:
 
       - name: Run frontend lint
         run: npm run lint
+
+      - name: Run frontend typecheck
+        run: npx tsc --noEmit
 
       - name: Build frontend
         run: npm run build
