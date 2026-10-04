@@ -11,11 +11,10 @@ from app.schemas.public_checkout import (
     PublicCheckoutData,
     PublicCheckoutItemData,
 )
-from app.services.commerce_payment_providers import PaymentProvider
-from app.services.doku_checkout_sandbox_adapter import (
-    DOKU_PROVIDER_CODE,
-    DOKUCheckoutSandboxAdapter,
-    HttpxDOKUTransport,
+from app.services.commerce_payment_providers import (
+    PaymentProvider,
+    get_payment_provider,
+    registered_provider_codes,
 )
 from app.services.public_checkout_service import (
     PublicCheckoutConflictError,
@@ -34,20 +33,16 @@ router = APIRouter(prefix="/checkout", tags=["public-checkout"])
 
 def get_checkout_provider() -> PaymentProvider:
     provider_code = (settings.commerce_payment_gateway_provider or "").strip()
-    if (
-        not settings.commerce_payment_gateway_enabled
-        or not settings.commerce_payment_gateway_sandbox_mode
-    ):
+    if not settings.commerce_payment_gateway_enabled:
         raise HTTPException(status_code=503, detail="Checkout belum tersedia.")
-    if provider_code != DOKU_PROVIDER_CODE:
+    if not settings.commerce_payment_gateway_sandbox_mode:
         raise HTTPException(status_code=503, detail="Checkout belum tersedia.")
-    try:
-        return DOKUCheckoutSandboxAdapter.from_settings(
-            settings,
-            HttpxDOKUTransport(),
-        )
-    except Exception:
-        raise HTTPException(status_code=503, detail="Checkout belum tersedia.") from None
+    if not provider_code:
+        raise HTTPException(status_code=503, detail="Checkout belum tersedia.")
+    selected = get_payment_provider(provider_code)
+    if selected is None:
+        raise HTTPException(status_code=503, detail="Checkout belum tersedia.")
+    return selected
 
 
 def _checkout_data(db: Session, result: PublicCheckoutResult) -> PublicCheckoutData:
@@ -55,17 +50,21 @@ def _checkout_data(db: Session, result: PublicCheckoutResult) -> PublicCheckoutD
     if len(items) != 1:
         raise HTTPException(status_code=503, detail="Data checkout tidak valid.")
     item = items[0]
+    payment = result.payment
+    payable_amount = payment.payable_amount if payment.payable_amount is not None else payment.amount
     return PublicCheckoutData(
         order_reference=result.order.order_reference,
         order_status=result.order.status,
-        payment_reference=result.payment.payment_reference,
-        payment_status=result.payment.status,
-        provider_code=result.payment.provider_code,
-        currency=result.payment.currency,
-        total_amount=result.payment.amount,
-        checkout_url=safe_checkout_url(result.payment),
-        expires_at=result.payment.expires_at,
-        paid_at=result.payment.paid_at,
+        payment_reference=payment.payment_reference,
+        payment_status=payment.status,
+        provider_code=payment.provider_code,
+        currency=payment.currency,
+        total_amount=payment.amount,
+        payable_amount=payable_amount,
+        checkout_url=safe_checkout_url(payment),
+        qr_payload=payment.qr_payload,
+        expires_at=payment.expires_at,
+        paid_at=payment.paid_at,
         item=PublicCheckoutItemData(
             product_slug=item.product_slug,
             plan_slug=item.plan_slug,

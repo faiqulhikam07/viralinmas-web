@@ -3,6 +3,7 @@ from datetime import datetime
 
 from sqlalchemy import (
     BigInteger,
+    JSON,
     CheckConstraint,
     DateTime,
     Enum,
@@ -104,6 +105,13 @@ class CommercePayment(Base):
         String(128), nullable=True
     )
     checkout_url: Mapped[str | None] = mapped_column(String(2048), nullable=True)
+    qr_payload: Mapped[str | None] = mapped_column(String(2048), nullable=True)
+    payable_amount: Mapped[int | None] = mapped_column(
+        BigInteger, nullable=True
+    )
+    provider_payload: Mapped[dict | None] = mapped_column(
+        JSON, nullable=True
+    )
     amount: Mapped[int] = mapped_column(BigInteger, nullable=False)
     currency: Mapped[str] = mapped_column(
         String(3), nullable=False, default="IDR", server_default="IDR"

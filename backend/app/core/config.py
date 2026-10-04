@@ -254,7 +254,7 @@ class Settings(BaseSettings):
     commerce_payment_gateway_webhook_secret: SecretStr | None = None
     commerce_payment_gateway_sandbox_mode: bool = True
 
-    # COM-008 DOKU Checkout V1. Dedicated sandbox-only credentials keep the
+# COM-008 DOKU Checkout V1. Dedicated sandbox-only credentials keep the
     # provider contract explicit and avoid overloading the earlier generic
     # spike settings. Disabled/empty defaults fail closed.
     doku_sandbox_enabled: bool = False
@@ -265,9 +265,34 @@ class Settings(BaseSettings):
     doku_payment_due_date_minutes: int = Field(default=60, ge=1, le=999_999)
     doku_sandbox_mode: bool = True
 
+    # COM-008 KlikQRIS MY PG sandbox. Provider-neutral generic gateway
+    # settings; MY PG uses dedicated settings below. Disabled/empty
+    # defaults fail closed.
+    commerce_payment_gateway_enabled: bool = False
+    commerce_payment_gateway_provider: str = ""
+    commerce_payment_gateway_base_url: str = ""
+    commerce_payment_gateway_merchant_id: str = ""
+    commerce_payment_gateway_api_key: SecretStr | None = None
+    commerce_payment_gateway_webhook_secret: SecretStr | None = None
+    commerce_payment_gateway_sandbox_mode: bool = True
+
+    # COM-008 KlikQRIS MY PG sandbox V1. Dedicated sandbox-only
+    # credentials keep the provider contract explicit and avoid
+    # overloading the earlier generic spike settings. Disabled/empty
+    # defaults fail closed.
+    klikqris_mypg_sandbox_enabled: bool = False
+    klikqris_mypg_sandbox_base_url: str = "https://klikqris.com/api/sandbox"
+    klikqris_mypg_merchant_id: str = ""
+    klikqris_mypg_api_key: SecretStr | None = None
+    klikqris_mypg_webhook_secret: SecretStr | None = None
+    klikqris_mypg_sandbox_mode: bool = True
+    klikqris_mypg_request_timeout_seconds: float = Field(
+        default=10.0, ge=1.0, le=30.0
+    )
+
     # COM-009 DOKU Checkout notification (webhook) V1. Fail closed by
     # default: the public notification endpoint rejects every request until
-    # an owner explicitly enables it AND provisions the same Secret Key DOKU
+    # an owner enables it AND provisions the same Secret Key DOKU
     # uses to sign notifications. ``doku_notification_path`` is the optional
     # exact ``Request-Target`` path (path only) that DOKU was configured
     # with; when empty the incoming request path is used, which matches the

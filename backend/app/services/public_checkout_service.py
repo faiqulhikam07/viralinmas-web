@@ -21,10 +21,13 @@ from app.services import commerce_payment_service as payment_service
 from app.services.commerce_order_service import OrderConflictError, OrderNotFoundError
 from app.services.commerce_payment_providers import PaymentProvider
 from app.services.commerce_payment_service import PaymentConflictError, PaymentNotFoundError
-from app.services.doku_checkout_sandbox_adapter import (
-    DOKU_CHECKOUT_SANDBOX_HOSTS,
-    DOKU_PROVIDER_CODE,
-)
+
+
+_ALLOWED_CHECKOUT_HOSTS = {
+    "sandbox.doku.com",
+    "staging.doku.com",
+    "klikqris.com",
+}
 
 
 class PublicCheckoutNotFoundError(Exception):
@@ -66,17 +69,18 @@ def _public_offer(db: Session, *, product_slug: str, offer_slug: str):
     ).one_or_none()
 
 
-def _validated_checkout_url(provider_code: str, value: str | None) -> str:
+def _validated_checkout_url(provider_code: str, value: str | None) -> str | None:
     checkout_url = (value or "").strip()
+    if not checkout_url:
+        return None
     try:
         parsed = urlsplit(checkout_url)
         port = parsed.port
     except ValueError:
         raise PublicCheckoutUnavailableError("Provider mengembalikan hasil tidak valid.") from None
     if (
-        provider_code != DOKU_PROVIDER_CODE
-        or parsed.scheme != "https"
-        or parsed.hostname not in DOKU_CHECKOUT_SANDBOX_HOSTS
+        parsed.scheme != "https"
+        or parsed.hostname not in _ALLOWED_CHECKOUT_HOSTS
         or port not in (None, 443)
         or parsed.username
         or parsed.password
@@ -161,7 +165,7 @@ def create_public_checkout(
             commit=False,
         )
         if (
-            payment.provider_code != DOKU_PROVIDER_CODE
+            payment.provider_code != provider.provider_code
             or payment.provider_payment_id != payment.payment_reference
         ):
             raise PublicCheckoutUnavailableError(

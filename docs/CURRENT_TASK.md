@@ -1,11 +1,50 @@
 # CURRENT TASK
 
-DOMAIN: WEB — AUTH / SECURITY
-STATUS: AUTH-003 s.d. AUTH-011 DONE (CODE + AUTOMATED VERIFICATION) — FINAL AUTH CLOSED
-TASK: None active. Temporary `docs/TASK.md` removed at the final Auth branch.
+DOMAIN: WEB — COMMERCE PAYMENT GATEWAY
+STATUS: KlikQRIS MY PG sandbox adapter (COM-008/009/010) PROSES — sandbox adapter, webhook, public checkout
+TASK: KlikQRIS MY PG sandbox adapter + verified idempotent webhook + public checkout
 Updated: 2026-10-04
-Branch: `final/auth-closeout`
-Base main checkpoint: `e730941`
+Branch: `feat/commerce-klikqris-mypg`
+Base main checkpoint: `77099e9`
+
+## OWNER DECISIONS
+
+- Web payment gateway = **KLIKQRIS MY PG sandbox** (primary for this task).
+- DOKU sandbox retained as fallback/reference until KlikQRIS end-to-end proven.
+- Provider-neutral contract preserved; KlikQRIS MY PG uses separate provider code `KLIKQRIS_MYPG_SANDBOX`.
+- Production untouched; no real-money payment; no production credential.
+- Standing authorization 2026-10-03 for Auth/Security Web does NOT apply to this domain.
+
+## COM-008 KLIKQRIS MY PG ADAPTER
+
+- New `klikqris_mypg_sandbox_adapter.py` with MY PG contract (`/qrisv2/create`, `/qrisv2/status/{id_merchant}/{order_id}`).
+- Provider code `KLIKQRIS_MYPG_SANDBOX` (separate from existing `KLIKQRIS_SANDBOX` for regular KlikQRIS).
+- `SecretStr` / secret-safe handling; bounded timeout; HTTPS only; sandbox host allowlist; no credential logging.
+- Canonical statuses: PENDING, PAID, EXPIRED; unknown fails closed.
+- `total_amount` stored as `payable_amount`; requested amount preserved separately.
+
+## COM-009 KLIKQRIS VERIFIED IDEMPOTENT WEBHOOK
+
+- New `klikqris_mypg_notification.py` for MY PG webhook signature verification.
+- Webhook route `POST /api/v1/commerce/webhooks/klikqris-mypg`.
+- Signature verified against stored transaction signature from create response.
+- Idempotent: duplicate webhook acknowledged without mutation.
+- Fail closed: invalid signature, wrong order, wrong amount, unknown status, wrong provider all rejected.
+
+## COM-010 PUBLIC CHECKOUT KLIKQRIS
+
+- Generalized public checkout service/API for provider-neutral contract.
+- Server selects provider from config/allowlist; browser cannot select provider arbitrarily.
+- Checkout response includes `payable_amount`, `checkout_url`, `qr_payload`.
+- DOKU implementation retained but not primary for this task.
+
+## VALIDATION
+
+- Tests written for adapter, notification, public checkout, webhook.
+- Targeted tests PASS: 45 new tests.
+- Full backend regression: 1941 passed / 26 skipped / 0 failed.
+- Frontend tsc PASS, lint PASS, build PASS.
+- Alembic migration created for new columns.
 
 ## OWNER DECISIONS
 

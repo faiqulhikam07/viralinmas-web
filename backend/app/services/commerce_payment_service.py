@@ -254,6 +254,8 @@ def prepare_payment(
             payment.provider_code = selected_provider.provider_code
             payment.provider_payment_id = result.provider_payment_id
             payment.checkout_url = result.checkout_url
+            payment.qr_payload = getattr(result, "qr_payload", None)
+            payment.payable_amount = getattr(result, "payable_amount", None)
             payment.status = CommercePaymentStatus.PENDING
             if result.expires_at is not None:
                 payment.expires_at = result.expires_at

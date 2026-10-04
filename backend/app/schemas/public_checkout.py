@@ -43,7 +43,9 @@ class PublicCheckoutData(BaseModel):
     provider_code: str
     currency: str
     total_amount: int
+    payable_amount: int | None = None
     checkout_url: str | None
+    qr_payload: str | None = None
     expires_at: datetime | None
     paid_at: datetime | None
     item: PublicCheckoutItemData

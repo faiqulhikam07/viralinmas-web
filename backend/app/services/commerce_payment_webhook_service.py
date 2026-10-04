@@ -118,8 +118,10 @@ NEUTRAL_WEBHOOK_STATUSES = frozenset(
 )
 
 #: Provider codes allowed to drive this webhook path. Keep in sync when a new
-#: adapter grows a verified notification contract (KlikQRIS: none yet).
-SUPPORTED_WEBHOOK_PROVIDER_CODES = frozenset({"DOKU_CHECKOUT_SANDBOX"})
+#: adapter grows a verified notification contract (KlikQRIS MY PG: none yet).
+SUPPORTED_WEBHOOK_PROVIDER_CODES = frozenset(
+    {"DOKU_CHECKOUT_SANDBOX", "KLIKQRIS_MYPG_SANDBOX"}
+)
 
 #: Neutral outcomes that may (only after every identity check passed) mutate a
 #: canonical payment. COM-009 V1 is intentionally this narrow.

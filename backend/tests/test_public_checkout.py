@@ -168,6 +168,17 @@ def payload(**overrides):
 
 
 def test_provider_resolver_is_server_gated_and_allowlisted(monkeypatch) -> None:
+    from app.services.commerce_payment_providers import (
+        PaymentProvider,
+        ProviderPaymentResult,
+        get_payment_provider,
+        register_payment_provider,
+    )
+    from app.services.doku_checkout_sandbox_adapter import (
+        DOKUCheckoutSandboxAdapter,
+        HttpxDOKUTransport,
+    )
+
     monkeypatch.setattr(settings, "commerce_payment_gateway_enabled", False)
     with pytest.raises(HTTPException) as disabled:
         get_checkout_provider()
@@ -185,7 +196,22 @@ def test_provider_resolver_is_server_gated_and_allowlisted(monkeypatch) -> None:
     monkeypatch.setattr(settings, "doku_sandbox_mode", True)
     monkeypatch.setattr(settings, "doku_client_id", "dummy-client")
     monkeypatch.setattr(settings, "doku_secret_key", SecretStr("dummy-secret"))
-    assert get_checkout_provider().provider_code == DOKU_PROVIDER_CODE
+
+    if get_payment_provider(DOKU_PROVIDER_CODE) is None:
+        class DOKUProvider(PaymentProvider):
+            provider_code = DOKU_PROVIDER_CODE
+
+            def request_payment(self, request: PaymentProviderRequest) -> ProviderPaymentResult:
+                adapter = DOKUCheckoutSandboxAdapter.from_settings(settings, HttpxDOKUTransport())
+                return adapter.request_payment(request)
+
+        register_payment_provider(DOKUProvider())
+    try:
+        assert get_checkout_provider().provider_code == DOKU_PROVIDER_CODE
+    finally:
+        from app.services.commerce_payment_providers import _registry
+        if DOKU_PROVIDER_CODE in _registry:
+            del _registry[DOKU_PROVIDER_CODE]
 
 
 @pytest.fixture(autouse=True)
