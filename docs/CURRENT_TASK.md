@@ -1,81 +1,41 @@
-# CURRENT TASK — WEB
+# WEB — TASK LEDGER
 
-## Status Owner
+**Repo state:** NO ACTIVE TASK  
+**Updated:** 2026-10-06
 
-`PLAN`
+Repo: `faiqulhikam07/viralinmas-web`
 
-## Task Aktif
+## Rule
 
-**Rapikan dokumentasi WEB agar mudah dibaca OWNER.**
+- `BELUM` = task resmi yang boleh dikerjakan.
+- `PARKIR` = jangan dikerjakan.
+- `DONE` = implementation + required automated test + merge/push `main` selesai.
+- Manual OWNER/staging test tidak menahan task di BELUM. Same-scope finding membuka Task ID yang sama; requirement baru memakai task baru.
+- Task ID WEB memakai `VIR-WEB-###` dan harus sama di Notion + GitHub.
+- “Selesaikan yang belum” = kerjakan semua BELUM WEB satu per satu.
 
-Tujuan task ini:
+## BELUM
 
-- OWNER cukup membaca sedikit dokumen utama;
-- status OWNER hanya `DONE`, `PLAN`, `PARKIR`;
-- Master Checklist menjadi ringkasan project, bukan log teknis;
-- Master PRD berisi seluruh task + detail apa yang sudah dibangun;
-- Current Task hanya berisi task aktif sekarang;
-- detail test/commit/history tetap disimpan di Git, CHANGELOG, test, atau audit docs;
-- Notion belum dipindai/diubah pada task ini.
+**NO ACTIVE TASK.**
 
-## Branch
+## PARKIR
 
-`docs/owner-readable-project-docs`
+- `VIR-WEB-002` — Payment Gateway Web
+- `VIR-WEB-003` — Rental payment flow
+- `VIR-WEB-004` — Source Sale payment flow
+- `VIR-WEB-005` — Rental R03 continuation
+- `VIR-WEB-006` — MEDIA/MENFESS integration continuation
 
-Base saat branch dibuat:
+Semua tetap deferred sampai OWNER mengubah status menjadi BELUM.
 
-`main @ e6714008ccf2dc43a06b541ecb1b9b67fccdc726`
+## DONE
 
-## Yang Sudah Dikerjakan di Branch Ini
+- `VIR-WEB-001` — Auth/Security AUTH-003–AUTH-011
 
-- Membuat `docs/OWNER_GUIDE.md` sebagai peta dokumen untuk OWNER.
-- Menyederhanakan `VIRALINMAS_MASTER_CHECKLIST.md` menjadi dashboard status `DONE / PLAN / PARKIR`.
-- Menulis ulang `VIRALINMAS_MASTER_PRD.md` dalam Bahasa Indonesia yang lebih mudah dibaca.
-- Memindahkan detail task/hasil implementasi ke PRD agar Checklist tidak penuh log teknis.
-- Menyederhanakan `CURRENT_TASK.md` menjadi hanya task aktif.
+Implementation/test/merge evidence tetap tersedia di source, tests, Git history, CHANGELOG, dan canonical project docs.
 
-## Yang Belum
+## Sync & VPS
 
-- Review OWNER di GitHub.
-- Koreksi wording/status jika OWNER menemukan bagian yang kurang tepat.
-- Update aturan agent (`AGENTS.md`) bila OWNER menyetujui format baru, supaya agent tidak mengembalikan status lama seperti `DONE LOCAL / PROSES / PLANNING` ke dokumen owner.
-- Keputusan merge ke `main` setelah review OWNER.
+Setiap task wajib disinkronkan Notion ↔ GitHub di awal dan akhir. GPT Chat adalah bridge; Kilo hanya local + GitHub.
 
-## Catatan Task Lain
-
-Payment Gateway Commerce tetap `PLAN` dan tidak disentuh oleh task docs ini.
-
-Branch gateway yang masih dipertahankan:
-
-`feat/commerce-klikqris-mypg`
-
-State owner-level:
-
-- code/automated PostgreSQL validation sudah kuat;
-- real KlikQRIS MY PG sandbox E2E belum selesai;
-- menunggu kejelasan provider/credential/callback environment;
-- belum merge ke `main`.
-
-Rental, Source continuation, MEDIA→WEB, MENFESS→WEB, production deploy/migration tetap `PARKIR` sampai owner membuka kembali scope terkait.
-
-## Batas Task
-
-Task ini hanya dokumentasi repository WEB.
-
-Tidak menyentuh:
-
-- source feature/backend/frontend;
-- PAYMENT repo;
-- MEDIA repo;
-- MENFESS repo;
-- POSTX repo;
-- Notion;
-- VPS/production;
-- database production;
-- provider/payment live.
-
-## Next Action
-
-**OWNER review branch ini langsung di GitHub.**
-
-Jika ada bagian salah atau tidak cocok, revisi dilakukan di branch yang sama. `main` tetap seperti sebelum perubahan sampai OWNER menyetujui merge.
+Agent tidak mengoperasikan VPS. GPT Chat menyiapkan command block sesuai VPS rules/state; OWNER menjalankan dan mengirim output kembali. Tidak ada production/provider/live mutation tanpa izin OWNER eksplisit.
