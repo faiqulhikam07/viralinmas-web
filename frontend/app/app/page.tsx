@@ -8,6 +8,8 @@ import {
   getCustomerMe,
   listCustomerOrders,
   listCustomerPayments,
+  listCustomerRentalEntitlements,
+  listCustomerSourceEntitlements,
   CustomerMe,
   CustomerOrder,
   CustomerPayment,
@@ -226,6 +228,8 @@ export default function CustomerAppPage() {
   const [user, setUser] = useState<CustomerMe | null>(null);
   const [orders, setOrders] = useState<CustomerOrder[]>([]);
   const [payments, setPayments] = useState<CustomerPayment[]>([]);
+  const [sourceCount, setSourceCount] = useState<number | null>(null);
+  const [rentalCount, setRentalCount] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [authError, setAuthError] = useState(false);
   const [error, setError] = useState("");
@@ -238,13 +242,25 @@ export default function CustomerAppPage() {
         const me = await getCustomerMe();
         if (cancelled) return;
         setUser(me.data);
+
         const [ordersRes, paymentsRes] = await Promise.all([
           listCustomerOrders(),
           listCustomerPayments(),
         ]);
-        if (!cancelled) {
-          setOrders(ordersRes.data);
-          setPayments(paymentsRes.data);
+        if (cancelled) return;
+        setOrders(ordersRes.data);
+        setPayments(paymentsRes.data);
+
+        const [sourceResult, rentalResult] = await Promise.allSettled([
+          listCustomerSourceEntitlements(),
+          listCustomerRentalEntitlements(),
+        ]);
+        if (cancelled) return;
+        if (sourceResult.status === "fulfilled") {
+          setSourceCount(sourceResult.value.data.length);
+        }
+        if (rentalResult.status === "fulfilled") {
+          setRentalCount(rentalResult.value.data.length);
         }
       } catch (e) {
         if (!cancelled) {
@@ -290,7 +306,7 @@ export default function CustomerAppPage() {
               ? `@${user.telegram_username}`
               : `Telegram ${user.telegram_user_id}`}
           </strong>
-          .
+          . Berikut ringkasan akun dan transaksi Anda.
         </p>
       </div>
 
@@ -305,7 +321,7 @@ export default function CustomerAppPage() {
           <div className="moduleRow">
             <span>Username Telegram</span>
             <strong>
-              {user.telegram_username ? `@${user.telegram_username}` : "-"}
+              {user.telegram_username ? `@${user.telegram_username}` : "Belum tersedia"}
             </strong>
           </div>
           <div className="moduleRow">
@@ -321,17 +337,31 @@ export default function CustomerAppPage() {
         </div>
       </section>
 
-      <section className="dashboardKpiGrid" aria-label="Ringkasan">
+      <section className="dashboardKpiGrid" aria-label="Ringkasan akun">
         <div className="dashboardKpi">
           <span>Total Pesanan</span>
           <strong>{orders.length}</strong>
-          <small>pesanan Anda</small>
+          <small>pesanan milik Anda</small>
         </div>
         <div className="dashboardKpi">
           <span>Total Pembayaran</span>
           <strong>{payments.length}</strong>
-          <small>pembayaran Anda</small>
+          <small>riwayat pembayaran Anda</small>
         </div>
+        {sourceCount !== null && (
+          <div className="dashboardKpi">
+            <span>Source Code</span>
+            <strong>{sourceCount}</strong>
+            <small>hak akses source</small>
+          </div>
+        )}
+        {rentalCount !== null && (
+          <div className="dashboardKpi">
+            <span>Rental</span>
+            <strong>{rentalCount}</strong>
+            <small>langganan rental</small>
+          </div>
+        )}
       </section>
 
       <div className="dashboardMainGrid">
@@ -357,8 +387,7 @@ export default function CustomerAppPage() {
                       <span className={`pill ${statusPillClass(order.status)}`}>
                         {statusLabel(order.status)}
                       </span>{" "}
-                      {rupiah(order.total_amount)} ·{" "}
-                      {formatDate(order.created_at)}
+                      {rupiah(order.total_amount)} · {formatDate(order.created_at)}
                     </span>
                   </div>
                   <Link
@@ -395,8 +424,7 @@ export default function CustomerAppPage() {
                       <span className={`pill ${statusPillClass(payment.status)}`}>
                         {statusLabel(payment.status)}
                       </span>{" "}
-                      {rupiah(payment.amount)} ·{" "}
-                      {formatDate(payment.created_at)}
+                      {rupiah(payment.amount)} · {formatDate(payment.created_at)}
                     </span>
                   </div>
                   <Link
@@ -411,6 +439,41 @@ export default function CustomerAppPage() {
           )}
         </div>
       </div>
+
+      {(sourceCount !== null || rentalCount !== null) && (
+        <section className="card dashboardSection" aria-label="Akses customer">
+          <div className="panelHeading">
+            <div>
+              <p className="eyebrow">AKSES ANDA</p>
+              <h2>Produk yang sudah terhubung</h2>
+            </div>
+          </div>
+          <div className="moduleList">
+            {sourceCount !== null && (
+              <div className="moduleRow">
+                <div>
+                  <strong>Source Code</strong>
+                  <span>{sourceCount === 0 ? "Belum ada hak akses source." : `${sourceCount} hak akses tersedia.`}</span>
+                </div>
+                <Link href="/app/purchases" className="secondaryButton smallButton">
+                  Lihat
+                </Link>
+              </div>
+            )}
+            {rentalCount !== null && (
+              <div className="moduleRow">
+                <div>
+                  <strong>Rental</strong>
+                  <span>{rentalCount === 0 ? "Belum ada rental." : `${rentalCount} rental tersedia.`}</span>
+                </div>
+                <Link href="/app/rentals" className="secondaryButton smallButton">
+                  Lihat
+                </Link>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
     </CustomerAppShell>
   );
 }

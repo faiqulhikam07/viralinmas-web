@@ -2,17 +2,17 @@
 
 **Fungsi:** ringkasan cepat seluruh area project WEB.
 
-Dokumen ini sengaja dibuat sederhana. Detail setiap task ada di `VIRALINMAS_MASTER_PRD.md`. Detail task yang sedang aktif ada di `docs/CURRENT_TASK.md`.
+Detail setiap task ada di `VIRALINMAS_MASTER_PRD.md`. Detail task yang sedang aktif ada di `docs/CURRENT_TASK.md`.
 
 ## Status yang dipakai
 
 Hanya tiga status:
 
 - `DONE` — scope task sudah selesai sesuai batas yang dicatat.
-- `PLAN` — akan dikerjakan, sedang dikerjakan, atau menunggu dependency/blocker.
-- `PARKIR` — owner sengaja menunda dan task tidak boleh dilanjutkan sampai dibuka kembali.
+- `PLAN` — akan dikerjakan atau masih ada bagian yang belum selesai.
+- `PARKIR` — owner sengaja menunda; jangan dikerjakan sampai owner membukanya lagi.
 
-Catatan seperti `production belum`, `staging`, `automated test`, `merged`, atau `unverified` bukan status. Itu ditulis di PRD/CURRENT_TASK bila perlu.
+Catatan seperti production, staging, automated test, merged, atau unverified bukan status OWNER.
 
 ---
 
@@ -21,16 +21,16 @@ Catatan seperti `production belum`, `staging`, `automated test`, `merged`, atau 
 | Area | Status | Ringkasan |
 |---|---|---|
 | WEB / Platform Core | DONE | Fondasi FastAPI, Next.js, PostgreSQL/Alembic, audit, security baseline, dan struktur platform sudah ada. |
-| Payment Bot → Web Control | DONE | Operasi owner utama Payment Bot sudah punya Web parity sesuai scope yang diselesaikan. |
-| Auth & Security | DONE | Owner/admin auth, permission, re-auth aksi sensitif, rate limit, dan customer Telegram passwordless sudah diimplementasikan sesuai scope code/test. |
+| Payment Bot → Web Control | DONE | Operasi owner utama Payment Bot sudah memiliki Web parity sesuai scope yang diselesaikan. |
+| Auth & Security | DONE | Owner/admin auth, permission, re-auth aksi sensitif, rate limit, dan customer Telegram passwordless sudah ada. |
 | Website Publik / Storefront | DONE | Home, katalog, product detail, pricing, demo, docs, FAQ, legal, dan responsive baseline sudah ada. |
 | Monitoring / Monitor Bot | DONE | Health, alert, incident, queue, backup read, dan Monitor Bot read/ack baseline sudah ada. |
 | Backup Off-server | PLAN | Backup/restore lokal ada; provider off-server/cloud nyata masih perlu dilanjutkan. |
 | Commerce Core | DONE | Customer, Product, Plan, Capability, Offer, Order, dan payment abstraction sudah ada. |
-| Payment Gateway Commerce | PLAN | Adapter/webhook/checkout sudah banyak teruji; real provider acceptance masih belum ditutup. |
-| Customer Portal | PLAN | Login/session, shell, order/payment/purchase/rental read sudah sebagian ada; portal belum selesai penuh. |
-| Rental Platform | PARKIR | Fondasi entitlement, BotDefinition, BotInstance, dan identity link sudah ada; provisioning/runtime continuation ditunda owner. |
-| Source Code Sales | PARKIR | Fondasi purchase/delivery entitlement sudah ada; artifact/license/download final continuation ditunda owner. |
+| Payment Gateway Commerce | PARKIR | Seluruh pekerjaan gateway/provider diparkir oleh OWNER. Code/evidence yang sudah ada tetap dipertahankan. |
+| Customer Portal | PLAN | Dashboard serta order/payment history sudah selesai; purchase/download, rental final, support, dan lifecycle masih tersisa. |
+| Rental Platform | PARKIR | Fondasi entitlement, BotDefinition, BotInstance, dan identity link sudah ada; kelanjutannya diparkir. |
+| Source Code Sales | PARKIR | Fondasi purchase/delivery entitlement sudah ada; kelanjutannya diparkir. |
 | MEDIA → WEB | PARKIR | Menunggu repo MEDIA mature dan keputusan owner membuka integrasi. |
 | MENFESS → WEB | PARKIR | Menunggu repo MENFESS mature dan keputusan owner membuka integrasi. |
 | Production Deploy/Migration | PARKIR | Git/main bukan deployment. Production hanya dilakukan setelah izin owner eksplisit. |
@@ -55,14 +55,14 @@ Catatan seperti `production belum`, `staging`, `automated test`, `merged`, atau 
 | Area | Status | Ringkasan |
 |---|---|---|
 | PAY-001 s.d. PAY-023 | DONE | User/transaction, approve-reject, recovery, package, membership, promo, manual sale/claim, support, rejoin, channel, broadcast, monitoring, audit, dan safety guard sudah memiliki Web parity sesuai scope. |
-| Production verification Payment Web | PARKIR | Tidak dianggap selesai hanya karena local/staging/code sudah lulus. Production menunggu izin owner. |
+| Production verification Payment Web | PARKIR | Production menunggu izin owner. |
 
 ## C. Auth & Security
 
 | Area | Status | Ringkasan |
 |---|---|---|
-| AUTH-001 s.d. AUTH-011 | DONE | DEV owner auth, production-owner auth contract, email verification, admin invitation/activation, granular permission, login throttle, fresh re-auth, dan customer Telegram identity sudah selesai pada level code/test. |
-| Live email / production rollout | PARKIR | Validasi provider email sungguhan dan rollout flag production menunggu fase production yang diizinkan owner. |
+| AUTH-001 s.d. AUTH-011 | DONE | DEV/production auth contract, email verification, admin invitation, permission, login throttle, fresh re-auth, dan customer Telegram identity sudah selesai pada level code/test. |
+| Live email / production rollout | PARKIR | Validasi provider email sungguhan dan rollout production menunggu fase production. |
 
 ## D. Operations & Monitoring
 
@@ -72,62 +72,62 @@ Catatan seperti `production belum`, `staging`, `automated test`, `merged`, atau 
 | OPS-005 | PLAN | Off-server/cloud backup nyata belum selesai. |
 | OPS-006 s.d. OPS-010 | DONE | Restore drill, queue health, system monitoring, TLS/domain expiry, release/version monitoring sudah ada. |
 | MON-001 s.d. MON-009 | DONE | Monitor Bot V1 read/ack baseline selesai. |
-| MON-010 | PARKIR | Remote destructive controls bukan target V1 dan tidak dikerjakan sekarang. |
+| MON-010 | PARKIR | Remote destructive controls bukan target V1. |
 
 ## E. Website Publik
 
 | Area | Status | Ringkasan |
 |---|---|---|
-| PUB-001 s.d. PUB-012 | DONE | Struktur publik, brand, katalog, Payment Bot product page, pricing, rental/source presentation, demo, docs, FAQ, legal, dan responsive QA sudah ada. |
+| PUB-001 s.d. PUB-012 | DONE | Struktur publik, brand, katalog, pricing, rental/source presentation, demo, docs, FAQ, legal, dan responsive QA sudah ada. |
 
 ## F. Commerce & Customer Portal
 
 | Area | Status | Ringkasan |
 |---|---|---|
 | COM-001 s.d. COM-007 | DONE | Customer domain, product/plan/capability/offer, order, dan payment abstraction selesai. |
-| COM-008 s.d. COM-010 | PLAN | Payment gateway, verified webhook, dan public checkout belum ditutup dengan real provider E2E. |
-| COM-011 | DONE | Source purchase/delivery entitlement foundation selesai sesuai scope lokal. |
-| COM-012 | DONE | Rental subscription/entitlement foundation selesai sesuai scope lokal. |
+| COM-008 s.d. COM-010 | PARKIR | Payment gateway, provider webhook acceptance, dan real provider checkout/E2E diparkir oleh OWNER. |
+| COM-011 | DONE | Source purchase/delivery entitlement foundation selesai sesuai scope. |
+| COM-012 | DONE | Rental subscription/entitlement foundation selesai sesuai scope. |
 | COM-013 | DONE | Customer Telegram login request tersedia. |
-| COM-014 | DONE | Customer session contract tersedia; production rollout bukan bagian status ini. |
-| COM-015 s.d. COM-020 | PLAN | Dashboard customer, history, download, rental view final, support, dan refund/cancel/expire masih perlu diselesaikan. |
+| COM-014 | DONE | Customer session contract tersedia. |
+| COM-015 | DONE | `/app` menjadi dashboard customer dengan identitas aman, ringkasan, riwayat terbaru, dan empty state. |
+| COM-016 | DONE | Order/payment history list-detail customer selesai dengan ownership backend dan tampilan customer-safe. |
+| COM-017 s.d. COM-020 | PLAN | Purchase/download final, rental view final, customer support, dan refund/cancel/expire masih belum selesai. |
 
 ## G. Rental
 
 | Area | Status | Ringkasan |
 |---|---|---|
 | RENT-001, RENT-002, RENT-002A | DONE | BotDefinition/release metadata, BotInstance, dan link entitlement→instance sudah ada. |
-| RENT-003 s.d. RENT-010 | PARKIR | Version tracking lanjutan, provisioning, token intake, config customer, runtime control, expiry, health integration, dan produk rental pertama ditunda owner. |
+| RENT-003 s.d. RENT-010 | PARKIR | Version tracking, provisioning, token intake, config customer, runtime control, expiry, health integration, dan produk rental pertama diparkir. |
 
 ## H. Source Code Sales
 
 | Area | Status | Ringkasan |
 |---|---|---|
 | Commerce entitlement foundation | DONE | Hak purchase/delivery dasar sudah ada melalui COM-011. |
-| SRC-001 s.d. SRC-008 | PARKIR | Sanitized artifact, release metadata, license, controlled download, re-download, support/update entitlement, dan checksum ditunda owner. |
+| SRC-001 s.d. SRC-008 | PARKIR | Sanitized artifact, release metadata, license, controlled download, re-download, support/update entitlement, dan checksum diparkir. |
 
 ## I. Media dan Menfess
 
 | Area | Status | Ringkasan |
 |---|---|---|
-| MEDIA repo/product readiness | PLAN | Dikerjakan di repo MEDIA, bukan task WEB ini. |
-| MEDIA-013 / MEDIA → WEB | PARKIR | Integrasi Web menunggu Media siap dan owner membukanya. |
-| MENFESS repo/product readiness | PLAN | Dikerjakan di repo MENFESS, bukan task WEB ini. |
+| MEDIA repo/product readiness | PLAN | Status sumber MEDIA dibaca dari repo MEDIA; bukan task WEB otomatis. |
+| MEDIA → WEB | PARKIR | Integrasi Web menunggu Media siap dan owner membukanya. |
+| MENFESS repo/product readiness | PLAN | Status sumber MENFESS dibaca dari repo MENFESS; bukan task WEB otomatis. |
 | MENFESS → WEB | PARKIR | Integrasi Web menunggu Menfess siap dan owner membukanya. |
 
 ---
 
 # 3. Prioritas yang Terlihat Saat Ini
 
-Urutan ini hanya ringkasan portfolio, bukan izin otomatis untuk memulai task baru:
+Ini hanya ringkasan portfolio, bukan izin otomatis membuat task baru:
 
-1. Tutup Payment Gateway Commerce saat blocker provider sudah jelas.
-2. Selesaikan Customer Portal.
-3. Selesaikan off-server backup/ops yang masih kurang.
-4. Rental / Source tetap PARKIR sampai owner membuka salah satunya.
+1. Customer Portal yang masih tersisa: COM-017 s.d. COM-020.
+2. Off-server backup/ops: OPS-005.
+3. Payment Gateway tetap PARKIR sampai OWNER membukanya kembali.
+4. Rental / Source tetap PARKIR sampai OWNER membuka salah satunya.
 5. MEDIA/MENFESS integration tetap PARKIR sampai repo bot terkait siap.
-
-Task baru tetap harus berasal dari instruksi owner atau task aktif yang sudah disetujui.
 
 ---
 
