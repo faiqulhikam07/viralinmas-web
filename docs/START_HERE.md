@@ -22,6 +22,8 @@ Git workflow solo-owner **tanpa PR** kecuali OWNER meminta/GitHub memaksa. Branc
 
 ## VPS
 
+Default runtime target is **STAGING**. Production is touched only when OWNER explicitly says production. Use WEB's isolated staging runtime/data and only OWNER-provided staging resources; never substitute production or sibling-repo resources.
+
 Agent tidak mengoperasikan VPS. GPT Chat menyiapkan command block sesuai VPS rules/state; OWNER menjalankan dan mengirim output kembali. Production tetap perlu izin eksplisit.
 
 Jika Notion ↔ GitHub konflik: **TASK CONFLICT — OWNER DECISION REQUIRED**.
