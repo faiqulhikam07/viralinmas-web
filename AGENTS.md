@@ -12,11 +12,22 @@ Saat informasi konflik, urutan kebenaran:
 1. Keputusan owner terbaru yang eksplisit.
 2. Repo, branch, dan Git state aktual.
 3. Source dan automated tests untuk fakta implementasi.
-4. `docs/CURRENT_TASK.md` — current checkpoint repo ini.
+4. `docs/CURRENT_TASK.md` — persistent current checkpoint repo ini + mapped Notion Task ID bila ada.
 5. Canonical PRD, Checklist, Architecture, dan Decisions.
 6. Dokumen historis hanya evidence; bukan policy aktif.
 
 Tanpa evidence: tulis `UNVERIFIED` / `TODO: NEED TO VERIFY`. Jangan menebak.
+
+## Task sync — Notion ↔ GitHub
+
+- OWNER adalah satu-satunya pihak yang membuat/mengubah task.
+- Notion `Tugas` adalah owner-facing task inbox/dashboard; pertahankan stable Task ID `VIR-...` saat task yang sama dimirror ke GitHub.
+- WEB tetap memakai `docs/CURRENT_TASK.md` sebagai canonical task/status file; **jangan hapus file ini ketika tidak ada active task**. Tulis `TASK: None active` / `NO ACTIVE TASK` sesuai format repo.
+- Notion `Belum dimulai` / `Berikutnya` adalah planning only dan tidak mengaktifkan implementasi.
+- Notion `Sedang berlangsung` atau instruksi OWNER terbaru yang eksplisit dapat mengaktifkan task setelah dibandingkan dengan current repo state.
+- Evidence GitHub yang jelas dapat memperbarui Task ID Notion yang sama.
+- Jika Notion ↔ GitHub berbeda secara material, laporkan **TASK CONFLICT — OWNER DECISION REQUIRED**; jangan last-write-wins.
+- Jangan buat task baru dari PRD, Checklist, TODO, audit/history, atau observasi agent.
 
 ## Hard safety rules
 
@@ -112,7 +123,7 @@ Read-only:
 git status --short; git branch --show-current; git log -1 --oneline; git remote -v
 ```
 
-Lalu baca AGENTS, CURRENT_TASK, docs yang relevan, dan source/test dalam scope.
+Lalu baca AGENTS, CURRENT_TASK, task Notion repo target bila relevan, docs yang relevan, dan source/test dalam scope.
 
 ## Validation baseline
 
@@ -123,13 +134,23 @@ agar perilaku salah lolos.
 
 ## Documentation ownership
 
-- Active task: `docs/CURRENT_TASK.md` (satu-satunya).
+- Canonical task/status: `docs/CURRENT_TASK.md` — persistent; jangan dihapus ketika idle.
 - Portfolio: Master Checklist; product: Master PRD.
 - Stable/merged milestone: root CHANGELOG.
 - Decisions: `docs/project/DECISIONS.md`.
 - Owner command/tutorial: `docs/tools-owner/START_HERE.md`.
 - README = peta singkat, bukan status log.
 - Dokumen historis/audit bukan policy aktif.
+
+## Staging handoff — owner operated
+
+OWNER menjalankan command VPS sendiri kecuali ada izin eksplisit yang berbeda.
+
+- Setelah implementation task merged/tested dan siap staging, executor wajib memberi **satu blok command `bash`** yang copy-paste-safe untuk OWNER jalankan.
+- Executor/AI tidak login atau memutasi VPS tanpa izin OWNER eksplisit.
+- Staging WEB harus checkout/environment/process terisolasi di luar `/root/viralinmas/`.
+- `/root/viralinmas/viralinmas-web` adalah protected production path, bukan staging.
+- WEB staging path/service saat ini **STAGING PATH UNVERIFIED**. Jangan menebak; lakukan preflight/provisioning aman dulu saat OWNER memulai staging.
 
 ## Production
 
