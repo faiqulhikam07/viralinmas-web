@@ -9,6 +9,7 @@ import {
   getCustomerPayment,
   CustomerMe,
   CustomerPayment,
+  providerLabel,
   rupiah,
   formatDate,
   statusLabel,
@@ -123,7 +124,7 @@ export default function CustomerPaymentDetailPage({
       <section className="card dashboardSection">
         <div className="panelHeading">
           <div>
-            <p className="eyebrow">PAYMENT {payment.payment_reference}</p>
+            <p className="eyebrow">PEMBAYARAN {payment.payment_reference}</p>
             <h2>
               {statusLabel(payment.status)} · {rupiah(payment.amount)}
             </h2>
@@ -131,19 +132,26 @@ export default function CustomerPaymentDetailPage({
         </div>
         <div className="moduleList">
           <div className="moduleRow">
-            <span>Reference</span>
+            <span>Nomor Pembayaran</span>
             <strong>{payment.payment_reference}</strong>
           </div>
           <div className="moduleRow">
-            <span>Order</span>
-            <strong>{payment.order_reference}</strong>
+            <span>Pesanan</span>
+            <strong>
+              <Link
+                href={`/app/orders/${encodeURIComponent(payment.order_reference)}`}
+                className="panelLink"
+              >
+                {payment.order_reference}
+              </Link>
+            </strong>
           </div>
           <div className="moduleRow">
-            <span>Provider</span>
-            <strong>{payment.provider_code}</strong>
+            <span>Penyedia Pembayaran</span>
+            <strong>{providerLabel(payment.provider_code)}</strong>
           </div>
           <div className="moduleRow">
-            <span>Nominal ({payment.currency})</span>
+            <span>Nominal</span>
             <strong>{rupiah(payment.amount)}</strong>
           </div>
           <div className="moduleRow">
@@ -155,21 +163,27 @@ export default function CustomerPaymentDetailPage({
             </strong>
           </div>
           <div className="moduleRow">
-            <span>Kedaluwarsa</span>
-            <strong>{formatDate(payment.expires_at)}</strong>
-          </div>
-          <div className="moduleRow">
-            <span>Dibayar</span>
-            <strong>{formatDate(payment.paid_at)}</strong>
-          </div>
-          <div className="moduleRow">
-            <span>Dibatalkan</span>
-            <strong>{formatDate(payment.cancelled_at)}</strong>
-          </div>
-          <div className="moduleRow">
             <span>Dibuat</span>
             <strong>{formatDate(payment.created_at)}</strong>
           </div>
+          {payment.expires_at && (
+            <div className="moduleRow">
+              <span>Kedaluwarsa</span>
+              <strong>{formatDate(payment.expires_at)}</strong>
+            </div>
+          )}
+          {payment.paid_at && (
+            <div className="moduleRow">
+              <span>Dibayar</span>
+              <strong>{formatDate(payment.paid_at)}</strong>
+            </div>
+          )}
+          {payment.cancelled_at && (
+            <div className="moduleRow">
+              <span>Dibatalkan</span>
+              <strong>{formatDate(payment.cancelled_at)}</strong>
+            </div>
+          )}
           <div className="moduleRow">
             <span>Diperbarui</span>
             <strong>{formatDate(payment.updated_at)}</strong>
@@ -177,9 +191,17 @@ export default function CustomerPaymentDetailPage({
         </div>
       </section>
 
-      <Link href="/app/payments" className="secondaryButton">
-        Kembali ke Pembayaran
-      </Link>
+      <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
+        <Link href="/app/payments" className="secondaryButton">
+          Kembali ke Pembayaran
+        </Link>
+        <Link
+          href={`/app/orders/${encodeURIComponent(payment.order_reference)}`}
+          className="secondaryButton"
+        >
+          Lihat Pesanan
+        </Link>
+      </div>
     </CustomerAppShell>
   );
 }
