@@ -1,143 +1,81 @@
-# CURRENT TASK
+# CURRENT TASK — WEB
 
-DOMAIN: WEB — AUTH / SECURITY
-STATUS: AUTH-003 s.d. AUTH-011 DONE (CODE + AUTOMATED VERIFICATION) — FINAL AUTH CLOSED
-TASK: None active. Temporary `docs/TASK.md` removed at the final Auth branch.
-Updated: 2026-10-04
-Branch: `final/auth-closeout`
-Base main checkpoint: `e730941`
+## Status Owner
 
-## OWNER DECISIONS
+`PLAN`
 
-- Web payment gateway = **PARKED**.
-- Rental payment flow = **PARKED**.
-- Source Sale payment flow = **PARKED**.
-- Rental R03 remains **PARKED** on `wip/rental-r03-checkpoint`.
-- Existing Rental/Source foundation stays preserved.
-- Auth/Security Web code and automated verification is **COMPLETE**; manual owner
-  verification list is handed over once, at this checkpoint.
-- Every task uses a non-main branch first.
-- Standing authorization 2026-10-03: after automated gates PASS, Auth/Security task
-  branches may be fast-forward merged to `main` without per-branch owner approval.
-  This authorization lapses for other domains.
-- PR is not required.
-- Production deploy/migration, VPS mutation, live provider action, tag/release,
-  force-push/history rewrite, and destructive actions still require explicit owner
-  authorization.
+## Task Aktif
 
-## PASSWORD / CREDENTIAL RULES
+**Rapikan dokumentasi WEB agar mudah dibaca OWNER.**
 
-- Inspect/reuse/provision safe DEV/test resources without repeatedly asking owner for routine credentials.
-- Never commit or print secret values; never use production credentials for DEV.
-- OWNER password is secret and is never stored in source/docs/audit/output.
-- Covered sensitive actions require fresh backend OWNER-password verification; an authenticated session alone is insufficient.
-- Anti-target-probing flows verify re-auth before target lookup.
-- No bypass/default/hardcoded password.
+Tujuan task ini:
 
-## FINAL AUTH STATUS (AUDITED AGAINST MERGED EVIDENCE)
+- OWNER cukup membaca sedikit dokumen utama;
+- status OWNER hanya `DONE`, `PLAN`, `PARKIR`;
+- Master Checklist menjadi ringkasan project, bukan log teknis;
+- Master PRD berisi seluruh task + detail apa yang sudah dibangun;
+- Current Task hanya berisi task aktif sekarang;
+- detail test/commit/history tetap disimpan di Git, CHANGELOG, test, atau audit docs;
+- Notion belum dipindai/diubah pada task ini.
 
-| Item | Status | Evidence |
-|---|---|---|
-| AUTH-001 DEV owner credential | DONE | `.env.example` + `scripts/seed_dev_owner.py`, no secret in repo |
-| AUTH-002 DEV seed refuses production | DONE | safety baseline |
-| AUTH-003 Production OWNER verified email + password | DONE (code + automated verification) | `login_admin` enforces verified-email OWNER login when `AUTH_OWNER_EMAIL_LOGIN_ENFORCED=true`; `tests/test_admin_owner_email_auth.py::test_owner_email_login_enforcement_is_fail_closed_after_rollout_flag` |
-| AUTH-004 OWNER email verification | DONE | single-use hashed token + audit in `admin_identity_service.request_owner_email_verification` / `verify_owner_email`; `POST /auth/owner-email/request-verification`, `POST /auth/owner-email/verify` |
-| AUTH-005 ADMIN pending/invitation state | DONE | `admin_users.admin_status` PENDING/INVITED/ACTIVE (migration `6f708192a3b4`); invite creates inactive PENDING ADMIN with zero grants |
-| AUTH-006 OWNER approval ADMIN | DONE | `invite_admin` -> owner e-mail approval link -> `approve_admin_invitation` (PENDING -> INVITED); OWNER-only + fresh re-auth + audited |
-| AUTH-007 ADMIN verify email + set password | DONE | `activate_invited_admin` (INVITED -> ACTIVE, email verified, baseline grants); invitation token cannot be reused as a reset token |
-| AUTH-008 granular ADMIN permissions | DONE | `admin_permissions` exact grants, OWNER bypass, central fail-closed mapping for legacy ADMIN read routes, effective permissions on login and `/auth/me`, immediate revoke |
-| AUTH-009 login rate limiting | DONE | DB-backed `admin_login_attempts`, 5 failures / 5 min per normalized IP+identifier, advisory-lock serialization, generic response, success resets |
-| AUTH-010 sensitive-action fresh re-auth | DONE | shared guard `require_fresh_owner_password()` on **61** high-risk control-plane mutations, verified before target lookup, generic 403, `reauth:*` throttle, password never persisted/logged/audited and never reaches a domain service |
-| AUTH-011 customer Telegram passwordless identity | DONE | opaque hashed challenge, server-verified HMAC proof, replay store, single-use exchange, server-authoritative binding, HttpOnly/SameSite/Secure session, unauthenticated budgets |
+## Branch
 
-Provider-neutral password reset (part of the AUTH-003/004 contract) is implemented,
-tested, and audited: request is non-enumerating, token is single-use, completion
-revokes every active session of that admin.
+`docs/owner-readable-project-docs`
 
-### AUTH-010 coverage boundary (locked)
+Base saat branch dibuat:
 
-- **61** guarded endpoints, all listed in `backend/tests/test_sensitive_reauth_coverage.py::COVERED_MUTATIONS`.
-- That matrix is now **verified against the running app**: `test_covered_matrix_matches_every_guarded_route`
-  walks the real router tree, finds every handler that calls the shared guard, and
-  fails if the two sets diverge in either direction or if the count changes. A guarded
-  endpoint can no longer be added without a matching automated contract case.
-- Every covered endpoint that has a Web UI surface now prompts `Password OWNER saat ini`,
-  disables the action while the field is empty, and clears the field after each attempt
-  (success or failure). Covered UI surfaces: 25 admin pages.
-- `operations` write API stays OWNER-only + audited and is an intentional
-  non-candidate: the same service layer backs non-interactive automation
-  (`scripts/run_operations_checks.py`, Monitor Bot `/ack`). Provider webhooks, customer
-  portal auth flows, and self-service logout/session revoke are also intentional
-  non-candidates.
+`main @ e6714008ccf2dc43a06b541ecb1b9b67fccdc726`
 
-### AUTH-010 gap closed in this final slice
+## Yang Sudah Dikerjakan di Branch Ini
 
-Two real defects were found and fixed:
+- Membuat `docs/OWNER_GUIDE.md` sebagai peta dokumen untuk OWNER.
+- Menyederhanakan `VIRALINMAS_MASTER_CHECKLIST.md` menjadi dashboard status `DONE / PLAN / PARKIR`.
+- Menulis ulang `VIRALINMAS_MASTER_PRD.md` dalam Bahasa Indonesia yang lebih mudah dibaca.
+- Memindahkan detail task/hasil implementasi ke PRD agar Checklist tidak penuh log teknis.
+- Menyederhanakan `CURRENT_TASK.md` menjadi hanya task aktif.
 
-1. **Covered payment admin surfaces could not be used.** The backend has required
-   `owner_password` since WEB-AUTH-02/09, but the Web UI for payment talents, promos,
-   channels, packages, VS config, broadcast templates, and support tickets never sent
-   it, so those forms failed closed with `422`/`403`. The frontend API client and all
-   caller pages now send the proof, prompt for it, disable the action while empty, and
-   clear it afterwards. `createPaymentTalent` was also still missing the field.
-2. **`POST /payment/talents` (create) was guarded but had no automated contract case.**
-   Added to `COVERED_MUTATIONS`; the matrix-sync test above would have caught it.
+## Yang Belum
 
-## FINAL CHECKPOINT EVIDENCE
+- Review OWNER di GitHub.
+- Koreksi wording/status jika OWNER menemukan bagian yang kurang tepat.
+- Update aturan agent (`AGENTS.md`) bila OWNER menyetujui format baru, supaya agent tidak mengembalikan status lama seperti `DONE LOCAL / PROSES / PLANNING` ke dokumen owner.
+- Keputusan merge ke `main` setelah review OWNER.
 
-Environment: local PostgreSQL 18.6 on loopback 5432, disposable DEV/test database
-`viralinmas_test` with CI-parity role, reused (not re-created). Production untouched.
+## Catatan Task Lain
 
-- Targeted Auth suites: **261 passed**.
-- Full backend: **1907 passed / 25 skipped / 0 failed** (CI parity:
-  `APP_ENV=test`, `DATABASE_URL` pointing at the disposable database, no opt-in flags).
-- AUTH-011 PostgreSQL concurrency module (opt-in): **4 passed** — concurrent exchange
-  yields exactly one session, one canonical event row, one identity binding, and one
-  admitted caller per budget unit.
-- `alembic current`: `7a8b9c0d1e2f (head)`.
-- `alembic check`: **No new upgrade operations detected.**
-- Migration proof for the new revision: fresh empty-database upgrade `base -> head`
-  PASS, `downgrade 6f708192a3b4` recreates the constraint PASS, re-`upgrade head` PASS,
-  and `token_hash` uniqueness is still enforced after the constraint is dropped
-  (duplicate insert rejected by `ix_admin_auth_tokens_token_hash`).
-- Frontend `tsc --noEmit`: PASS. `npm run lint`: PASS. `npm run build`: PASS (53 routes).
-- Deployment configuration: shell syntax + executability + pm2 config validation PASS;
-  deployment contract tests PASS. The POSIX `chmod 600` env-permission assertions cannot
-  be executed on Windows/MSYS and remain covered by CI on `ubuntu-latest`.
+Payment Gateway Commerce tetap `PLAN` dan tidak disentuh oleh task docs ini.
 
-## Known non-Auth finding (not fixed, out of scope)
+Branch gateway yang masih dipertahankan:
 
-`alembic downgrade base` leaves four PostgreSQL ENUM types behind
-(`payment_channel_purpose`, `telegram_channel_access_type`, `payment_channel_status`,
-`broadcast_media_type`) because their downgrade functions do not drop them, so a
-`downgrade base` -> `upgrade head` cycle fails on `CREATE TYPE ... already exists`.
-This is pre-existing, unrelated to Auth, and only affects full rollback to the very
-first revision. Recorded in the Master Checklist as a Payment/ops follow-up.
+`feat/commerce-klikqris-mypg`
 
-## MANUAL OWNER VERIFICATION HANDED OVER AT THIS CHECKPOINT
+State owner-level:
 
-Only three items cannot be proven by the repository's automated/offline tooling:
+- code/automated PostgreSQL validation sudah kuat;
+- real KlikQRIS MY PG sandbox E2E belum selesai;
+- menunggu kejelasan provider/credential/callback environment;
+- belum merge ke `main`.
 
-1. **Real auth e-mail delivery.** Verification, invitation, and password-reset mails were
-   exercised through a fake provider inside the test suite only. A real mailbox delivery
-   in an operator environment is still unverified. No live provider action was performed.
-2. **Production rollout of verified-email OWNER login.** `AUTH_OWNER_EMAIL_LOGIN_ENFORCED`
-   is a deliberate operator flag, default `false`, so an existing production OWNER can
-   attach and verify an email before enforcement is switched on. Turning it on and logging
-   in with the verified email requires the production environment, which stays untouched.
-3. **Browser confirmation of the OWNER-password prompts** on the payment admin surfaces
-   converted in this slice — broadcast templates, channels, package management, promos,
-   talents, and VS config. The repository has no frontend test runner, so these pages are
-   only covered by `tsc`, ESLint, and the production build.
+Rental, Source continuation, MEDIA→WEB, MENFESS→WEB, production deploy/migration tetap `PARKIR` sampai owner membuka kembali scope terkait.
 
-## OTHER PROJECT STATE
+## Batas Task
 
-- Web ↔ Payment local integration: DONE / HOLD.
-- Payment Web control + UI01–UI05: DONE LOCAL / HOLD.
-- Customer Portal: PROSES; payment-dependent continuation remains PARKED.
-- Monitoring baseline: DONE LOCAL.
-- Backup foundation + restore drill exists; real off-server/cloud provider continuation incomplete.
-- Rental R02 identity link: DONE LOCAL; continuation PARKED.
-- Source entitlement foundation: DONE LOCAL; continuation PARKED.
-- MEDIA → WEB and MENFESS → WEB integration: PARKED until bot domains are ready.
-- Production deploy/migration: PARKED unless owner explicitly authorizes it.
+Task ini hanya dokumentasi repository WEB.
+
+Tidak menyentuh:
+
+- source feature/backend/frontend;
+- PAYMENT repo;
+- MEDIA repo;
+- MENFESS repo;
+- POSTX repo;
+- Notion;
+- VPS/production;
+- database production;
+- provider/payment live.
+
+## Next Action
+
+**OWNER review branch ini langsung di GitHub.**
+
+Jika ada bagian salah atau tidak cocok, revisi dilakukan di branch yang sama. `main` tetap seperti sebelum perubahan sampai OWNER menyetujui merge.
