@@ -2,80 +2,94 @@
 
 ## Status Owner
 
-`PLAN`
+`DONE`
 
 ## Task Aktif
 
-**Rapikan dokumentasi WEB agar mudah dibaca OWNER.**
+**NO ACTIVE TASK.**
 
-Tujuan task ini:
+Task terakhir yang diselesaikan:
 
-- OWNER cukup membaca sedikit dokumen utama;
-- status OWNER hanya `DONE`, `PLAN`, `PARKIR`;
-- Master Checklist menjadi ringkasan project, bukan log teknis;
-- Master PRD berisi seluruh task + detail apa yang sudah dibangun;
-- Current Task hanya berisi task aktif sekarang;
-- detail test/commit/history tetap disimpan di Git, CHANGELOG, test, atau audit docs;
-- Notion belum dipindai/diubah pada task ini.
+**Customer Portal — Phase 1: COM-015 Dashboard + COM-016 Order/Payment History**
 
-## Branch
+## Hasil
 
-`docs/owner-readable-project-docs`
+- `/app` sudah menjadi dashboard customer yang menampilkan identitas Telegram yang aman, ringkasan order/payment, ringkasan source/rental bila endpoint existing tersedia, recent orders/payments, navigasi, dan empty state.
+- `/app/orders` dan detail order sudah dibuat lebih customer-friendly dalam Bahasa Indonesia.
+- Detail order menggunakan snapshot order historis yang sudah tersimpan, bukan harga katalog terbaru.
+- `/app/payments` dan detail payment sudah dibuat lebih customer-friendly dengan label provider/status yang manusiawi.
+- Navigasi order ↔ payment tersedia.
+- Tidak ada payment mutation, retry provider, gateway selector, manual mark-paid, atau perubahan schema pada task ini.
+- Backend existing tetap menjadi authority untuk ownership. Test suite existing mencakup customer-owned read dan penolakan cross-customer.
 
-Base saat branch dibuat:
+## Validation
 
-`main @ e6714008ccf2dc43a06b541ecb1b9b67fccdc726`
+GitHub Actions untuk implementation commit `58959cebbb013e6fb55576fcdc89600cf45ed917`:
 
-## Yang Sudah Dikerjakan di Branch Ini
+- Backend full suite: **1907 passed / 25 skipped / 0 failed**.
+- PostgreSQL CI: migration `upgrade head` PASS.
+- `alembic current`: `7a8b9c0d1e2f (head)`.
+- `alembic check`: **No new upgrade operations detected.**
+- Frontend lint: PASS.
+- Frontend production build: PASS.
+- Deployment configuration checks: PASS.
+- Browser QA: **NOT RUN**; repo frontend tidak memiliki browser-test runner pada task ini.
+- `git diff --check`: **NOT RUN** oleh executor ini; jangan mengklaim PASS.
 
-- Membuat `docs/OWNER_GUIDE.md` sebagai peta dokumen untuk OWNER.
-- Menyederhanakan `VIRALINMAS_MASTER_CHECKLIST.md` menjadi dashboard status `DONE / PLAN / PARKIR`.
-- Menulis ulang `VIRALINMAS_MASTER_PRD.md` dalam Bahasa Indonesia yang lebih mudah dibaca.
-- Memindahkan detail task/hasil implementasi ke PRD agar Checklist tidak penuh log teknis.
-- Menyederhanakan `CURRENT_TASK.md` menjadi hanya task aktif.
+## Keputusan OWNER — Payment Gateway
 
-## Yang Belum
+Semua Payment Gateway **PARKIR** sampai OWNER membuka kembali scope tersebut.
 
-- Review OWNER di GitHub.
-- Koreksi wording/status jika OWNER menemukan bagian yang kurang tepat.
-- Update aturan agent (`AGENTS.md`) bila OWNER menyetujui format baru, supaya agent tidak mengembalikan status lama seperti `DONE LOCAL / PROSES / PLANNING` ke dokumen owner.
-- Keputusan merge ke `main` setelah review OWNER.
+Termasuk:
 
-## Catatan Task Lain
+- COM-008 Payment Gateway Adapter;
+- COM-009 provider webhook acceptance;
+- COM-010 real-provider checkout/E2E;
+- KlikQRIS;
+- DOKU;
+- credential provider;
+- real provider SUCCESS/webhook/PAID acceptance.
 
-Payment Gateway Commerce tetap `PLAN` dan tidak disentuh oleh task docs ini.
+Existing code, branch, dan evidence gateway tetap dipertahankan; jangan dihapus atau dilanjutkan otomatis.
 
-Branch gateway yang masih dipertahankan:
+## Portfolio yang Masih Ada
 
-`feat/commerce-klikqris-mypg`
+Ini bukan task aktif otomatis:
 
-State owner-level:
+- Customer Portal COM-017 s.d. COM-020 — `PLAN`.
+- OPS-005 off-server/cloud backup — `PLAN`.
+- Payment Gateway COM-008 s.d. COM-010 — `PARKIR`.
+- Rental continuation — `PARKIR`.
+- Source Code Sales continuation — `PARKIR`.
+- MEDIA → WEB — `PARKIR`.
+- MENFESS → WEB — `PARKIR`.
+- Production deploy/migration — `PARKIR`.
 
-- code/automated PostgreSQL validation sudah kuat;
-- real KlikQRIS MY PG sandbox E2E belum selesai;
-- menunggu kejelasan provider/credential/callback environment;
-- belum merge ke `main`.
+## Git
 
-Rental, Source continuation, MEDIA→WEB, MENFESS→WEB, production deploy/migration tetap `PARKIR` sampai owner membuka kembali scope terkait.
+Task branch:
 
-## Batas Task
+`feat/customer-portal-dashboard-history`
 
-Task ini hanya dokumentasi repository WEB.
+Implementation commit:
+
+`58959cebbb013e6fb55576fcdc89600cf45ed917`
+
+## Batas
+
+Task ini hanya repository WEB.
 
 Tidak menyentuh:
 
-- source feature/backend/frontend;
 - PAYMENT repo;
 - MEDIA repo;
 - MENFESS repo;
 - POSTX repo;
 - Notion;
 - VPS/production;
-- database production;
-- provider/payment live.
+- production database;
+- live Telegram/payment/provider.
 
 ## Next Action
 
-**OWNER review branch ini langsung di GitHub.**
-
-Jika ada bagian salah atau tidak cocok, revisi dilakukan di branch yang sama. `main` tetap seperti sebelum perubahan sampai OWNER menyetujui merge.
+Tunggu instruksi OWNER berikutnya. Jangan membuat task baru hanya dari PRD/checklist/roadmap.

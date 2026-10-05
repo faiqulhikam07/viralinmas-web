@@ -287,6 +287,16 @@ export function statusLabel(status: string): string {
   return map[status] ?? status;
 }
 
+export function providerLabel(providerCode: string): string {
+  const normalized = providerCode.trim().toUpperCase();
+  const map: Record<string, string> = {
+    UNASSIGNED: "Belum ditentukan",
+    DOKU_CHECKOUT_SANDBOX: "DOKU (Sandbox)",
+    KLIKQRIS_MYPG_SANDBOX: "KlikQRIS MY PG (Sandbox)",
+  };
+  return map[normalized] ?? providerCode.replaceAll("_", " ");
+}
+
 export function statusPillClass(status: string): string {
   const paid = ["PAID", "COMPLETED", "APPROVED"];
   const pending = [

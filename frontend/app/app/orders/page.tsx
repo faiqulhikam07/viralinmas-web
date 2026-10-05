@@ -1,14 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { CustomerAppShell } from "@/components/customer-app-shell";
 import {
   getCustomerMe,
   listCustomerOrders,
+  listCustomerPayments,
   CustomerMe,
   CustomerOrder,
+  CustomerPayment,
   rupiah,
   formatDate,
   statusLabel,
@@ -55,6 +57,7 @@ function LoadFailure({ message }: { message: string }) {
 export default function CustomerOrdersPage() {
   const [user, setUser] = useState<CustomerMe | null>(null);
   const [orders, setOrders] = useState<CustomerOrder[]>([]);
+  const [payments, setPayments] = useState<CustomerPayment[]>([]);
   const [loading, setLoading] = useState(true);
   const [authError, setAuthError] = useState(false);
   const [error, setError] = useState("");
@@ -67,8 +70,14 @@ export default function CustomerOrdersPage() {
         const me = await getCustomerMe();
         if (cancelled) return;
         setUser(me.data);
-        const response = await listCustomerOrders();
-        if (!cancelled) setOrders(response.data);
+        const [ordersResponse, paymentsResponse] = await Promise.all([
+          listCustomerOrders(),
+          listCustomerPayments(),
+        ]);
+        if (!cancelled) {
+          setOrders(ordersResponse.data);
+          setPayments(paymentsResponse.data);
+        }
       } catch (e) {
         if (!cancelled) {
           const err = e as { status?: number };
@@ -87,6 +96,16 @@ export default function CustomerOrdersPage() {
     return () => { cancelled = true; };
   }, []);
 
+  const latestPaymentByOrder = useMemo(() => {
+    const result = new Map<string, CustomerPayment>();
+    for (const payment of payments) {
+      if (!result.has(payment.order_reference)) {
+        result.set(payment.order_reference, payment);
+      }
+    }
+    return result;
+  }, [payments]);
+
   if (loading) return <LoadingPage />;
   if (authError) return <AuthRequired />;
   if (!user) return <LoadFailure message={error || "Pesanan tidak dapat dimuat."} />;
@@ -101,54 +120,50 @@ export default function CustomerOrdersPage() {
   return (
     <CustomerAppShell user={user}>
       <div className="pageIntro">
-        <p className="subtitle">Daftar pesanan Anda</p>
+        <p className="subtitle">
+          Riwayat pesanan Anda. Nominal yang ditampilkan adalah nilai saat pesanan dibuat.
+        </p>
       </div>
 
       <section className="card dashboardSection">
-        <div className="tableToolbar">
-          <h2>Pesanan ({orders.length})</h2>
+        <div className="panelHeading">
+          <div>
+            <p className="eyebrow">RIWAYAT PESANAN</p>
+            <h2>{orders.length} pesanan</h2>
+          </div>
         </div>
-        <div className="dataTableWrap">
-          {orders.length === 0 ? (
-            <div className="tableEmpty">Belum ada pesanan.</div>
-          ) : (
-            <table className="dataTable">
-              <thead>
-                <tr>
-                  <th>Reference</th>
-                  <th>Status</th>
-                  <th>Total</th>
-                  <th>Dibuat</th>
-                  <th>Aksi</th>
-                </tr>
-              </thead>
-              <tbody>
-                {orders.map((order) => (
-                  <tr key={order.order_reference}>
-                    <td>
-                      <strong>{order.order_reference}</strong>
-                    </td>
-                    <td>
+
+        {orders.length === 0 ? (
+          <div className="emptyState">Belum ada pesanan.</div>
+        ) : (
+          <div className="moduleList">
+            {orders.map((order) => {
+              const payment = latestPaymentByOrder.get(order.order_reference);
+              return (
+                <div className="moduleRow" key={order.order_reference}>
+                  <div>
+                    <strong>{order.order_reference}</strong>
+                    <span>
                       <span className={`pill ${statusPillClass(order.status)}`}>
                         {statusLabel(order.status)}
-                      </span>
-                    </td>
-                    <td>{rupiah(order.total_amount)}</td>
-                    <td>{formatDate(order.created_at)}</td>
-                    <td>
-                      <Link
-                        href={`/app/orders/${encodeURIComponent(order.order_reference)}`}
-                        className="secondaryButton smallButton"
-                      >
-                        Detail
-                      </Link>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </div>
+                      </span>{" "}
+                      {rupiah(order.total_amount)} · {formatDate(order.created_at)}
+                    </span>
+                    <span>
+                      Pembayaran: {payment ? statusLabel(payment.status) : "Belum ada pembayaran"}
+                    </span>
+                  </div>
+                  <Link
+                    href={`/app/orders/${encodeURIComponent(order.order_reference)}`}
+                    className="secondaryButton smallButton"
+                  >
+                    Lihat Detail
+                  </Link>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </section>
     </CustomerAppShell>
   );

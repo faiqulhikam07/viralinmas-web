@@ -7,8 +7,11 @@ import { CustomerAppShell } from "@/components/customer-app-shell";
 import {
   getCustomerMe,
   getCustomerOrder,
+  listCustomerPayments,
   CustomerMe,
   CustomerOrder,
+  CustomerPayment,
+  providerLabel,
   rupiah,
   formatDate,
   statusLabel,
@@ -60,6 +63,7 @@ export default function CustomerOrderDetailPage({
   const { orderReference } = use(params);
   const [user, setUser] = useState<CustomerMe | null>(null);
   const [order, setOrder] = useState<CustomerOrder | null>(null);
+  const [payments, setPayments] = useState<CustomerPayment[]>([]);
   const [loading, setLoading] = useState(true);
   const [authError, setAuthError] = useState(false);
   const [notFound, setNotFound] = useState(false);
@@ -73,8 +77,14 @@ export default function CustomerOrderDetailPage({
         const me = await getCustomerMe();
         if (cancelled) return;
         setUser(me.data);
-        const response = await getCustomerOrder(orderReference);
-        if (!cancelled) setOrder(response.data);
+        const [orderResponse, paymentsResponse] = await Promise.all([
+          getCustomerOrder(orderReference),
+          listCustomerPayments({ order_reference: orderReference }),
+        ]);
+        if (!cancelled) {
+          setOrder(orderResponse.data);
+          setPayments(paymentsResponse.data);
+        }
       } catch (e) {
         if (!cancelled) {
           const err = e as { status?: number };
@@ -123,7 +133,7 @@ export default function CustomerOrderDetailPage({
       <section className="card dashboardSection">
         <div className="panelHeading">
           <div>
-            <p className="eyebrow">ORDER {order.order_reference}</p>
+            <p className="eyebrow">PESANAN {order.order_reference}</p>
             <h2>
               {statusLabel(order.status)} · {rupiah(order.total_amount)}
             </h2>
@@ -131,7 +141,7 @@ export default function CustomerOrderDetailPage({
         </div>
         <div className="moduleList">
           <div className="moduleRow">
-            <span>Reference</span>
+            <span>Nomor Pesanan</span>
             <strong>{order.order_reference}</strong>
           </div>
           <div className="moduleRow">
@@ -143,7 +153,7 @@ export default function CustomerOrderDetailPage({
             </strong>
           </div>
           <div className="moduleRow">
-            <span>Subtotal / Total ({order.currency})</span>
+            <span>Subtotal / Total</span>
             <strong>
               {rupiah(order.subtotal_amount)} / {rupiah(order.total_amount)}
             </strong>
@@ -153,34 +163,79 @@ export default function CustomerOrderDetailPage({
             <strong>{formatDate(order.created_at)}</strong>
           </div>
           <div className="moduleRow">
-            <span>Disubmit</span>
+            <span>Dikirim untuk Pembayaran</span>
             <strong>{formatDate(order.submitted_at)}</strong>
           </div>
-          <div className="moduleRow">
-            <span>Dibatalkan</span>
-            <strong>{formatDate(order.cancelled_at)}</strong>
-          </div>
+          {order.cancelled_at && (
+            <div className="moduleRow">
+              <span>Dibatalkan</span>
+              <strong>{formatDate(order.cancelled_at)}</strong>
+            </div>
+          )}
         </div>
       </section>
 
       <section className="card dashboardSection">
         <p className="eyebrow">RINCIAN PESANAN</p>
-        <h2>Item ({order.items.length})</h2>
-        <div className="moduleList">
-          {order.items.map((item, index) => (
-            <div className="moduleRow" key={index}>
-              <div>
-                <strong>
-                  {item.product_name} / {item.plan_name} / {item.offer_name}
-                </strong>
-                <span>
-                  {item.quantity} × {rupiah(item.unit_amount)}
-                </span>
+        <h2>Produk ({order.items.length})</h2>
+        {order.items.length === 0 ? (
+          <div className="emptyState">Rincian produk belum tersedia.</div>
+        ) : (
+          <div className="moduleList">
+            {order.items.map((item, index) => (
+              <div className="moduleRow" key={`${item.product_slug}-${item.plan_slug}-${item.offer_slug}-${index}`}>
+                <div>
+                  <strong>{item.product_name}</strong>
+                  <span>
+                    Paket {item.plan_name} · {item.offer_name}
+                    {item.duration_days ? ` · ${item.duration_days} hari` : ""}
+                  </span>
+                  <span>
+                    {item.quantity} × {rupiah(item.unit_amount)}
+                  </span>
+                </div>
+                <strong>{rupiah(item.line_total)}</strong>
               </div>
-              <strong>{rupiah(item.line_total)}</strong>
-            </div>
-          ))}
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className="card dashboardSection">
+        <div className="panelHeading">
+          <div>
+            <p className="eyebrow">PEMBAYARAN</p>
+            <h2>Riwayat Pembayaran</h2>
+          </div>
         </div>
+        {payments.length === 0 ? (
+          <div className="emptyState">Belum ada pembayaran untuk pesanan ini.</div>
+        ) : (
+          <div className="moduleList">
+            {payments.map((payment) => (
+              <div className="moduleRow" key={payment.payment_reference}>
+                <div>
+                  <strong>{payment.payment_reference}</strong>
+                  <span>
+                    {providerLabel(payment.provider_code)} · {rupiah(payment.amount)}
+                  </span>
+                  <span>
+                    <span className={`pill ${statusPillClass(payment.status)}`}>
+                      {statusLabel(payment.status)}
+                    </span>{" "}
+                    {formatDate(payment.created_at)}
+                  </span>
+                </div>
+                <Link
+                  href={`/app/payments/${encodeURIComponent(payment.payment_reference)}`}
+                  className="secondaryButton smallButton"
+                >
+                  Lihat Pembayaran
+                </Link>
+              </div>
+            ))}
+          </div>
+        )}
       </section>
 
       <Link href="/app/orders" className="secondaryButton">

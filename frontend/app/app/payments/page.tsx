@@ -9,6 +9,7 @@ import {
   listCustomerPayments,
   CustomerMe,
   CustomerPayment,
+  providerLabel,
   rupiah,
   formatDate,
   statusLabel,
@@ -101,58 +102,51 @@ export default function CustomerPaymentsPage() {
   return (
     <CustomerAppShell user={user}>
       <div className="pageIntro">
-        <p className="subtitle">Daftar pembayaran Anda</p>
+        <p className="subtitle">Riwayat pembayaran milik akun Anda.</p>
       </div>
 
       <section className="card dashboardSection">
-        <div className="tableToolbar">
-          <h2>Pembayaran ({payments.length})</h2>
+        <div className="panelHeading">
+          <div>
+            <p className="eyebrow">RIWAYAT PEMBAYARAN</p>
+            <h2>{payments.length} pembayaran</h2>
+          </div>
         </div>
-        <div className="dataTableWrap">
-          {payments.length === 0 ? (
-            <div className="tableEmpty">Belum ada pembayaran.</div>
-          ) : (
-            <table className="dataTable">
-              <thead>
-                <tr>
-                  <th>Reference</th>
-                  <th>Order</th>
-                  <th>Provider</th>
-                  <th>Amount</th>
-                  <th>Status</th>
-                  <th>Dibuat</th>
-                  <th>Aksi</th>
-                </tr>
-              </thead>
-              <tbody>
-                {payments.map((payment) => (
-                  <tr key={payment.payment_reference}>
-                    <td>
-                      <strong>{payment.payment_reference}</strong>
-                    </td>
-                    <td>{payment.order_reference}</td>
-                    <td>{payment.provider_code}</td>
-                    <td>{rupiah(payment.amount)}</td>
-                    <td>
-                      <span className={`pill ${statusPillClass(payment.status)}`}>
-                        {statusLabel(payment.status)}
-                      </span>
-                    </td>
-                    <td>{formatDate(payment.created_at)}</td>
-                    <td>
-                      <Link
-                        href={`/app/payments/${encodeURIComponent(payment.payment_reference)}`}
-                        className="secondaryButton smallButton"
-                      >
-                        Detail
-                      </Link>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </div>
+
+        {payments.length === 0 ? (
+          <div className="emptyState">Belum ada pembayaran.</div>
+        ) : (
+          <div className="moduleList">
+            {payments.map((payment) => (
+              <div className="moduleRow" key={payment.payment_reference}>
+                <div>
+                  <strong>{payment.payment_reference}</strong>
+                  <span>
+                    {providerLabel(payment.provider_code)} · {rupiah(payment.amount)}
+                  </span>
+                  <span>
+                    <span className={`pill ${statusPillClass(payment.status)}`}>
+                      {statusLabel(payment.status)}
+                    </span>{" "}
+                    {formatDate(payment.created_at)}
+                  </span>
+                  <span>
+                    Pesanan:{" "}
+                    <Link href={`/app/orders/${encodeURIComponent(payment.order_reference)}`} className="panelLink">
+                      {payment.order_reference}
+                    </Link>
+                  </span>
+                </div>
+                <Link
+                  href={`/app/payments/${encodeURIComponent(payment.payment_reference)}`}
+                  className="secondaryButton smallButton"
+                >
+                  Lihat Detail
+                </Link>
+              </div>
+            ))}
+          </div>
+        )}
       </section>
     </CustomerAppShell>
   );
