@@ -23,6 +23,7 @@ Repo: `faiqulhikam07/viralinmas-web`
 
 Work only in WEB unless OWNER explicitly authorizes cross-repo scope. Do not inspect/mutate PAYMENT, MEDIA, MENFESS, POSTX, production, or sibling repos merely for context.
 Every handoff prompt must name `REPO: WEB`, `GITHUB: faiqulhikam07/viralinmas-web`, local root when relevant, and out-of-scope repos/production.
+- Every prompt/handoff to Work, Kilo, or another executor must be sent as **one fenced `text` block**: plain-text, scrollable, and copy-paste-safe. Keep explanation outside the block; never mix chat prose into the executor prompt.
 
 ## 3. Git & validation
 
@@ -45,6 +46,16 @@ latest main → optional task branch → implement → test → commit → merge
 - Shared PostgreSQL/payment/entitlement contracts must stay compatible with the accepted product design; schema or cross-product contract changes require explicit OWNER scope.
 
 ## 5. VPS / production
+
+
+### Default runtime target — STAGING
+
+- Unless OWNER explicitly says **production/deploy production/update production** (or equivalent), every runtime/live validation target is **STAGING**.
+- Coding completion, merge/push `main`, or staging success never implies production permission.
+- Staging must use WEB's own isolated checkout/process/env/data and only OWNER-provided staging/test resources for the task.
+- Do not borrow PAYMENT/MEDIA/MENFESS/POSTX or production resources as fallback.
+- If a required staging resource/config is missing or unclear, stop and ask OWNER rather than substituting production.
+- Secrets stay runtime-only; never write token/password/key/session/provider/DB credential values to repo/docs/chat.
 
 Agents do not operate or SSH to VPS in normal workflow.
 GPT Chat prepares one copy-paste-safe VPS command block from current VPS rules/state; OWNER runs it and returns output. Work/Kilo return repository/test evidence only.
