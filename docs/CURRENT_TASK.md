@@ -1,6 +1,6 @@
 # WEB — TASK LEDGER
 
-**Repo state:** ACTIVE — VIR-WEB-008 BELUM  
+**Repo state:** NO ACTIVE TASK  
 **Updated:** 2026-10-06
 
 Repo: faiqulhikam07/viralinmas-web
@@ -16,34 +16,7 @@ Repo: faiqulhikam07/viralinmas-web
 
 ## BELUM
 
-### VIR-WEB-008 — Navigation IA + State-Preserving Back + terminology berbasis research
-
-**Tujuan**
-
-Rapikan information architecture dan navigation WEB agar menu, label, grouping, breadcrumb/Back, serta state halaman sesuai domain produk dan lebih mudah dipahami berdasarkan source aktual + research UX/web terbaru.
-
-**Scope**
-
-1. Audit navigation USER/owner/admin surfaces yang ada di WEB; top-level berdasarkan domain/tujuan, bukan kumpulan action acak atau layer kosong.
-2. Perkuat information scent label/judul; kurangi intermediate page/hub yang hanya menambah interaction cost tanpa nilai.
-3. Untuk WEB, terapkan prinsip shared secara native web: route/navigation state, browser Back, breadcrumb, list/detail, tab/filter/search/pagination preservation. Jangan meniru Telegram Same-Surface secara literal.
-4. Back harus kembali satu logical step dan sebisa mungkin restore page/filter/search/tab/entity origin yang sah.
-5. Audit terminology dan microcopy navigation dengan source aktual + research current/authoritative; rename hanya bila lebih tepat terhadap fungsi nyata.
-6. Sebelum coding, lakukan research terarah pada standard/accessibility/web navigation current (mis. platform design guidance, W3C/WCAG, UX research). Research tidak boleh memperluas scope atau membuat task baru.
-7. Pertahankan auth/re-auth, authorization, idempotency, payment/shared contract, customer ownership, data/security semantics, dan responsive/accessibility contracts existing.
-
-**Acceptance**
-
-- Navigation hierarchy/labels menjelaskan destination dengan jelas dan tidak memiliki hop redundan yang jelas tidak bernilai.
-- Browser/app Back + breadcrumb/list-detail mengembalikan logical context dan preserve state relevan bila arsitektur memungkinkan.
-- Terminology konsisten dengan fungsi aktual dan role/audience.
-- Tidak ada auth/business/data/security semantic drift.
-- Focused frontend/backend tests + lint/build + proportional regression sesuai area yang berubah PASS sebelum merge/push main.
-- Research/source anchors yang memengaruhi implementation dicatat singkat.
-
-**Guardrail**
-
-WEB only. Jangan menyentuh bot repos atau production. Runtime default STAGING dan resource staging hanya yang OWNER sediakan/tercatat.
+**NO ACTIVE TASK.**
 
 ## PARKIR
 
@@ -69,5 +42,7 @@ Implementation/test/merge evidence tetap tersedia di source, tests, Git history,
 ## Sync & VPS
 
 VIR-WEB-007 sudah dibackfill ke Notion sebagai DONE untuk memulihkan mapping Task ID. Semua task baru wajib sinkron Notion ↔ GitHub di awal dan akhir.
+
+WEB memakai referensi desainnya sendiri di docs/design/DESIGN.md. VIRALINMAS_UI_UX_REFERENCE.md adalah referensi shared untuk bot Telegram PAYMENT/MEDIA/MENFESS/POSTX, bukan authority desain WEB.
 
 Agent tidak mengoperasikan VPS. GPT Chat menyiapkan command block sesuai VPS rules/state; OWNER menjalankan dan mengirim output kembali. Tidak ada production/provider/live mutation tanpa izin OWNER eksplisit.
