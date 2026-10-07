@@ -32,11 +32,26 @@ async function attachRuntimeGuards(page, label, failures) {
     failures.push(`${label}: pageerror: ${error.message}`);
   });
   page.on("console", (message) => {
-    if (message.type() === "error") {
-      failures.push(`${label}: console.error: ${message.text()}`);
+    if (message.type() !== "error") return;
+
+    const text = message.text();
+    const expectedAnonymousAuthProbe =
+      label === "anonymous" &&
+      text ===
+        "Failed to load resource: the server responded with a status of 401 (Unauthorized)";
+
+    if (!expectedAnonymousAuthProbe) {
+      failures.push(`${label}: console.error: ${text}`);
     }
   });
   page.on("response", (response) => {
+    const expectedAnonymousAuthProbe =
+      label === "anonymous" &&
+      response.status() === 401 &&
+      response.url() === `${API_BASE}/customer/me`;
+
+    if (expectedAnonymousAuthProbe) return;
+
     if (response.status() >= 500) {
       failures.push(
         `${label}: unexpected HTTP ${response.status()} ${response.url()}`,
