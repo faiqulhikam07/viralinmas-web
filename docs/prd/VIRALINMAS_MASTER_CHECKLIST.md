@@ -265,6 +265,21 @@ AUTOPOST belum memiliki placeholder task historis di Master Checklist. Jangan me
 
 ---
 
+## J. Task OWNER WEB — ID Notion = GitHub
+
+> **Monitoring rule:** Task ID di Notion `Tugas`, GitHub `docs/CURRENT_TASK.md`, dan daftar ini harus memakai ID yang sama persis. Section ini **append-only**: task baru ditambahkan sebagai baris baru; task lama tidak digabung, dihapus, atau direnumber.
+
+| Task ID | Status | Ringkasan |
+|---|---|---|
+| VIR-WEB-001 | DONE | Auth/Security AUTH-003–AUTH-011. |
+| VIR-WEB-002 | PARKIR | Payment Gateway Web; provider credential, live webhook, dan real-provider E2E tetap ditunda OWNER. |
+| VIR-WEB-003 | PARKIR | Rental payment flow. |
+| VIR-WEB-004 | PARKIR | Source Sale payment flow. |
+| VIR-WEB-005 | PARKIR | Rental R03 continuation. |
+| VIR-WEB-006 | PARKIR | Historical MEDIA/MENFESS integration continuation; jangan aktifkan otomatis tanpa PRD/instruksi OWNER. |
+| VIR-WEB-007 | DONE | Customer Portal Phase 1 — dashboard + order/payment history. |
+| VIR-WEB-008 | DONE | Commerce Manual Payment + Deploy Readiness — QRIS/DANA manual, upload bukti privat, review OWNER, canonical PAID/entitlement; CI 1915 passed / 26 skipped + PostgreSQL approval race PASS. Browser/runtime/production belum diverifikasi. |
+
 # 3. Prioritas yang Terlihat Saat Ini
 
 Ini hanya ringkasan portfolio, bukan izin otomatis membuat task baru. Item PLAN/PARKIR tetap bukan active task sampai OWNER membukanya:
