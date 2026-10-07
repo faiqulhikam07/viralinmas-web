@@ -35,7 +35,7 @@ Catatan seperti production, staging, automated test, merged, atau unverified buk
 | Source Code Sales | PARKIR | Fondasi purchase/delivery entitlement sudah ada; kelanjutannya diparkir. |
 | MEDIA → WEB | PLAN | Menunggu PRD MEDIA dari OWNER. WEB tidak membuat task/fitur detail sebelum PRD diberikan. |
 | MENFESS → WEB | PLAN | Menunggu PRD MENFESS dari OWNER. WEB tidak membuat task/fitur detail sebelum PRD diberikan. |
-| POSTX → WEB | PLAN | Menunggu PRD POSTX dari OWNER. WEB tidak membuat task/fitur detail sebelum PRD diberikan. |
+| AUTOPOST → WEB | PLAN | Menunggu PRD AUTOPOST dari OWNER. WEB tidak membuat task/fitur detail sebelum PRD diberikan. |
 | Production Deploy/Migration | PARKIR | Git/main bukan deployment. Production hanya dilakukan setelah izin owner eksplisit. |
 
 ---
@@ -221,13 +221,13 @@ Catatan seperti production, staging, automated test, merged, atau unverified buk
 
 ## I. Bot Lain yang Belum Punya PRD WEB
 
-> **Rule:** MEDIA, MENFESS, dan POSTX belum memiliki PRD yang diberikan OWNER ke repo WEB. Karena itu statusnya hanya **PLAN — menunggu PRD OWNER**. Jangan membuat task ID, feature breakdown, acceptance, atau integrasi detail dari asumsi/source repo lain.
+> **Rule:** MEDIA, MENFESS, dan AUTOPOST belum memiliki PRD yang diberikan OWNER ke repo WEB. Karena itu statusnya hanya **PLAN — menunggu PRD OWNER**. Jangan membuat task ID, feature breakdown, acceptance, atau integrasi detail dari asumsi/source repo lain.
 
 | Area | Status | Ringkasan |
 |---|---|---|
 | MEDIA → WEB | PLAN | Menunggu PRD MEDIA dari OWNER. |
 | MENFESS → WEB | PLAN | Menunggu PRD MENFESS dari OWNER. |
-| POSTX → WEB | PLAN | Menunggu PRD POSTX dari OWNER. |
+| AUTOPOST → WEB | PLAN | Menunggu PRD AUTOPOST dari OWNER. |
 
 ### Historical placeholder — dipertahankan, bukan task aktif
 
@@ -261,7 +261,7 @@ Daftar di bawah adalah placeholder lama sebelum aturan PRD dipatenkan. **Jangan 
 - MEN-008 — Admin controls.
 - MEN-009 — Analytics.
 
-POSTX belum memiliki placeholder task historis di Master Checklist. Jangan membuat breakdown sampai PRD OWNER tersedia.
+AUTOPOST belum memiliki placeholder task historis di Master Checklist. Jangan membuat breakdown sampai PRD OWNER tersedia.
 
 ---
 
@@ -273,7 +273,7 @@ Ini hanya ringkasan portfolio, bukan izin otomatis membuat task baru. Item PLAN/
 2. Off-server backup/ops: OPS-005.
 3. Payment Gateway tetap PARKIR sampai OWNER membukanya kembali.
 4. Rental / Source tetap PARKIR sampai OWNER membuka salah satunya.
-5. MEDIA/MENFESS/POSTX tetap PLAN dan hanya menunggu PRD resmi dari OWNER; jangan dibuat task detail sebelum PRD diberikan.
+5. MEDIA/MENFESS/AUTOPOST tetap PLAN dan hanya menunggu PRD resmi dari OWNER; jangan dibuat task detail sebelum PRD diberikan.
 
 ---
 
@@ -296,7 +296,7 @@ Ini hanya ringkasan portfolio, bukan izin otomatis membuat task baru. Item PLAN/
 4. Setiap task/ID tetap tampil sendiri dengan ringkasan singkat agar OWNER dapat membaca tujuan task tersebut.
 5. Task `DONE` tetap disimpan permanen sebagai dokumentasi; perubahan status/ringkasan harus berdasarkan evidence atau keputusan OWNER.
 6. Jika perlu reorganisasi, pindahkan detail lama ke archive/history dengan referensi yang jelas; jangan hilangkan informasinya.
-7. **Area tanpa PRD OWNER bukan task.** MEDIA, MENFESS, POSTX, atau bot baru lain hanya ditulis `PLAN — menunggu PRD OWNER`; jangan mengarang feature breakdown/task dari source repo lain.
+7. **Area tanpa PRD OWNER bukan task.** MEDIA, MENFESS, AUTOPOST, atau bot baru lain hanya ditulis `PLAN — menunggu PRD OWNER`; jangan mengarang feature breakdown/task dari source repo lain.
 8. Setelah PRD OWNER tersedia, task baru ditambahkan satu per satu sesuai scope PRD tersebut; jangan mengaktifkan placeholder historis otomatis.
 9. Master Checklist bukan execution authority. Task aktif tetap mengikuti `docs/CURRENT_TASK.md` + Notion.
 10. Perubahan terhadap aturan pemeliharaan ini memerlukan instruksi OWNER eksplisit.
