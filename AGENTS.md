@@ -13,6 +13,18 @@ Repo: `faiqulhikam07/viralinmas-web`
 - Keep `docs/CURRENT_TASK.md` permanently; `NO ACTIVE TASK` when no BELUM remains.
 - Notion ↔ GitHub conflict → **TASK CONFLICT — OWNER DECISION REQUIRED**.
 
+
+### Master Checklist preservation — OWNER rule
+
+- `docs/prd/VIRALINMAS_MASTER_CHECKLIST.md` is OWNER historical documentation and is **append-only per task**.
+- Never collapse individual task rows into ranges such as `PAY-001 s.d. PAY-023`.
+- Never delete, renumber, or overwrite old task rows merely to simplify documentation; DONE tasks remain visible.
+- A new OWNER task gets a new row/ID under its own domain/scope. Existing rows may only change status/summary when evidence or an explicit OWNER decision supports it.
+- If reorganizing, preserve old detail in archive/history with a clear reference.
+- A bot/domain without an OWNER-provided PRD is **not decomposed into feature tasks**. MEDIA, MENFESS, and POSTX remain `PLAN — menunggu PRD OWNER` until the OWNER supplies their PRD.
+- Historical placeholders are documentation only and must never be auto-promoted into tasks.
+- Changing these preservation rules requires explicit OWNER instruction.
+
 ### Executor roles
 
 - **GPT Chat:** orchestrator; may edit Notion + GitHub and execute work. It refines raw task input into clear title/scope/guardrails/acceptance, then syncs the same detail to Notion + GitHub before execution/handoff.
