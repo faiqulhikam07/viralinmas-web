@@ -467,6 +467,16 @@ COVERED_MUTATIONS = (
         "/api/v1/commerce/orders/4242/cancel",
         {},
     ),
+    (
+        "POST",
+        "/api/v1/commerce/manual-payments/MANUALREF/approve",
+        {"reason": "Bukti cocok"},
+    ),
+    (
+        "POST",
+        "/api/v1/commerce/manual-payments/MANUALREF/reject",
+        {"reason": "Bukti tidak cocok"},
+    ),
 )
 
 
@@ -983,4 +993,4 @@ def test_covered_matrix_matches_every_guarded_route():
         "Guarded endpoints missing from COVERED_MUTATIONS: "
         f"{sorted(unmatched_guarded)}"
     )
-    assert len(guarded) == 61, sorted(guarded)
+    assert len(guarded) == 63, sorted(guarded)
