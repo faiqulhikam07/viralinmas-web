@@ -7,16 +7,31 @@ Repo: faiqulhikam07/viralinmas-web
 
 ## Rule
 
-- BELUM = task resmi yang boleh dikerjakan.
-- PARKIR = jangan dikerjakan.
-- DONE = implementation + required automated test + merge/push main selesai.
-- Manual OWNER/staging test tidak menahan task di BELUM. Same-scope finding membuka Task ID yang sama; requirement baru memakai task baru.
-- Task ID WEB memakai VIR-WEB-### dan harus sama di Notion + GitHub.
-- “Selesaikan yang belum” = kerjakan semua BELUM WEB satu per satu.
+- BELUM = task resmi, scope jelas, siap dikerjakan.
+- PROSES = sedang dikerjakan executor.
+- BLOCKED = ada blocker nyata yang mencegah completion/continuation.
+- PARKIR = sengaja ditunda OWNER; jangan dikerjakan.
+- DONE = implementation + required automated tests + affected docs/checklist + merge/push main selesai.
+- Manual OWNER/browser/VPS staging validation tidak menahan source-complete implementation task dari DONE bila validation itu bukan acceptance task. Bila tujuan task memang staging/browser/pre-deploy QA, evidence tersebut tetap wajib sebelum DONE.
+- Same-scope bug/finding membuka Task ID yang sama; requirement/flow baru memakai task baru.
+- Task ID WEB memakai VIR-WEB-### dan harus sama di Notion + GitHub. Task wajib menyebut existing Master Checklist ID/domain yang disentuh bila applicable.
+- “Selesaikan yang belum” = kerjakan semua task executable WEB satu per satu sesuai dependency; jangan melewati BLOCKED/decision gate diam-diam.
 
 ## BELUM
 
 ### VIR-WEB-009 — Pre-deploy QA via VPS Staging
+
+**Status:** BELUM
+
+**Master Checklist / Product Areas**
+- `DEPLOY-001` — environment/deploy contract.
+- `AUTH-010` — fresh OWNER re-auth untuk aksi sensitif.
+- `AUTH-011` — customer Telegram passwordless/session boundary.
+- `COM-007` — Commerce manual QRIS/DANA + proof/review/canonical PAID.
+- `COM-015` — Customer Portal dashboard.
+- `COM-016` — customer order/payment history.
+
+**Scope lock:** pre-deploy QA/staging untuk WEB current scope saja. Tidak membuka COM-017–020, gateway, Rental, Source, bot integration, atau production mutation.
 
 #### Tujuan
 
@@ -49,6 +64,14 @@ Verifikasi WEB terbaru setelah VIR-WEB-008 secara menyeluruh melalui **VPS STAGI
 7. Tidak ada real-money/provider-live mutation.
 8. Final verdict salah satu: READY FOR PRODUCTION / READY WITH NON-BLOCKING NOTES / NOT READY — BLOCKERS FOUND.
 9. GitHub + Notion disinkronkan pada akhir task.
+
+## PROSES
+
+Tidak ada.
+
+## BLOCKED
+
+Tidak ada.
 
 ## PARKIR
 
