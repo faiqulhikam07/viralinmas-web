@@ -28,9 +28,9 @@ Catatan seperti production, staging, automated test, merged, atau unverified buk
 | Website Publik / Storefront | DONE | Home, katalog, product detail, pricing, demo, docs, FAQ, legal, dan responsive baseline sudah ada. |
 | Monitoring / Monitor Bot | DONE | Health, alert, incident, queue, backup read, dan Monitor Bot read/ack baseline sudah ada. |
 | Backup Off-server | PLAN | Backup/restore lokal ada; provider off-server/cloud nyata masih perlu dilanjutkan. |
-| Commerce Core | DONE | Customer, Product, Plan, Capability, Offer, Order, dan payment abstraction sudah ada. |
+| Commerce Core | DONE | Customer, Product, Plan, Capability, Offer, Order, payment abstraction, serta manual payment QRIS/DANA dengan review OWNER sudah ada. |
 | Payment Gateway Commerce | PARKIR | Seluruh pekerjaan gateway/provider diparkir oleh OWNER. Code/evidence yang sudah ada tetap dipertahankan. |
-| Customer Portal | PLAN | Dashboard serta order/payment history sudah selesai; purchase/download, rental final, support, dan lifecycle masih tersisa. |
+| Customer Portal | PLAN | Dashboard, order/payment history, dan manual payment QRIS/DANA sudah selesai; purchase/download final, rental final, support, dan lifecycle masih tersisa. |
 | Rental Platform | PARKIR | Fondasi entitlement, BotDefinition, BotInstance, dan identity link sudah ada; kelanjutannya diparkir. |
 | Source Code Sales | PARKIR | Fondasi purchase/delivery entitlement sudah ada; kelanjutannya diparkir. |
 | MEDIA → WEB | PLAN | Menunggu PRD MEDIA dari OWNER. WEB tidak membuat task/fitur detail sebelum PRD diberikan. |
@@ -188,6 +188,7 @@ Catatan seperti production, staging, automated test, merged, atau unverified buk
 | COM-018 | PLAN | Rental/subscription view ada sebagian; pengalaman customer final belum ditutup. |
 | COM-019 | PLAN | Customer support di portal belum selesai. |
 | COM-020 | PLAN | Refund/cancel/expire lifecycle commerce belum final. |
+| VIR-WEB-008 | DONE | Commerce Manual Payment + Deploy Readiness: QRIS/DANA manual, instruksi pembayaran, upload bukti privat, review OWNER approve/reject, canonical `PAID`/entitlement, idempotency/concurrency guard, dan deploy-readiness validation. Browser/runtime/production tetap belum diverifikasi. |
 
 ## G. Rental
 
