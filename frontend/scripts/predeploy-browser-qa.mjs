@@ -283,7 +283,9 @@ async function main() {
       acceptDownloads: true,
     });
     const ownerPage = await owner.newPage();
-    await attachRuntimeGuards(ownerPage, "owner", failures);
+    // The login page intentionally probes /auth/me first. An unauthenticated
+    // browser correctly receives 401 and stays on the login form, so attach
+    // runtime guards only after the OWNER session has been established.
     await gotoOk(ownerPage, `${WEB_BASE}/login`);
     await ownerPage.getByLabel("Email / Username").fill(OWNER_USERNAME);
     await ownerPage.getByLabel("Password").fill(OWNER_PASSWORD);
@@ -291,6 +293,7 @@ async function main() {
       ownerPage.waitForURL(/\/admin(?:\/)?$/, { timeout: 15_000 }),
       ownerPage.getByRole("button", { name: "Login" }).click(),
     ]);
+    await attachRuntimeGuards(ownerPage, "owner", failures);
 
     await reviewPayment(ownerPage, "approve", OWNER_PASSWORD);
 
