@@ -616,7 +616,7 @@ C:\dev-vir
 ├── payment-bot
 ├── media-bot
 ├── menfess
-└── bot-postx
+└── autopost-bot
 ```
 
 | Domain | Local path | Remote |
@@ -705,7 +705,7 @@ Gunakan dependency PostgreSQL tambahan hanya jika task Menfess memerlukannya dan
 
 ## 5.6 BOT-AUTOPOST
 
-`bot-postx` memakai `pyproject.toml` sebagai dependency utama.
+`autopost-bot` memakai `pyproject.toml` sebagai dependency utama.
 
 ```powershell
 Set-Location C:\dev-vir\autopost-bot
@@ -731,7 +731,7 @@ Expected Explorer:
 
 ```text
 dev-vir
-├── bot-postx
+├── autopost-bot
 ├── media-bot
 ├── menfess
 ├── payment-bot
@@ -862,7 +862,7 @@ $repos = @(
     "payment-bot",
     "media-bot",
     "menfess",
-    "bot-postx"
+    "autopost-bot"
 )
 
 foreach ($repo in $repos) {
@@ -925,7 +925,7 @@ $repos = @(
     "payment-bot",
     "media-bot",
     "menfess",
-    "bot-postx"
+    "autopost-bot"
 )
 
 foreach ($repo in $repos) {
@@ -1133,7 +1133,7 @@ $repos = @(
     "payment-bot",
     "media-bot",
     "menfess",
-    "bot-postx"
+    "autopost-bot"
 )
 
 foreach ($repo in $repos) {
