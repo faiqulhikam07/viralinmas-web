@@ -21,7 +21,7 @@ Repo: `faiqulhikam07/viralinmas-web`
 - Never delete, renumber, or overwrite old task rows merely to simplify documentation; DONE tasks remain visible.
 - A new OWNER task gets a new row/ID under its own domain/scope. Existing rows may only change status/summary when evidence or an explicit OWNER decision supports it.
 - If reorganizing, preserve old detail in archive/history with a clear reference.
-- A bot/domain without an OWNER-provided PRD is **not decomposed into feature tasks**. MEDIA, MENFESS, and POSTX remain `PLAN — menunggu PRD OWNER` until the OWNER supplies their PRD.
+- A bot/domain without an OWNER-provided PRD is **not decomposed into feature tasks**. MEDIA, MENFESS, and AUTOPOST remain `PLAN — menunggu PRD OWNER` until the OWNER supplies their PRD.
 - Historical placeholders are documentation only and must never be auto-promoted into tasks.
 - Changing these preservation rules requires explicit OWNER instruction.
 
@@ -33,7 +33,7 @@ Repo: `faiqulhikam07/viralinmas-web`
 
 ## 2. Repository lock
 
-Work only in WEB unless OWNER explicitly authorizes cross-repo scope. Do not inspect/mutate PAYMENT, MEDIA, MENFESS, POSTX, production, or sibling repos merely for context.
+Work only in WEB unless OWNER explicitly authorizes cross-repo scope. Do not inspect/mutate PAYMENT, MEDIA, MENFESS, AUTOPOST, production, or sibling repos merely for context.
 Every handoff prompt must name `REPO: WEB`, `GITHUB: faiqulhikam07/viralinmas-web`, local root when relevant, and out-of-scope repos/production.
 - Every prompt/handoff to Work, Kilo, or another executor must be sent as **one fenced `text` block**: plain-text, scrollable, and copy-paste-safe. Keep explanation outside the block; never mix chat prose into the executor prompt.
 
@@ -65,7 +65,7 @@ latest main → optional task branch → implement → test → commit → merge
 - Unless OWNER explicitly says **production/deploy production/update production** (or equivalent), every runtime/live validation target is **STAGING**.
 - Coding completion, merge/push `main`, or staging success never implies production permission.
 - Staging must use WEB's own isolated checkout/process/env/data and only OWNER-provided staging/test resources for the task.
-- Do not borrow PAYMENT/MEDIA/MENFESS/POSTX or production resources as fallback.
+- Do not borrow PAYMENT/MEDIA/MENFESS/AUTOPOST or production resources as fallback.
 - If a required staging resource/config is missing or unclear, stop and ask OWNER rather than substituting production.
 - Secrets stay runtime-only; never write token/password/key/session/provider/DB credential values to repo/docs/chat.
 
