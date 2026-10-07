@@ -381,7 +381,7 @@ Roadmap bukan task aktif otomatis.
 - Secret tidak boleh disimpan plaintext di PRD, repo, issue, test fixture, atau report.
 - Customer tidak boleh melihat data customer lain atau secret internal.
 - Tidak ada manual `Mark Paid` publik untuk menggantikan provider verification.
-- Jangan membuat task baru hanya karena item ada di roadmap PRD.
+- Jangan membuat task secara liar hanya karena item ada di roadmap. Saat OWNER meminta **lanjut WEB**, GPT Chat/orchestrator boleh memilih existing canonical PLAN scope yang paling ready dan membuat `VIR-WEB-###`; ID product/domain baru tetap OWNER-only.
 
 ---
 
