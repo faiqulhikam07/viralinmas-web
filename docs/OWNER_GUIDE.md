@@ -25,15 +25,23 @@ Urutan paling sederhana:
    - Hanya dibuka saat setup PC baru, warnet, laptop teman, dependency, atau environment kerja.
    - Bukan file status project harian.
 
-## Arti status OWNER
+## Arti status
 
-Hanya tiga status yang dipakai di dokumen OWNER:
+**Portfolio / Master Checklist tetap hanya tiga status OWNER:**
+- `DONE` — scope produk/domain saat ini selesai sesuai batas yang dicatat.
+- `PLAN` — backlog/arah produk belum selesai.
+- `PARKIR` — OWNER sengaja menunda; jangan dieksekusi sampai dibuka lagi.
 
-- `DONE` — scope task tersebut sudah selesai sesuai batas yang dicatat.
-- `PLAN` — task akan dikerjakan, sedang dikerjakan, atau menunggu dependency/blocker.
-- `PARKIR` — owner sengaja menunda task; jangan dikerjakan sampai owner membukanya lagi.
+**Task eksekusi memakai lifecycle terpisah:**
+- `BELUM` — siap dikerjakan.
+- `PROSES` — sedang dikerjakan.
+- `BLOCKED` — tertahan blocker nyata.
+- `PARKIR` — task ditunda OWNER.
+- `DONE` — implementation + required automated tests + affected docs/checklist + commit/merge/push `main` selesai.
 
-Istilah teknis seperti `automated tested`, `staging pass`, `production belum`, `unverified`, `merged`, atau jumlah test **bukan status OWNER**. Informasi itu ditulis sebagai catatan/batas/evidence bila memang penting.
+Manual OWNER/staging bukan syarat default DONE untuk implementation task. Namun bila task memang **QA/staging/pre-deploy validation**, validation itu sendiri adalah acceptance dan wajib selesai sebelum task DONE.
+
+Istilah seperti jumlah test, staging pass, production belum, unverified, atau merged tetap evidence/catatan, bukan status portfolio.
 
 ## Pembagian fungsi dokumen
 
@@ -75,11 +83,11 @@ Bahasa file teknis boleh Indonesia atau Inggris selama kontraknya jelas dan kons
 
 Rencana penggunaan Notion:
 
-- Notion = tempat OWNER melihat/mengatur task harian secara nyaman.
-- GitHub docs = sumber detail produk, state repository, dan bukti implementasi.
-- Notion tidak dipindai atau diubah otomatis hanya karena ada item planning.
-- Task baru tetap berasal dari keputusan OWNER.
-- Saat sinkronisasi Notion nanti dibuat, status owner tetap memakai `DONE`, `PLAN`, `PARKIR`.
+- Notion = **Owner Knowledge Hub** untuk membaca project, Product Areas, PRD ringkas, flow, task, dependency, dan recent changes.
+- GitHub docs/source/tests = authority teknis/execution.
+- Product Areas Notion untuk WEB memirror **existing Master Checklist IDs**; tidak membuat ID domain baru.
+- Saat OWNER berkata “lanjut WEB”, GPT Chat/orchestrator boleh memilih existing `PLAN` scope yang paling ready dan membuat task eksekusi `VIR-WEB-###`; Work/Kilo tidak boleh mengarang task sendiri.
+- Portfolio tetap memakai `DONE / PLAN / PARKIR`; task harian memakai `BELUM / PROSES / BLOCKED / PARKIR / DONE`.
 
 ## Aturan supaya docs tidak berantakan lagi
 
