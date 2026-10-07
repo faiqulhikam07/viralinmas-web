@@ -4,7 +4,7 @@
 
 Detail setiap **item/domain WEB** ada di `VIRALINMAS_MASTER_PRD.md`. Task eksekusi aktif memakai ID `VIR-WEB-###` dan hanya dilacak di Notion `Tugas` + `docs/CURRENT_TASK.md`.
 
-> **PRESERVATION RULE — OWNER (PATEN):** Master Checklist adalah dokumentasi historis **item/domain WEB yang sudah ada** (`PAY-*`, `COM-*`, `AUTH-*`, `OPS-*`, dll), bukan ledger ID task eksekusi. Jangan menghapus, menggabungkan rentang ID, mengganti nomor, atau menimpa item lama hanya untuk merapikan dokumen. Task eksekusi `VIR-WEB-###` **tidak ditambahkan sebagai ID/baris baru di Master Checklist**. Jika sebuah task mengubah scope yang sudah ada, cukup update status/ringkasan item Master Checklist yang relevan berdasarkan evidence. ID Master Checklist baru hanya dibuat bila OWNER secara eksplisit mendefinisikan scope produk/domain baru. Area yang belum memiliki PRD OWNER tidak boleh dipecah menjadi item/fitur spekulatif.
+> **PRESERVATION RULE — OWNER (PATEN):** Master Checklist adalah dokumentasi historis **item/domain WEB yang sudah ada** (`PAY-*`, `COM-*`, `AUTH-*`, `OPS-*`, dll), bukan ledger ID task eksekusi. Jangan menghapus, menggabungkan rentang ID, mengganti nomor, atau menimpa item lama hanya untuk merapikan dokumen. Task eksekusi `VIR-WEB-###` **tidak ditambahkan sebagai ID/baris baru di Master Checklist**. Jika sebuah task mengubah scope yang sudah ada, cukup update status/ringkasan item Master Checklist yang relevan berdasarkan evidence. ID Master Checklist baru hanya dibuat bila OWNER secara eksplisit mendefinisikan scope produk/domain baru. Area yang belum memiliki PRD OWNER tidak boleh dipecah menjadi item/fitur spekulatif. Saat OWNER berkata **“lanjut WEB”**, GPT Chat/orchestrator boleh memilih existing `PLAN` item yang paling ready dan membentuk task `VIR-WEB-###`; ini tidak memberi izin membuat ID domain baru.
 
 ## Status yang dipakai
 
@@ -268,7 +268,7 @@ AUTOPOST belum memiliki placeholder task historis di Master Checklist. Jangan me
 
 # 3. Prioritas yang Terlihat Saat Ini
 
-Ini hanya ringkasan portfolio, bukan izin otomatis membuat task baru. Item PLAN/PARKIR tetap bukan active task sampai OWNER membukanya:
+Ini ringkasan portfolio, bukan izin Work/Kilo mengeksekusi sendiri. Item PARKIR tetap membutuhkan OWNER untuk dibuka. Existing PLAN boleh dipilih GPT Chat/orchestrator menjadi `VIR-WEB-###` ketika OWNER meminta **lanjut WEB**, berdasarkan dependency/readiness dan tanpa membuat ID domain baru:
 
 1. Customer Portal yang masih tersisa: COM-017 s.d. COM-020.
 2. Off-server backup/ops: OPS-005.
