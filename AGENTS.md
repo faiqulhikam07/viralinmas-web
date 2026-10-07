@@ -4,13 +4,17 @@ Repo: `faiqulhikam07/viralinmas-web`
 
 ## 1. Task & sync
 
-- OWNER creates/changes tasks. AI does not invent tasks from PRD, Checklist, TODO, audit, history, or findings.
-- Notion `Tugas` is OWNER input/status; `docs/CURRENT_TASK.md` is the GitHub execution ledger. Sync both **at the start and end of every task**.
-- Canonical Task ID: `VIR-WEB-###`. Do not put the ID in the task title.
-- Status only: `BELUM` = executable, `PARKIR` = do not execute, `DONE` = implementation + required automated tests + merge/push `main` complete.
-- Manual OWNER/staging testing does not keep finished AI work `BELUM`. Same-scope finding reopens the same ID; new requirement gets a new task.
-- “Selesaikan yang belum” = process all WEB `BELUM` tasks one-by-one until empty or blocked.
-- Keep `docs/CURRENT_TASK.md` permanently; `NO ACTIVE TASK` when no BELUM remains.
+- OWNER menentukan arah, prioritas, keputusan produk, dan boleh memberi task singkat atau cukup berkata **“lanjut WEB”**.
+- `docs/prd/VIRALINMAS_MASTER_CHECKLIST.md` + Master PRD adalah product/domain map existing; `docs/CURRENT_TASK.md` adalah execution ledger.
+- GPT Chat/orchestrator boleh membentuk atau memilih task berikutnya dari **existing canonical PLAN scope** yang dependency/decision gate-nya cukup jelas ketika OWNER meminta lanjut WEB. Work/Kilo/executor tidak boleh menciptakan scope baru sendiri.
+- ID domain/checklist baru tetap OWNER-only. Orchestrator tidak boleh mengarang `AUTH-*`, `COM-*`, `OPS-*`, atau ID product baru.
+- Notion `Tugas` adalah Owner Knowledge Hub/status mirror; GitHub tetap authority teknis/execution. Sync keduanya pada awal dan akhir task melalui GPT Chat.
+- Canonical execution Task ID: `VIR-WEB-###`. Setiap task harus menyebut existing Master Checklist ID/domain yang disentuh bila applicable.
+- Status task: `BELUM` = siap, `PROSES` = sedang dikerjakan, `BLOCKED` = blocker nyata, `PARKIR` = ditunda OWNER, `DONE` = implementation + required tests + affected docs/checklist + commit/merge/push `main` complete.
+- Manual OWNER/browser/VPS staging validation tidak menahan source-complete implementation task dari `DONE`, **kecuali live/staging validation memang merupakan scope/acceptance task itu sendiri**.
+- Same-scope bug/finding membuka task lama; requirement/flow baru memakai task baru.
+- “Selesaikan yang belum” = process all WEB executable tasks one-by-one until empty or blocked.
+- Keep `docs/CURRENT_TASK.md` permanently; `NO ACTIVE TASK` ketika tidak ada `BELUM/PROSES/BLOCKED`.
 - Notion ↔ GitHub conflict → **TASK CONFLICT — OWNER DECISION REQUIRED**.
 
 
@@ -22,7 +26,7 @@ Repo: `faiqulhikam07/viralinmas-web`
 - Never invent a new Master Checklist ID automatically. A new domain/product ID requires explicit OWNER definition.
 - Never collapse existing individual rows into ranges such as `PAY-001 s.d. PAY-023`.
 - Never delete, renumber, or overwrite old rows merely to simplify documentation; DONE rows remain visible.
-- `PLAN` in Master Checklist means unfinished/backlog product scope, not an executable task. It requires a separate OWNER-created `VIR-WEB-###` before execution.
+- `PLAN` in Master Checklist means unfinished/backlog product scope, not langsung executable oleh Work/Kilo. Saat OWNER meminta **lanjut WEB**, GPT Chat/orchestrator boleh memilih existing PLAN yang paling ready dan membuat `VIR-WEB-###` execution task tanpa membuat ID domain baru.
 - A bot/domain without an OWNER-provided PRD is not decomposed into feature items. MEDIA, MENFESS, and AUTOPOST/POSTX remain `PLAN — menunggu PRD OWNER`.
 - Changing these preservation rules requires explicit OWNER instruction.
 
@@ -75,3 +79,16 @@ GPT Chat prepares one copy-paste-safe VPS command block from current VPS rules/s
 Production deploy/restart/migration/provider/live payment/Telegram/data mutation requires explicit OWNER permission.
 
 Read `docs/START_HERE.md` first for the current document map.
+
+
+## 6. Impact-based sync
+
+Setiap perubahan feature, flow, terminology, dependency, requirement, architecture, runtime/deploy contract, schema, atau test contract wajib memperbarui **hanya artifact canonical yang terdampak**.
+
+Contoh authority dependency:
+- Backend Python → `backend/requirements.txt` + setup/runtime docs/tests terkait.
+- Frontend → `frontend/package.json` / lockfile + build/lint/docs terkait.
+- Schema → Alembic + model/repository/service/tests + Master PRD/Checklist bila product scope berubah.
+- UI/UX → `docs/design/DESIGN.md` + frontend source/tests bila contract desain berubah.
+
+Jangan churn seluruh dokumentasi bila perubahan hanya menyentuh satu domain. Notion mirror disinkronkan oleh GPT Chat setelah GitHub state diverifikasi.
