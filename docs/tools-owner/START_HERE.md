@@ -603,7 +603,7 @@ git clone https://github.com/faiqulhikam07/media-bot.git C:\dev-vir\media-bot
 
 git clone https://github.com/faiqulhikam07/menfess-bot.git C:\dev-vir\menfess
 
-git clone https://github.com/faiqulhikam07/bot-postx.git C:\dev-vir\bot-postx
+git clone https://github.com/faiqulhikam07/autopost-bot.git C:\dev-vir\autopost-bot
 ```
 
 Clone private repo dapat meminta login GitHub pada clone pertama.
@@ -625,7 +625,7 @@ C:\dev-vir
 | PAYMENT | `C:\dev-vir\payment-bot` | `https://github.com/faiqulhikam07/payment-bot.git` |
 | MEDIA | `C:\dev-vir\media-bot` | `https://github.com/faiqulhikam07/media-bot.git` |
 | MENFESS | `C:\dev-vir\menfess` | `https://github.com/faiqulhikam07/menfess-bot.git` |
-| POSTX | `C:\dev-vir\bot-postx` | `https://github.com/faiqulhikam07/bot-postx.git` |
+| AUTOPOST | `C:\dev-vir\autopost-bot` | `https://github.com/faiqulhikam07/autopost-bot.git` |
 
 Jangan jalankan:
 
@@ -703,12 +703,12 @@ py -3.12 -m venv .venv
 
 Gunakan dependency PostgreSQL tambahan hanya jika task Menfess memerlukannya dan mengikuti file dependency canonical repo.
 
-## 5.6 BOT-POSTX
+## 5.6 BOT-AUTOPOST
 
 `bot-postx` memakai `pyproject.toml` sebagai dependency utama.
 
 ```powershell
-Set-Location C:\dev-vir\bot-postx
+Set-Location C:\dev-vir\autopost-bot
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install --upgrade pip
 .\.venv\Scripts\python.exe -m pip install -e ".[dev]"
@@ -950,7 +950,7 @@ $pythons = @(
     "C:\dev-vir\payment-bot\.venv\Scripts\python.exe",
     "C:\dev-vir\media-bot\.venv\Scripts\python.exe",
     "C:\dev-vir\menfess\.venv\Scripts\python.exe",
-    "C:\dev-vir\bot-postx\.venv\Scripts\python.exe"
+    "C:\dev-vir\autopost-bot\.venv\Scripts\python.exe"
 )
 
 foreach ($python in $pythons) {
@@ -1062,7 +1062,7 @@ Gunakan automated test canonical repo/task. Jika baseline repo menggunakan pytes
 ## Bot-PostX
 
 ```powershell
-Set-Location C:\dev-vir\bot-postx
+Set-Location C:\dev-vir\autopost-bot
 .\.venv\Scripts\python.exe -m pytest -q
 ```
 
@@ -1078,7 +1078,7 @@ $repos = @(
     "C:\dev-vir\payment-bot",
     "C:\dev-vir\media-bot",
     "C:\dev-vir\menfess",
-    "C:\dev-vir\bot-postx"
+    "C:\dev-vir\autopost-bot"
 )
 
 foreach ($repo in $repos) {
