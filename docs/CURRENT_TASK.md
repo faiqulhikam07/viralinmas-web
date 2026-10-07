@@ -1,6 +1,6 @@
 # WEB — TASK LEDGER
 
-**Repo state:** NO ACTIVE TASK  
+**Repo state:** ACTIVE TASK — VIR-WEB-009  
 **Updated:** 2026-10-08
 
 Repo: faiqulhikam07/viralinmas-web
@@ -16,7 +16,33 @@ Repo: faiqulhikam07/viralinmas-web
 
 ## BELUM
 
-NO ACTIVE TASK
+### VIR-WEB-009 — Pre-deploy QA & Browser Verification
+
+#### Tujuan
+
+Verifikasi WEB terbaru setelah VIR-WEB-008 secara menyeluruh di environment non-production sampai dapat dinilai READY FOR PRE-DEPLOY atau ditemukan blocker yang jelas.
+
+#### Scope
+
+- Fokus REPO WEB saja.
+- QA customer flow: storefront, login/session, dashboard, order/payment history, manual QRIS/DANA, upload bukti, pending/review state, ownership.
+- QA OWNER flow: review queue/detail, proof access, approve/reject, fresh re-auth sesuai contract, canonical PAID/entitlement, replay/idempotency/concurrency.
+- Browser QA desktop/tablet/mobile bila environment cloud mendukung.
+- Jalankan focused tests, proportional/full regression, Alembic disposable PostgreSQL, frontend lint/build, dan deployment-config checks.
+- Untuk DEV/test, agent wajib reuse resource DEV yang sehat atau provision credential/database DEV/test sendiri. Jangan meminta OWNER mengurus password PostgreSQL rutin dan jangan memakai credential production.
+- Bug kecil yang jelas dan satu scope QA boleh diperbaiki beserta regression test; perubahan produk baru harus dilaporkan, bukan ditebak.
+- Tidak ada VPS/production/real payment/provider live/repo lain.
+
+#### Acceptance
+
+1. Semua gate automated yang relevan benar-benar dijalankan dan hasil exact dicatat.
+2. Browser QA dijalankan bila tooling tersedia; bila tidak, statusnya harus NOT RUN, bukan PASS.
+3. Manual payment customer/OWNER flow terbukti aman pada test/dummy environment, termasuk pending-before-approval, reject-no-entitlement, ownership, dan exactly-once finalization.
+4. DEV/test PostgreSQL dikelola agent sendiri dengan resource terisolasi; tidak memakai credential production.
+5. Jika blocker ditemukan, fix hanya bila jelas dan masih satu scope; lalu rerun regression.
+6. Tidak menyentuh PAYMENT, MEDIA, MENFESS, AUTOPOST/POSTX, VPS, atau production.
+7. Final verdict salah satu: READY FOR PRE-DEPLOY / READY WITH NON-BLOCKING NOTES / NOT READY — BLOCKERS FOUND.
+8. GitHub + Notion disinkronkan pada akhir task.
 
 ## PARKIR
 
