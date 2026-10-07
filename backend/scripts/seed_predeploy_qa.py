@@ -16,7 +16,7 @@ from app.models import Customer, CustomerSession
 from app.services.product_catalog_service import seed_payment_bot_catalog
 
 
-QA_DATABASE = "viralinmas_qa"
+QA_DATABASE = "viralinmas_qa_test"
 QA_CUSTOMERS = (
     (9900000901, "qa_customer"),
     (9900000902, "qa_other"),
