@@ -264,9 +264,9 @@ Source yang dijual tidak boleh berupa checkout langsung dari development reposit
 
 ---
 
-## I. MEDIA / MENFESS / POSTX — Menunggu PRD OWNER
+## I. MEDIA / MENFESS / AUTOPOST — Menunggu PRD OWNER
 
-OWNER belum memberikan PRD MEDIA, MENFESS, atau POSTX ke repo WEB.
+OWNER belum memberikan PRD MEDIA, MENFESS, atau AUTOPOST ke repo WEB.
 
 Karena itu ketiganya saat ini hanya **PLAN — menunggu PRD OWNER**. WEB tidak boleh:
 - mengarang requirement dari asumsi;
@@ -278,7 +278,7 @@ Karena itu ketiganya saat ini hanya **PLAN — menunggu PRD OWNER**. WEB tidak b
 |---|---|---|
 | MEDIA → WEB | PLAN | Menunggu PRD MEDIA resmi dari OWNER. |
 | MENFESS → WEB | PLAN | Menunggu PRD MENFESS resmi dari OWNER. |
-| POSTX → WEB | PLAN | Menunggu PRD POSTX resmi dari OWNER. |
+| AUTOPOST → WEB | PLAN | Menunggu PRD AUTOPOST resmi dari OWNER. |
 
 Setelah PRD resmi diberikan, requirement WEB ditambahkan sebagai task baru per scope melalui `docs/CURRENT_TASK.md` + Notion. Task tidak dibuat dari daftar historis di bawah.
 
@@ -290,7 +290,7 @@ Placeholder MENFESS lama yang pernah tercatat: dedicated PRD, submission lifecyc
 
 Placeholder tersebut dipertahankan sebagai history dokumentasi, **bukan approved PRD, bukan active task, dan bukan future task list yang boleh dieksekusi otomatis**.
 
-POSTX belum memiliki historical feature breakdown di Master PRD dan tetap PLAN sampai PRD OWNER diberikan.
+AUTOPOST belum memiliki historical feature breakdown di Master PRD dan tetap PLAN sampai PRD OWNER diberikan.
 
 ---
 
@@ -306,7 +306,7 @@ Roadmap bukan task aktif otomatis.
 6. Source Code Sales continuation — `PARKIR`.
 7. MEDIA → WEB — `PLAN`, menunggu PRD OWNER.
 8. MENFESS → WEB — `PLAN`, menunggu PRD OWNER.
-9. POSTX → WEB — `PLAN`, menunggu PRD OWNER.
+9. AUTOPOST → WEB — `PLAN`, menunggu PRD OWNER.
 10. Production deploy/migration — `PARKIR` sampai OWNER memberi izin eksplisit.
 
 ---
@@ -326,7 +326,7 @@ Roadmap bukan task aktif otomatis.
 - Source purchase menghasilkan purchase + license/delivery entitlement.
 - Rental V1 mengutamakan isolasi instance.
 - Monitor Bot V1 read/ack, bukan unrestricted remote shell/destructive control.
-- Integrasi MEDIA/MENFESS/POSTX tidak dimulai dari asumsi; ketiganya menunggu PRD resmi OWNER.
+- Integrasi MEDIA/MENFESS/AUTOPOST tidak dimulai dari asumsi; ketiganya menunggu PRD resmi OWNER.
 - Secret/production data tidak boleh masuk repo/docs/shareable artifact.
 - Payment Gateway diparkir sampai OWNER eksplisit membukanya kembali.
 
@@ -368,7 +368,7 @@ Roadmap bukan task aktif otomatis.
 
 - MEDIA: menunggu PRD OWNER;
 - MENFESS: menunggu PRD OWNER;
-- POSTX: menunggu PRD OWNER;
+- AUTOPOST: menunggu PRD OWNER;
 - setelah PRD diberikan, buat task WEB baru per scope; jangan mengaktifkan placeholder historis otomatis.
 
 ---
