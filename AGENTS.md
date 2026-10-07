@@ -16,13 +16,14 @@ Repo: `faiqulhikam07/viralinmas-web`
 
 ### Master Checklist preservation — OWNER rule
 
-- `docs/prd/VIRALINMAS_MASTER_CHECKLIST.md` is OWNER historical documentation and is **append-only per task**.
-- Never collapse individual task rows into ranges such as `PAY-001 s.d. PAY-023`.
-- Never delete, renumber, or overwrite old task rows merely to simplify documentation; DONE tasks remain visible.
-- A new OWNER task gets a new row/ID under its own domain/scope. Existing rows may only change status/summary when evidence or an explicit OWNER decision supports it.
-- If reorganizing, preserve old detail in archive/history with a clear reference.
-- A bot/domain without an OWNER-provided PRD is **not decomposed into feature tasks**. MEDIA, MENFESS, and AUTOPOST remain `PLAN — menunggu PRD OWNER` until the OWNER supplies their PRD.
-- Historical placeholders are documentation only and must never be auto-promoted into tasks.
+- `docs/prd/VIRALINMAS_MASTER_CHECKLIST.md` is historical documentation for existing WEB domain/item IDs (`PAY-*`, `COM-*`, `AUTH-*`, `OPS-*`, etc.), **not** the execution-task ledger.
+- Execution task IDs `VIR-WEB-###` live only in Notion `Tugas` + `docs/CURRENT_TASK.md`; never mirror them as new rows/IDs in Master Checklist.
+- When a `VIR-WEB-###` task changes an existing product/domain scope, update only the relevant existing Master Checklist row(s) and their status/summary.
+- Never invent a new Master Checklist ID automatically. A new domain/product ID requires explicit OWNER definition.
+- Never collapse existing individual rows into ranges such as `PAY-001 s.d. PAY-023`.
+- Never delete, renumber, or overwrite old rows merely to simplify documentation; DONE rows remain visible.
+- `PLAN` in Master Checklist means unfinished/backlog product scope, not an executable task. It requires a separate OWNER-created `VIR-WEB-###` before execution.
+- A bot/domain without an OWNER-provided PRD is not decomposed into feature items. MEDIA, MENFESS, and AUTOPOST/POSTX remain `PLAN — menunggu PRD OWNER`.
 - Changing these preservation rules requires explicit OWNER instruction.
 
 ### Executor roles
