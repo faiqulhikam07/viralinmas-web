@@ -4,19 +4,26 @@ Repo: `faiqulhikam07/viralinmas-web`
 
 ## Baca ini dulu
 
-- Task/status OWNER → `CURRENT_TASK.md`
+- Task execution/status → `CURRENT_TASK.md`
+- Product/domain map → `prd/VIRALINMAS_MASTER_CHECKLIST.md`
+- Product contract/detail → `prd/VIRALINMAS_MASTER_PRD.md`
 - Owner project map/tutorial → `tools-owner/START_HERE.md`
-- Product/checklist/architecture/decisions → ikuti canonical docs yang dirujuk dari owner map dan repo source.
+- Design/UI → `design/DESIGN.md`
+- Architecture → `architecture/ARCHITECTURE.md`
+- Dependency manifests → `../backend/requirements.txt` dan `../frontend/package.json`
+- Docs lain → ikuti canonical docs yang dirujuk dari owner map dan repo source.
 
 ## Workflow task
 
-1. OWNER memasukkan task singkat di Notion `Tugas`.
-2. GPT Chat cek latest `main` + `CURRENT_TASK.md`, diskusi bila scope ambigu, rapikan judul/scope/acceptance, lalu sync Notion ↔ GitHub.
-3. GPT Chat / Work / Kilo mengerjakan task dari GitHub. Kilo hanya local + GitHub.
-4. Implement + required automated test + merge/push `main` selesai → `DONE`.
-5. Temuan test OWNER yang masih satu scope membuka Task ID yang sama; requirement baru memakai task baru.
+1. OWNER memberi arah/task singkat atau cukup meminta lanjut WEB.
+2. GPT Chat cek latest `main` + Master Checklist/PRD + `CURRENT_TASK.md`. Bila tidak ada task executable, orchestrator boleh memilih **existing PLAN scope** yang paling ready; ID domain baru tetap OWNER-only.
+3. Task dirapikan dengan Master Checklist ID/domain, scope lock, dependency, guardrail, dan acceptance; Notion ↔ GitHub disamakan.
+4. Executor mengubah `BELUM → PROSES`, mengerjakan scope, menjalankan tests, melakukan impact-based docs/dependency sync, lalu commit/merge/push `main`.
+5. Source-complete implementation task → `DONE` tanpa menunggu manual validation yang bukan acceptance task. Blocker nyata → `BLOCKED`.
+6. Untuk task yang tujuan utamanya staging/browser/pre-deploy QA, validation tersebut memang acceptance dan task belum DONE sebelum evidence selesai.
+7. Same-scope finding membuka task lama; requirement/flow baru memakai task baru.
 
-Status hanya `BELUM / PARKIR / DONE`. “Selesaikan yang belum” = kerjakan semua `BELUM` WEB satu per satu. Task ID WEB memakai `VIR-WEB-###` dan tidak masuk judul.
+Task status: `BELUM / PROSES / BLOCKED / PARKIR / DONE`. Master Checklist tetap memakai status OWNER `DONE / PLAN / PARKIR`. Task ID memakai `VIR-WEB-###`; domain memakai existing ID seperti `AUTH-*`, `COM-*`, `OPS-*`.
 
 Git workflow solo-owner **tanpa PR** kecuali OWNER meminta/GitHub memaksa. Branch opsional.
 
