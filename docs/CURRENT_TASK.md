@@ -1,7 +1,7 @@
 # WEB — TASK LEDGER
 
-**Repo state:** ACTIVE TASK — VIR-WEB-008  
-**Updated:** 2026-10-07
+**Repo state:** NO ACTIVE TASK  
+**Updated:** 2026-10-08
 
 Repo: faiqulhikam07/viralinmas-web
 
@@ -15,6 +15,27 @@ Repo: faiqulhikam07/viralinmas-web
 - “Selesaikan yang belum” = kerjakan semua BELUM WEB satu per satu.
 
 ## BELUM
+
+NO ACTIVE TASK
+
+## PARKIR
+
+- VIR-WEB-002 — Payment Gateway Web — seluruh KlikQRIS/DOKU/provider credential, live webhook, dan real-provider E2E diparkir OWNER.
+- VIR-WEB-003 — Rental payment flow
+- VIR-WEB-004 — Source Sale payment flow
+- VIR-WEB-005 — Rental R03 continuation
+- VIR-WEB-006 — MEDIA/MENFESS integration continuation
+
+Semua tetap deferred sampai OWNER membuka kembali scope terkait.
+
+## DONE
+
+- VIR-WEB-001 — Auth/Security AUTH-003–AUTH-011
+- VIR-WEB-007 — Customer Portal Phase 1: Dashboard + Order/Payment History
+  - /app dashboard customer, recent orders/payments, dan empty state selesai.
+  - order/payment list-detail customer selesai dengan ownership backend existing dan field customer-safe.
+  - CI branch final: backend 1907 passed / 25 skipped; Alembic head/check PASS; frontend lint/build PASS; deployment-config checks PASS.
+  - Browser QA dan git diff --check tidak dijalankan pada executor ini, jadi tidak diklaim PASS.
 
 ### VIR-WEB-008 — Commerce Manual Payment + Deploy Readiness
 
@@ -62,30 +83,17 @@ Membawa WEB ke kondisi deploy-ready untuk scope saat ini dengan perubahan tipis:
 - Midtrans credential, sandbox/live callback, webhook production, real-money E2E.
 - Production/VPS/runtime/deploy/migration production.
 
-## PARKIR
+#### Hasil & verifikasi
 
-- VIR-WEB-002 — Payment Gateway Web — seluruh KlikQRIS/DOKU/provider credential, live webhook, dan real-provider E2E diparkir OWNER.
-- VIR-WEB-003 — Rental payment flow
-- VIR-WEB-004 — Source Sale payment flow
-- VIR-WEB-005 — Rental R03 continuation
-- VIR-WEB-006 — MEDIA/MENFESS integration continuation
-
-Semua tetap deferred sampai OWNER membuka kembali scope terkait.
-
-## DONE
-
-- VIR-WEB-001 — Auth/Security AUTH-003–AUTH-011
-- VIR-WEB-007 — Customer Portal Phase 1: Dashboard + Order/Payment History
-  - /app dashboard customer, recent orders/payments, dan empty state selesai.
-  - order/payment list-detail customer selesai dengan ownership backend existing dan field customer-safe.
-  - CI branch final: backend 1907 passed / 25 skipped; Alembic head/check PASS; frontend lint/build PASS; deployment-config checks PASS.
-  - Browser QA dan git diff --check tidak dijalankan pada executor ini, jadi tidak diklaim PASS.
+- Implementasi Commerce QRIS/DANA manual, upload bukti privat, review OWNER dengan re-auth, dan finalisasi entitlement canonical telah masuk `main` pada `dd566b1983402e728c6efffc6d16cabc67225d99`.
+- CI branch [37657932416](https://github.com/faiqulhikam07/viralinmas-web/actions/runs/37657932416): backend 1915 passed / 26 skipped; uji race PostgreSQL 1 passed; Alembic upgrade/head/check PASS; frontend lint/build PASS; deployment configuration PASS.
+- Browser QA dan transaksi nyata tidak dijalankan; keduanya UNVERIFIED. Tidak ada deploy, VPS, atau production mutation.
 
 Implementation/test/merge evidence tetap tersedia di source, tests, Git history, CI, CHANGELOG, dan canonical project docs.
 
 ## Sync & VPS
 
-VIR-WEB-008 disinkronkan ke Notion sebagai BELUM pada 2026-10-07. Semua task baru wajib sinkron Notion ↔ GitHub di awal dan akhir.
+VIR-WEB-008 disinkronkan ke Notion sebagai BELUM pada 2026-10-07 dan DONE pada 2026-10-08 setelah merge/push main serta verifikasi CI. Semua task baru wajib sinkron Notion ↔ GitHub di awal dan akhir.
 
 WEB memakai referensi desainnya sendiri di docs/design/DESIGN.md. VIRALINMAS_UI_UX_REFERENCE.md adalah referensi shared untuk bot Telegram PAYMENT/MEDIA/MENFESS/POSTX, bukan authority desain WEB.
 

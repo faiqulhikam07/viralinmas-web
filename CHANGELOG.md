@@ -3,6 +3,15 @@
 This changelog records stable/merged milestones only. Active work belongs in
 `docs/CURRENT_TASK.md`; portfolio status belongs in the Master Checklist.
 
+## 2026-10-08
+
+### WEB — VIR-WEB-008 — Commerce Manual Payment + Deploy Readiness
+
+- QRIS/DANA manual memakai order/payment Commerce, allowlist offer tertutup secara default, instruksi runtime, bukti privat, queue dan keputusan OWNER dengan re-auth. Approval memakai sinkronisasi order dan entitlement canonical; reject tidak memberi entitlement.
+- Bukti PNG/JPEG/PDF maksimal 2 MB, ownership customer, audit, replay dan approval serentak diuji. Katalog demo tetap terpisah dari pembayaran nyata; gateway live tetap PARKIR.
+- Merge ke `main` pada `dd566b1983402e728c6efffc6d16cabc67225d99`. CI branch [37657932416](https://github.com/faiqulhikam07/viralinmas-web/actions/runs/37657932416): backend 1915 passed / 26 skipped, PostgreSQL race 1 passed, Alembic upgrade/head/check PASS, frontend lint/build PASS, deployment configuration PASS.
+- Browser QA, staging, transaksi nyata, dan production deployment tidak dijalankan; status runtime UNVERIFIED.
+
 ## 2026-10-04
 
 ### Web — FINAL-AUTH-CLOSEOUT — AUTH-003 s.d. AUTH-011 selesai
