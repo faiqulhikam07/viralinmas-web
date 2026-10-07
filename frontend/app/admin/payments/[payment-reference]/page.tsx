@@ -58,7 +58,8 @@ export default function AdminPaymentDetailPage({
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = `commerce-proof-${reference}`;
+      const extension = { "image/png": "png", "image/jpeg": "jpg", "application/pdf": "pdf" }[blob.type] ?? "bin";
+      link.download = `commerce-proof-${reference}.${extension}`;
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 60_000);
     } catch (e) { setError(e instanceof Error ? e.message : "Bukti gagal dibuka."); }
@@ -250,7 +251,7 @@ export default function AdminPaymentDetailPage({
               <h2>Review pembayaran manual</h2>
               <p>Metode: {review.method} · Bukti: {review.review_status} · Payment: {review.payment_status}</p>
               {review.decision_reason && <p>Alasan keputusan: {review.decision_reason}</p>}
-              {review.proof_available && <button className="secondaryButton" type="button" onClick={() => void openProof()}>Buka bukti</button>}
+              {review.proof_available && <button className="secondaryButton" type="button" onClick={() => void openProof()}>Unduh bukti</button>}
               {review.review_status === "REVIEW" && (
                 <div className="moduleList">
                   <label>Alasan keputusan <input value={reason} maxLength={500} onChange={(event) => setReason(event.target.value)} /></label>

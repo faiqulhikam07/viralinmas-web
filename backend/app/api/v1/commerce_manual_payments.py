@@ -84,10 +84,11 @@ def review_proof(
     record = _record(db, reference)
     if record.proof_content is None or record.proof_mime is None:
         raise HTTPException(status_code=404, detail="Bukti tidak ditemukan.")
+    extension = {"image/png": "png", "image/jpeg": "jpg", "application/pdf": "pdf"}.get(record.proof_mime, "bin")
     return Response(content=record.proof_content, media_type=record.proof_mime,
                     headers={"Cache-Control": "private, no-store",
                              "X-Content-Type-Options": "nosniff",
-                             "Content-Disposition": 'attachment; filename="commerce-proof"'})
+                             "Content-Disposition": f'attachment; filename="commerce-proof.{extension}"'})
 
 
 @router.get("/commerce/manual-payments/{reference}", response_model=ApiResponse[dict])
