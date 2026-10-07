@@ -30,6 +30,11 @@ export default function CheckoutStatusPage({ params }: { params: Promise<{ order
     try {
       const response = await getPublicCheckout(orderReference);
       setCheckout(response.data);
+      if (["PAID", "FAILED", "CANCELLED", "EXPIRED"].includes(response.data.payment_status)) {
+        sessionStorage.removeItem(
+          `viralinmas:checkout-request:${response.data.item.product_slug}:${response.data.item.offer_slug}`,
+        );
+      }
       setNeedsLogin(false);
       setError("");
     } catch (loadError) {
@@ -110,6 +115,11 @@ export default function CheckoutStatusPage({ params }: { params: Promise<{ order
               )}
               <div className={styles.actions}>
                 {!paid && checkout.checkout_url && <a className={styles.primary} href={checkout.checkout_url}>Lanjutkan pembayaran</a>}
+                {terminalFailure && (
+                  <Link className={styles.secondary} href={`/checkout/${encodeURIComponent(checkout.item.product_slug)}?offer=${encodeURIComponent(checkout.item.offer_slug)}`}>
+                    Buat pesanan baru
+                  </Link>
+                )}
                 <button className={styles.secondary} type="button" onClick={() => void load()}>Periksa lagi</button>
               </div>
             </>
