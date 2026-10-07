@@ -4,7 +4,7 @@
 
 Detail setiap task ada di `VIRALINMAS_MASTER_PRD.md`. Detail task yang sedang aktif ada di `docs/CURRENT_TASK.md`.
 
-> **PRESERVATION RULE — OWNER:** Master Checklist adalah dokumentasi historis OWNER. Jangan menghapus task, data, keputusan, atau status lama hanya untuk merapikan/meringkas dokumen. Task yang sudah ada tetap dipertahankan per ID agar dapat dibaca kembali. Task baru ditambahkan sesuai scope masing-masing. Jika reorganisasi diperlukan, history lama harus tetap dipertahankan atau dipindahkan ke archive/history dengan referensi yang jelas.
+> **PRESERVATION RULE — OWNER (PATEN):** Master Checklist adalah dokumentasi historis OWNER dan bersifat **append-only per task**. Jangan menghapus, menggabungkan rentang ID, mengganti nomor, atau menimpa task lama hanya untuk merapikan dokumen. Setiap task baru **ditambahkan sebagai baris/ID baru sesuai scope-nya**. Task `DONE` tetap disimpan. Perubahan status atau ringkasan boleh dilakukan bila ada evidence/keputusan OWNER. Jika reorganisasi benar-benar perlu, history lama wajib tetap dipertahankan atau dipindahkan ke archive/history dengan referensi jelas. Area yang belum memiliki PRD OWNER tidak boleh dipecah menjadi task/fitur spekulatif.
 
 ## Status yang dipakai
 
@@ -33,8 +33,9 @@ Catatan seperti production, staging, automated test, merged, atau unverified buk
 | Customer Portal | PLAN | Dashboard serta order/payment history sudah selesai; purchase/download, rental final, support, dan lifecycle masih tersisa. |
 | Rental Platform | PARKIR | Fondasi entitlement, BotDefinition, BotInstance, dan identity link sudah ada; kelanjutannya diparkir. |
 | Source Code Sales | PARKIR | Fondasi purchase/delivery entitlement sudah ada; kelanjutannya diparkir. |
-| MEDIA → WEB | PARKIR | Menunggu repo MEDIA mature dan keputusan owner membuka integrasi. |
-| MENFESS → WEB | PARKIR | Menunggu repo MENFESS mature dan keputusan owner membuka integrasi. |
+| MEDIA → WEB | PLAN | Menunggu PRD MEDIA dari OWNER. WEB tidak membuat task/fitur detail sebelum PRD diberikan. |
+| MENFESS → WEB | PLAN | Menunggu PRD MENFESS dari OWNER. WEB tidak membuat task/fitur detail sebelum PRD diberikan. |
+| POSTX → WEB | PLAN | Menunggu PRD POSTX dari OWNER. WEB tidak membuat task/fitur detail sebelum PRD diberikan. |
 | Production Deploy/Migration | PARKIR | Git/main bukan deployment. Production hanya dilakukan setelah izin owner eksplisit. |
 
 ---
@@ -218,40 +219,49 @@ Catatan seperti production, staging, automated test, merged, atau unverified buk
 | SRC-007 | PARKIR | Support/update entitlement. |
 | SRC-008 | PARKIR | Artifact checksum/integrity. |
 
-## I. Media dan Menfess
+## I. Bot Lain yang Belum Punya PRD WEB
 
-### Media
+> **Rule:** MEDIA, MENFESS, dan POSTX belum memiliki PRD yang diberikan OWNER ke repo WEB. Karena itu statusnya hanya **PLAN — menunggu PRD OWNER**. Jangan membuat task ID, feature breakdown, acceptance, atau integrasi detail dari asumsi/source repo lain.
 
-| ID | Status | Ringkasan |
+| Area | Status | Ringkasan |
 |---|---|---|
-| MEDIA-001 | PLAN | Audit readiness Media dilakukan di repo MEDIA bila OWNER memberi task terkait. |
-| MEDIA-002 | PLAN | PRD khusus Media mengikuti source aktual. |
-| MEDIA-003 | PLAN | Deep-link media. |
-| MEDIA-004 | PLAN | Force subscribe. |
-| MEDIA-005 | PLAN | Channel management public/private. |
-| MEDIA-006 | PLAN | Media/category CRUD. |
-| MEDIA-007 | PLAN | Staged upload. |
-| MEDIA-008 | PLAN | Auto-post scheduler. |
-| MEDIA-009 | PLAN | Caption/default caption management. |
-| MEDIA-010 | PLAN | Broadcast. |
-| MEDIA-011 | PLAN | Auto-delete scheduler. |
-| MEDIA-012 | PLAN | Activity log/statistics. |
-| MEDIA-013 | PARKIR | MEDIA → WEB integration menunggu repo MEDIA siap dan OWNER membukanya. |
+| MEDIA → WEB | PLAN | Menunggu PRD MEDIA dari OWNER. |
+| MENFESS → WEB | PLAN | Menunggu PRD MENFESS dari OWNER. |
+| POSTX → WEB | PLAN | Menunggu PRD POSTX dari OWNER. |
 
-### Menfess
+### Historical placeholder — dipertahankan, bukan task aktif
 
-| ID | Status | Ringkasan |
-|---|---|---|
-| MEN-001 | PLAN | Dedicated Menfess PRD mengikuti source repo MENFESS. |
-| MEN-002 | PLAN | Submission lifecycle. |
-| MEN-003 | PLAN | Moderation. |
-| MEN-004 | PLAN | Anti-spam/rate limit. |
-| MEN-005 | PLAN | Privacy/anonymity policy. |
-| MEN-006 | PLAN | Token/credit/payment model bila dipakai. |
-| MEN-007 | PLAN | Delivery/channel behavior. |
-| MEN-008 | PLAN | Admin controls. |
-| MEN-009 | PLAN | Analytics. |
-| MENFESS → WEB integration | PARKIR | Integrasi WEB menunggu repo MENFESS siap dan OWNER membuka scope terkait. |
+Daftar di bawah adalah placeholder lama sebelum aturan PRD dipatenkan. **Jangan dieksekusi dan jangan dipakai sebagai sumber pembuatan task baru.** Saat OWNER memberikan PRD resmi, task baru ditambahkan dengan ID baru sesuai scope; placeholder lama tetap disimpan sebagai history.
+
+#### MEDIA historical placeholders
+
+- MEDIA-001 — Audit readiness Media.
+- MEDIA-002 — PRD khusus Media.
+- MEDIA-003 — Deep-link media.
+- MEDIA-004 — Force subscribe.
+- MEDIA-005 — Channel management public/private.
+- MEDIA-006 — Media/category CRUD.
+- MEDIA-007 — Staged upload.
+- MEDIA-008 — Auto-post scheduler.
+- MEDIA-009 — Caption/default caption management.
+- MEDIA-010 — Broadcast.
+- MEDIA-011 — Auto-delete scheduler.
+- MEDIA-012 — Activity log/statistics.
+- MEDIA-013 — MEDIA → WEB integration.
+
+#### MENFESS historical placeholders
+
+- MEN-001 — Dedicated Menfess PRD.
+- MEN-002 — Submission lifecycle.
+- MEN-003 — Moderation.
+- MEN-004 — Anti-spam/rate limit.
+- MEN-005 — Privacy/anonymity policy.
+- MEN-006 — Token/credit/payment model.
+- MEN-007 — Delivery/channel behavior.
+- MEN-008 — Admin controls.
+- MEN-009 — Analytics.
+
+POSTX belum memiliki placeholder task historis di Master Checklist. Jangan membuat breakdown sampai PRD OWNER tersedia.
 
 ---
 
@@ -263,7 +273,7 @@ Ini hanya ringkasan portfolio, bukan izin otomatis membuat task baru. Item PLAN/
 2. Off-server backup/ops: OPS-005.
 3. Payment Gateway tetap PARKIR sampai OWNER membukanya kembali.
 4. Rental / Source tetap PARKIR sampai OWNER membuka salah satunya.
-5. MEDIA/MENFESS integration tetap PARKIR sampai repo bot terkait siap.
+5. MEDIA/MENFESS/POSTX tetap PLAN dan hanya menunggu PRD resmi dari OWNER; jangan dibuat task detail sebelum PRD diberikan.
 
 ---
 
@@ -278,11 +288,15 @@ Ini hanya ringkasan portfolio, bukan izin otomatis membuat task baru. Item PLAN/
 
 ---
 
-# 5. Aturan Pemeliharaan Master Checklist
+# 5. Aturan Pemeliharaan Master Checklist — PATEN
 
-1. Jangan menggabungkan rentang ID seperti `PAY-001 s.d. PAY-023` sebagai pengganti daftar task individual.
-2. Setiap task/ID tetap tampil sendiri dengan ringkasan singkat agar OWNER dapat membaca apa fungsi task tersebut.
-3. Task DONE tetap disimpan; jangan dihapus karena sudah selesai.
-4. Task baru ditambahkan sesuai domain/scope masing-masing.
-5. Reorganisasi boleh dilakukan, tetapi detail/history lama harus tetap ada atau dipindahkan ke archive/history dengan referensi yang jelas.
-6. Master Checklist bukan execution authority. Task aktif tetap mengikuti `docs/CURRENT_TASK.md` + Notion.
+1. **Append-only per task.** Task baru selalu ditambahkan sebagai baris/ID baru sesuai domain dan scope.
+2. **Dilarang menggabungkan task** menjadi rentang seperti `PAY-001 s.d. PAY-023` sebagai pengganti daftar task individual.
+3. **Dilarang menghapus, merename ID, atau menimpa task lama** hanya karena statusnya DONE atau dokumen ingin dibuat lebih pendek.
+4. Setiap task/ID tetap tampil sendiri dengan ringkasan singkat agar OWNER dapat membaca tujuan task tersebut.
+5. Task `DONE` tetap disimpan permanen sebagai dokumentasi; perubahan status/ringkasan harus berdasarkan evidence atau keputusan OWNER.
+6. Jika perlu reorganisasi, pindahkan detail lama ke archive/history dengan referensi yang jelas; jangan hilangkan informasinya.
+7. **Area tanpa PRD OWNER bukan task.** MEDIA, MENFESS, POSTX, atau bot baru lain hanya ditulis `PLAN — menunggu PRD OWNER`; jangan mengarang feature breakdown/task dari source repo lain.
+8. Setelah PRD OWNER tersedia, task baru ditambahkan satu per satu sesuai scope PRD tersebut; jangan mengaktifkan placeholder historis otomatis.
+9. Master Checklist bukan execution authority. Task aktif tetap mengikuti `docs/CURRENT_TASK.md` + Notion.
+10. Perubahan terhadap aturan pemeliharaan ini memerlukan instruksi OWNER eksplisit.
