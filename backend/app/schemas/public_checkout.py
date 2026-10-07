@@ -21,6 +21,10 @@ class PublicCheckoutCreate(BaseModel):
         return cleaned
 
 
+class ManualCheckoutCreate(PublicCheckoutCreate):
+    method: str = Field(pattern="^(QRIS|DANA)$")
+
+
 class PublicCheckoutItemData(BaseModel):
     product_slug: str
     plan_slug: str
@@ -48,3 +52,6 @@ class PublicCheckoutData(BaseModel):
     paid_at: datetime | None
     item: PublicCheckoutItemData
     replayed: bool = False
+    manual_instructions: str | None = None
+    manual_qris_image_url: str | None = None
+    manual_review_status: str | None = None

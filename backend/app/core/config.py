@@ -254,6 +254,13 @@ class Settings(BaseSettings):
     commerce_payment_gateway_webhook_secret: SecretStr | None = None
     commerce_payment_gateway_sandbox_mode: bool = True
 
+    # Manual Commerce is closed until OWNER configures both destinations and
+    # explicitly allowlists real product:offer pairs. Demo offers stay blocked.
+    commerce_manual_allowed_offers: str = ""
+    commerce_manual_qris_instructions: str = ""
+    commerce_manual_qris_image_url: str = ""
+    commerce_manual_dana_instructions: str = ""
+
     # COM-008 DOKU Checkout V1. Dedicated sandbox-only credentials keep the
     # provider contract explicit and avoid overloading the earlier generic
     # spike settings. Disabled/empty defaults fail closed.

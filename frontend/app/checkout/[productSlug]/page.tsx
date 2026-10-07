@@ -9,6 +9,7 @@ import { getCustomerMe } from "@/lib/customer-portal";
 import { getProductCatalog, PublicProductCatalog } from "@/lib/product-catalog";
 import {
   createPublicCheckout,
+  createManualCheckout,
   PublicCheckout,
   PublicCheckoutError,
 } from "@/lib/public-checkout";
@@ -81,7 +82,7 @@ export default function CheckoutPage({
     return null;
   }, [catalog, offerSlug]);
 
-  async function submitCheckout() {
+  async function submitCheckout(method: "QRIS" | "DANA" | "DOKU") {
     if (!selected || selected.offer.price === null) return;
     setSubmitting(true);
     setError("");
@@ -92,11 +93,14 @@ export default function CheckoutPage({
         requestId = crypto.randomUUID();
         sessionStorage.setItem(storageKey, requestId);
       }
-      const response = await createPublicCheckout({
+      const input = {
         product_slug: productSlug,
         offer_slug: offerSlug,
         request_id: requestId,
-      });
+      };
+      const response = method === "DOKU"
+        ? await createPublicCheckout(input)
+        : await createManualCheckout({ ...input, method });
       setCheckout(response.data);
       sessionStorage.setItem(
         "viralinmas:last-checkout-order",
@@ -152,14 +156,16 @@ export default function CheckoutPage({
                     Harga final akan diambil ulang dari server saat pesanan dibuat.
                     Halaman kembali dari provider tidak pernah dianggap sebagai bukti pembayaran.
                   </p>
-                  <button type="button" disabled={submitting} onClick={submitCheckout}>
-                    {submitting ? "Menyiapkan pembayaran…" : "Bayar dengan DOKU"}
-                  </button>
+                  <p className={styles.notice}>Pembayaran manual tersedia hanya untuk offer asli yang diaktifkan OWNER. Katalog demo tidak dapat dibayar.</p>
+                  <div className={styles.actions}>
+                    <button type="button" disabled={submitting} onClick={() => void submitCheckout("QRIS")}>QRIS manual</button>
+                    <button type="button" disabled={submitting} onClick={() => void submitCheckout("DANA")}>DANA manual</button>
+                  </div>
                 </>
               )}
               {checkout && (
                 <div>
-                  <p className={styles.notice}>Pembayaran sudah dibuat. Jika halaman provider tidak terbuka, gunakan tautan berikut.</p>
+                  <p className={styles.notice}>Pembayaran dibuat. Ikuti instruksi dan periksa statusnya.</p>
                   <div className={styles.actions}>
                     {checkout.checkout_url && <a href={checkout.checkout_url}>Buka pembayaran</a>}
                     <Link className={styles.secondary} href={`/checkout/status/${encodeURIComponent(checkout.order_reference)}`}>Lihat status</Link>
@@ -177,4 +183,3 @@ export default function CheckoutPage({
     </PublicShell>
   );
 }
-

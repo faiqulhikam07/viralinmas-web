@@ -7,6 +7,7 @@ import { CheckoutTelegramLogin } from "@/components/checkout-telegram-login";
 import { PublicShell } from "@/components/public-shell";
 import {
   getPublicCheckout,
+  uploadManualProof,
   PublicCheckout,
   PublicCheckoutError,
 } from "@/lib/public-checkout";
@@ -22,6 +23,8 @@ export default function CheckoutStatusPage({ params }: { params: Promise<{ order
   const [loading, setLoading] = useState(true);
   const [needsLogin, setNeedsLogin] = useState(false);
   const [error, setError] = useState("");
+  const [file, setFile] = useState<File | null>(null);
+  const [uploading, setUploading] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -50,6 +53,20 @@ export default function CheckoutStatusPage({ params }: { params: Promise<{ order
 
   const paid = checkout?.payment_status === "PAID" && checkout.order_status === "PAID";
   const terminalFailure = checkout && ["FAILED", "CANCELLED", "EXPIRED"].includes(checkout.payment_status);
+  const manual = checkout?.provider_code.startsWith("MANUAL_");
+
+  async function submitProof() {
+    if (!checkout || !file) return;
+    setUploading(true);
+    setError("");
+    try {
+      await uploadManualProof(checkout.payment_reference, file);
+      setFile(null);
+      await load();
+    } catch (uploadError) {
+      setError(uploadError instanceof Error ? uploadError.message : "Bukti gagal dikirim.");
+    } finally { setUploading(false); }
+  }
 
   return (
     <PublicShell>
@@ -68,7 +85,7 @@ export default function CheckoutStatusPage({ params }: { params: Promise<{ order
               ) : terminalFailure ? (
                 <p className={styles.error} role="status">Pembayaran {checkout.payment_status.toLowerCase()}. Tidak ada status sukses yang dibuat oleh halaman ini.</p>
               ) : (
-                <p className={styles.notice} role="status">Pembayaran masih menunggu verifikasi provider. Halaman ini akan memeriksa ulang secara otomatis.</p>
+                <p className={styles.notice} role="status">{manual ? "Pembayaran manual belum lunas. OWNER perlu meninjau bukti terlebih dahulu." : "Pembayaran masih menunggu verifikasi provider."} Halaman ini akan memeriksa ulang secara otomatis.</p>
               )}
               <div className={styles.summary}>
                 <div className={styles.row}><span>Pesanan</span><strong>{checkout.order_reference}</strong></div>
@@ -76,6 +93,21 @@ export default function CheckoutStatusPage({ params }: { params: Promise<{ order
                 <div className={styles.row}><span>Paket</span><strong>{checkout.item.plan_name} · {checkout.item.offer_name}</strong></div>
                 <div className={styles.row}><span>Total</span><strong className={styles.price}>{rupiah(checkout.total_amount)}</strong></div>
               </div>
+              {manual && !paid && !terminalFailure && (
+                <div className={styles.summary}>
+                  <h2>Instruksi {checkout.provider_code === "MANUAL_QRIS" ? "QRIS" : "DANA"}</h2>
+                  <p>{checkout.manual_instructions}</p>
+                  {checkout.manual_qris_image_url && <a href={checkout.manual_qris_image_url} target="_blank" rel="noopener noreferrer">Buka gambar QRIS</a>}
+                  <p>Status bukti: {checkout.manual_review_status === "REVIEW" ? "Menunggu review OWNER" : checkout.manual_review_status ?? "Belum dikirim"}</p>
+                  {checkout.manual_review_status === "AWAITING_PROOF" && (
+                    <div>
+                      <label htmlFor="payment-proof">Bukti pembayaran (PNG, JPEG, PDF; maks. 2 MB)</label>
+                      <input id="payment-proof" type="file" accept="image/png,image/jpeg,application/pdf" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
+                      <button type="button" disabled={!file || uploading} onClick={() => void submitProof()}>{uploading ? "Mengirim…" : "Kirim bukti"}</button>
+                    </div>
+                  )}
+                </div>
+              )}
               <div className={styles.actions}>
                 {!paid && checkout.checkout_url && <a className={styles.primary} href={checkout.checkout_url}>Lanjutkan pembayaran</a>}
                 <button className={styles.secondary} type="button" onClick={() => void load()}>Periksa lagi</button>
@@ -88,4 +120,3 @@ export default function CheckoutStatusPage({ params }: { params: Promise<{ order
     </PublicShell>
   );
 }
-

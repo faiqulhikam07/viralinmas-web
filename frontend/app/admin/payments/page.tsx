@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, Suspense, useEffect, useState } from "react";
+import { FormEvent, Suspense, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { AdminContentLoading } from "@/components/admin-content-loading";
@@ -12,6 +12,8 @@ import {
   CommercePayment,
   PaymentStatus,
   listPayments,
+  listManualReviews,
+  ManualReview,
   rupiah,
 } from "@/lib/commerce-payments";
 
@@ -28,7 +30,7 @@ export default function AdminPaymentsPage() {
         <AppShell
           user={null}
           title="Payments"
-          subtitle="Riwayat payment commerce (read-only, tanpa mark paid manual)"
+          subtitle="Riwayat payment commerce dan queue review manual"
         >
           <AdminContentLoading label="Payments" rows={4} />
         </AppShell>
@@ -43,18 +45,20 @@ function AdminPaymentsContent() {
   const router = useRouter();
   const [user, setUser] = useState<AuthUser | null>(null);
   const [payments, setPayments] = useState<CommercePayment[]>([]);
+  const [reviews, setReviews] = useState<ManualReview[]>([]);
   const [statusFilter, setStatusFilter] = useState("");
   const [orderFilter, setOrderFilter] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  async function loadPayments(status: string, orderId: string) {
+  const loadPayments = useCallback(async (status: string, orderId: string, isOwner = user?.role === "OWNER") => {
     const response = await listPayments({
       status: (status || undefined) as PaymentStatus | undefined,
       order_id: orderId ? Number(orderId) : undefined,
     });
     setPayments(response.data);
-  }
+    if (isOwner) setReviews((await listManualReviews()).data);
+  }, [user?.role]);
 
   useEffect(() => {
     let cancelled = false;
@@ -65,7 +69,7 @@ function AdminPaymentsContent() {
         if (cancelled) return;
         setUser(me.data);
         try {
-          await loadPayments("", "");
+          await loadPayments("", "", me.data.role === "OWNER");
         } catch (e) {
           if (!cancelled) {
             setError(e instanceof Error ? e.message : "Gagal memuat payments.");
@@ -82,7 +86,7 @@ function AdminPaymentsContent() {
     return () => {
       cancelled = true;
     };
-  }, [router]);
+  }, [router, loadPayments]);
 
   async function applyFilter(e: FormEvent) {
     e.preventDefault();
@@ -99,7 +103,7 @@ function AdminPaymentsContent() {
       <AppShell
         user={user}
         title="Payments"
-        subtitle="Riwayat payment commerce (read-only, tanpa mark paid manual)"
+        subtitle="Riwayat payment commerce dan queue review manual"
       >
         <AdminContentLoading label="Payments" rows={4} />
       </AppShell>
@@ -121,7 +125,7 @@ function AdminPaymentsContent() {
     <AppShell
       user={user}
       title="Payments"
-      subtitle="Riwayat payment commerce (read-only, tanpa mark paid manual)"
+      subtitle="Riwayat payment commerce dan queue review manual"
     >
       {error && (
         <div className="errorBox" role="alert">
@@ -134,8 +138,8 @@ function AdminPaymentsContent() {
           <p className="eyebrow">PAYMENT / PAYMENTS</p>
           <h1>Payments</h1>
           <p className="muted">
-            Riwayat payment commerce. Read-only — tidak ada mark paid manual dari
-            web.
+            Riwayat payment commerce. OWNER dapat meninjau bukti pembayaran manual;
+            status lunas hanya berubah lewat approval yang sah.
           </p>
         </div>
       </section>
@@ -158,6 +162,21 @@ function AdminPaymentsContent() {
           <strong>{failedCount}</strong>
         </div>
       </section>
+
+      {user.role === "OWNER" && (
+        <section className="card cardDense">
+          <h2>Menunggu review manual ({reviews.length})</h2>
+          <div className="moduleList">
+            {reviews.length === 0 && <p className="muted">Tidak ada bukti menunggu review.</p>}
+            {reviews.map((review) => (
+              <div className="moduleRow" key={review.payment_reference}>
+                <span>{review.method} · {review.payment_reference}</span>
+                <Link className="secondaryButton smallButton" href={`/admin/payments/${encodeURIComponent(review.payment_reference)}`}>Tinjau bukti</Link>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       <section className="card cardTable">
         <div className="tableToolbar">

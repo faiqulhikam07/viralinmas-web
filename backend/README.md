@@ -39,6 +39,23 @@ Root Docker Compose menyediakan PostgreSQL development. Jangan mengarahkan
 
 API docs dimatikan ketika `APP_ENV=production`.
 
+## Commerce manual payment
+
+Checkout QRIS/DANA manual memakai `CommerceOrder` dan `CommercePayment`.
+Default-nya tertutup. `COMMERCE_MANUAL_ALLOWED_OFFERS` berisi pasangan
+`product_slug:offer_slug` yang benar-benar siap dijual, dipisahkan koma.
+Konfigurasi runtime juga harus mengisi instruksi metode yang dipakai;
+QRIS memerlukan `COMMERCE_MANUAL_QRIS_IMAGE_URL` HTTPS. Jangan masukkan
+nomor/QR pembayaran nyata ke katalog demo atau file repo.
+
+Customer mengunggah satu bukti PNG/JPEG/PDF maksimal 2 MB. OWNER meninjau
+queue di `/admin/payments`, mengunduh bukti, dan memberi keputusan dengan
+password ulang serta alasan. Hanya approve yang mengubah payment/order ke
+`PAID` dan menjalankan materialisasi entitlement yang sama dengan jalur
+provider. Reject tidak memberi entitlement. Bukti disimpan privat di DB dan
+tidak muncul pada response customer. Migrasi `b82e7f9c41a0` harus dijalankan
+pada database disposable saat validasi; migrasi production perlu izin OWNER.
+
 ## Validate
 
 ```bash

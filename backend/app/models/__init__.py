@@ -84,6 +84,8 @@ from app.models.commerce_payment import (
     CommercePaymentStatus,
 )
 
+from app.models.commerce_manual_payment import CommerceManualPayment
+
 from app.models.commerce_payment_webhook_event import (
     CommercePaymentWebhookEvent,
     CommercePaymentWebhookOutcome,
@@ -257,6 +259,7 @@ __all__ = [
     "UNASSIGNED_PROVIDER_CODE",
     "CommercePayment",
     "CommercePaymentStatus",
+    "CommerceManualPayment",
     "CommercePaymentWebhookEvent",
     "CommercePaymentWebhookOutcome",
     "CommercePurchase",

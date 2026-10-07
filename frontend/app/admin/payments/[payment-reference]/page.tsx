@@ -10,6 +10,10 @@ import { AuthUser, getMe } from "@/lib/api";
 import {
   CommercePayment,
   getPayment,
+  getManualReview,
+  getManualProof,
+  decideManual,
+  ManualReview,
   rupiah,
 } from "@/lib/commerce-payments";
 
@@ -33,13 +37,43 @@ export default function AdminPaymentDetailPage({
   const router = useRouter();
   const [user, setUser] = useState<AuthUser | null>(null);
   const [payment, setPayment] = useState<CommercePayment | null>(null);
+  const [review, setReview] = useState<ManualReview | null>(null);
+  const [ownerPassword, setOwnerPassword] = useState("");
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const loadPayment = useCallback(async () => {
+  const loadPayment = useCallback(async (isOwner: boolean) => {
     const response = await getPayment(reference);
     setPayment(response.data);
+    if (isOwner && response.data.provider_code.startsWith("MANUAL_")) {
+      setReview((await getManualReview(reference)).data);
+    }
   }, [reference]);
+
+  async function openProof() {
+    try {
+      const blob = await getManualProof(reference);
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `commerce-proof-${reference}`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch (e) { setError(e instanceof Error ? e.message : "Bukti gagal dibuka."); }
+  }
+
+  async function decide(action: "approve" | "reject") {
+    if (!ownerPassword || reason.trim().length < 3) { setError("Password OWNER dan alasan minimal 3 karakter wajib diisi."); return; }
+    setBusy(true); setError("");
+    try {
+      await decideManual(reference, action, ownerPassword, reason);
+      await loadPayment(true);
+      setReason("");
+    } catch (e) { setError(e instanceof Error ? e.message : "Keputusan gagal."); }
+    finally { setOwnerPassword(""); setBusy(false); }
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -50,7 +84,7 @@ export default function AdminPaymentDetailPage({
         if (cancelled) return;
         setUser(me.data);
         try {
-          await loadPayment();
+          await loadPayment(me.data.role === "OWNER");
         } catch (e) {
           if (!cancelled) {
             setError(e instanceof Error ? e.message : "Gagal memuat payment.");
@@ -74,7 +108,7 @@ export default function AdminPaymentDetailPage({
       <AppShell
         user={user}
         title="Payment Detail"
-        subtitle="Detail payment commerce (read-only)"
+        subtitle="Detail payment commerce dan review manual OWNER"
       >
         <AdminContentLoading label="Payment Detail" rows={4} />
       </AppShell>
@@ -85,7 +119,7 @@ export default function AdminPaymentDetailPage({
     <AppShell
       user={user}
       title="Payment Detail"
-      subtitle="Detail payment commerce (read-only)"
+      subtitle="Detail payment commerce dan review manual OWNER"
     >
       {error && (
         <div className="errorBox" role="alert">
@@ -210,6 +244,25 @@ export default function AdminPaymentDetailPage({
               </div>
             </section>
           </section>
+
+          {user.role === "OWNER" && review && (
+            <section className="card cardDense">
+              <h2>Review pembayaran manual</h2>
+              <p>Metode: {review.method} · Bukti: {review.review_status} · Payment: {review.payment_status}</p>
+              {review.decision_reason && <p>Alasan keputusan: {review.decision_reason}</p>}
+              {review.proof_available && <button className="secondaryButton" type="button" onClick={() => void openProof()}>Buka bukti</button>}
+              {review.review_status === "REVIEW" && (
+                <div className="moduleList">
+                  <label>Alasan keputusan <input value={reason} maxLength={500} onChange={(event) => setReason(event.target.value)} /></label>
+                  <label>Password OWNER <input type="password" autoComplete="current-password" value={ownerPassword} onChange={(event) => setOwnerPassword(event.target.value)} /></label>
+                  <div className="botActions">
+                    <button type="button" disabled={busy} onClick={() => void decide("approve")}>Approve</button>
+                    <button type="button" className="dangerButton" disabled={busy} onClick={() => void decide("reject")}>Reject</button>
+                  </div>
+                </div>
+              )}
+            </section>
+          )}
 
           <div className="botActions">
             <Link href="/admin/payments" className="secondaryButton">

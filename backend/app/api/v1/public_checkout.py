@@ -8,6 +8,7 @@ from app.models import Customer
 from app.schemas.common import ApiResponse
 from app.schemas.public_checkout import (
     PublicCheckoutCreate,
+    ManualCheckoutCreate,
     PublicCheckoutData,
     PublicCheckoutItemData,
 )
@@ -27,6 +28,9 @@ from app.services.public_checkout_service import (
     safe_checkout_url,
 )
 from app.services.commerce_order_service import get_order_items
+from app.services.commerce_manual_payment_service import (
+    ManualPaymentConflict, create_manual_checkout, manual_record,
+)
 
 
 router = APIRouter(prefix="/checkout", tags=["public-checkout"])
@@ -55,6 +59,8 @@ def _checkout_data(db: Session, result: PublicCheckoutResult) -> PublicCheckoutD
     if len(items) != 1:
         raise HTTPException(status_code=503, detail="Data checkout tidak valid.")
     item = items[0]
+    manual = (manual_record(db, result.payment.id)
+              if result.payment.provider_code.startswith("MANUAL_") else None)
     return PublicCheckoutData(
         order_reference=result.order.order_reference,
         order_status=result.order.status,
@@ -80,7 +86,29 @@ def _checkout_data(db: Session, result: PublicCheckoutResult) -> PublicCheckoutD
             line_total=item.line_total,
         ),
         replayed=result.replayed,
+        manual_instructions=manual.instructions if manual else None,
+        manual_qris_image_url=manual.qris_image_url if manual else None,
+        manual_review_status=manual.review_status if manual else None,
     )
+
+
+@router.post("/manual", response_model=ApiResponse[PublicCheckoutData], status_code=201)
+def initiate_manual_checkout(
+    payload: ManualCheckoutCreate,
+    db: Session = Depends(get_db),
+    customer: Customer = Depends(get_current_customer),
+) -> ApiResponse[PublicCheckoutData]:
+    try:
+        result = create_manual_checkout(
+            db, customer=customer, product_slug=payload.product_slug,
+            offer_slug=payload.offer_slug, request_id=payload.request_id,
+            method=payload.method,
+        )
+    except PublicCheckoutNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from None
+    except (ManualPaymentConflict, PublicCheckoutConflictError) as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from None
+    return ApiResponse(data=_checkout_data(db, result))
 
 
 @router.post(

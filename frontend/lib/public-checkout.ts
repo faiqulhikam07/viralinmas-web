@@ -34,6 +34,9 @@ export type PublicCheckout = {
   paid_at: string | null;
   item: PublicCheckoutItem;
   replayed: boolean;
+  manual_instructions: string | null;
+  manual_qris_image_url: string | null;
+  manual_review_status: string | null;
 };
 
 export class PublicCheckoutError extends Error {
@@ -82,9 +85,26 @@ export function createPublicCheckout(input: {
   });
 }
 
+export function createManualCheckout(input: {
+  product_slug: string; offer_slug: string; request_id: string; method: "QRIS" | "DANA";
+}) {
+  return checkoutRequest<PublicCheckout>("/checkout/manual", {
+    method: "POST", body: JSON.stringify(input),
+  });
+}
+
+export async function uploadManualProof(reference: string, file: File) {
+  if (!["image/png", "image/jpeg", "application/pdf"].includes(file.type) || file.size === 0 || file.size > 2 * 1024 * 1024) {
+    throw new Error("Bukti harus PNG, JPEG, atau PDF (maksimal 2 MB).");
+  }
+  return checkoutRequest<{ review_status: string }>(
+    `/customer/payments/${encodeURIComponent(reference)}/proof`,
+    { method: "POST", headers: { "Content-Type": file.type }, body: file },
+  );
+}
+
 export function getPublicCheckout(orderReference: string) {
   return checkoutRequest<PublicCheckout>(
     `/checkout/${encodeURIComponent(orderReference)}`,
   );
 }
-

@@ -75,6 +75,33 @@ export const getPayment = (reference: string) =>
     `/commerce/payments/${encodeURIComponent(reference)}`,
   );
 
+export type ManualReview = {
+  payment_reference: string; order_id: number; method: string;
+  payment_status: PaymentStatus; review_status: string;
+  proof_available: boolean; proof_sha256: string | null;
+  submitted_at: string | null; decided_at: string | null;
+  decision_reason: string | null;
+};
+
+export const listManualReviews = () =>
+  paymentRequest<ManualReview[]>("/commerce/manual-payments");
+
+export const getManualReview = (reference: string) =>
+  paymentRequest<ManualReview>(`/commerce/manual-payments/${encodeURIComponent(reference)}`);
+
+export const decideManual = (reference: string, action: "approve" | "reject", owner_password: string, reason: string) =>
+  paymentRequest<ManualReview>(`/commerce/manual-payments/${encodeURIComponent(reference)}/${action}`, {
+    method: "POST", body: JSON.stringify({ owner_password, reason }),
+  });
+
+export async function getManualProof(reference: string): Promise<Blob> {
+  const response = await fetch(`${API_BASE_URL}/commerce/manual-payments/${encodeURIComponent(reference)}/proof`, {
+    credentials: "include", cache: "no-store",
+  });
+  if (!response.ok) throw new Error("Bukti tidak dapat dibuka.");
+  return response.blob();
+}
+
 export function rupiah(value: number | null | undefined): string {
   return new Intl.NumberFormat("id-ID", {
     style: "currency",
