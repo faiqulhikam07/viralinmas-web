@@ -47,7 +47,7 @@ jobs:
       COMMERCE_MANUAL_DANA_INSTRUCTIONS: QA ONLY - DO NOT PAY - DANA TEST
       DEV_OWNER_USERNAME: qa-owner
       QA_OWNER_USERNAME: qa-owner
-      QA_RUNTIME_FILE: ${{ runner.temp }}/viralinmas-predeploy-qa.json
+      QA_RUNTIME_FILE: /tmp/viralinmas-predeploy-qa.json
       QA_RESULTS_DIR: ${{ github.workspace }}/qa-results
       QA_WEB_BASE_URL: http://127.0.0.1:3000
       QA_API_BASE_URL: http://127.0.0.1:8000/api/v1
