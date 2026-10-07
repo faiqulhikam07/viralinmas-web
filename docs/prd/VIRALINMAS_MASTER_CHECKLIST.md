@@ -2,9 +2,9 @@
 
 **Fungsi:** ringkasan cepat seluruh area project WEB.
 
-Detail setiap task ada di `VIRALINMAS_MASTER_PRD.md`. Detail task yang sedang aktif ada di `docs/CURRENT_TASK.md`.
+Detail setiap **item/domain WEB** ada di `VIRALINMAS_MASTER_PRD.md`. Task eksekusi aktif memakai ID `VIR-WEB-###` dan hanya dilacak di Notion `Tugas` + `docs/CURRENT_TASK.md`.
 
-> **PRESERVATION RULE — OWNER (PATEN):** Master Checklist adalah dokumentasi historis OWNER dan bersifat **append-only per task**. Jangan menghapus, menggabungkan rentang ID, mengganti nomor, atau menimpa task lama hanya untuk merapikan dokumen. Setiap task baru **ditambahkan sebagai baris/ID baru sesuai scope-nya**. Task `DONE` tetap disimpan. Perubahan status atau ringkasan boleh dilakukan bila ada evidence/keputusan OWNER. Jika reorganisasi benar-benar perlu, history lama wajib tetap dipertahankan atau dipindahkan ke archive/history dengan referensi jelas. Area yang belum memiliki PRD OWNER tidak boleh dipecah menjadi task/fitur spekulatif.
+> **PRESERVATION RULE — OWNER (PATEN):** Master Checklist adalah dokumentasi historis **item/domain WEB yang sudah ada** (`PAY-*`, `COM-*`, `AUTH-*`, `OPS-*`, dll), bukan ledger ID task eksekusi. Jangan menghapus, menggabungkan rentang ID, mengganti nomor, atau menimpa item lama hanya untuk merapikan dokumen. Task eksekusi `VIR-WEB-###` **tidak ditambahkan sebagai ID/baris baru di Master Checklist**. Jika sebuah task mengubah scope yang sudah ada, cukup update status/ringkasan item Master Checklist yang relevan berdasarkan evidence. ID Master Checklist baru hanya dibuat bila OWNER secara eksplisit mendefinisikan scope produk/domain baru. Area yang belum memiliki PRD OWNER tidak boleh dipecah menjadi item/fitur spekulatif.
 
 ## Status yang dipakai
 
@@ -174,7 +174,7 @@ Catatan seperti production, staging, automated test, merged, atau unverified buk
 | COM-004 | DONE | Capability registry + plan assignment tersedia. |
 | COM-005 | DONE | ProductOffer Rental / Source tersedia dengan server-side price. |
 | COM-006 | DONE | Commerce Order/OrderItem terpisah dari Payment Bot transaction; quote snapshot immutable dan idempotent. |
-| COM-007 | DONE | Provider-neutral CommercePayment abstraction tersedia. |
+| COM-007 | DONE | Provider-neutral CommercePayment abstraction tersedia; manual QRIS/DANA dengan instruksi, upload bukti privat, review OWNER approve/reject, canonical `PAID`/entitlement, serta guard idempotency/concurrency sudah tersedia. |
 | COM-008 | PARKIR | Payment gateway adapter/provider acceptance diparkir OWNER. Existing KlikQRIS/DOKU code/evidence tidak dihapus dan tidak dilanjutkan. |
 | COM-009 | PARKIR | Provider webhook acceptance/real callback→canonical PAID diparkir OWNER. Existing verification/idempotency code dipertahankan. |
 | COM-010 | PARKIR | Real-provider public checkout/E2E diparkir OWNER. Provider-neutral checkout foundation yang sudah ada tetap dipertahankan. |
@@ -188,7 +188,6 @@ Catatan seperti production, staging, automated test, merged, atau unverified buk
 | COM-018 | PLAN | Rental/subscription view ada sebagian; pengalaman customer final belum ditutup. |
 | COM-019 | PLAN | Customer support di portal belum selesai. |
 | COM-020 | PLAN | Refund/cancel/expire lifecycle commerce belum final. |
-| VIR-WEB-008 | DONE | Commerce Manual Payment + Deploy Readiness: QRIS/DANA manual, instruksi pembayaran, upload bukti privat, review OWNER approve/reject, canonical `PAID`/entitlement, idempotency/concurrency guard, dan deploy-readiness validation. Browser/runtime/production tetap belum diverifikasi. |
 
 ## G. Rental
 
@@ -266,20 +265,6 @@ AUTOPOST belum memiliki placeholder task historis di Master Checklist. Jangan me
 
 ---
 
-## J. Task OWNER WEB — ID Notion = GitHub
-
-> **Monitoring rule:** Task ID di Notion `Tugas`, GitHub `docs/CURRENT_TASK.md`, dan daftar ini harus memakai ID yang sama persis. Section ini **append-only**: task baru ditambahkan sebagai baris baru; task lama tidak digabung, dihapus, atau direnumber.
-
-| Task ID | Status | Ringkasan |
-|---|---|---|
-| VIR-WEB-001 | DONE | Auth/Security AUTH-003–AUTH-011. |
-| VIR-WEB-002 | PARKIR | Payment Gateway Web; provider credential, live webhook, dan real-provider E2E tetap ditunda OWNER. |
-| VIR-WEB-003 | PARKIR | Rental payment flow. |
-| VIR-WEB-004 | PARKIR | Source Sale payment flow. |
-| VIR-WEB-005 | PARKIR | Rental R03 continuation. |
-| VIR-WEB-006 | PARKIR | Historical MEDIA/MENFESS integration continuation; jangan aktifkan otomatis tanpa PRD/instruksi OWNER. |
-| VIR-WEB-007 | DONE | Customer Portal Phase 1 — dashboard + order/payment history. |
-| VIR-WEB-008 | DONE | Commerce Manual Payment + Deploy Readiness — QRIS/DANA manual, upload bukti privat, review OWNER, canonical PAID/entitlement; CI 1915 passed / 26 skipped + PostgreSQL approval race PASS. Browser/runtime/production belum diverifikasi. |
 
 # 3. Prioritas yang Terlihat Saat Ini
 
@@ -306,13 +291,13 @@ Ini hanya ringkasan portfolio, bukan izin otomatis membuat task baru. Item PLAN/
 
 # 5. Aturan Pemeliharaan Master Checklist — PATEN
 
-1. **Append-only per task.** Task baru selalu ditambahkan sebagai baris/ID baru sesuai domain dan scope.
-2. **Dilarang menggabungkan task** menjadi rentang seperti `PAY-001 s.d. PAY-023` sebagai pengganti daftar task individual.
-3. **Dilarang menghapus, merename ID, atau menimpa task lama** hanya karena statusnya DONE atau dokumen ingin dibuat lebih pendek.
-4. Setiap task/ID tetap tampil sendiri dengan ringkasan singkat agar OWNER dapat membaca tujuan task tersebut.
-5. Task `DONE` tetap disimpan permanen sebagai dokumentasi; perubahan status/ringkasan harus berdasarkan evidence atau keputusan OWNER.
-6. Jika perlu reorganisasi, pindahkan detail lama ke archive/history dengan referensi yang jelas; jangan hilangkan informasinya.
-7. **Area tanpa PRD OWNER bukan task.** MEDIA, MENFESS, AUTOPOST, atau bot baru lain hanya ditulis `PLAN — menunggu PRD OWNER`; jangan mengarang feature breakdown/task dari source repo lain.
-8. Setelah PRD OWNER tersedia, task baru ditambahkan satu per satu sesuai scope PRD tersebut; jangan mengaktifkan placeholder historis otomatis.
-9. Master Checklist bukan execution authority. Task aktif tetap mengikuti `docs/CURRENT_TASK.md` + Notion.
-10. Perubahan terhadap aturan pemeliharaan ini memerlukan instruksi OWNER eksplisit.
+1. Master Checklist memakai **ID domain WEB yang sudah ada** seperti `PAY-*`, `COM-*`, `AUTH-*`, `OPS-*`, `PUB-*`, `RENT-*`, dan `SRC-*`.
+2. Task eksekusi `VIR-WEB-###` adalah layer berbeda dan hanya dilacak di Notion `Tugas` + `docs/CURRENT_TASK.md`; **jangan salin ID VIR-WEB menjadi baris baru di Master Checklist**.
+3. Bila task `VIR-WEB-###` menyelesaikan/mengubah scope yang sudah ada, update status/ringkasan **ID Master Checklist yang relevan** saja.
+4. **Dilarang membuat ID Master Checklist baru secara otomatis.** ID baru hanya dibuat jika OWNER secara eksplisit mendefinisikan scope produk/domain baru.
+5. **Dilarang menggabungkan item lama** menjadi rentang seperti `PAY-001 s.d. PAY-023` sebagai pengganti daftar individual.
+6. **Dilarang menghapus, renumber, atau menimpa item lama** hanya untuk merapikan dokumen. Item `DONE` tetap disimpan.
+7. Status `PLAN` di Master Checklist adalah backlog/arah produk WEB yang belum selesai; **bukan active task** dan tidak boleh dieksekusi tanpa task `VIR-WEB-###` dari OWNER.
+8. Jika perlu reorganisasi, pindahkan detail lama ke archive/history dengan referensi jelas; jangan hilangkan informasinya.
+9. MEDIA, MENFESS, AUTOPOST/POSTX, atau bot baru lain tanpa PRD OWNER tetap `PLAN — menunggu PRD OWNER`; jangan membuat breakdown dari asumsi/source repo lain.
+10. Perubahan aturan ini memerlukan instruksi OWNER eksplisit.
