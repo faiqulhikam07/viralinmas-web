@@ -1,7 +1,7 @@
 # WEB — TASK LEDGER
 
-**Repo state:** NO ACTIVE TASK  
-**Updated:** 2026-10-06
+**Repo state:** ACTIVE TASK — VIR-WEB-008  
+**Updated:** 2026-10-07
 
 Repo: faiqulhikam07/viralinmas-web
 
@@ -16,7 +16,51 @@ Repo: faiqulhikam07/viralinmas-web
 
 ## BELUM
 
-**NO ACTIVE TASK.**
+### VIR-WEB-008 — Commerce Manual Payment + Deploy Readiness
+
+#### Tujuan
+
+Membawa WEB ke kondisi deploy-ready untuk scope saat ini dengan perubahan tipis: rapikan gap kecil yang memang menghambat, tambahkan pembayaran manual Commerce, pertahankan payment-gateway abstraction untuk Midtrans nanti, dan jangan memperluas scope ke bot/repo lain.
+
+#### Scope
+
+- Audit source aktual WEB dan lakukan refactor/polish tipis hanya bila diperlukan untuk flow Commerce/deploy-readiness; jangan redesign besar.
+- Tambahkan **Commerce Manual Payment** untuk metode **QRIS manual** dan **DANA manual**.
+- Flow manual wajib memakai domain `CommerceOrder` / `CommercePayment`; **jangan** memakai atau mengubah flow Payment Bot `Manual Sale / Manual Claim`.
+- Customer dapat memilih metode manual, melihat instruksi pembayaran, lalu upload bukti transfer.
+- Bukti pembayaran memiliki state review yang jelas; selama menunggu review payment belum boleh dianggap lunas.
+- OWNER dapat melihat queue/detail bukti, lalu approve/reject. Approve harus memakai/reuse jalur canonical payment/finalization yang ada agar status `PAID` dan entitlement tidak membentuk pipeline kedua; reject tidak boleh memberi entitlement.
+- Aksi approve/reject sensitif wajib mengikuti auth/re-auth, audit, ownership, idempotency, dan concurrency safety existing.
+- Upload proof wajib memiliki validasi aman (jenis/ukuran/file handling) dan tidak membocorkan path/internal secret.
+- Commerce dummy/demo tetap boleh dipakai untuk presentasi awal, tetapi harus jelas sebagai demo dan tidak boleh membuat customer tanpa sengaja melakukan pembayaran nyata untuk data dummy.
+- Pertahankan provider-neutral payment abstraction agar **Midtrans** dapat ditambahkan kemudian tanpa refactor ulang Commerce.
+- Payment Gateway real, credential, webhook live, dan real-provider E2E tetap PARKIR.
+- Verifikasi deploy-readiness di level repo: focused tests, proportional/full regression sesuai risiko, Alembic dengan disposable PostgreSQL, frontend lint/build, deployment configuration checks, dan browser/E2E QA yang dapat dijalankan tanpa production.
+- Update docs yang relevan sesuai hasil implementasi.
+- Tambahkan warning di `docs/prd/VIRALINMAS_MASTER_CHECKLIST.md`: Master Checklist adalah dokumentasi OWNER; data/task/keputusan lama tidak boleh dihapus hanya untuk merapikan. Task baru ditambahkan sesuai scope; bila perlu reorganisasi, history lama wajib dipertahankan atau dipindah ke archive dengan referensi jelas.
+
+#### Acceptance
+
+1. Customer Commerce dapat menjalankan pembayaran manual QRIS/DANA dari order yang valid dan mengirim bukti pembayaran.
+2. OWNER memiliki review flow yang jelas untuk approve/reject bukti manual.
+3. Payment hanya menjadi `PAID` setelah approval yang valid; replay/double-click/concurrent approval tidak membuat double payment atau double entitlement.
+4. Flow manual tetap terpisah dari Payment Bot manual sale/claim dan tidak menyentuh repo PAYMENT.
+5. Customer tidak dapat melihat/mengubah payment/order milik customer lain.
+6. Dummy/demo commerce tidak tersamarkan sebagai transaksi live.
+7. Provider abstraction tetap siap untuk Midtrans; tidak ada credential/provider live yang diperlukan agar task DONE.
+8. Automated tests dan validation gates yang relevan benar-benar dijalankan; jangan klaim PASS bila tidak dijalankan.
+9. Master Checklist mendapat preservation warning tanpa menghapus data historis yang sudah ada.
+10. Implementasi, tests, docs, commit, merge/push `main`, dan verifikasi remote selesai sebelum status task menjadi DONE.
+
+#### Out of scope
+
+- Repo PAYMENT, MEDIA, MENFESS, POSTX.
+- Update/parity fitur terbaru Payment Bot; itu dibuat sebagai task WEB terpisah setelah manual payment selesai.
+- Control/management Telegram Bot baru.
+- Full rental provisioning/runtime dan full source-code delivery/license final di luar kebutuhan flow payment ini.
+- KlikQRIS/DOKU historical branch revival.
+- Midtrans credential, sandbox/live callback, webhook production, real-money E2E.
+- Production/VPS/runtime/deploy/migration production.
 
 ## PARKIR
 
@@ -41,7 +85,7 @@ Implementation/test/merge evidence tetap tersedia di source, tests, Git history,
 
 ## Sync & VPS
 
-VIR-WEB-007 sudah dibackfill ke Notion sebagai DONE untuk memulihkan mapping Task ID. Semua task baru wajib sinkron Notion ↔ GitHub di awal dan akhir.
+VIR-WEB-008 disinkronkan ke Notion sebagai BELUM pada 2026-10-07. Semua task baru wajib sinkron Notion ↔ GitHub di awal dan akhir.
 
 WEB memakai referensi desainnya sendiri di docs/design/DESIGN.md. VIRALINMAS_UI_UX_REFERENCE.md adalah referensi shared untuk bot Telegram PAYMENT/MEDIA/MENFESS/POSTX, bukan authority desain WEB.
 
