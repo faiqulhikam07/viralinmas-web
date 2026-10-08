@@ -5,6 +5,14 @@ This changelog records stable/merged milestones only. Active work belongs in
 
 ## 2026-10-08
 
+### WEB — VIR-WEB-009 — Pre-deploy QA via VPS Staging
+
+- Isolated VPS staging validated at `/opt/viralinmas-web-staging` with dedicated API/frontend ports and staging PostgreSQL data/credentials; production WEB remained outside the QA runtime.
+- Final automated gates: backend **1915 passed / 26 skipped**, PostgreSQL approval-race PASS, Alembic PASS, frontend lint/build PASS, and deployment-contract checks PASS.
+- Chromium customer/OWNER QA PASS for anonymous auth gate, QRIS manual approval, DANA rejection, proof validation/download, cross-customer ownership isolation, fresh OWNER re-auth, canonical PAID, exactly-once entitlement, queue cleanup, and customer portal/history smoke.
+- Responsive browser QA PASS at **1440x900 / 768x1024 / 390x844**. QA harness was corrected to ignore only the expected anonymous/pre-login 401 auth probes while retaining runtime error guards.
+- Final verdict: **READY FOR PRODUCTION**. This is a staging/pre-deploy verdict only; no real-money/provider-live action or production deployment was performed by this task.
+
 ### WEB — VIR-WEB-008 — Commerce Manual Payment + Deploy Readiness
 
 - QRIS/DANA manual memakai order/payment Commerce, allowlist offer tertutup secara default, instruksi runtime, bukti privat, queue dan keputusan OWNER dengan re-auth. Approval memakai sinkronisasi order dan entitlement canonical; reject tidak memberi entitlement.

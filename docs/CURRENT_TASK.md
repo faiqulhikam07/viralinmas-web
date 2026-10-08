@@ -1,6 +1,6 @@
 # WEB — TASK LEDGER
 
-**Repo state:** ACTIVE TASK — VIR-WEB-009  
+**Repo state:** NO ACTIVE TASK  
 **Updated:** 2026-10-08
 
 Repo: faiqulhikam07/viralinmas-web
@@ -19,61 +19,9 @@ Repo: faiqulhikam07/viralinmas-web
 
 ## BELUM
 
-### VIR-WEB-009 — Pre-deploy QA via VPS Staging
-
-**Status:** BELUM
-
-**Master Checklist / Product Areas**
-- `DEPLOY-001` — environment/deploy contract.
-- `AUTH-010` — fresh OWNER re-auth untuk aksi sensitif.
-- `AUTH-011` — customer Telegram passwordless/session boundary.
-- `COM-007` — Commerce manual QRIS/DANA + proof/review/canonical PAID.
-- `COM-015` — Customer Portal dashboard.
-- `COM-016` — customer order/payment history.
-
-**Scope lock:** pre-deploy QA/staging untuk WEB current scope saja. Tidak membuka COM-017–020, gateway, Rental, Source, bot integration, atau production mutation.
-
-#### Tujuan
-
-Verifikasi WEB terbaru setelah VIR-WEB-008 secara menyeluruh melalui **VPS STAGING terisolasi** sampai dapat dinilai READY FOR PRODUCTION atau ditemukan blocker yang jelas.
-
-#### Scope
-
-- Fokus REPO WEB saja.
-- Gunakan VPS sebagai **STAGING**, bukan production.
-- Staging WEB wajib terisolasi dari production: checkout/path, process/port, database/data, credential, dan env terpisah.
-- Target staging path mengikuti baseline VPS: di luar `/root/viralinmas/`, misalnya `/opt/viralinmas-web-staging`.
-- QA customer flow: storefront, login/session, dashboard, order/payment history, manual QRIS/DANA test, upload bukti, pending/review state, ownership.
-- QA OWNER flow: review queue/detail, proof access, approve/reject, fresh re-auth sesuai contract, canonical PAID/entitlement, replay/idempotency/concurrency.
-- Browser QA desktop/tablet/mobile terhadap staging runtime.
-- Jalankan focused tests, proportional/full regression, Alembic pada PostgreSQL STAGING/test, frontend lint/build, dan deployment-config checks.
-- Agent/GPT menyiapkan source, workflow, test, dan command. OWNER hanya menjalankan command VPS yang diberikan dan mengirim output.
-- Jangan meminta OWNER mengurus password/database rutin; staging memakai credential khusus staging/test, bukan production.
-- Existing production harus di-inspect read-only dulu. Jangan hapus production untuk membuat staging.
-- Setelah staging PASS, production lama boleh dihentikan sesuai izin OWNER, tetapi simpan jalur rollback sampai production baru tervalidasi.
-- Tidak menyentuh PAYMENT, MEDIA, MENFESS, AUTOPOST/POSTX runtime/repo.
-
-#### Acceptance
-
-1. Staging WEB berjalan di VPS dengan resource yang terisolasi dari production.
-2. Semua gate automated yang relevan benar-benar dijalankan dan hasil exact dicatat.
-3. Browser QA desktop/tablet/mobile benar-benar dijalankan terhadap staging; jangan klaim PASS bila tidak.
-4. Manual payment customer/OWNER flow terbukti aman dengan data/metode test, termasuk pending-before-approval, reject-no-entitlement, ownership, dan exactly-once finalization.
-5. Staging PostgreSQL/data/credential tidak menggunakan production credential/data.
-6. Existing production tidak dihapus sebagai bagian QA; bila nanti dihentikan, rollback tetap dipertahankan sampai production baru tervalidasi.
-7. Tidak ada real-money/provider-live mutation.
-8. Final verdict salah satu: READY FOR PRODUCTION / READY WITH NON-BLOCKING NOTES / NOT READY — BLOCKERS FOUND.
-9. GitHub + Notion disinkronkan pada akhir task.
-
-## PROSES
+### BELUM
 
 Tidak ada.
-
-## BLOCKED
-
-Tidak ada.
-
-## PARKIR
 
 - VIR-WEB-002 — Payment Gateway Web — seluruh KlikQRIS/DOKU/provider credential, live webhook, dan real-provider E2E diparkir OWNER.
 - VIR-WEB-003 — Rental payment flow
@@ -84,6 +32,30 @@ Tidak ada.
 Semua tetap deferred sampai OWNER membuka kembali scope terkait.
 
 ## DONE
+
+### VIR-WEB-009 — Pre-deploy QA via VPS Staging
+
+**Status:** DONE
+
+**Master Checklist / Product Areas**
+- `DEPLOY-001` — environment/deploy contract.
+- `AUTH-010` — fresh OWNER re-auth untuk aksi sensitif.
+- `AUTH-011` — customer Telegram passwordless/session boundary.
+- `COM-007` — Commerce manual QRIS/DANA + proof/review/canonical PAID.
+- `COM-015` — Customer Portal dashboard.
+- `COM-016` — customer order/payment history.
+
+#### Hasil & verifikasi
+
+- VPS STAGING terisolasi berjalan di `/opt/viralinmas-web-staging` dengan API `127.0.0.1:8100`, frontend `127.0.0.1:3100`, dan PostgreSQL staging terpisah; production credential/data tidak dipakai.
+- Backend full regression: **1915 passed / 26 skipped**. Satu false negative awal berasal dari environment harness yang membawa variable gateway staging; targeted clean-environment regression kemudian PASS dan full suite bersih PASS.
+- PostgreSQL approval/concurrency race: **PASS**. Alembic upgrade/current/check: **PASS**. Frontend lint/build dan deployment-contract checks: **PASS**.
+- Chromium browser QA: **PASS** untuk customer + OWNER flow, QRIS approval, DANA rejection, proof validation/download, ownership isolation, canonical PAID + exactly-once entitlement, serta queue cleanup.
+- Responsive browser QA: **PASS** pada **1440x900 / 768x1024 / 390x844** tanpa horizontal overflow pada route yang diuji.
+- Harness browser diperketat agar tetap menangkap runtime error namun mengabaikan probe auth **401 expected** untuk anonymous/pre-login flow.
+- Tidak ada real-money/provider-live mutation dan tidak ada production deployment pada task ini.
+
+**Final verdict:** **READY FOR PRODUCTION** — artinya scope WEB saat ini lolos gate staging dan siap masuk proses deploy production terpisah setelah izin OWNER; bukan berarti production sudah dideploy.
 
 - VIR-WEB-001 — Auth/Security AUTH-003–AUTH-011
 - VIR-WEB-007 — Customer Portal Phase 1: Dashboard + Order/Payment History
