@@ -1,6 +1,22 @@
 # WEB — START HERE
 
-Repo: `faiqulhikam07/viralinmas-web`
+Repo: `faiqulhikam07/viralinmas-web`  
+Local root: `C:\dev-vir\viralinmas-web`
+
+## Clone / bootstrap lokal
+
+Jika repo belum ada di PC/warnet:
+
+```powershell
+Set-Location C:\dev-vir
+git clone https://github.com/faiqulhikam07/viralinmas-web.git viralinmas-web
+Set-Location .\viralinmas-web
+git switch main
+git pull --ff-only origin main
+git status -sb
+```
+
+Jika folder `C:\dev-vir\viralinmas-web` sudah ada, **jangan clone ulang**. Verifikasi remote/branch/worktree existing dulu dan jangan menimpa WIP.
 
 ## Baca ini dulu
 
