@@ -19,9 +19,9 @@ Repo: faiqulhikam07/viralinmas-web
 
 ## BELUM
 
-### BELUM
-
 Tidak ada.
+
+## PARKIR
 
 - VIR-WEB-002 — Payment Gateway Web — seluruh KlikQRIS/DOKU/provider credential, live webhook, dan real-provider E2E diparkir OWNER.
 - VIR-WEB-003 — Rental payment flow
@@ -122,6 +122,6 @@ Implementation/test/merge evidence tetap tersedia di source, tests, Git history,
 
 VIR-WEB-008 disinkronkan ke Notion sebagai BELUM pada 2026-10-07 dan DONE pada 2026-10-08 setelah merge/push main serta verifikasi CI. Semua task baru wajib sinkron Notion ↔ GitHub di awal dan akhir.
 
-WEB memakai referensi desainnya sendiri di docs/design/DESIGN.md. VIRALINMAS_UI_UX_REFERENCE.md adalah referensi shared untuk bot Telegram PAYMENT/MEDIA/MENFESS/POSTX, bukan authority desain WEB.
+WEB memakai `docs/design/DESIGN.md` sebagai authority desain. Shared semantics bot berada di Project `VIRALINMAS_GPT_RULES.md`; detail UX tiap bot berada di repo `docs/UX_STANDARD.md`.
 
 Agent tidak mengoperasikan VPS. GPT Chat menyiapkan command block sesuai VPS rules/state; OWNER menjalankan dan mengirim output kembali. Tidak ada production/provider/live mutation tanpa izin OWNER eksplisit.
