@@ -1059,7 +1059,7 @@ Gunakan automated test canonical repo/task. Jika baseline repo menggunakan pytes
 .\.venv\Scripts\python.exe -m pytest -q
 ```
 
-## Bot-PostX
+## AUTOPOST
 
 ```powershell
 Set-Location C:\dev-vir\autopost-bot
