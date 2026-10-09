@@ -623,6 +623,8 @@ git clone https://github.com/faiqulhikam07/media-bot.git C:\dev-vir\media-bot
 git clone https://github.com/faiqulhikam07/menfess-bot.git C:\dev-vir\menfess
 
 git clone https://github.com/faiqulhikam07/autopost-bot.git C:\dev-vir\autopost-bot
+
+git clone https://github.com/faiqulhikam07/viralinmas-ops.git C:\dev-vir\viralinmas-ops
 ```
 
 Clone private repo dapat meminta login GitHub pada clone pertama.
