@@ -998,3 +998,49 @@ def test_covered_matrix_matches_every_guarded_route():
         f"{sorted(unmatched_guarded)}"
     )
     assert len(guarded) == 63, sorted(guarded)
+
+
+def test_commerce_global_methods_owner_reauth_and_audit(covered_env, monkeypatch):
+    from app.core.config import settings
+    from app.models import CommerceManualMethodSettings
+    from app.auth.session import get_current_admin
+
+    client, db, owner, admin = covered_env
+    db.add(CommerceManualMethodSettings(id=1, qris_enabled=False, dana_enabled=False))
+    db.commit()
+    monkeypatch.setattr(settings, "commerce_manual_allowed_offers", "real-product:offer")
+    monkeypatch.setattr(settings, "commerce_manual_qris_instructions", "Synthetic QRIS")
+    monkeypatch.setattr(settings, "commerce_manual_qris_image_url", "https://example.test/qris.png")
+    monkeypatch.setattr(settings, "commerce_manual_dana_instructions", "Synthetic DANA")
+    path = "/api/v1/commerce/payment-methods"
+    payload = {
+        "qris_enabled": True, "dana_enabled": False,
+        "confirmation": "UBAH", "reason": "Owner mengaktifkan QRIS",
+        "owner_password": OWNER_PASSWORD,
+    }
+
+    app.dependency_overrides[get_current_admin] = lambda: admin
+    assert client.get(path).status_code == 403
+    assert client.put(path, json=payload).status_code == 403
+
+    app.dependency_overrides[get_current_admin] = lambda: owner
+    assert client.get(path).json()["data"]["qris_enabled"] is False
+    assert client.put(path, json={**payload, "owner_password": WRONG_PASSWORD}).status_code == 403
+    assert db.get(CommerceManualMethodSettings, 1).qris_enabled is False
+    assert client.put(path, json={**payload, "confirmation": "NO"}).status_code == 422
+
+    response = client.put(path, json=payload)
+    assert response.status_code == 200, response.text
+    data = response.json()["data"]
+    assert data["qris_available"] is True
+    assert data["dana_enabled"] is False
+    assert data["gateway_available"] is False
+    assert db.scalar(select(AuditLog).where(AuditLog.action == "commerce.payment_methods.update")).details["before"]["QRIS"] is False
+    assert client.put(path, json=payload).status_code == 200
+    assert len(db.scalars(select(AuditLog).where(AuditLog.action == "commerce.payment_methods.update")).all()) == 1
+
+    monkeypatch.setattr(settings, "commerce_manual_qris_image_url", "http://insecure.test/qris.png")
+    assert client.put(path, json=payload).status_code == 409
+    assert client.get(path).json()["data"]["qris_available"] is False
+    # Turning a method OFF remains possible after its destination becomes invalid.
+    assert client.put(path, json={**payload, "qris_enabled": False}).status_code == 200
