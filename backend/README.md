@@ -79,3 +79,31 @@ migrations/       Alembic
 scripts/          import, seed, worker, maintenance
 tests/            test suite
 ```
+### Global Commerce WEB payment methods (VIR-WEB-010 candidate)
+
+Commerce WEB has a separate global QRIS/DANA manual-method switch, not
+`/payment/settings` (that existing route belongs to Payment Bot operations).
+
+- Install the schema migration before using these endpoints. Migration seeds
+  both `qris_enabled=false` and `dana_enabled=false`; nothing becomes payable
+  merely because code has been deployed.
+- Configure the existing `COMMERCE_MANUAL_ALLOWED_OFFERS`,
+  `COMMERCE_MANUAL_QRIS_INSTRUCTIONS`,
+  `COMMERCE_MANUAL_QRIS_IMAGE_URL` (HTTPS only), and
+  `COMMERCE_MANUAL_DANA_INSTRUCTIONS` as appropriate. Do not put secrets in
+  source or dashboard payloads.
+- OWNER-only `GET/PUT /api/v1/commerce/payment-methods`: independent booleans,
+  owner password, confirmation `UBAH`, reason (3–500 chars), and audit.
+  The UI is `/admin/payments/settings`.
+- Public `GET /api/v1/checkout/manual-methods?product_slug=...&offer_slug=...`
+  returns available method names only, without payment instructions.
+  `POST /api/v1/checkout/manual` re-checks settings under DB share lock.
+- All WEB offers share these settings. Existing real-offer allowlist is still
+  required; demo offers remain blocked. A method switched OFF blocks **new**
+  checkout only; existing order/status/proof/review still uses the original
+  canonical payment workflow.
+- No PG provider is activated, and Telegram Bot payment configuration remains
+  completely separate.
+
+This section documents the source candidate; it does not assert migration,
+deployment, or production availability.
