@@ -6,7 +6,7 @@ Repo: `faiqulhikam07/viralinmas-web`
 
 - OWNER menentukan arah, prioritas, keputusan produk, dan boleh memberi task singkat atau cukup berkata **“lanjut WEB”**.
 - `docs/prd/VIRALINMAS_MASTER_CHECKLIST.md` + Master PRD adalah product/domain map existing; `docs/CURRENT_TASK.md` adalah execution ledger.
-- GPT Chat/orchestrator boleh membentuk atau memilih task berikutnya dari **existing canonical PLAN scope** yang dependency/decision gate-nya cukup jelas ketika OWNER meminta lanjut WEB. Codex Cloud/Codex Cloud/Work/Kilo/executor tidak boleh menciptakan scope baru sendiri.
+- GPT Chat/orchestrator boleh membentuk atau memilih task berikutnya dari **existing canonical PLAN scope** yang dependency/decision gate-nya cukup jelas ketika OWNER meminta lanjut WEB. Codex Cloud/Work/Kilo/executor tidak boleh menciptakan scope baru sendiri.
 - ID domain/checklist baru tetap OWNER-only. Orchestrator tidak boleh mengarang `AUTH-*`, `COM-*`, `OPS-*`, atau ID product baru.
 - Notion `Tugas` adalah Owner Knowledge Hub/status mirror; GitHub tetap authority teknis/execution. Sync keduanya pada awal dan akhir task melalui GPT Chat.
 - Canonical execution Task ID: `VIR-WEB-###`. Setiap task harus menyebut existing Master Checklist ID/domain yang disentuh bila applicable.
