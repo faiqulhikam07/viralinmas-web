@@ -18,12 +18,18 @@ git status -sb
 
 Jika folder `C:\dev-vir\viralinmas-web` sudah ada, **jangan clone ulang**. Verifikasi remote/branch/worktree existing dulu dan jangan menimpa WIP.
 
+## Siapa baca apa
+
+- **OWNER:** pantau portfolio/fitur/task terutama lewat Notion; untuk setup PC/warnet, dependency, executor, Git mode, dan workflow lintas project gunakan `OWNER_HANDBOOK.md`.
+- **GPT/Agent WEB:** baca `AGENTS.md` → file ini → `CURRENT_TASK.md` + checklist/PRD yang relevan. Buka DESIGN/ARCHITECTURE/deploy/audit hanya sesuai impact task.
+- Jangan membaca seluruh archive/audit/chat-context lama sebagai startup rutin. Itu evidence historis, bukan current authority.
+
 ## Baca ini dulu
 
 - Task execution/status → `CURRENT_TASK.md`
 - Product/domain map → `prd/VIRALINMAS_MASTER_CHECKLIST.md`
 - Product contract/detail → `prd/VIRALINMAS_MASTER_PRD.md`
-- Owner project map/tutorial → `tools-owner/START_HERE.md`
+- Owner handbook lintas VIRALINMAS / setup PC-warnet → `OWNER_HANDBOOK.md`
 - Design/UI → `design/DESIGN.md`
 - Architecture → `architecture/ARCHITECTURE.md`
 - Dependency manifests → `../backend/requirements.txt` dan `../frontend/package.json`
@@ -41,7 +47,7 @@ Jika folder `C:\dev-vir\viralinmas-web` sudah ada, **jangan clone ulang**. Verif
 
 Task status: `BELUM / PROSES / BLOCKED / PARKIR / DONE`. Master Checklist tetap memakai status OWNER `DONE / PLAN / PARKIR`. Task ID memakai `VIR-WEB-###`; domain memakai existing ID seperti `AUTH-*`, `COM-*`, `OPS-*`.
 
-Git workflow solo-owner **tanpa PR** kecuali OWNER meminta/GitHub memaksa. Branch opsional.
+Default Git mode = **AGENT-AUTO**. Untuk pekerjaan substantive di warnet/PC tidak stabil, gunakan task branch + push checkpoint lebih awal; merge `main` hanya setelah required automated acceptance PASS. OWNER dapat override ke **OWNER-MANUAL**. PR hanya bila OWNER meminta/GitHub memaksa.
 
 ## VPS
 
