@@ -86,3 +86,38 @@ def test_approval_replay_materializes_entitlement_once():
     with make_session() as db:
         customer=seed(db); result=create(db,customer,"DANA","approval-request-123"); submit_proof(db,customer_id=customer.id,reference=result.payment.payment_reference,content=PNG,mime="image/png"); owner=AdminUser(username="manual-owner",password_hash="test",role=AdminRole.OWNER); db.add(owner); db.commit()
         assert decide(db,reference=result.payment.payment_reference,owner=owner,approve=True,reason="Bukti cocok").review_status=="APPROVED"; assert decide(db,reference=result.payment.payment_reference,owner=owner,approve=True,reason="Bukti cocok").review_status=="APPROVED"; assert db.scalar(select(CommercePayment.status).where(CommercePayment.id==result.payment.id)) is CommercePaymentStatus.PAID and db.scalar(select(CommerceOrder.status).where(CommerceOrder.id==result.order.id)) is CommerceOrderStatus.PAID and db.scalar(select(func.count()).select_from(RentalEntitlement))==1
+
+
+def test_manual_methods_public_preview_follows_global_owner_flags():
+    from fastapi.testclient import TestClient
+    from app.main import app
+    from app.db.session import get_db
+    with make_session() as db:
+        seed(db)
+        old = app.dependency_overrides.copy()
+        app.dependency_overrides[get_db] = lambda: db
+        try:
+            client = TestClient(app)
+            path="/api/v1/checkout/manual-methods?product_slug=manual-product&offer_slug=manual-30"
+            assert client.get(path).json()["data"]["methods"] == ["QRIS", "DANA"]
+            row=db.get(CommerceManualMethodSettings,1)
+            row.qris_enabled=False
+            db.commit()
+            assert client.get(path).json()["data"]["methods"] == ["DANA"]
+            assert client.get(path.replace("manual-30","missing")).json()["data"]["methods"] == []
+        finally:
+            app.dependency_overrides.clear()
+            app.dependency_overrides.update(old)
+
+
+def test_new_global_methods_fail_closed_until_owner_enables():
+    with make_session() as db:
+        customer=seed(db)
+        row=db.get(CommerceManualMethodSettings,1)
+        row.qris_enabled=False
+        row.dana_enabled=False
+        db.commit()
+        with pytest.raises(ManualPaymentConflict,match="tidak tersedia"):
+            create(db,customer,"DANA","off-start")
+        with pytest.raises(ManualPaymentConflict,match="tidak tersedia"):
+            create(db,customer,"QRIS","off-qris")
