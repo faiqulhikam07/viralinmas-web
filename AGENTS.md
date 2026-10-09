@@ -6,7 +6,7 @@ Repo: `faiqulhikam07/viralinmas-web`
 
 - OWNER menentukan arah, prioritas, keputusan produk, dan boleh memberi task singkat atau cukup berkata **“lanjut WEB”**.
 - `docs/prd/VIRALINMAS_MASTER_CHECKLIST.md` + Master PRD adalah product/domain map existing; `docs/CURRENT_TASK.md` adalah execution ledger.
-- GPT Chat/orchestrator boleh membentuk atau memilih task berikutnya dari **existing canonical PLAN scope** yang dependency/decision gate-nya cukup jelas ketika OWNER meminta lanjut WEB. Work/Kilo/executor tidak boleh menciptakan scope baru sendiri.
+- GPT Chat/orchestrator boleh membentuk atau memilih task berikutnya dari **existing canonical PLAN scope** yang dependency/decision gate-nya cukup jelas ketika OWNER meminta lanjut WEB. Codex Cloud/Codex Cloud/Work/Kilo/executor tidak boleh menciptakan scope baru sendiri.
 - ID domain/checklist baru tetap OWNER-only. Orchestrator tidak boleh mengarang `AUTH-*`, `COM-*`, `OPS-*`, atau ID product baru.
 - Notion `Tugas` adalah Owner Knowledge Hub/status mirror; GitHub tetap authority teknis/execution. Sync keduanya pada awal dan akhir task melalui GPT Chat.
 - Canonical execution Task ID: `VIR-WEB-###`. Setiap task harus menyebut existing Master Checklist ID/domain yang disentuh bila applicable.
@@ -33,15 +33,17 @@ Repo: `faiqulhikam07/viralinmas-web`
 ### Executor roles
 
 - **GPT Chat:** orchestrator; may edit Notion + GitHub and execute work. It refines raw task input into clear title/scope/guardrails/acceptance, then syncs the same detail to Notion + GitHub before execution/handoff.
+- **Codex Cloud:** cloud coding + automated test workspace. GitHub tetap source of truth; jalankan backend tests/Alembic checks/frontend lint-build langsung di Codex Cloud bila environment mendukung. GitHub Actions bukan runner default dan ini tidak memberi izin VPS/production.
 - **Work Cloud:** executes from GitHub/cloud.
 - **Kilo local:** local + GitHub only; never claims Notion sync. OWNER returns Kilo result to GPT Chat for Notion sync.
 
 ### Test routing — device-aware
 
 - **OWNER berkata Kilo** = OWNER sedang punya PC/warnet. Kilo/local clone adalah runner utama: implement → seluruh required automated tests lokal → docs/task sync → commit → merge/push `main` setelah PASS. Jangan memakai VPS staging hanya untuk automated tests yang bisa jalan lokal.
+- **OWNER berkata Codex / Codex Cloud** = gunakan Codex Cloud sebagai workspace coding + automated verification utama saat OWNER HP-only: implement → backend tests/Alembic/frontend lint-build sesuai test contract → PASS → docs/task sync → commit → merge/push `main`. GitHub Actions tidak diperlukan. Jika acceptance benar-benar runtime/VPS-specific, simpan candidate branch + exact SHA dan handoff bagian itu ke VPS Lead.
 - **OWNER berkata Work** = Work mengimplementasikan dari GitHub/cloud, tetapi jangan bergantung pada GitHub Actions sebagai default runner. Jika Work tidak bisa menjalankan required tests sendiri, push **task branch + exact candidate SHA** dan **jangan merge ke `main` dulu**.
 - Repo Chat menentukan **apa yang wajib dites** dan verdict acceptance.
-- Untuk candidate Work yang belum terverifikasi, Repo Chat membuat handoff ke **VPS Lead/VPS Chat** berisi repo, task, exact branch/SHA, dan daftar test wajib.
+- Untuk candidate Codex/Work yang belum terverifikasi, Repo Chat membuat handoff ke **VPS Lead/VPS Chat** berisi repo, task, exact branch/SHA, dan daftar test wajib.
 - VPS Lead menyiapkan runner **isolated STAGING/test** ke exact SHA tersebut dan FINAL REPORT; OWNER yang menjalankan command VPS.
 - Setelah required verification PASS untuk exact candidate, baru merge/push `main` dan selesaikan task.
 - VPS tetap dipakai langsung bila acceptance memang VPS/runtime/live-service-only. GitHub Actions yang kebetulan berhasil boleh menjadi evidence, tetapi bukan dependency wajib workflow.
@@ -50,7 +52,7 @@ Repo: `faiqulhikam07/viralinmas-web`
 
 Work only in WEB unless OWNER explicitly authorizes cross-repo scope. Do not inspect/mutate PAYMENT, MEDIA, MENFESS, AUTOPOST, production, or sibling repos merely for context.
 Every handoff prompt must name `REPO: WEB`, `GITHUB: faiqulhikam07/viralinmas-web`, local root when relevant, and out-of-scope repos/production.
-- Every prompt/handoff to Work, Kilo, or another executor must be sent as **one fenced `text` block**: plain-text, scrollable, and copy-paste-safe. Keep explanation outside the block; never mix chat prose into the executor prompt.
+- Every prompt/handoff to Codex Cloud, Work, Kilo, or another executor must be sent as **one fenced `text` block**: plain-text, scrollable, and copy-paste-safe. Keep explanation outside the block; never mix chat prose into the executor prompt.
 
 ## 3. Git & validation
 
@@ -85,7 +87,7 @@ latest main → optional task branch → implement → test → commit → merge
 - Secrets stay runtime-only; never write token/password/key/session/provider/DB credential values to repo/docs/chat.
 
 Agents do not operate or SSH to VPS in normal workflow.
-GPT Chat prepares one copy-paste-safe VPS command block from current VPS rules/state; OWNER runs it and returns output. Work/Kilo return repository/test evidence only.
+GPT Chat prepares one copy-paste-safe VPS command block from current VPS rules/state; OWNER runs it and returns output. Codex Cloud/Work/Kilo return repository/test evidence only.
 Production deploy/restart/migration/provider/live payment/Telegram/data mutation requires explicit OWNER permission.
 
 Read `docs/START_HERE.md` first for the current document map.
