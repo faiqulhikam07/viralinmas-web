@@ -51,6 +51,7 @@ Yang penting:
 - VS Code Settings Sync dapat memulihkan profile/settings/extensions, sehingga fresh PC tidak perlu selalu install extension satu per satu.
 - SSH tidak wajib untuk coding lokal. Siapkan saat owner memang perlu akses VPS.
 - Normal workflow owner adalah **VS Code lokal + Kilo + terminal lokal + terminal SSH VPS dalam satu window**.
+- **Codex Cloud via browser adalah executor tambahan** untuk coding + compile/lint/build/tests dari HP/Chrome; GitHub tetap source of truth dan GitHub Actions bukan runner wajib.
 - Jangan memakai VS Code Remote-SSH untuk workflow normal hanya karena ingin membuka shell VPS.
 
 ---
@@ -58,7 +59,7 @@ Yang penting:
 # 1. RULES PALING PENTING
 
 - Root workspace: `C:\dev-vir`.
-- Repo aktif owner: **5 repo**.
+- Repo aktif owner: **6 repo**.
 - `C:\dev-vir` hanya container folder. **Jangan `git init` di root ini.**
 - Setiap repo Python memakai `.venv` sendiri.
 - Jangan membuat shared `C:\dev-vir\.venv`.
@@ -68,6 +69,24 @@ Yang penting:
 - Jangan `git add .`; stage exact path.
 - Exact model/provider/combo 9Router hanya dibaca dari `AI_OPERATING_RULES.md`.
 - `/root/viralinmas/` adalah area production. SSH login bukan izin untuk mengubah production.
+
+---
+
+## 1.1 Requirement ringkas per workspace
+
+Baseline owner untuk coding lokal / warnet:
+
+| Tool / runtime | Wajib untuk | Catatan |
+|---|---|---|
+| Git | Semua repo | Clone, sync, commit, push; GitHub tetap source of truth. |
+| Python 3.12 | PAYMENT, MEDIA, MENFESS, OPS, backend WEB | Gunakan `.venv` per repo; jangan shared/global pip. |
+| Node.js LTS + npm | frontend WEB | Fresh clone memakai `npm ci` karena ada lockfile. |
+| PostgreSQL client/server lokal | WEB bila task butuh DB/Alembic/integration | Gunakan credential DEV lokal; jangan reuse production. |
+| VS Code | Workflow lokal owner/Kilo | Optional bila hanya memakai Codex Cloud lewat browser. |
+| Chrome/modern browser | ChatGPT/Codex Cloud | Codex Cloud dapat dipakai via web; ChatGPT/Codex desktop tidak wajib. |
+| SSH client | Hanya task VPS | Tidak diperlukan untuk coding/test lokal atau Codex Cloud. |
+
+Current OPS source memakai **Python 3.12 standard library only**. Belum ada `requirements.txt` atau `pyproject.toml` third-party yang canonical di repo OPS; jangan mengarang dependency sampai source resmi menambahkannya.
 
 ---
 
@@ -543,7 +562,7 @@ production credential
 
 ---
 
-# 4. GIT IDENTITY + CLONE FULL 5 REPO
+# 4. GIT IDENTITY + CLONE FULL 6 REPO
 
 ## 4.1 Git identity owner
 
@@ -583,7 +602,7 @@ Gunakan GitHub noreply email agar commit tetap terhubung ke akun GitHub tanpa me
 
 Pada warnet/laptop pinjaman, identity ini dibersihkan lagi pada bagian **15.2 Cleanup lokal** setelah pekerjaan sudah aman di remote.
 
-## 4.2 Clone full 5 repo
+## 4.2 Clone full 6 repo
 
 Buat workspace:
 
@@ -616,7 +635,8 @@ C:\dev-vir
 ├── payment-bot
 ├── media-bot
 ├── menfess
-└── autopost-bot
+├── autopost-bot
+└── viralinmas-ops
 ```
 
 | Domain | Local path | Remote |
@@ -716,6 +736,29 @@ py -3.12 -m venv .venv
 ```
 
 ---
+
+
+## 5.7 OPS
+
+Current OPS implementation memakai **Python 3.12 standard library only** dan saat ini **tidak memiliki third-party dependency manifest** (`requirements.txt` / `pyproject.toml` belum canonical).
+
+Untuk workspace lokal yang konsisten, boleh tetap buat `.venv`:
+
+```powershell
+Set-Location C:\dev-vir\viralinmas-ops
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m unittest discover -s tests -q
+.\.venv\Scripts\python.exe -m compileall -q ops tests
+```
+
+Tidak ada `pip install -r requirements.txt` untuk OPS saat ini. Bila runtime Telegram/Agent/provider nanti menambah package third-party, ikuti manifest canonical repo OPS yang dibuat oleh task resmi; jangan install package berdasarkan asumsi.
+
+Current offline verification baseline:
+- Python 3.12;
+- `unittest` standard library;
+- `compileall`;
+- tidak membutuhkan Telegram token, TOTP seed, VPS credential, provider AI, atau production secret untuk test offline.
+
 
 # 6. BUKA VS CODE — DEFAULT OWNER WORKFLOW
 
