@@ -64,7 +64,7 @@ Commerce platform dipisahkan dari transaksi VIP Payment Bot. Order/payment produ
 - Konfigurasi QRIS/DANA/PG di **masing-masing Telegram Bot tetap mandiri**; WEB tidak mengubah konfigurasi/flow transaksi bot. Checkout WEB tetap memakai CommerceOrder/CommercePayment WEB.
 - Pembayaran manual dapat selalu dipilih atau menjadi fallback saat PG gangguan, **hanya jika OWNER mengaktifkan metodenya**. Jika status PG pending/timeout/ambigu, lakukan pemeriksaan/reconciliation sebelum mengalihkan metode supaya tidak menimbulkan pembayaran dan entitlement ganda.
 - Perubahan setting sensitif: hanya OWNER, re-auth/konfirmasi, audit sebelum/sesudah, validasi rekening/QRIS/instruksi, dan fail-closed ketika konfigurasi belum siap. Metode OFF menolak checkout **baru** tetapi tidak membatalkan transaksi lama atau menghalangi review bukti lama. Eligibility/allowlist produk siap-jual tetap diperlukan.
-- **Batas implementasi:** QRIS/DANA manual dan review OWNER sudah ada di COM-007. `VIR-WEB-010` sedang **PROSES pada branch kandidat**, untuk toggle global di dashboard; belum DONE dan belum dideploy. PG nyata COM-008–010 tetap **PARKIR**, tidak otomatis dibuka oleh keputusan ini.
+- **Batas implementasi:** QRIS/DANA manual dan review OWNER sudah ada di COM-007. `VIR-WEB-010` **BLOCKED karena test runner belum menjalankan required tests**; kode toggle tersedia pada branch kandidat, belum DONE dan belum dideploy. PG nyata COM-008–010 tetap **PARKIR**, tidak otomatis dibuka oleh keputusan ini.
 
 ---
 
@@ -360,7 +360,7 @@ Roadmap bukan task aktif otomatis.
 
 ## Commerce
 
-- Dashboard pengaturan metode pembayaran WEB global: **VIR-WEB-010 PROSES** pada candidate branch (scope COM-007/AUTH-010); required tests belum terverifikasi, PG tetap PARKIR;
+- Dashboard pengaturan metode pembayaran WEB global: **VIR-WEB-010 BLOCKED** — implementasi tersedia di branch kandidat tetapi required tests belum berjalan (scope COM-007/AUTH-010); belum DONE/deploy, PG tetap PARKIR;
 - provider production final — **diskusi boleh, implementasi tetap PARKIR**;
 - rekening/e-wallet manual tambahan selain QRIS/DANA belum final;
 - refund/cancellation policy;
