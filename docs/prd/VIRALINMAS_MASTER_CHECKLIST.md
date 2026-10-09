@@ -189,7 +189,7 @@ Catatan seperti production, staging, automated test, merged, atau unverified buk
 | COM-019 | PLAN | Customer support di portal belum selesai. |
 | COM-020 | PLAN | Refund/cancel/expire lifecycle commerce belum final. |
 
-> **Keputusan OWNER 2026-10-09 (implementation task VIR-WEB-010 BELUM; belum menjadi fitur DONE):** Semua checkout WEB memakai **satu pengaturan pembayaran global**; OWNER nantinya bisa ON/OFF metode QRIS/DANA manual dan PG dari dashboard, tanpa pemisahan per produk. Pengaturan pembayaran di masing-masing Telegram Bot tetap mandiri. Toggle dashboard **belum diimplementasikan** dan PG **tetap PARKIR**; detail di Master PRD.
+> **Keputusan OWNER 2026-10-09 (implementation task VIR-WEB-010 BLOCKED menunggu test runner; belum menjadi fitur DONE):** Semua checkout WEB memakai **satu pengaturan pembayaran global**; OWNER nantinya bisa ON/OFF metode QRIS/DANA manual dan PG dari dashboard, tanpa pemisahan per produk. Pengaturan pembayaran di masing-masing Telegram Bot tetap mandiri. Toggle dashboard **belum diimplementasikan** dan PG **tetap PARKIR**; detail di Master PRD.
 
 ## G. Rental
 
