@@ -1,7 +1,7 @@
 # WEB — TASK LEDGER
 
-**Repo state:** NO ACTIVE TASK  
-**Updated:** 2026-10-08
+**Repo state:** ACTIVE TASK — VIR-WEB-010 (BELUM)  
+**Updated:** 2026-10-09
 
 Repo: faiqulhikam07/viralinmas-web
 
@@ -19,7 +19,53 @@ Repo: faiqulhikam07/viralinmas-web
 
 ## BELUM
 
-Tidak ada.
+### VIR-WEB-010 — Global WEB Payment Settings (OWNER ON/OFF)
+
+**Status:** BELUM  
+**Master Checklist/domain:** `COM-007` (Commerce manual payment extension), `AUTH-010` (sensitive OWNER re-auth). `COM-008`–`COM-010` tetap PARKIR.  
+**Keputusan OWNER:** 2026-10-09 — satu setelan metode pembayaran untuk seluruh checkout WEB; konfigurasi payment setiap Telegram Bot tetap mandiri.
+
+#### Tujuan
+
+OWNER dapat mengaktifkan/menonaktifkan masing-masing metode **QRIS manual** dan **DANA manual** lewat dashboard WEB, berlaku global untuk semua checkout WEB tanpa pengaturan metode berdasarkan produk, jenis offer, rental, atau source sale. Payment Gateway tetap disabled/PARKIR sampai task/provider terpisah diizinkan.
+
+#### Scope
+
+1. Audit implementasi existing `COM-007` dan konfigurasi manual payment runtime/allowlist. Tambahkan penyimpanan pengaturan metode global yang aman, default fail-closed, beserta migration bila diperlukan; jangan mengedit file `.env` lewat dashboard. Perubahan harus backward-compatible dan tidak mengaktifkan transaksi nyata/demo otomatis.
+2. OWNER payment-settings UI/API untuk **ON/OFF QRIS manual dan DANA manual secara independen**, status aktual, konfirmasi, fresh OWNER re-auth, audit before/after; ADMIN/customer tidak dapat mengubah setting.
+3. Server-side checkout hanya menawarkan/menerima metode manual yang aktif dan valid konfigurasi pembayaran; tidak cukup hanya hide frontend. Metode global untuk semua **offer yang benar-benar siap/diizinkan dijual**; product readiness/allowlist existing tetap ditegakkan.
+4. Pertahankan instruksi QRIS image HTTPS dan DANA existing. Pengelolaan perubahan tujuan rekening/QRIS/credential yang belum memiliki kontrak aman tidak boleh dipaksakan ke task ini.
+5. OFF berlaku untuk **checkout baru**, tidak boleh menghapus/mengubah status/order/payment/proof lama atau menghalangi OWNER review/approval yang sudah pending. Jalur canonical PAID/entitlement dan idempotency/concurrency tetap satu.
+6. Tampilkan Payment Gateway sebagai **unavailable/read-only** bila UI memerlukannya; tidak boleh mengaktifkan provider nyata ataupun menawarkan checkout PG hanya karena flag UI.
+7. UX mobile-first konsisten dengan `docs/design/DESIGN.md`; update hanya dokumen source/design/checklist/PRD dan Notion yang terdampak.
+
+#### Acceptance
+
+1. Dua toggle QRIS/DANA bekerja global tanpa konfigurasi per produk, dan status sesungguhnya sama antara API, checkout, dan dashboard.
+2. OWNER-only mutation dengan fresh re-auth, alasan/confirmation yang tepat, dan audit; negative tests memastikan ADMIN/customer/anonymous ditolak.
+3. Backend menolak checkout baru untuk metode OFF/invalid dan tidak membocorkan detail pembayaran yang tidak aktif; produk demo/tidak siap tetap tidak bisa menerima uang nyata.
+4. Checkout/payment manual yang telah tercipta tetap dapat dituntaskan dengan aman setelah metode OFF; replay/double click/race tidak menimbulkan double PAID/entitlement.
+5. Tidak ada aktivasi PG, webhook, provider credential, ataupun perubahan bot lain.
+6. Test contract benar-benar dijalankan sesuai risiko, hasil evidence dicatat; perubahan source, tests, docs, dan Notion disinkronkan sebelum DONE.
+
+#### Test contract
+
+- Focused backend tests untuk settings RBAC/re-auth/audit, method visibility/enforcement, backwards compatibility, pending-payment semantics, idempotency/concurrency dan negative tests.
+- Proportional/full backend regression berdasarkan impact; Alembic upgrade/head/check di disposable PostgreSQL bila schema berubah, termasuk PostgreSQL race checks yang relevan.
+- Frontend lint/build dan UI responsive/browser flow QA bila runner tersedia; bukti `NOT RUN` tidak boleh diubah menjadi PASS.
+- Executor/runner capability-first; bila acceptance yang diwajibkan tidak dapat dijalankan, push candidate task branch exact SHA dan gunakan runner lain/isolated staging lewat OWNER-run hanya jika dibutuhkan.
+
+#### Batasan
+
+- **Tidak** implement Payment Gateway nyata (`VIR-WEB-002`, `COM-008`–`COM-010` masih PARKIR); tidak ada live API key, provider webhook, atau real-money E2E.
+- **Tidak** menambah bank/e-wallet baru, per-product payment settings, product rental/source delivery, atau update konfigurasi pembayaran masing-masing Telegram Bot.
+- Hanya repo `faiqulhikam07/viralinmas-web`; tidak ada mutation repo bot lain, VPS, production, database live, atau deploy.
+- Git mode **AGENT-AUTO** untuk implementation setelah task dimulai; tidak melakukan coding atau mengubah status ke PROSES selama task baru hanya didaftarkan.
+
+#### Next action
+
+Executor yang ditugasi nanti mengubah BELUM → PROSES, menginspeksi source WEB terkini, mengimplementasikan scope terkunci, menjalankan test contract, lalu merge/push `main` hanya setelah PASS; Repo Chat audit GitHub dan sinkron Notion.
+
 
 ## PARKIR
 
