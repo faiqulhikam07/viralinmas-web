@@ -4,6 +4,22 @@ Keputusan yang sudah dikunci. File ini bukan changelog — hanya keputusan.
 
 ---
 
+## 2026-10-09 — Default AGENT-AUTO, executor-neutral prompt, dan runner ladder
+
+Keputusan OWNER terbaru:
+
+- Default Git mode VIRALINMAS = **AGENT-AUTO**. Executor boleh branch/commit/push/merge sesuai guardrail repo setelah required automated acceptance PASS.
+- Pada warnet/PC tidak stabil, task branch + push checkpoint lebih awal dianjurkan agar WIP tidak hilang saat PC restart.
+- OWNER dapat override per task ke **OWNER-MANUAL** dengan instruksi seperti `git manual` / `saya cek dulu`; pada mode itu executor tidak melakukan Git mutation final.
+- Prompt task harus **executor-neutral**; Kilo/Work/Codex/Copilot/Claude/Antigravity adalah routing, bukan format task yang berbeda.
+- Testing mengikuti runner ladder: executor saat ini → runner lain bila perlu → VPS STAGING exact candidate SHA hanya jika masih perlu atau acceptance runtime-specific. GitHub Actions opsional, bukan runner wajib.
+- Jika kondisi device belum jelas dan memengaruhi routing, GPT bertanya sekali **HP-only atau ada PC/warnet?**
+- GitHub tetap technical source of truth; Notion readable OWNER mirror. Product Area ID/Task ID dan nama task aktif disinkronkan.
+- Repo WEB menjadi rumah **`docs/OWNER_HANDBOOK.md`** untuk setup PC/warnet + workflow owner lintas project. Tool-owner/chat-context lama disupersede dan history tetap tersedia di Git.
+- Keputusan ini **supersede** workflow owner-only Git/pause/model-routing lama untuk pekerjaan source normal. Production/VPS destructive mutation tetap explicit OWNER permission.
+
+---
+
 ## 2026-10-04 — Final Auth closeout (`AUTH-003` s.d. `AUTH-011`)
 
 Keputusan/keadaan yang dikunci pada checkpoint akhir fase Auth/Security Web:
