@@ -282,8 +282,8 @@ Ini ringkasan portfolio, bukan izin Work/Kilo mengeksekusi sendiri. Item PARKIR 
 
 - Seluruh detail task dan apa yang sudah dibangun: `VIRALINMAS_MASTER_PRD.md`
 - Task yang sedang aktif: `docs/CURRENT_TASK.md`
-- Cara setup PC/dev: `docs/tools-owner/START_HERE.md`
-- Cara OWNER membaca docs: `docs/OWNER_GUIDE.md`
+- Cara setup PC/dev: `docs/OWNER_HANDBOOK.md`
+- Cara OWNER membaca docs: `docs/OWNER_HANDBOOK.md`
 - Bukti teknis/history: Git history, CHANGELOG, tests, audit docs.
 
 
