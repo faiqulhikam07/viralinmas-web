@@ -1,6 +1,6 @@
 # WEB — TASK LEDGER
 
-**Repo state:** ACTIVE TASK — VIR-WEB-010 (BELUM)  
+**Repo state:** ACTIVE TASK — VIR-WEB-010 (BLOCKED)  
 **Updated:** 2026-10-09
 
 Repo: faiqulhikam07/viralinmas-web
@@ -19,9 +19,13 @@ Repo: faiqulhikam07/viralinmas-web
 
 ## BELUM
 
+Tidak ada.
+
+## BLOCKED
+
 ### VIR-WEB-010 — Global WEB Payment Settings (OWNER ON/OFF)
 
-**Status:** BELUM  
+**Status:** BLOCKED  
 **Master Checklist/domain:** `COM-007` (Commerce manual payment extension), `AUTH-010` (sensitive OWNER re-auth). `COM-008`–`COM-010` tetap PARKIR.  
 **Keputusan OWNER:** 2026-10-09 — satu setelan metode pembayaran untuk seluruh checkout WEB; konfigurasi payment setiap Telegram Bot tetap mandiri.
 
@@ -66,6 +70,14 @@ OWNER dapat mengaktifkan/menonaktifkan masing-masing metode **QRIS manual** dan 
 
 Executor yang ditugasi nanti mengubah BELUM → PROSES, menginspeksi source WEB terkini, mengimplementasikan scope terkunci, menjalankan test contract, lalu merge/push `main` hanya setelah PASS; Repo Chat audit GitHub dan sinkron Notion.
 
+
+#### Blocker pengujian (2026-10-09)
+
+- Implementasi source, UI, migration, dan targeted tests sudah ditulis pada branch `feat/vir-web-010-global-payment-settings`.
+- Audit statis struktur/source: PASS (15 pemeriksaan); ini **bukan** PASS automated regression.
+- GitHub Actions CI candidate, termasuk run [37963823330](https://github.com/faiqulhikam07/viralinmas-web/actions/runs/37963823330), berakhir FAILURE **sebelum menjalankan satu pun step** pada backend/frontend/deployment (semuanya `steps: []`); required tests = **NOT RUN**, bukan test failure source.
+- **Status BLOCKED** sampai runner lain benar-benar menjalankan required backend tests, disposable PostgreSQL/Alembic, frontend lint/build dan acceptance yang relevan. Jangan merge candidate source ke main atau mengklaim task DONE tanpa bukti PASS.
+- Tidak ada akses VPS, deployment production, provider live, atau mutation repo lain.
 
 ## PARKIR
 
