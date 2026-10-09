@@ -103,6 +103,7 @@ from app.api.v1.commerce_payments import (
     router as commerce_payments_router,
 )
 from app.api.v1.commerce_manual_payments import router as commerce_manual_payments_router
+from app.api.v1.commerce_global_payment_settings import router as commerce_global_payment_settings_router
 from app.api.v1.commerce_webhooks import (
     router as commerce_webhooks_router,
 )
@@ -255,6 +256,7 @@ api_router.include_router(
 )
 
 api_router.include_router(commerce_manual_payments_router)
+api_router.include_router(commerce_global_payment_settings_router)
 
 api_router.include_router(
     commerce_webhooks_router
