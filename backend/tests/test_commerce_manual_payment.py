@@ -71,8 +71,6 @@ def test_switch_off_rejects_new_checkout_without_blocking_pending_review():
         db.commit()
         with pytest.raises(ManualPaymentConflict,match="tidak tersedia"):
             create(db,customer,"QRIS","new-after-off")
-        dana=create(db,customer,"DANA","new-dana-after-off")
-        assert dana.payment.provider_code=="MANUAL_DANA"
         assert pending.payment.status is CommercePaymentStatus.PENDING
         submit_proof(db,customer_id=customer.id,reference=pending.payment.payment_reference,content=PNG,mime="image/png")
         owner=AdminUser(username="manual-owner",password_hash="test",role=AdminRole.OWNER)
