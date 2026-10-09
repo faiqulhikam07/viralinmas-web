@@ -10,6 +10,7 @@ import { getProductCatalog, PublicProductCatalog } from "@/lib/product-catalog";
 import {
   createPublicCheckout,
   createManualCheckout,
+  getAvailableManualMethods,
   PublicCheckout,
   PublicCheckoutError,
 } from "@/lib/public-checkout";
@@ -38,6 +39,7 @@ export default function CheckoutPage({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [checkout, setCheckout] = useState<PublicCheckout | null>(null);
+  const [manualMethods, setManualMethods] = useState<Array<"QRIS" | "DANA">>([]);
 
   const loadIdentity = useCallback(async () => {
     try {
@@ -52,9 +54,12 @@ export default function CheckoutPage({
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all([getProductCatalog(productSlug), loadIdentity()])
-      .then(([data]) => {
-        if (!cancelled) setCatalog(data);
+    Promise.all([getProductCatalog(productSlug), loadIdentity(), getAvailableManualMethods(productSlug, offerSlug)])
+      .then(([data, , methodResponse]) => {
+        if (!cancelled) {
+          setCatalog(data);
+          setManualMethods(methodResponse.data.methods);
+        }
       })
       .catch((loadError: unknown) => {
         if (!cancelled) {
@@ -71,7 +76,7 @@ export default function CheckoutPage({
     return () => {
       cancelled = true;
     };
-  }, [loadIdentity, productSlug]);
+  }, [loadIdentity, productSlug, offerSlug]);
 
   const selected = useMemo(() => {
     if (!catalog) return null;
@@ -158,8 +163,13 @@ export default function CheckoutPage({
                   </p>
                   <p className={styles.notice}>Pembayaran manual tersedia hanya untuk offer asli yang diaktifkan OWNER. Katalog demo tidak dapat dibayar.</p>
                   <div className={styles.actions}>
-                    <button type="button" disabled={submitting} onClick={() => void submitCheckout("QRIS")}>QRIS manual</button>
-                    <button type="button" disabled={submitting} onClick={() => void submitCheckout("DANA")}>DANA manual</button>
+                    {manualMethods.includes("QRIS") && (
+                      <button type="button" disabled={submitting} onClick={() => void submitCheckout("QRIS")}>QRIS manual</button>
+                    )}
+                    {manualMethods.includes("DANA") && (
+                      <button type="button" disabled={submitting} onClick={() => void submitCheckout("DANA")}>DANA manual</button>
+                    )}
+                    {manualMethods.length === 0 && <p role="status" className={styles.notice}>Belum ada metode pembayaran manual yang tersedia untuk offer ini.</p>}
                   </div>
                 </>
               )}
