@@ -128,6 +128,10 @@ def covered_env():
 # rows that do not exist: the guard must answer before any target lookup happens,
 # so the response must be identical for existing and missing targets.
 COVERED_MUTATIONS = (
+    ("PUT", "/api/v1/commerce/payment-methods", {
+        "qris_enabled": True, "dana_enabled": False,
+        "confirmation": "UBAH", "reason": "covered re-auth",
+    }),
     ("POST", "/api/v1/admins", {"username": "x", "password": "UserPass12345!"}),
     ("POST", "/api/v1/admins/invites", {"username": "x", "email": "x@example.test"}),
     (
