@@ -360,7 +360,7 @@ Roadmap bukan task aktif otomatis.
 
 ## Commerce
 
-- Dashboard pengaturan metode pembayaran WEB global: **VIR-WEB-010 BELUM** (scope COM-007/AUTH-010); implementasi belum dimulai, PG tetap PARKIR;
+- Dashboard pengaturan metode pembayaran WEB global: **VIR-WEB-010 BLOCKED** — implementasi tersedia di branch kandidat tetapi required tests belum berjalan (scope COM-007/AUTH-010); belum DONE/deploy, PG tetap PARKIR;
 - provider production final — **diskusi boleh, implementasi tetap PARKIR**;
 - rekening/e-wallet manual tambahan selain QRIS/DANA belum final;
 - refund/cancellation policy;
