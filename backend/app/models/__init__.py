@@ -85,6 +85,7 @@ from app.models.commerce_payment import (
 )
 
 from app.models.commerce_manual_payment import CommerceManualPayment
+from app.models.commerce_manual_method_settings import CommerceManualMethodSettings
 
 from app.models.commerce_payment_webhook_event import (
     CommercePaymentWebhookEvent,
@@ -260,6 +261,7 @@ __all__ = [
     "CommercePayment",
     "CommercePaymentStatus",
     "CommerceManualPayment",
+    "CommerceManualMethodSettings",
     "CommercePaymentWebhookEvent",
     "CommercePaymentWebhookOutcome",
     "CommercePurchase",
