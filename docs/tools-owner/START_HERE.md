@@ -648,6 +648,7 @@ C:\dev-vir
 | MEDIA | `C:\dev-vir\media-bot` | `https://github.com/faiqulhikam07/media-bot.git` |
 | MENFESS | `C:\dev-vir\menfess` | `https://github.com/faiqulhikam07/menfess-bot.git` |
 | AUTOPOST | `C:\dev-vir\autopost-bot` | `https://github.com/faiqulhikam07/autopost-bot.git` |
+| OPS | `C:\dev-vir\viralinmas-ops` | `https://github.com/faiqulhikam07/viralinmas-ops.git` |
 
 Jangan jalankan:
 
