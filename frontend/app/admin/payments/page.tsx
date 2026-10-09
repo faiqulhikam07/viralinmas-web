@@ -164,6 +164,12 @@ function AdminPaymentsContent() {
       </section>
 
       {user.role === "OWNER" && (
+        <p><Link className="secondaryButton" href="/admin/payments/settings">
+          Atur Metode Pembayaran WEB
+        </Link></p>
+      )}
+
+      {user.role === "OWNER" && (
         <section className="card cardDense">
           <h2>Menunggu review manual ({reviews.length})</h2>
           <div className="moduleList">
