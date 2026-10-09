@@ -1,6 +1,6 @@
 """Global Commerce manual methods. Separate from Payment Bot operational settings."""
 from fastapi import APIRouter, Depends, HTTPException, Request
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy.orm import Session
 
 from app.auth.rbac import require_owner
@@ -22,6 +22,14 @@ class SettingsUpdate(BaseModel):
     confirmation: str = Field(pattern="^UBAH$")
     reason: str = Field(min_length=3, max_length=500)
     owner_password: str = Field(min_length=1)
+
+    @field_validator("reason")
+    @classmethod
+    def _reason_not_blank(cls, value: str) -> str:
+        cleaned = value.strip()
+        if len(cleaned) < 3:
+            raise ValueError("Alasan minimal 3 karakter.")
+        return cleaned
 
 
 @router.get("", response_model=ApiResponse[dict])
