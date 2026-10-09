@@ -64,7 +64,7 @@ Commerce platform dipisahkan dari transaksi VIP Payment Bot. Order/payment produ
 - Konfigurasi QRIS/DANA/PG di **masing-masing Telegram Bot tetap mandiri**; WEB tidak mengubah konfigurasi/flow transaksi bot. Checkout WEB tetap memakai CommerceOrder/CommercePayment WEB.
 - Pembayaran manual dapat selalu dipilih atau menjadi fallback saat PG gangguan, **hanya jika OWNER mengaktifkan metodenya**. Jika status PG pending/timeout/ambigu, lakukan pemeriksaan/reconciliation sebelum mengalihkan metode supaya tidak menimbulkan pembayaran dan entitlement ganda.
 - Perubahan setting sensitif: hanya OWNER, re-auth/konfirmasi, audit sebelum/sesudah, validasi rekening/QRIS/instruksi, dan fail-closed ketika konfigurasi belum siap. Metode OFF menolak checkout **baru** tetapi tidak membatalkan transaksi lama atau menghalangi review bukti lama. Eligibility/allowlist produk siap-jual tetap diperlukan.
-- **Batas implementasi:** QRIS/DANA manual dan review OWNER sudah ada di COM-007. **Dashboard toggle global belum diimplementasikan**; PG nyata COM-008–010 tetap **PARKIR**, tidak otomatis dibuka oleh keputusan ini.
+- **Batas implementasi:** QRIS/DANA manual dan review OWNER sudah ada di COM-007. `VIR-WEB-010` sedang **PROSES pada branch kandidat**, untuk toggle global di dashboard; belum DONE dan belum dideploy. PG nyata COM-008–010 tetap **PARKIR**, tidak otomatis dibuka oleh keputusan ini.
 
 ---
 
