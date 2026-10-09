@@ -1,6 +1,6 @@
 # WEB — TASK LEDGER
 
-**Repo state:** ACTIVE TASK — VIR-WEB-010 (BELUM)  
+**Repo state:** ACTIVE TASK — VIR-WEB-010 (PROSES)  
 **Updated:** 2026-10-09
 
 Repo: faiqulhikam07/viralinmas-web
@@ -19,9 +19,13 @@ Repo: faiqulhikam07/viralinmas-web
 
 ## BELUM
 
+Tidak ada.
+
+## PROSES
+
 ### VIR-WEB-010 — Global WEB Payment Settings (OWNER ON/OFF)
 
-**Status:** BELUM  
+**Status:** PROSES  
 **Master Checklist/domain:** `COM-007` (Commerce manual payment extension), `AUTH-010` (sensitive OWNER re-auth). `COM-008`–`COM-010` tetap PARKIR.  
 **Keputusan OWNER:** 2026-10-09 — satu setelan metode pembayaran untuk seluruh checkout WEB; konfigurasi payment setiap Telegram Bot tetap mandiri.
 
