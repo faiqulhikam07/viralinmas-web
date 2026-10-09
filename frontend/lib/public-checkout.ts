@@ -85,6 +85,14 @@ export function createPublicCheckout(input: {
   });
 }
 
+export type AvailableManualMethods = { methods: Array<"QRIS" | "DANA"> };
+
+export function getAvailableManualMethods(productSlug: string, offerSlug: string) {
+  return checkoutRequest<AvailableManualMethods>(
+    `/checkout/manual-methods?product_slug=${encodeURIComponent(productSlug)}&offer_slug=${encodeURIComponent(offerSlug)}`
+  );
+}
+
 export function createManualCheckout(input: {
   product_slug: string; offer_slug: string; request_id: string; method: "QRIS" | "DANA";
 }) {
