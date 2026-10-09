@@ -66,6 +66,18 @@ Pola layout modular pengganti tabel konvensional untuk keterbacaan tinggi di ber
 
 ---
 
+## 4.1 Commerce payment switch UX (VIR-WEB-010)
+
+- OWNER-only settings route: `/admin/payments/settings`; it is distinct from
+  `/admin/payment/settings` which controls Payment Bot settings.
+- QRIS/DANA switches show whether payment instructions are configured and
+  cannot be enabled while configuration is invalid.
+- Saving requires an explicit reason, typing `UBAH`, and fresh OWNER password.
+  Show backend errors and successful saves clearly; disable submit while saving.
+- Disabled method is hidden at customer checkout, but is also denied on the
+  backend. Existing pending proof/review remains available.
+- Gateway is shown only as **PARKIR/OFF**, never as a working selector.
+
 ## 5. Peta Halaman & Navigasi (Route Map)
 
 ```text
