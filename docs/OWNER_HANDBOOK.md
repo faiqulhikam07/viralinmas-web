@@ -1505,3 +1505,26 @@ If a secret or recovery asset is exposed:
 
 Exact account names, credential locations, backup filenames, and recovery
 procedures remain in `VIRALINMAS_OWNER`, not in this repository.
+
+---
+
+## 19. TERMINAL COMMAND STANDARD
+
+Selalu sebut target terminal sebelum command:
+
+```text
+LOCAL WORK
+→ Windows PowerShell / VS Code terminal lokal
+
+VPS
+→ shell Linux VPS; OWNER yang menjalankan
+```
+
+- Jangan campur PowerShell dan Bash tanpa label jelas.
+- Multi-line PowerShell yang harus one-paste: gunakan `& { ... }`.
+- Multi-line Linux/VPS: gunakan satu fenced `bash` block; untuk operasi penting gunakan wrapper fail-fast sesuai Project VPS baseline.
+- Command interaktif seperti login/password prompt boleh terpisah bila wrapper justru membingungkan.
+- Jangan pernah menaruh password/token/private key/secret di command block.
+- Repo identity wajib jelas: `REPO`, GitHub repo, local path atau VPS environment/path bila relevan.
+- Production command tetap kecil, checkpointed, dan membutuhkan izin OWNER eksplisit; one-paste bukan alasan membuat mega-mutation.
+
