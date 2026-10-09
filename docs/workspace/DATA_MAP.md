@@ -1,7 +1,7 @@
 # VIRALINMAS Data Map
 
 **Status:** Canonical data-boundary map
-**Updated:** 2026-09-15
+**Updated:** 2026-10-09
 
 Prinsip utama: **ACCESS bukan PERMISSION**. Dapat melihat suatu file atau
 environment tidak berarti boleh membaca, menyalin, mengubah, atau membagikannya.
@@ -12,19 +12,21 @@ environment tidak berarti boleh membaca, menyalin, mengubah, atau membagikannya.
 
 | Category | Location | Policy |
 |---|---|---|
-| Active source | `viralinmas-web`, `payment-bot`, `media-bot`, `menfess` | Git per repo; root bukan repo |
-| Portfolio docs | `viralinmas-web\docs` | Non-secret canonical docs |
+| Active source | `viralinmas-web`, `payment-bot`, `media-bot`, `menfess`, `autopost-bot`, `viralinmas-ops` | Git per repo; root bukan repo |
+| OWNER handbook / cross-project docs | `viralinmas-web\docs\OWNER_HANDBOOK.md` + relevant WEB docs | Non-secret owner-facing documentation home |
 | Python environments | Per repo `.venv`/`venv` dan `_venvs` | Local tooling; bukan backup |
 | Frontend dependencies | `viralinmas-web\frontend\node_modules` | Rebuildable; bukan backup |
 | Web development DB | `viralinmas_dev` menurut local setup docs | Development only; runtime status harus diverifikasi |
 | Payment local data | `payment-bot\bot.db` bila ada | Ignored; klasifikasi data sebelum digunakan |
 | Media local data | `media-bot\data`, `media-bot\backups` | Ignored; owner/private runtime data |
 | Menfess local data | `menfess\.env`, `menfess\data`, `menfess\backups` | Ignored; owner/private runtime data |
+| AUTOPOST local data | repo-local `.env` / local DB/runtime files bila ada | Ignored/private; ikuti repo manifest/docs |
+| OPS local data | source/test workspace; runtime secret/state tidak dianggap tersedia sebelum setup resmi | Non-secret source only by default |
 | AI/editor metadata | `.kilo`, `.vscode` | Local only; bukan continuity source |
 | Legacy data | `_archive`, `_backup` | Reference only; sensitive portions harus encrypted/private |
 
 Local workspace bukan long-term backup. WIP penting harus melewati review dan
-owner Git checkpoint sebelum berpindah device.
+GitHub checkpoint sebelum berpindah device.
 
 ## GitHub
 
