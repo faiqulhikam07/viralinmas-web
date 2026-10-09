@@ -57,6 +57,15 @@ Model produk:
 
 Commerce platform dipisahkan dari transaksi VIP Payment Bot. Order/payment produk VIRALINMAS tidak boleh bercampur dengan transaction package/VIP milik Payment Bot.
 
+### Kebijakan pembayaran seluruh WEB — keputusan OWNER 2026-10-09
+
+- **Satu pengaturan metode pembayaran global WEB** berlaku bagi seluruh checkout WEB (rental, jual source, maupun layanan lain), tanpa metode berbeda per produk/jenis bot.
+- OWNER nantinya dapat ON/OFF **masing-masing metode** dari dashboard: QRIS manual (gambar), DANA manual, dan Payment Gateway bila suatu hari sudah disetujui/terintegrasi. Rekening/e-wallet tambahan masih opsi yang belum final. Pengaturan harus disimpan aman dan ditegakkan di backend, bukan hanya disembunyikan di frontend.
+- Konfigurasi QRIS/DANA/PG di **masing-masing Telegram Bot tetap mandiri**; WEB tidak mengubah konfigurasi/flow transaksi bot. Checkout WEB tetap memakai CommerceOrder/CommercePayment WEB.
+- Pembayaran manual dapat selalu dipilih atau menjadi fallback saat PG gangguan, **hanya jika OWNER mengaktifkan metodenya**. Jika status PG pending/timeout/ambigu, lakukan pemeriksaan/reconciliation sebelum mengalihkan metode supaya tidak menimbulkan pembayaran dan entitlement ganda.
+- Perubahan setting sensitif: hanya OWNER, re-auth/konfirmasi, audit sebelum/sesudah, validasi rekening/QRIS/instruksi, dan fail-closed ketika konfigurasi belum siap. Metode OFF menolak checkout **baru** tetapi tidak membatalkan transaksi lama atau menghalangi review bukti lama. Eligibility/allowlist produk siap-jual tetap diperlukan.
+- **Batas implementasi:** QRIS/DANA manual dan review OWNER sudah ada di COM-007. **Dashboard toggle global belum diimplementasikan**; PG nyata COM-008–010 tetap **PARKIR**, tidak otomatis dibuka oleh keputusan ini.
+
 ---
 
 # 3. DAFTAR TASK & HASIL IMPLEMENTASI
@@ -238,7 +247,7 @@ Target jangka panjang:
 | RENT-009 | PARKIR | Fleet health integration ke monitoring. |
 | RENT-010 | PARKIR | Produk rental pertama berbasis Payment Bot. |
 
-Prinsip V1: utamakan isolated BotInstance per customer; customer tidak memperoleh shell/server access.
+**Arah OWNER 2026-10-09:** Rental direncanakan berjalan pada VPS/infrastruktur OWNER, dengan maintenance terjaga melalui WEB. Model **satu bot multi-tenant untuk banyak customer versus instance terpisah** belum diputuskan; evaluasi isolasi data/token, kapasitas, resource limit, biaya, dan update/maintenance setelah produk siap. Contoh paket Starter/Pro/Ultimate, harga, capability, dan durasi **belum final**. Customer tidak mendapat akses shell/server. Semua lanjutan RENT-003–010 tetap PARKIR.
 
 ---
 
@@ -261,6 +270,8 @@ Target jangka panjang:
 | SRC-008 | PARKIR | Artifact checksum/integrity. |
 
 Source yang dijual tidak boleh berupa checkout langsung dari development repository dan tidak boleh membawa `.env`, token, internal URL, atau private docs.
+
+**Arah OWNER 2026-10-09:** Produk source nanti berupa **ZIP release yang sudah diaudit/disanitasi** beserta panduan instalasi jelas (PDF/Markdown/HTML atau format sesuai kebutuhan), bukan ZIP langsung dari development repo. Tier contoh Starter/Pro/Ultimate, produk nyata, harga, lisensi, hak update, versi, checksum, dan download ulang masih menunggu keputusan. SRC-001–008 tetap PARKIR.
 
 ---
 
@@ -322,11 +333,14 @@ Roadmap bukan task aktif otomatis.
 - Model commerce: Product → Plan → Capability → Offer.
 - Rental dan Beli Source adalah Offer, bukan Product berbeda.
 - Commerce Order/Payment terpisah dari Payment Bot VIP transaction.
+- Metode pembayaran checkout WEB memakai satu pengaturan global yang nantinya dikendalikan OWNER; setting pembayaran Telegram Bot masing-masing tetap terpisah. Fitur toggle dashboard belum diimplementasikan.
+- QRIS/DANA manual tetap cadangan PG bila OWNER mengaktifkan; Payment Gateway nyata tetap PARKIR.
 - Rental menghasilkan entitlement/subscription + BotInstance.
 - Source purchase menghasilkan purchase + license/delivery entitlement.
-- Rental V1 mengutamakan isolasi instance.
+- Model multi-tenant bersama versus BotInstance per customer untuk rental belum final; pemisahan data customer dan keamanan runtime tetap wajib.
 - Monitor Bot V1 read/ack, bukan unrestricted remote shell/destructive control.
 - Integrasi MEDIA/MENFESS/AUTOPOST tidak dimulai dari asumsi; ketiganya menunggu PRD resmi OWNER.
+- WEB tumbuh menjadi pusat multi-project bertahap. Integrasi OPS atau bot lain menunggu scope/PRD WEB dari OWNER dan tidak memberi izin menyentuh repo/runtime mereka.
 - Secret/production data tidak boleh masuk repo/docs/shareable artifact.
 - Payment Gateway diparkir sampai OWNER eksplisit membukanya kembali.
 
@@ -346,7 +360,9 @@ Roadmap bukan task aktif otomatis.
 
 ## Commerce
 
+- Dashboard pengaturan metode pembayaran WEB global: keputusan produk sudah ada, tetapi implementasi dan task belum dimulai;
 - provider production final — **diskusi boleh, implementasi tetap PARKIR**;
+- rekening/e-wallet manual tambahan selain QRIS/DANA belum final;
 - refund/cancellation policy;
 - invoice/receipt/tax requirement jika diperlukan.
 
@@ -357,12 +373,20 @@ Roadmap bukan task aktif otomatis.
 - runtime isolation/database model final;
 - grace period/cancellation;
 - upgrade/downgrade;
-- backup policy data customer bot.
+- backup policy data customer bot;
+- pilihan tenancy rental dan mekanisme maintenance WEB setelah produk/rencana kapasitas VPS final.
+
+## Identitas OWNER / notifikasi / backup
+
+- Arah OWNER: notifikasi transaksi, gangguan, maintenance, keamanan, serta hasil/gagal backup dikirim ke **email OWNER yang telah diverifikasi** atau alamat tujuan yang didaftarkan OWNER. Identitas pemilik diverifikasi sebelum hak OWNER/akses sensitif diaktifkan; email pribadi tidak di-hardcode dalam repo/dokumen publik.
+- Off-server backup OPS-005 memakai storage terpisah dan akses terjaga. **Email untuk notifikasi/status backup**, bukan mengirim database dump/secret sebagai lampiran tanpa proteksi. Provider email/storage, retention, dan restore procedure final menunggu keputusan.
+- Provider email nyata/rollout production tetap memerlukan izin dan validasi tersendiri.
 
 ## Public / Brand
 
 - final copy/brand assets bila ingin direvisi;
-- support/contact channel final.
+- support/contact channel final;
+- UI/UX WEB existing dipertahankan sementara. Bila ada task desain, GPT Chat boleh riset referensi UX untuk dimasukkan ke `docs/design/DESIGN.md` setelah disepakati. Agent tidak otomatis redesign atau menyalin UI referensi.
 
 ## Bot berikutnya
 
