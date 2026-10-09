@@ -18,6 +18,7 @@ from app.services.commerce_order_service import OrderConflictError, OrderNotFoun
 from app.services.commerce_payment_service import PaymentConflictError
 from app.services.commerce_entitlement_service import materialize_paid_commerce_entitlements
 from app.services.commerce_order_payment_sync_service import synchronize_order_from_verified_payment
+from app.services.commerce_global_payment_settings_service import method_enabled
 from app.services.public_checkout_service import (
     PublicCheckoutConflictError, PublicCheckoutNotFoundError, PublicCheckoutResult,
     _public_offer, _scoped_request_id,
@@ -35,7 +36,9 @@ def manual_record(db: Session, payment_id: int) -> CommerceManualPayment | None:
     return db.scalar(select(CommerceManualPayment).where(CommerceManualPayment.payment_id == payment_id))
 
 
-def _instructions(method: str, product_slug: str, offer_slug: str) -> tuple[str, str | None]:
+def _instructions(db: Session, method: str, product_slug: str, offer_slug: str) -> tuple[str, str | None]:
+    if not method_enabled(db, method, lock=True):
+        raise ManualPaymentConflict("Metode pembayaran manual sedang tidak tersedia.")
     allowlist = {item.strip() for item in settings.commerce_manual_allowed_offers.split(",") if item.strip()}
     if f"{product_slug}:{offer_slug}" not in allowlist:
         raise ManualPaymentConflict("Pembayaran manual belum tersedia untuk offer ini.")
@@ -56,7 +59,7 @@ def create_manual_checkout(
 ) -> PublicCheckoutResult:
     if method not in METHODS:
         raise ManualPaymentConflict("Metode pembayaran tidak valid.")
-    instructions, image_url = _instructions(method, product_slug, offer_slug)
+    instructions, image_url = _instructions(db, method, product_slug, offer_slug)
     selected = _public_offer(db, product_slug=product_slug, offer_slug=offer_slug)
     if selected is None:
         raise PublicCheckoutNotFoundError("Produk atau offer tidak tersedia.")
