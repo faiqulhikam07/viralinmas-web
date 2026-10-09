@@ -64,7 +64,7 @@ staging checkout are reachable with QRIS and e-wallet visible, but a real
 | Data path | `/root/.9router` | OWNER-PROVIDED |
 | Bind | `127.0.0.1:20128` | OWNER-PROVIDED |
 | Last verified version | `0.5.75` | OWNER-PROVIDED; current live version UNVERIFIED |
-| Combo authority | Exact provider/model routing hanya di `docs/OWNER_HANDBOOK.md` + live executor/9Router configuration; tidak diduplikasi di sini | REPOSITORY |
+| Executor/provider routing | Exact provider/model/combo adalah runtime/tooling state; verifikasi live saat diperlukan. Owner Handbook hanya menjelaskan workflow, bukan daftar model permanen. | VERIFY-FIRST |
 
 9Router adalah model gateway, bukan agent dan bukan source of truth.
 
