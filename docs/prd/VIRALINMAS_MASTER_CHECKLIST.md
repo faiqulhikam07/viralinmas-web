@@ -31,8 +31,8 @@ Catatan seperti production, staging, automated test, merged, atau unverified buk
 | Commerce Core | DONE | Customer, Product, Plan, Capability, Offer, Order, payment abstraction, serta manual payment QRIS/DANA dengan review OWNER sudah ada. |
 | Payment Gateway Commerce | PARKIR | Seluruh pekerjaan gateway/provider diparkir oleh OWNER. Code/evidence yang sudah ada tetap dipertahankan. |
 | Customer Portal | PLAN | Dashboard, order/payment history, dan manual payment QRIS/DANA sudah selesai; purchase/download final, rental final, support, dan lifecycle masih tersisa. |
-| Rental Platform | PARKIR | Fondasi entitlement, BotDefinition, BotInstance, dan identity link sudah ada; kelanjutannya diparkir. |
-| Source Code Sales | PARKIR | Fondasi purchase/delivery entitlement sudah ada; kelanjutannya diparkir. |
+| Rental Platform | PARKIR | Fondasi entitlement, BotDefinition, BotInstance, dan identity link sudah ada; model multi-tenant vs per-instance serta tier final menunggu keputusan OWNER. |
+| Source Code Sales | PARKIR | Fondasi purchase/delivery entitlement sudah ada; arah ZIP release bersih plus panduan instalasi, tetapi produk/tier final belum siap. |
 | MEDIA → WEB | PLAN | Menunggu PRD MEDIA dari OWNER. WEB tidak membuat task/fitur detail sebelum PRD diberikan. |
 | MENFESS → WEB | PLAN | Menunggu PRD MENFESS dari OWNER. WEB tidak membuat task/fitur detail sebelum PRD diberikan. |
 | AUTOPOST → WEB | PLAN | Menunggu PRD AUTOPOST dari OWNER. WEB tidak membuat task/fitur detail sebelum PRD diberikan. |
@@ -125,7 +125,7 @@ Catatan seperti production, staging, automated test, merged, atau unverified buk
 | OPS-002 | DONE | Alert severity INFO/WARNING/CRITICAL + dedupe tersedia. |
 | OPS-003 | DONE | Incident open/ack/resolved + audit tersedia. |
 | OPS-004 | DONE | PostgreSQL backup command, checksum/manifest, retention baseline, dan identity guard tersedia. |
-| OPS-005 | PLAN | Off-server backup abstraction ada; provider cloud/Drive nyata belum final. |
+| OPS-005 | PLAN | Off-server backup abstraction ada; provider nyata belum final. Arah OWNER: laporan/status backup ke email OWNER terverifikasi; dump sensitif tidak dikirim bebas sebagai lampiran. |
 | OPS-006 | DONE | Restore drill isolated tersedia dan fail-closed untuk backup/migration bermasalah. |
 | OPS-007 | DONE | Queue/dead-letter health summary/SOP tersedia. |
 | OPS-008 | DONE | Disk/memory/process monitoring tersedia. |
@@ -188,6 +188,8 @@ Catatan seperti production, staging, automated test, merged, atau unverified buk
 | COM-018 | PLAN | Rental/subscription view ada sebagian; pengalaman customer final belum ditutup. |
 | COM-019 | PLAN | Customer support di portal belum selesai. |
 | COM-020 | PLAN | Refund/cancel/expire lifecycle commerce belum final. |
+
+> **Keputusan OWNER 2026-10-09 (belum menjadi fitur DONE/task aktif):** Semua checkout WEB memakai **satu pengaturan pembayaran global**; OWNER nantinya bisa ON/OFF metode QRIS/DANA manual dan PG dari dashboard, tanpa pemisahan per produk. Pengaturan pembayaran di masing-masing Telegram Bot tetap mandiri. Toggle dashboard **belum diimplementasikan** dan PG **tetap PARKIR**; detail di Master PRD.
 
 ## G. Rental
 
