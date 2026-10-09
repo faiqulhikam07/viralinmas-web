@@ -163,12 +163,12 @@ Keputusan:
   sebagai routing aid, tetapi tidak menentukan task dan owner bebas memilih
   executor/model lain.
 - Exact provider/model combo hanya boleh berada di
-  `docs/tools-owner/AI_OPERATING_RULES.md`. `vir-daily` tetap
+  `docs/OWNER_HANDBOOK.md` + live executor/9Router configuration. `vir-daily` tetap
   `UNVERIFIED` sampai current config/state non-secret dapat dibuktikan.
 
 Catatan: keputusan workflow Git pada 2026-10-02 dan standing Auth authorization 2026-10-03 supersede bagian owner-only Git mutation di atas untuk branch task yang sudah diizinkan; production tetap owner-only.
 
-Referensi: `docs/tools-owner/AI_OPERATING_RULES.md`.
+Referensi: `docs/OWNER_HANDBOOK.md` + live executor/9Router configuration.
 
 ---
 
