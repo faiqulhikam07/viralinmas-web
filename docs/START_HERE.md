@@ -22,7 +22,7 @@ Jika folder `C:\dev-vir\viralinmas-web` sudah ada, **jangan clone ulang**. Verif
 
 - **OWNER:** pantau portfolio/fitur/task terutama lewat Notion; untuk setup PC/warnet, dependency, executor, Git mode, dan workflow lintas project gunakan `OWNER_HANDBOOK.md`.
 - **GPT/Agent WEB:** baca `AGENTS.md` → file ini → `CURRENT_TASK.md` + checklist/PRD yang relevan. Buka DESIGN/ARCHITECTURE/deploy/audit hanya sesuai impact task.
-- Jangan membaca seluruh archive/audit/chat-context lama sebagai startup rutin. Itu evidence historis, bukan current authority.
+- Jangan membaca seluruh archive/audit/history lama sebagai startup rutin. Itu evidence historis, bukan current authority.
 
 ## Baca ini dulu
 
