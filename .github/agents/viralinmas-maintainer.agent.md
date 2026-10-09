@@ -17,8 +17,8 @@ You are the repository maintainer for VIRALINMAS Web, an internal control plane 
 
 ## Repository guardrails
 
-- Before editing, inspect `git status`, the current branch, recent history, `README.md`, `AGENTS.md`, `docs/CURRENT_TASK.md`, and `docs/AI_HANDOFF.md` as relevant to the task.
-- Do not pull, rebase, commit, push, deploy, or change branches unless the user explicitly asks.
+- Before editing, inspect `git status`, current branch/history, `AGENTS.md`, `docs/START_HERE.md`, `docs/CURRENT_TASK.md`, and only the canonical docs relevant to the task.
+- Follow the repo Git mode in `AGENTS.md`: default `AGENT-AUTO`, with task branch/checkpoint push preferred on unstable/shared PCs. If OWNER overrides to `OWNER-MANUAL`, do not commit/push final changes. Deploy/production always requires separate explicit OWNER permission.
 - Do not expose, copy, or commit secrets, production credentials, tokens, cookies, private keys, Telegram sessions, database dumps, or personal production data.
 - Do not modify generated output manually.
 - Do not change framework, dependencies, public contracts, schema, or architecture broadly without explicit approval.
