@@ -1,7 +1,7 @@
 # WEB — TASK LEDGER
 
 **Repo state:** ACTIVE TASK — VIR-WEB-010 (BLOCKED)  
-**Updated:** 2026-10-09
+**Updated:** 2026-10-11
 
 Repo: faiqulhikam07/viralinmas-web
 
@@ -78,6 +78,14 @@ Executor yang ditugasi nanti mengubah BELUM → PROSES, menginspeksi source WEB 
 - GitHub Actions CI candidate, termasuk run [37963823330](https://github.com/faiqulhikam07/viralinmas-web/actions/runs/37963823330), berakhir FAILURE **sebelum menjalankan satu pun step** pada backend/frontend/deployment (semuanya `steps: []`); required tests = **NOT RUN**, bukan test failure source.
 - **Status BLOCKED** sampai runner lain benar-benar menjalankan required backend tests, disposable PostgreSQL/Alembic, frontend lint/build dan acceptance yang relevan. Jangan merge candidate source ke main atau mengklaim task DONE tanpa bukti PASS.
 - Tidak ada akses VPS, deployment production, provider live, atau mutation repo lain.
+
+#### Kilo local verification — laporan OWNER (2026-10-11)
+
+- Exact kandidat ter-push: `273ef98971579669dcdb62dc90e84e799f7d2a91` di `feat/vir-web-010-global-payment-settings`. Commit diverifikasi lewat GitHub; `AGENTS.md` candidate sama dengan latest main yang dicek dan guard-count test terbarui ke 64.
+- Laporan hasil pengujian Kilo lokal **(dilaporkan executor, bukan dijalankan ulang oleh Repo Chat)**: focused backend **147 passed** setelah pembetulan guard-count 63→64; full backend **1920 passed / 27 skipped**; frontend lint/build **PASS**, `git diff --check` **PASS**; Alembic single head `c19d5e7a2b40` dan offline SQL render **PASS**.
+- **NOT RUN:** disposable PostgreSQL `alembic upgrade head/current/check`, PostgreSQL manual-payment race opt-in, dan browser/responsive QA. Percobaan SQLite `alembic upgrade head` gagal di revisi historis `ba2e748bf9f7` (dialek SQLite tidak cocok); bukan pengganti validasi migration PostgreSQL.
+- `main` telah maju secara terpisah dari merge-base `fda563078a0700f1877f08662fa6025bd9475f5c` sebagai dasar historis; **bukan acuan merge otomatis** — selalu verifikasi merge-base terbaru dari Git sebelum integrasi. Candidate masih diverged terhadap main; jangan force/reset/overwrite unrelated changes.
+- **Status tetap BLOCKED**. Source kandidat tidak di-merge sebelum required test dengan runner PostgreSQL terisolasi benar-benar PASS dan kontrak QA dicek. Owner menunda staging; jangan melakukan SSH/VPS, migration live, ataupun deploy otomatis.
 
 ## PARKIR
 
