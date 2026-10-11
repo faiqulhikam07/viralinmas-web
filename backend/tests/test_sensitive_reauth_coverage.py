@@ -997,7 +997,7 @@ def test_covered_matrix_matches_every_guarded_route():
         "Guarded endpoints missing from COVERED_MUTATIONS: "
         f"{sorted(unmatched_guarded)}"
     )
-    assert len(guarded) == 63, sorted(guarded)
+    assert len(guarded) == 64, sorted(guarded)
 
 
 def test_commerce_global_methods_owner_reauth_and_audit(covered_env, monkeypatch):
