@@ -106,3 +106,31 @@ Contoh authority dependency:
 - UI/UX → `docs/design/DESIGN.md` + frontend source/tests bila contract desain berubah.
 
 Jangan churn seluruh dokumentasi bila perubahan hanya menyentuh satu domain. Notion mirror disinkronkan oleh GPT Chat setelah GitHub state diverifikasi.
+
+---
+
+## Portable Agent Brain — OWNER-approved (2026-10-11)
+
+## Technical memory — WEB
+- Task ledger `docs/CURRENT_TASK.md`, domain canonical `docs/prd/VIRALINMAS_MASTER_CHECKLIST.md` (ID existing tidak boleh dibuat/diubah oleh executor), Task ID `VIR-WEB-###`.
+- Dokumentasi deployment menyebut split Netlify public storefront + FastAPI/Nginx VPS API + PostgreSQL. Ini baseline repo, **bukan** health/live evidence. Pindah VPS backend tidak otomatis memindah Netlify, PAYMENT atau 9Router.
+- `deploy/README.md` dan `docs/architecture/DEPLOYMENT.md` memiliki asumsi path/port/runtime; jangan menjalankan script pada host baru tanpa preflight kontrak, DB/schema/backup, DNS/TLS, process workers/login, rollback dan izin OWNER.
+- Perubahan contract shared PostgreSQL/payment/entitlement membutuhkan scope/keputusan OWNER. Source WEB saja; bot sibling tidak disentuh.
+
+## Portability — identity, memory, and OWNER
+- Agent ini bekerja hanya pada repo yang dinamai di atas. OWNER menentukan scope/izin; jawab Bahasa Indonesia singkat, junior-friendly, HP-first (PC/warnet kadang tersedia). Jangan mengarang akses atau status.
+- `AGENTS.md` adalah satu entry point portabel untuk identity, OWNER, aturan, dan **technical memory**. `docs/START_HERE.md`, task ledger, PRD, source/tests tetap sumber detail. Jangan buat duplikat `SOUL.md`/`USER.md`/`MEMORY.md`.
+- Setiap agent baru membaca instruksi OWNER, file ini, `docs/START_HERE.md`, latest GitHub `main`/worktree, dan task/dependency sebenarnya. Dua file Project GPT/VPS dibaca jika tersedia; agent eksternal yang tidak bisa membacanya **tetap wajib** mematuhi guardrail di sini.
+- Technical memory hanya keputusan teknis stabil yang disetujui OWNER (keputusan + alasan + rujukan canonical). Jangan menyimpan riwayat chat, kegagalan runner, status task/test, HEAD/SHA, hostname/IP/status VPS sementara atau rahasia sebagai memory. Jangan menambah scope/task sendiri.
+
+## VPS portability — host lama maupun host baru
+- Provider, IP/hostname, port, process, path dan environment di baseline/dokumen adalah **snapshot/pola**, bukan bukti kondisi live. Host baru `UNVERIFIED` hingga state/identity/permission dicek; bukan otomatis STAGING atau PRODUCTION.
+- Sebelum aksi, OWNER melakukan **READ ONLY preflight** untuk sumber dan target yang relevan: host/OS/dependency, repo remote/path/HEAD/dirty worktree, process/port, DB/schema/data/storage, env/secret existence (tanpa isi), backup/restorability, ownership, DNS/TLS dan isolasi service. Tidak boleh mengasumsikan path historis ada di host baru.
+- Agent/Repo Chat/executor/VPS Lead **tidak SSH dan tidak menjalankan command VPS**. OWNER yang menjalankan dari HP/terminal. Command yang disiapkan harus satu langkah per block, MODE `READ ONLY` / `STAGING MUTATION` / `PRODUCTION MUTATION`, exact target, fail-fast, tidak mencetak secret, dan FINAL REPORT. READ ONLY tidak boleh menyelipkan fetch/pull/install/edit/restart.
+- Pindah VPS memerlukan: inventaris dan dependency map → backup yang integritas dan kemampuan restore-nya diverifikasi → rehearsal restore di target **terisolasi** → required test/health → in-flight job plan, cutover dan rollback → persetujuan OWNER spesifik → cutover → verifikasi setelahnya. Jangan menghapus host, backup atau recovery data lama hanya demi cleanup.
+- Cegah **double writer**/dua polling bot, webhook handler, scheduler, queue worker atau consumer lain di dua host tanpa koordinasi yang dibuktikan. Jangan mutasi production data, DNS, nginx/TLS, DB/migration, provider/token, service atau credential tanpa izin OWNER terpisah. Jika host/DB/backup/target tidak jelas, `BLOCKED/UNVERIFIED`, tidak fallback diam-diam ke production/sibling.
+
+## Runner fallback & handoff
+- Repo Chat menetapkan test contract; executor saat ini = runner pertama bila benar-benar capable. Jika tidak, laporkan gate `NOT RUN` + penyebab dan arahkan ke runner alternatif yang bisa menjalankan acceptance (availability harus diverifikasi).
+- Jika alternatif belum tersedia atau perlu runtime-specific verification: push task branch + **exact candidate SHA**, jangan merge `main` sebelum required tests PASS; VPS Lead menyiapkan isolated STAGING test plan, OWNER yang mengeksekusi command. Actions gagal sebelum runner/test = `NOT RUN`.
+- FINAL REPORT wajib memuat: REPO, TASK, Product Area/domain, Git mode, branch/SHA, perubahan, setiap test `PASS/FAIL/NOT RUN/UNVERIFIED`, blocker, alasan runner gagal, rekomendasi runner berikut + capability/test command, host/environment (bila relevan), production touched YES/NO, `OVERALL: PASS/FAIL/BLOCKED/INCOMPLETE`. Ini evidence sementara, **bukan** technical memory.
