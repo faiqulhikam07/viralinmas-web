@@ -29,11 +29,31 @@ from app.services.public_checkout_service import (
 )
 from app.services.commerce_order_service import get_order_items
 from app.services.commerce_manual_payment_service import (
-    ManualPaymentConflict, create_manual_checkout, manual_record,
+    ManualPaymentConflict, create_manual_checkout, manual_record, _instructions,
 )
 
 
 router = APIRouter(prefix="/checkout", tags=["public-checkout"])
+
+
+@router.get("/manual-methods", response_model=ApiResponse[dict])
+def available_manual_methods(
+    product_slug: str, offer_slug: str,
+    db: Session = Depends(get_db),
+) -> ApiResponse[dict]:
+    # Public response contains methods only, never destinations or credentials.
+    from app.services.public_checkout_service import _public_offer
+    selected = _public_offer(db, product_slug=product_slug, offer_slug=offer_slug)
+    if selected is None or not isinstance(selected[2].price, int) or selected[2].price <= 0:
+        return ApiResponse(data={"methods": []})
+    methods = []
+    for method in ("QRIS", "DANA"):
+        try:
+            _instructions(db, method, product_slug, offer_slug)
+            methods.append(method)
+        except ManualPaymentConflict:
+            pass
+    return ApiResponse(data={"methods": methods})
 
 
 def get_checkout_provider() -> PaymentProvider:

@@ -6,15 +6,19 @@ from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 import pytest
 from app.core.config import settings
-from app.models import (AdminRole, AdminUser, AuditLog, CommerceManualPayment, CommerceOrder, CommerceOrderItem, CommerceOrderStatus, CommercePayment, CommercePaymentStatus, CommercePurchase, Customer, Product, ProductOffer, ProductPlan, RentalEntitlement)
+from app.models import (AdminRole, AdminUser, AuditLog, CommerceManualPayment, CommerceManualMethodSettings, CommerceOrder, CommerceOrderItem, CommerceOrderStatus, CommercePayment, CommercePaymentStatus, CommercePurchase, Customer, Product, ProductOffer, ProductPlan, RentalEntitlement)
 from app.services.commerce_manual_payment_service import ManualPaymentConflict, create_manual_checkout, decide, submit_proof
 PNG = b"\x89PNG\r\n\x1a\nsampleIEND\x00\x00\x00\x00"
 
 def make_session():
     engine=create_engine("sqlite+pysqlite://", connect_args={"check_same_thread":False}, poolclass=StaticPool)
     md=MetaData()
-    for model in (AdminUser,AuditLog,Customer,Product,ProductPlan,ProductOffer,CommerceOrder,CommerceOrderItem,CommercePayment,CommerceManualPayment,CommercePurchase,RentalEntitlement): model.__table__.to_metadata(md)
-    md.create_all(engine); return Session(engine)
+    for model in (AdminUser,AuditLog,Customer,Product,ProductPlan,ProductOffer,CommerceOrder,CommerceOrderItem,CommercePayment,CommerceManualPayment,CommerceManualMethodSettings,CommercePurchase,RentalEntitlement): model.__table__.to_metadata(md)
+    md.create_all(engine)
+    db=Session(engine)
+    db.add(CommerceManualMethodSettings(id=1,qris_enabled=True,dana_enabled=True))
+    db.commit()
+    return db
 
 def seed(db):
     customer=Customer(telegram_user_id=99112233,telegram_username="manual_customer",is_active=True); product=Product(slug="manual-product",name="Manual Product",is_active=True); db.add_all([customer,product]); db.flush(); plan=ProductPlan(product_id=product.id,code="PRO",slug="pro",name="Pro",is_active=True); db.add(plan); db.flush(); offer=ProductOffer(plan_id=plan.id,slug="manual-30",name="Manual 30 Hari",offer_type="rental",duration_days=30,price=125000,is_active=True); db.add(offer); db.commit(); return customer
@@ -58,7 +62,60 @@ def test_proof_ownership_validation_and_reject():
         assert record.review_status=="REJECTED" and db.scalar(select(CommercePayment.status).where(CommercePayment.id==result.payment.id)) is CommercePaymentStatus.FAILED and db.scalar(select(CommerceOrder.status).where(CommerceOrder.id==result.order.id)) is CommerceOrderStatus.AWAITING_PAYMENT and db.scalar(select(func.count()).select_from(RentalEntitlement))==0
         assert decide(db,reference=result.payment.payment_reference,owner=owner,approve=False,reason="Bukti tidak sesuai").review_status=="REJECTED"
 
+def test_switch_off_rejects_new_checkout_without_blocking_pending_review():
+    with make_session() as db:
+        customer=seed(db)
+        pending=create(db,customer,"QRIS","pending-before-off")
+        row=db.get(CommerceManualMethodSettings,1)
+        row.qris_enabled=False
+        db.commit()
+        with pytest.raises(ManualPaymentConflict,match="tidak tersedia"):
+            create(db,customer,"QRIS","new-after-off")
+        assert pending.payment.status is CommercePaymentStatus.PENDING
+        submit_proof(db,customer_id=customer.id,reference=pending.payment.payment_reference,content=PNG,mime="image/png")
+        owner=AdminUser(username="manual-owner",password_hash="test",role=AdminRole.OWNER)
+        db.add(owner); db.commit()
+        decide(db,reference=pending.payment.payment_reference,owner=owner,approve=True,reason="Bukti cocok")
+        assert db.scalar(select(CommercePayment.status).where(CommercePayment.id==pending.payment.id)) is CommercePaymentStatus.PAID
+        assert db.scalar(select(func.count()).select_from(RentalEntitlement))==1
+
+
 def test_approval_replay_materializes_entitlement_once():
     with make_session() as db:
         customer=seed(db); result=create(db,customer,"DANA","approval-request-123"); submit_proof(db,customer_id=customer.id,reference=result.payment.payment_reference,content=PNG,mime="image/png"); owner=AdminUser(username="manual-owner",password_hash="test",role=AdminRole.OWNER); db.add(owner); db.commit()
         assert decide(db,reference=result.payment.payment_reference,owner=owner,approve=True,reason="Bukti cocok").review_status=="APPROVED"; assert decide(db,reference=result.payment.payment_reference,owner=owner,approve=True,reason="Bukti cocok").review_status=="APPROVED"; assert db.scalar(select(CommercePayment.status).where(CommercePayment.id==result.payment.id)) is CommercePaymentStatus.PAID and db.scalar(select(CommerceOrder.status).where(CommerceOrder.id==result.order.id)) is CommerceOrderStatus.PAID and db.scalar(select(func.count()).select_from(RentalEntitlement))==1
+
+
+def test_manual_methods_public_preview_follows_global_owner_flags():
+    from fastapi.testclient import TestClient
+    from app.main import app
+    from app.db.session import get_db
+    with make_session() as db:
+        seed(db)
+        old = app.dependency_overrides.copy()
+        app.dependency_overrides[get_db] = lambda: db
+        try:
+            client = TestClient(app)
+            path="/api/v1/checkout/manual-methods?product_slug=manual-product&offer_slug=manual-30"
+            assert client.get(path).json()["data"]["methods"] == ["QRIS", "DANA"]
+            row=db.get(CommerceManualMethodSettings,1)
+            row.qris_enabled=False
+            db.commit()
+            assert client.get(path).json()["data"]["methods"] == ["DANA"]
+            assert client.get(path.replace("manual-30","missing")).json()["data"]["methods"] == []
+        finally:
+            app.dependency_overrides.clear()
+            app.dependency_overrides.update(old)
+
+
+def test_new_global_methods_fail_closed_until_owner_enables():
+    with make_session() as db:
+        customer=seed(db)
+        row=db.get(CommerceManualMethodSettings,1)
+        row.qris_enabled=False
+        row.dana_enabled=False
+        db.commit()
+        with pytest.raises(ManualPaymentConflict,match="tidak tersedia"):
+            create(db,customer,"DANA","off-start")
+        with pytest.raises(ManualPaymentConflict,match="tidak tersedia"):
+            create(db,customer,"QRIS","off-qris")

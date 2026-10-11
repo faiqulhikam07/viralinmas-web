@@ -64,7 +64,7 @@ Commerce platform dipisahkan dari transaksi VIP Payment Bot. Order/payment produ
 - Konfigurasi QRIS/DANA/PG di **masing-masing Telegram Bot tetap mandiri**; WEB tidak mengubah konfigurasi/flow transaksi bot. Checkout WEB tetap memakai CommerceOrder/CommercePayment WEB.
 - Pembayaran manual dapat selalu dipilih atau menjadi fallback saat PG gangguan, **hanya jika OWNER mengaktifkan metodenya**. Jika status PG pending/timeout/ambigu, lakukan pemeriksaan/reconciliation sebelum mengalihkan metode supaya tidak menimbulkan pembayaran dan entitlement ganda.
 - Perubahan setting sensitif: hanya OWNER, re-auth/konfirmasi, audit sebelum/sesudah, validasi rekening/QRIS/instruksi, dan fail-closed ketika konfigurasi belum siap. Metode OFF menolak checkout **baru** tetapi tidak membatalkan transaksi lama atau menghalangi review bukti lama. Eligibility/allowlist produk siap-jual tetap diperlukan.
-- **Batas implementasi:** QRIS/DANA manual dan review OWNER sudah ada di COM-007. **Dashboard toggle global belum diimplementasikan**; PG nyata COM-008–010 tetap **PARKIR**, tidak otomatis dibuka oleh keputusan ini.
+- **Batas implementasi:** QRIS/DANA manual dan review OWNER sudah ada di COM-007. `VIR-WEB-010` **DONE pada source repo setelah verifikasi Kilo lokal dan PostgreSQL VPS terisolasi**; dashboard toggle QRIS/DANA global tersedia, default OFF sampai OWNER mengaktifkan metode yang konfigurasinya valid. Source belum dideploy. PG nyata COM-008–010 tetap **PARKIR**, tidak otomatis dibuka oleh keputusan ini.
 
 ---
 
@@ -333,7 +333,7 @@ Roadmap bukan task aktif otomatis.
 - Model commerce: Product → Plan → Capability → Offer.
 - Rental dan Beli Source adalah Offer, bukan Product berbeda.
 - Commerce Order/Payment terpisah dari Payment Bot VIP transaction.
-- Metode pembayaran checkout WEB memakai satu pengaturan global yang nantinya dikendalikan OWNER; setting pembayaran Telegram Bot masing-masing tetap terpisah. Fitur toggle dashboard belum diimplementasikan.
+- Metode pembayaran checkout WEB memakai satu pengaturan global yang dikendalikan OWNER; toggle QRIS/DANA manual sudah diimplementasikan pada source WEB dan tetap terpisah dari setting pembayaran Telegram Bot. Belum dideploy.
 - QRIS/DANA manual tetap cadangan PG bila OWNER mengaktifkan; Payment Gateway nyata tetap PARKIR.
 - Rental menghasilkan entitlement/subscription + BotInstance.
 - Source purchase menghasilkan purchase + license/delivery entitlement.
@@ -360,7 +360,7 @@ Roadmap bukan task aktif otomatis.
 
 ## Commerce
 
-- Dashboard pengaturan metode pembayaran WEB global: **VIR-WEB-010 BLOCKED** — implementasi tersedia di branch kandidat tetapi required tests belum berjalan (scope COM-007/AUTH-010); belum DONE/deploy, PG tetap PARKIR;
+- Dashboard pengaturan metode pembayaran WEB global: **VIR-WEB-010 DONE (source)** — toggle QRIS/DANA global OWNER, default OFF, pengamanan re-auth/audit dan server-side enforcement; pengujian lokal dan PostgreSQL terisolasi dilaporkan PASS, browser QA NOT RUN; belum deploy, PG tetap PARKIR;
 - provider production final — **diskusi boleh, implementasi tetap PARKIR**;
 - rekening/e-wallet manual tambahan selain QRIS/DANA belum final;
 - refund/cancellation policy;

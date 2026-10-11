@@ -673,7 +673,8 @@ export function AppShell({ user, title, subtitle, children }: Props) {
   const configurationMenu: MenuItem[] = [
     { href: "/admin/payment/vs-config", label: "Katalog Talent VCS", icon: <IconMedia />, ownerOnly: true },
     { href: "/admin/payment/channels", label: "Saluran Pembayaran (QRIS/E-Wallet)", icon: <IconChannel />, permission: "payment.read" },
-    { href: "/admin/payment/settings", label: "Pengaturan Gateway", icon: <IconSettings />, permission: "payment.read" },
+    { href: "/admin/payment/settings", label: "Pengaturan Payment Bot", icon: <IconSettings />, permission: "payment.read" },
+    { href: "/admin/payments/settings", label: "Metode Pembayaran WEB", icon: <IconSettings />, ownerOnly: true },
     { href: "/admin/sessions", label: "Keamanan Session", icon: <IconSettings /> },
     { href: "/admin/audit-logs", label: "Audit Log Aktivitas", icon: <IconLog />, permission: "audit.read" },
   ];

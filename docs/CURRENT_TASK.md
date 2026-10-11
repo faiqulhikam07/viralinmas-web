@@ -1,7 +1,7 @@
 # WEB — TASK LEDGER
 
-**Repo state:** ACTIVE TASK — VIR-WEB-010 (BLOCKED)  
-**Updated:** 2026-10-11
+**Repo state:** NO ACTIVE TASK  
+**Updated:** 2026-10-12
 
 Repo: faiqulhikam07/viralinmas-web
 
@@ -23,11 +23,33 @@ Tidak ada.
 
 ## BLOCKED
 
+Tidak ada.
+
+## PARKIR
+
+- VIR-WEB-002 — Payment Gateway Web — seluruh KlikQRIS/DOKU/provider credential, live webhook, dan real-provider E2E diparkir OWNER.
+- VIR-WEB-003 — Rental payment flow
+- VIR-WEB-004 — Source Sale payment flow
+- VIR-WEB-005 — Rental R03 continuation
+- VIR-WEB-006 — MEDIA/MENFESS integration continuation
+
+Semua tetap deferred sampai OWNER membuka kembali scope terkait.
+
+## DONE
+
 ### VIR-WEB-010 — Global WEB Payment Settings (OWNER ON/OFF)
 
-**Status:** BLOCKED  
+**Status:** DONE  
 **Master Checklist/domain:** `COM-007` (Commerce manual payment extension), `AUTH-010` (sensitive OWNER re-auth). `COM-008`–`COM-010` tetap PARKIR.  
 **Keputusan OWNER:** 2026-10-09 — satu setelan metode pembayaran untuk seluruh checkout WEB; konfigurasi payment setiap Telegram Bot tetap mandiri.
+
+#### Verifikasi final dan penyelesaian (2026-10-12)
+
+- Implementasi source dan tests Kilo lokal pada kandidat terintegrasi `0bdc4932ad02d771c9ccb229a577030f83367599` (diteruskan dalam `b06141434db13d257c0e480147bac1c685898415` dengan commit ledger-only) dilaporkan: **168 focused backend passed**, **1920 full backend passed / 27 skipped**, **frontend lint/build PASS**, Alembic PostgreSQL offline SQL dan single head `c19d5e7a2b40` PASS.
+- **VPS Lead melaporkan PASS** pada exact kandidat `b06141434db13d257c0e480147bac1c685898415` menggunakan PostgreSQL disposable terisolasi pada `/opt/viralinmas-web-010-isolated-01`: identitas DB, Alembic `upgrade/current/check`, QRIS/DANA default OFF, dan concurrent approval/race test. Masalah awal sebatas setup runner; **tidak perlu perubahan source**. Disposable PostgreSQL dihentikan/dibersihkan.
+- Pengujian ini dilaporkan executor/OWNER; GPT Chat **tidak menjalankan ulang**. **Browser/responsive QA: NOT RUN** (runner tidak tersedia). Test contract mensyaratkannya **bila runner tersedia**, bukan gate source-complete DONE. Tetap perlu pemeriksaan UI sebelum penggunaan nyata.
+- `main` hanya mendapat perubahan baru `AGENTS.md` dan task ledger setelah kandidat dites; penggabungan mempertahankan AGENTS terbaru dan **tidak mengubah blob source/test terverifikasi**. Semua fitur PG nyata tetap PARKIR.
+- **Status: DONE source/repository setelah merge/push main diverifikasi**. Tidak ada deploy/production mutation, credential live, atau perubahan repo lain. Merge `main` **bukan** izin deploy production.
 
 #### Tujuan
 
@@ -66,12 +88,12 @@ OWNER dapat mengaktifkan/menonaktifkan masing-masing metode **QRIS manual** dan 
 - Hanya repo `faiqulhikam07/viralinmas-web`; tidak ada mutation repo bot lain, VPS, production, database live, atau deploy.
 - Git mode **AGENT-AUTO** untuk implementation setelah task dimulai; tidak melakukan coding atau mengubah status ke PROSES selama task baru hanya didaftarkan.
 
-#### Next action
+#### Rencana awal (historis)
 
 Executor yang ditugasi nanti mengubah BELUM → PROSES, menginspeksi source WEB terkini, mengimplementasikan scope terkunci, menjalankan test contract, lalu merge/push `main` hanya setelah PASS; Repo Chat audit GitHub dan sinkron Notion.
 
 
-#### Blocker pengujian (2026-10-09)
+#### Riwayat blocker pengujian (2026-10-09, teratasi)
 
 - Implementasi source, UI, migration, dan targeted tests sudah ditulis pada branch `feat/vir-web-010-global-payment-settings`.
 - Audit statis struktur/source: PASS (15 pemeriksaan); ini **bukan** PASS automated regression.
@@ -87,25 +109,13 @@ Executor yang ditugasi nanti mengubah BELUM → PROSES, menginspeksi source WEB 
 - `main` telah maju secara terpisah dari merge-base `fda563078a0700f1877f08662fa6025bd9475f5c` sebagai dasar historis; **bukan acuan merge otomatis** — selalu verifikasi merge-base terbaru dari Git sebelum integrasi. Candidate masih diverged terhadap main; jangan force/reset/overwrite unrelated changes.
 - **Status tetap BLOCKED**. Source kandidat tidak di-merge sebelum required test dengan runner PostgreSQL terisolasi benar-benar PASS dan kontrak QA dicek. Owner menunda staging; jangan melakukan SSH/VPS, migration live, ataupun deploy otomatis.
 
-#### Kilo local re-verification — integrated candidate (2026-10-11)
+#### Kilo local re-verification — integrated candidate (2026-10-11, historis)
 
 - Kilo local (PC/warnet) melaporkan kandidat **`b06141434db13d257c0e480147bac1c685898415`** telah dipush; pengujian dilakukan terhadap **`0bdc4932ad02d771c9ccb229a577030f83367599`**, disusul commit **hanya dokumentasi ledger**. Source candidate saat itu tidak berubah.
 - **Dilaporkan Kilo PASS (belum dijalankan ulang Repo Chat):** focused backend 168 passed; full backend 1920 passed/27 skipped; frontend lint/build PASS; git diff --check PASS; Alembic single head `c19d5e7a2b40` dan PostgreSQL-dialect offline SQL render PASS.
 - **NOT RUN:** PostgreSQL disposable `alembic upgrade/current/check`; `test_commerce_manual_payment_postgres.py` concurrency/race; browser/responsive QA. Docker tidak tersedia; service PostgreSQL 18 host memerlukan password yang tidak dimiliki, tidak digunakan; cluster `initdb` test-only crash `0xC0000142`/`487` lalu dibersihkan. Jangan gunakan DB host tak terverifikasi.
 - GitHub compare saat audit: task branch **ahead of main, behind 0** (per 2026-10-11), source belum di-merge. Tetap verifikasi ulang sebelum merge.
 - **BLOCKED tetap berlaku** sampai required PostgreSQL migration/race test pada DB test terisolasi PASS. OWNER menunda VPS staging; jangan mengaksesnya tanpa instruksi. Browser QA masih NOT RUN dan harus dilaporkan secara jujur sesuai gate task.
-
-## PARKIR
-
-- VIR-WEB-002 — Payment Gateway Web — seluruh KlikQRIS/DOKU/provider credential, live webhook, dan real-provider E2E diparkir OWNER.
-- VIR-WEB-003 — Rental payment flow
-- VIR-WEB-004 — Source Sale payment flow
-- VIR-WEB-005 — Rental R03 continuation
-- VIR-WEB-006 — MEDIA/MENFESS integration continuation
-
-Semua tetap deferred sampai OWNER membuka kembali scope terkait.
-
-## DONE
 
 ### VIR-WEB-009 — Pre-deploy QA via VPS Staging
 

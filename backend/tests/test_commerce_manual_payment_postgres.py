@@ -24,7 +24,7 @@ from sqlalchemy.orm import Session  # noqa: E402
 
 from app.core.config import settings  # noqa: E402
 from app.models import (  # noqa: E402
-    AdminRole, AdminUser, CommerceOrder, CommerceOrderStatus, CommercePayment,
+    AdminRole, AdminUser, CommerceManualMethodSettings, CommerceOrder, CommerceOrderStatus, CommercePayment,
     CommercePaymentStatus, Customer, Product, ProductOffer, ProductPlan,
     RentalEntitlement,
 )
@@ -42,6 +42,10 @@ def test_concurrent_owner_approval_materializes_one_entitlement(monkeypatch):
     engine = create_engine(url, pool_size=4, max_overflow=2)
     try:
         with Session(engine) as db:
+            flags = db.get(CommerceManualMethodSettings, 1)
+            assert flags is not None
+            flags.dana_enabled = True
+            db.commit()
             customer = Customer(telegram_user_id=int(uuid4().hex[:14], 16), is_active=True)
             owner = AdminUser(username=f"manual-race-{suffix}", password_hash="synthetic",
                               role=AdminRole.OWNER, is_active=True)
@@ -91,4 +95,9 @@ def test_concurrent_owner_approval_materializes_one_entitlement(monkeypatch):
             assert db.scalar(select(CommercePayment.status).where(CommercePayment.payment_reference == reference)) is CommercePaymentStatus.PAID
             assert db.scalar(select(func.count()).select_from(RentalEntitlement).where(RentalEntitlement.order_id == order_id)) == 1
     finally:
+        with Session(engine) as db:
+            flags = db.get(CommerceManualMethodSettings, 1)
+            if flags is not None:
+                flags.dana_enabled = False
+                db.commit()
         engine.dispose()
