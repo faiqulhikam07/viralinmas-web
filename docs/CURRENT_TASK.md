@@ -87,6 +87,14 @@ Executor yang ditugasi nanti mengubah BELUM → PROSES, menginspeksi source WEB 
 - `main` telah maju secara terpisah dari merge-base `fda563078a0700f1877f08662fa6025bd9475f5c` sebagai dasar historis; **bukan acuan merge otomatis** — selalu verifikasi merge-base terbaru dari Git sebelum integrasi. Candidate masih diverged terhadap main; jangan force/reset/overwrite unrelated changes.
 - **Status tetap BLOCKED**. Source kandidat tidak di-merge sebelum required test dengan runner PostgreSQL terisolasi benar-benar PASS dan kontrak QA dicek. Owner menunda staging; jangan melakukan SSH/VPS, migration live, ataupun deploy otomatis.
 
+#### Kilo local re-verification — integrated candidate (2026-10-11)
+
+- Kilo local (PC/warnet) melaporkan kandidat **`b06141434db13d257c0e480147bac1c685898415`** telah dipush; pengujian dilakukan terhadap **`0bdc4932ad02d771c9ccb229a577030f83367599`**, disusul commit **hanya dokumentasi ledger**. Source candidate saat itu tidak berubah.
+- **Dilaporkan Kilo PASS (belum dijalankan ulang Repo Chat):** focused backend 168 passed; full backend 1920 passed/27 skipped; frontend lint/build PASS; git diff --check PASS; Alembic single head `c19d5e7a2b40` dan PostgreSQL-dialect offline SQL render PASS.
+- **NOT RUN:** PostgreSQL disposable `alembic upgrade/current/check`; `test_commerce_manual_payment_postgres.py` concurrency/race; browser/responsive QA. Docker tidak tersedia; service PostgreSQL 18 host memerlukan password yang tidak dimiliki, tidak digunakan; cluster `initdb` test-only crash `0xC0000142`/`487` lalu dibersihkan. Jangan gunakan DB host tak terverifikasi.
+- GitHub compare saat audit: task branch **ahead of main, behind 0** (per 2026-10-11), source belum di-merge. Tetap verifikasi ulang sebelum merge.
+- **BLOCKED tetap berlaku** sampai required PostgreSQL migration/race test pada DB test terisolasi PASS. OWNER menunda VPS staging; jangan mengaksesnya tanpa instruksi. Browser QA masih NOT RUN dan harus dilaporkan secara jujur sesuai gate task.
+
 ## PARKIR
 
 - VIR-WEB-002 — Payment Gateway Web — seluruh KlikQRIS/DOKU/provider credential, live webhook, dan real-provider E2E diparkir OWNER.
