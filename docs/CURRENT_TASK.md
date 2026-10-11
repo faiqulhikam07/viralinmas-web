@@ -87,6 +87,16 @@ Executor yang ditugasi nanti mengubah BELUM → PROSES, menginspeksi source WEB 
 - `main` telah maju secara terpisah dari merge-base `fda563078a0700f1877f08662fa6025bd9475f5c` sebagai dasar historis; **bukan acuan merge otomatis** — selalu verifikasi merge-base terbaru dari Git sebelum integrasi. Candidate masih diverged terhadap main; jangan force/reset/overwrite unrelated changes.
 - **Status tetap BLOCKED**. Source kandidat tidak di-merge sebelum required test dengan runner PostgreSQL terisolasi benar-benar PASS dan kontrak QA dicek. Owner menunda staging; jangan melakukan SSH/VPS, migration live, ataupun deploy otomatis.
 
+#### Kilo local re-verification — integrated candidate (2026-10-11)
+
+- Integrated candidate `0bdc4932ad02d771c9ccb229a577030f83367599` = historical candidate `273ef98` + merge `origin/main fefead1` (docs-only, konflik 2 file docs diselesaikan ke state main; implementasi VIR-WEB-010 utuh).
+- Focused backend (manual payment + payment API + re-auth suites): **168 passed**.
+- Full backend `pytest tests`: **1920 passed / 27 skipped** pada exact integrated candidate.
+- Frontend `npm run lint`: **PASS**. Frontend `npm run build`: **PASS**. `git diff --check`: **PASS**.
+- Alembic `heads`: single head **`c19d5e7a2b40` PASS**. Offline `--sql` render dialek PostgreSQL: **PASS** (tabel `commerce_manual_method_settings` + seed `false,false`; SQLite offline gagal di revisi historis karena dialek — bukan bukti PG).
+- **NOT RUN (blocker nyata):** `alembic upgrade head/current/check` di PostgreSQL disposable, race test `test_commerce_manual_payment_postgres.py`, dan browser/responsive QA. PC ini: Docker tidak ada; service PostgreSQL 18 host butuh password yang tidak tersedia; cluster terisolasi `initdb` di TEMP gagal boot (child backend crash `0xC0000142` + `error 487` level-OS, sudah dibersihkan). Playwright browsers tidak terinstal dan instalasi browser di PC warnet tidak dilakukan.
+- **Status tetap BLOCKED — JANGAN MERGE ke main.**
+
 ## PARKIR
 
 - VIR-WEB-002 — Payment Gateway Web — seluruh KlikQRIS/DOKU/provider credential, live webhook, dan real-provider E2E diparkir OWNER.
