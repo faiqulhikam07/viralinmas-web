@@ -124,3 +124,31 @@ Important explicit opt-in flags identified **in test source**:
 - `docs/REFACTOR_ROADMAP.md`
 - `docs/CURRENT_TASK.md`
 - [Notion task](https://app.notion.com/p/3f70dbada16f8191b372f22739ec794b)
+
+## 8. Direct WEB writers to historical Payment Bot aggregates (SOURCE CONFIRMED)
+
+This is the strongest concrete coupling discovered during the second audit pass. These are **active code paths** in WEB source—not merely schema/model names, although no live runtime was examined.
+
+| WEB operation / checklist group | Source function and concrete mutation | Data affected | Migration implication |
+|---|---|---|---|
+| Create VIP package — PAY-006/007 | `backend/app/services/payment_package_write_service.py`, `create_package` (around lines 140–203) creates `VipPackage` with `db.add`, `db.flush`, AuditLog and `db.commit` | `vip_packages` + `audit_logs` | WEB code is a real writer of Payment Bot package metadata; replacing with read-only SQL would break existing manage-create flow |
+| Create promo — PAY-012 | `backend/app/services/payment_promo_management_service.py`, `create_payment_promo` (lines 70–115) inserts `Promo` and AuditLog in one transaction | Promo and audit tables | Must preserve lifecycle/quota/uniqueness and ownership when adapting to bot API |
+| Transaction approve/reject queue — PAY-003/004/005 | `backend/app/services/payment_transaction_decision_service.py`, `queue_transaction_decision` (lines 188–280) locks PaymentTransaction context, checks blockers, then uses `enqueue_telegram_action` and commits audit | `transactions` read, `telegram_actions` write, `audit_logs` write | WEB↔worker reliability, payload contract version=2, idempotency and staging/production gating require explicit API/event replacement |
+| Membership revoke — PAY-009 | `backend/app/services/payment_membership_write_service.py`, `revoke_membership` (lines 78–172) row-locks `VipEntitlement` and `MemberLink`, mutates their status, and enqueues Payment membership action | `vip_entitlements`, `member_links`, Telegram outbox | Requires atomic coordination; migration cannot split DB without defining one authoritative writer and durable command/ack |
+| Membership restore — PAY-009/016 related workflow | Same service `restore_membership` (around lines 295–385) reads blocklist, locks historical entitlement/link rows and evaluates revive/expiry logic | VIP entitlements/member links and blocklist | Preserve current blocklist, expiry and legacy member access invariants |
+
+### Confirmed dependency chain
+
+`WEB frontend admin pages` → `WEB FastAPI Payment endpoints` → `WEB Payment service DB writes` → `shared historical Payment models/TelegramAction outbox` → `Payment-specific worker execution`.
+
+**Consequence:** A proposed Go core must not become a second writer of these entities while legacy FastAPI or Payment Bot processes can also write them. A straight SQL table clone or rewritten Go CRUD would preserve superficial routes but could break transaction finalization, membership permissions and Telegram delivery.
+
+**Proposed separation design (not approved):**
+1. Explicitly inventory read/write operations per Payment aggregate in WEB and compare to the latest *approved* Payment Bot API contract when available.
+2. Define an anti-corruption / compatibility adapter interface inside WEB that preserves existing response DTO, RBAC, OWNER re-auth, idempotency keys, audit requirements and error mappings.
+3. Keep the existing trusted writer unchanged during initial frontend and WEB-native refactor slices. Do not perform new cross-DB writes or create dual writers.
+4. After integration ownership decision, move one Payment operation at a time to a bot-owned authenticated command/API or guaranteed delivery event, with controlled idempotent acknowledgments, reconciliation and rollback.
+5. Test the entire lifecycle (database state + TelegramAction enqueue + actual simulated worker effect) in fake/isolated environments. Don't validate just HTTP 200.
+
+**Unknowns:** The newest Payment Bot repository's canonical schema and actual active production worker/writer composition were **not** inspected (repo lock + no VPS). Source-confirmed direct writes are not proof that production is currently performing them. Do not claim safe DB independence or completed separation.
+
