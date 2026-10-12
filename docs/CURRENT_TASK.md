@@ -56,6 +56,11 @@ Repo: faiqulhikam07/viralinmas-web
 - Checkpoint tambahan: `docs/audits/WEB_REFACTOR_FEATURE_MATRIX_2026-10-13.md` memetakan **120 existing individual Master Checklist ID** (93 DONE, 7 PLAN, 20 PARKIR) ke kandidat file source/test; **104 memiliki kandidat path dan 16 belum / governance**. Ini **mapping struktural berbasis filename, bukan feature-parity test maupun pengesahan penghapusan**. Per-ID route/function/DB consumer detail masih perlu diaudit.
 - Architecture comparison: `docs/audits/WEB_REFACTOR_ADR_CANDIDATES_2026-10-13.md`; Go modular core + existing Next.js/React menjadi **rekomendasi sementara**, bukan keputusan final atau izin implementasi. Migrasi shared WEB↔PAYMENT database tetap HOLD sampai ownership/compatibility/rollback dipastikan.
 - Audit/developer handoff: Repo Chat memimpin evidence/Notion/GitHub; executor capable harus menjalankan actual build/test nanti sesuai task; tidak ada executor coding/builder yang dijalankan pada checkpoint ini. Task tetap PROSES.
+- Audit **fungsi/kontrak terpilih** lebih mendalam: `docs/audits/WEB_REFACTOR_CONTRACT_TRACES_2026-10-13.md`; ditelusuri jalur auth/RBAC/reauth, Telegram proof single-use, commerce order/payment/manual checkout/PAID entitlement, PARKIR DOKU webhook, legacy PAYMENT Telegram worker dan frontend. Code paths checked; **belum 120 ID diverifikasi function-level**.
+- Ditemukan suite PostgreSQL **opt-in** untuk concurrency AUTH-011, source, rental, manual payment, webhook dan Payment worker; `pytest -q` reguler saja tidak membuktikan semua suite tersebut dijalankan. Gate refactor: disposable localhost PostgreSQL + exact opt-in per domain, environment `APP_ENV=test`, no production.
+- `frontend/app/admin/payment/membership-management/page.tsx` sekitar **2.272 baris** dan `frontend/components/app-shell.tsx` **1.137 baris** — kandidat modularisasi dengan parity UI/permission. Bukan klaim defect.
+- **Risk gating:** shared WEB↔PAYMENT writer/DB ownership, auth+Telegram replay/concurrency dan canonical paid/entitlement harus diputuskan/diuji sebelum Go port. PROVIDER/PRD bot tetap PARKIR. Automated tests/browser/migration tetap **NOT RUN** pada audit source.
+
 
 
 ## BELUM
