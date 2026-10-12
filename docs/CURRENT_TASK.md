@@ -60,6 +60,9 @@ Repo: faiqulhikam07/viralinmas-web
 - Ditemukan suite PostgreSQL **opt-in** untuk concurrency AUTH-011, source, rental, manual payment, webhook dan Payment worker; `pytest -q` reguler saja tidak membuktikan semua suite tersebut dijalankan. Gate refactor: disposable localhost PostgreSQL + exact opt-in per domain, environment `APP_ENV=test`, no production.
 - `frontend/app/admin/payment/membership-management/page.tsx` sekitar **2.272 baris** dan `frontend/components/app-shell.tsx` **1.137 baris** — kandidat modularisasi dengan parity UI/permission. Bukan klaim defect.
 - **Risk gating:** shared WEB↔PAYMENT writer/DB ownership, auth+Telegram replay/concurrency dan canonical paid/entitlement harus diputuskan/diuji sebelum Go port. PROVIDER/PRD bot tetap PARKIR. Automated tests/browser/migration tetap **NOT RUN** pada audit source.
+- **CONFIRMED DIRECT WRITES dari source WEB ke domain PAYMENT:** `payment_package_write_service.create_package` menulis VipPackage; `payment_promo_management_service.create_payment_promo` menulis Promo; `payment_membership_write_service.revoke_membership` mengubah VipEntitlement/MemberLink; `payment_transaction_decision_service.queue_transaction_decision` mengantrikan TelegramAction dengan idempotency, environment gates dan audit. **Ini bukan sekadar shared schema:** Go port/DB split dapat mematahkan operasi WEB existing kecuali command/worker boundary diganti aman. Evidence ditambahkan ke `docs/audits/WEB_REFACTOR_CONTRACT_TRACES_2026-10-13.md`.
+- Next audit gate: verifikasi authoritativeness/read/write per Payment aggregate dari repo WEB saja, buat consumer inventory dan contract/parity harness, dokumentasikan unknown bot-side contract tanpa inspeksi repo sibling. User tidak perlu domain/live credentials.
+
 
 
 
