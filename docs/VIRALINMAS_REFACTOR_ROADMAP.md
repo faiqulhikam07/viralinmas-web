@@ -11,7 +11,7 @@ Keberadaan roadmap tidak membuat task executable. OWNER menentukan kapan setiap 
 1. Deploy/stabilkan scope yang sudah siap.
 2. Selesaikan PAYMENT, MEDIA, MENFESS sebagai bot utama yang akan terintegrasi ke WEB.
 3. Bekukan contract antardomain.
-4. WEB tetap HOLD sampai OWNER membuka kembali.
+4. OWNER membuka WEB lebih dulu pada 2026-10-13; mulai dari audit/architecture freeze, bukan giant rewrite.
 5. Refactor dilakukan repo-per-repo; jangan giant cross-repo commit.
 6. Deploy phase dan refactor phase tidak dicampur.
 
@@ -77,7 +77,7 @@ Jangan memindah ratusan file lalu baru test di akhir. Gunakan checkpoint/domain-
 - MENFESS: handler/service split, privacy-first persistence, WEB contract.
 - AUTOPOST: lighter cleanup, Python/tooling alignment, runtime/handler modularity.
 - OPS: OPS-020 sudah major-refactor; lanjut hanya evidence-driven cleanup/runtime packaging.
-- WEB: HOLD; nanti audit/rewrite core, legacy PAYMENT cleanup, Go backend + React frontend candidate, fresh clean DB.
+- WEB: OWNER OPENED 2026-10-13; audit/rewrite core lebih dulu, legacy PAYMENT cleanup, Go backend + React frontend candidate, fresh clean DB. Sibling bot contract hanya dikonsumsi bila sudah canonical.
 
 ## Safety
 
