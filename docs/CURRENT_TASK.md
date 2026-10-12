@@ -53,6 +53,10 @@ Repo: faiqulhikam07/viralinmas-web
 - Feature-by-feature parity mapping dan final technology decision: **IN PROGRESS / NOT YET VERIFIED**.
 - Automated backend/frontend tests, browser QA, database migration, live checks: **NOT RUN** oleh GPT Chat pada task ini.
 - Preliminary audit notes: `docs/audits/WEB_REFACTOR_BASELINE_2026-10-13.md` (akan diperbarui sesuai evidence).
+- Checkpoint tambahan: `docs/audits/WEB_REFACTOR_FEATURE_MATRIX_2026-10-13.md` memetakan **120 existing individual Master Checklist ID** (93 DONE, 7 PLAN, 20 PARKIR) ke kandidat file source/test; **104 memiliki kandidat path dan 16 belum / governance**. Ini **mapping struktural berbasis filename, bukan feature-parity test maupun pengesahan penghapusan**. Per-ID route/function/DB consumer detail masih perlu diaudit.
+- Architecture comparison: `docs/audits/WEB_REFACTOR_ADR_CANDIDATES_2026-10-13.md`; Go modular core + existing Next.js/React menjadi **rekomendasi sementara**, bukan keputusan final atau izin implementasi. Migrasi shared WEB↔PAYMENT database tetap HOLD sampai ownership/compatibility/rollback dipastikan.
+- Audit/developer handoff: Repo Chat memimpin evidence/Notion/GitHub; executor capable harus menjalankan actual build/test nanti sesuai task; tidak ada executor coding/builder yang dijalankan pada checkpoint ini. Task tetap PROSES.
+
 
 ## BELUM
 
