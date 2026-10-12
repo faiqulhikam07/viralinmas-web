@@ -1,7 +1,7 @@
 # WEB — TASK LEDGER
 
-**Repo state:** NO ACTIVE TASK  
-**Updated:** 2026-10-12
+**Repo state:** VIR-WEB-011 PROSES — AUDIT/PLANNING ONLY  
+**Updated:** 2026-10-13
 
 Repo: faiqulhikam07/viralinmas-web
 
@@ -16,6 +16,43 @@ Repo: faiqulhikam07/viralinmas-web
 - Same-scope bug/finding membuka Task ID yang sama; requirement/flow baru memakai task baru.
 - Task ID WEB memakai VIR-WEB-### dan harus sama di Notion + GitHub. Task wajib menyebut existing Master Checklist ID/domain yang disentuh bila applicable.
 - “Selesaikan yang belum” = kerjakan semua task executable WEB satu per satu sesuai dependency; jangan melewati BLOCKED/decision gate diam-diam.
+
+## PROSES
+
+### VIR-WEB-011 — Refactor Baseline, Feature Freeze & Architecture Decision
+
+**Status:** PROSES — audit/architecture planning only; implementation source NOT STARTED.  
+**Scope:** WEB only (`faiqulhikam07/viralinmas-web`).  
+**Product Area/Checklist:** lintas area existing (GOV/REP/AUTH/PAY/COM/OPS/dll sesuai source); **tidak membuat ID Master Checklist baru**. Existing DONE/PLAN/PARKIR tetap dipertahankan.  
+**Owner decision:** 2026-10-13 — prioritaskan modernisasi bahasa/struktur source untuk project jangka panjang; **tidak menambah fitur** selama refactor foundation; fitur existing dipertahankan sampai ada proof obsolete. Domain/DNS ditunda.  
+**Notion:** https://app.notion.com/p/3f70dbada16f8191b372f22739ec794b
+
+#### Tujuan dan scope
+
+1. Audit latest main + existing PRD, Master Checklist, current tests, frontend routes, backend API/services/models/migrations dan deployment contracts secara read-only.
+2. Buat feature-parity inventory per existing ID; bedakan `DONE` source dengan live deployment dan `PLAN/PARKIR`. Pertahankan historis ID dan evidence.
+3. Klasifikasikan **KEEP / REFACTOR(PORT) / REMOVE CANDIDATE / PARKIR**, dengan alasan, consumer/dependency, compatibility dan rollback. Tidak menghapus fitur atau migrasi lama selama audit.
+4. Identifikasi technical debt: legacy PAYMENT/shared PostgreSQL assumptions, demo/seed/test code, oversized modules, model ownership, frontend layout/styles, runtime/worker separations.
+5. Evaluasi arsitektur baru, bukan langsung memutuskan: Go core vs existing FastAPI, React/TypeScript Next.js vs Vite, PostgreSQL ownership/schema bersih dalam environment terisolasi, Python khusus integrasi bila diperlukan.
+6. Tetapkan DEV-only fixture/test policy: username test konsisten dan password di ignored runtime/test config, tidak commit password default; seed fail-closed di production; fake/sanitized data, minimal manual QA, automation-first. Jangan meminta atau mengubah live credential.
+7. Susun urutan implementation task kecil dengan acceptance + test contract dan human decision gates; integrasi bot lain baru setelah PRD/contract final.
+
+#### Acceptance dan evidence
+
+- Dokumen audit baseline mencantumkan exact `main` SHA, inventory source, existing feature/route/API/schema/test mapping dan klasifikasi dengan bukti serta gap yang masih harus diaudit.
+- Architecture Decision Record/decision matrix berisi tradeoff, isolation/migration/rollback, termasuk item yang belum final.
+- Scope lock: tidak ada fitur baru, tidak ada ID Product Area baru, tidak ada cross-repo changes, tidak ada production/deploy/runtime/DB/live mutation.
+- Pengujian tiap tahap dicatat `PASS/FAIL/NOT RUN` sesuai eksekusi; audit dokumentasi bukan bukti unit test, E2E, migration atau runtime PASS.
+- Notion ↔ task ledger tetap sinkron. Setelah acceptance terpenuhi dan dokumen diverifikasi, task baru dapat DONE; implementasi dimulai pada task berikutnya.
+
+#### Progress audit (2026-10-13)
+
+- GitHub `main` verified at `5f3e790d3c81e4fcfe5545fcfd52f61611eb3bff` sebelum penambahan task audit ini.
+- Inventory awal: 665 file tracked; FastAPI/SQLAlchemy/Alembic + PostgreSQL; frontend Next.js 15/React 19/TypeScript; legacy Payment shared-DB contract di docs arsitektur; kandidat Go/React tertera pada roadmap.
+- Existing nonproduction OWNER seed menggunakan `DEV_OWNER_USERNAME`/`DEV_OWNER_PASSWORD`, dengan fallback password bawaan yang harus dinilai/diamankan saat implementation; jangan pakai default tersebut pada instance internet-facing.
+- Feature-by-feature parity mapping dan final technology decision: **IN PROGRESS / NOT YET VERIFIED**.
+- Automated backend/frontend tests, browser QA, database migration, live checks: **NOT RUN** oleh GPT Chat pada task ini.
+- Preliminary audit notes: `docs/audits/WEB_REFACTOR_BASELINE_2026-10-13.md` (akan diperbarui sesuai evidence).
 
 ## BELUM
 
