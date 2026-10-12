@@ -1,15 +1,16 @@
 # WEB — REFACTOR ROADMAP
 
-**Status:** HOLD / PLAN ONLY.
+**Status:** OWNER OPENED — AUDIT/PLANNING ACTIVE, implementation tetap perlu task resmi.
 
-OWNER menahan pengembangan/refactor WEB sampai contract bot utama PAYMENT, MEDIA, dan MENFESS lebih matang. File ini menyimpan arah refactor/rewrite masa depan; bukan Task ID dan bukan izin implementasi.
+OWNER pada 2026-10-13 memilih memulai WEB lebih dulu. Refactor dimulai dari audit/architecture freeze terhadap latest main; roadmap ini tetap bukan Task ID dan tidak memberi izin production/deploy.
 
-## Urutan sebelum WEB dibuka lagi
+## Urutan refactor WEB
 
-1. Selesaikan bot utama yang akan terintegrasi ke WEB.
-2. Bekukan contract PAYMENT / MEDIA / MENFESS: identity, read/write boundary, entitlement, privacy, failure behavior, API/event contract, database ownership.
-3. Baru audit ulang WEB latest main.
-4. Tentukan rewrite/migration plan, lalu implementation task resmi.
+1. Audit ulang latest main WEB dan petakan contract existing yang sudah verified.
+2. Pisahkan KEEP / PORT / REMOVE / PARKIR, terutama legacy PAYMENT/demo/seed dan shared DB assumptions.
+3. Bekukan target architecture WEB tanpa menyentuh sibling repo: React/TypeScript frontend, Go core backend candidate, Python hanya specialized integration bila benar-benar diperlukan, PostgreSQL candidate.
+4. Bentuk implementation task resmi per batch kecil/vertical slice; jangan giant rewrite.
+5. Integrasi PAYMENT/MEDIA/MENFESS ditambahkan berdasarkan contract bot yang benar-benar sudah tersedia saat batch tersebut dikerjakan; jangan menebak contract yang belum final.
 
 ## Target arsitektur kandidat
 
@@ -64,6 +65,6 @@ Object storage/provider dipilih setelah PoC; permanent public URL tidak menjadi 
 
 ## Batasan
 
-- WEB tetap HOLD sampai OWNER mengatakan lanjut.
+- OWNER sudah membuka WEB untuk audit/refactor planning pada 2026-10-13.
 - Tidak ada deploy/production migration dari roadmap ini.
 - Jangan implementasi Go rewrite/React restructure hanya karena file ini ada.
