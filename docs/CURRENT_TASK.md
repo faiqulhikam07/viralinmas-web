@@ -255,6 +255,6 @@ Implementation/test/merge evidence tetap tersedia di source, tests, Git history,
 
 VIR-WEB-008 disinkronkan ke Notion sebagai BELUM pada 2026-10-07 dan DONE pada 2026-10-08 setelah merge/push main serta verifikasi CI. Semua task baru wajib sinkron Notion ↔ GitHub di awal dan akhir.
 
-WEB memakai `docs/design/DESIGN.md` sebagai authority desain. Shared semantics bot berada di Project `VIRALINMAS_GPT_RULES.md`; detail UX tiap bot berada di repo `docs/UX_STANDARD.md`.
+WEB memakai `docs/design/DESIGN.md` sebagai authority desain. Prinsip agent bersama berada di `AGENTS.md` masing-masing repo; detail UX tiap bot berada di repo `docs/UX_STANDARD.md`.
 
 Agent tidak mengoperasikan VPS. GPT Chat menyiapkan command block sesuai VPS rules/state; OWNER menjalankan dan mengirim output kembali. Tidak ada production/provider/live mutation tanpa izin OWNER eksplisit.

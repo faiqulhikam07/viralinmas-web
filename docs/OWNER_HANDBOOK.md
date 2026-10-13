@@ -18,7 +18,7 @@ Untuk task aktif suatu repo, baca current-task canonical repo tersebut.
 
 **GPT/Agent repo membaca:** `AGENTS.md` → `docs/START_HERE.md` → task/checklist/PRD yang relevan → source/tests. FEATURES/UX/ARCHITECTURE/OPERATIONS dibuka sesuai impact task, bukan semua docs sekaligus.
 
-ChatGPT Project hanya memerlukan dua aturan pusat: `VIRALINMAS_GPT_RULES.md` dan `VIRALINMAS_VPS_BASELINE.md`. GitHub tetap source of truth teknis; Notion adalah readable OWNER mirror.
+Setiap repo memakai `AGENTS.md` dan `docs/START_HERE.md` sebagai entry point portabel. GitHub tetap source of truth teknis; Notion adalah readable OWNER mirror.
 
 ## WORKFLOW EKSEKUSI SAAT INI
 
