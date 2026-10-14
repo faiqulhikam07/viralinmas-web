@@ -55,4 +55,19 @@ Default runtime target is **STAGING**. Production is touched only when OWNER exp
 
 Agent tidak mengoperasikan VPS. GPT Chat menyiapkan command block sesuai VPS rules/state; OWNER menjalankan dan mengirim output kembali. Production tetap perlu izin eksplisit.
 
+### VPS 4 GB baru — laporan OWNER 2026-10-15 (snapshot operasional)
+
+> Ini peta target **VPS baru**, bukan bukti otomatis semua layanan sehat atau izin deployment. Cek kondisi live sebelum tindakan. Lokasi `/root/viralinmas/` dalam catatan lama adalah **VPS lama**, bukan production target baru.
+
+- **Host baru:** Ubuntu 24.04, IP publik `43.133.133.7`. Source/runtime production bot: `/srv/viralinmas/production/{payment,media,menfess}/`; pengelola proses **PM2 root** (`payment-bot`, `media-bot`, `menfess-bot`), terakhir dilaporkan online. Status reboot/autostart dan health fungsi eksternal perlu bukti terpisah.
+- **Staging bot biasa:** `/srv/viralinmas/staging/{payment,media,menfess}/` (masing-masing lingkungan, DB, token, sesi dan worker terisolasi). Direktori tersedia tidak berarti staging sudah terpasang/aktif.
+- **Database shared production:** PostgreSQL lokal `viralinmas_prod` untuk kontrak PAYMENT/MEDIA. Jangan hubungkan staging atau WEB baru sebagai penulis tanpa izin dan ownership/idempotency yang jelas.
+- **9router:** runtime `/srv/viralinmas/runtime/node-v22.23.2/`, state `/srv/viralinmas/data/9router/`, backend hanya `127.0.0.1:20128`, Nginx HTTPS `https://router.viralinmas.biz.id` dengan Basic Auth terpisah. Jangan menaruh login, kunci, token, atau isi konfigurasi privat di repo. Jangan membuka port backend 20128 ke internet.
+- **OPS pengecualian:** source offline sudah dikloning di `/srv/viralinmas/staging/ops`, tetapi entrypoint runtime STAGING yang dipatok kode adalah `/opt/viralinmas-ops-staging` dengan state `/var/lib/viralinmas-ops-staging-*` dan systemd terpisah. **OPS belum running di host baru**; jangan menjalankan dua poller Telegram menggunakan bot/token yang sama.
+- **Reverse proxy/DNS:** hanya domain `router.viralinmas.biz.id` yang dilaporkan aktif di host baru. Status dan dependensi `api.viralinmas.biz.id` pada VPS lama belum dipastikan; jangan hapus/pindah DNS tanpa audit webhook/dependency. WEB/Netlify tetap perubahan terpisah.
+- **Backup:** jangan mengklaim semua backup sudah restorable. Arsip OPS STAGING lama sudah dipindahkan terenkripsi ke host baru dan lolos checksum/dekripsi/tar-read, tetapi verifikasi rantai audit dan restore live **belum selesai**. Jangan menghapus arsip/host lama sampai recovery diverifikasi.
+- **Batas eksekusi:** GitHub `main` tidak otomatis sama dengan SHA deployment. Agent hanya mengubah source/docs yang diizinkan; OWNER menjalankan command VPS. Default tindakan runtime **STAGING**; perubahan production butuh persetujuan OWNER terpisah. Jangan memakai `pm2 restart all`, berbagi env/DB production-staging, menghapus state, atau restart lintas bot.
+
+**WEB:** deployment backend/frontend WEB pada VPS 4 GB **belum diverifikasi**. Jangan menganggap checkout WEB di server, API domain lama, atau shared PostgreSQL otomatis siap; refactor WEB NEXT tetap terpisah dari WEB lama. Periksa kontrak checkout/auth/entitlement/payment, endpoint `api.viralinmas.biz.id`, target Netlify/frontend dan ownership penulisan data sebelum rancangan staging baru. Jangan memindahkan DNS, mematikan WEB lama atau mengaktifkan dua backend penulis tanpa persetujuan OWNER.
+
 Jika Notion ↔ GitHub konflik: **TASK CONFLICT — OWNER DECISION REQUIRED**.
