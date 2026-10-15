@@ -1,3 +1,5 @@
+> **WEB lama adalah referensi dan sistem yang masih beroperasi.** Pengembangan refactor dilakukan di `faiqulhikam07/viralinmas-web-next`. Rencana/riset lama di bawah bukan izin migrasi. Audit terminal VPS 2026-10-16 ada di repo OPS `docs/OPERATIONS.md`. Notion diparkir, GitHub pusat task teknis.
+
 # WEB — START HERE
 
 Repo: `faiqulhikam07/viralinmas-web`  
@@ -63,7 +65,7 @@ Agent tidak mengoperasikan VPS. GPT Chat menyiapkan command block sesuai VPS rul
 - **Staging bot biasa:** `/srv/viralinmas/staging/{payment,media,menfess}/` (masing-masing lingkungan, DB, token, sesi dan worker terisolasi). Direktori tersedia tidak berarti staging sudah terpasang/aktif.
 - **Database shared production:** PostgreSQL lokal `viralinmas_prod` untuk kontrak PAYMENT/MEDIA. Jangan hubungkan staging atau WEB baru sebagai penulis tanpa izin dan ownership/idempotency yang jelas.
 - **9router:** runtime `/srv/viralinmas/runtime/node-v22.23.2/`, state `/srv/viralinmas/data/9router/`, backend hanya `127.0.0.1:20128`, Nginx HTTPS `https://router.viralinmas.biz.id` dengan Basic Auth terpisah. Jangan menaruh login, kunci, token, atau isi konfigurasi privat di repo. Jangan membuka port backend 20128 ke internet.
-- **OPS pengecualian:** source offline sudah dikloning di `/srv/viralinmas/staging/ops`, tetapi entrypoint runtime STAGING yang dipatok kode adalah `/opt/viralinmas-ops-staging` dengan state `/var/lib/viralinmas-ops-staging-*` dan systemd terpisah. **OPS belum running di host baru**; jangan menjalankan dua poller Telegram menggunakan bot/token yang sama.
+- **OPS pengecualian:** source offline sudah dikloning di `/srv/viralinmas/staging/ops`, tetapi entrypoint runtime STAGING yang dipatok kode adalah `/opt/viralinmas-ops-staging` dengan state `/var/lib/viralinmas-ops-staging-*` dan systemd terpisah. **OPS staging bot dan audit writer teramati aktif pada audit terminal OWNER 2026-10-16**; jangan menjalankan dua poller Telegram menggunakan bot/token yang sama.
 - **Reverse proxy/DNS:** hanya domain `router.viralinmas.biz.id` yang dilaporkan aktif di host baru. Status dan dependensi `api.viralinmas.biz.id` pada VPS lama belum dipastikan; jangan hapus/pindah DNS tanpa audit webhook/dependency. WEB/Netlify tetap perubahan terpisah.
 - **Backup:** jangan mengklaim semua backup sudah restorable. Arsip OPS STAGING lama sudah dipindahkan terenkripsi ke host baru dan lolos checksum/dekripsi/tar-read, tetapi verifikasi rantai audit dan restore live **belum selesai**. Jangan menghapus arsip/host lama sampai recovery diverifikasi.
 - **Batas eksekusi:** GitHub `main` tidak otomatis sama dengan SHA deployment. Agent hanya mengubah source/docs yang diizinkan; OWNER menjalankan command VPS. Default tindakan runtime **STAGING**; perubahan production butuh persetujuan OWNER terpisah. Jangan memakai `pm2 restart all`, berbagi env/DB production-staging, menghapus state, atau restart lintas bot.

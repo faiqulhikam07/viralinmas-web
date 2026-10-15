@@ -14,3 +14,7 @@ description: Gunakan ketika task mengubah UI Telegram atau WEB, termasuk tombol,
 7. Pertahankan accessibility, keterbacaan mobile, konsistensi istilah, semantic media, dan privacy. Gradient, card, shadow, emoji, dan animasi boleh dipakai bila punya fungsi dan konsisten dengan brand.
 8. Verifikasi keyboard/callback/route nyata, role matrix, back chain, repeated navigation, duplicate send/delete, legacy path, dan regression flow utama.
 9. Redesign besar memerlukan tujuan produk yang jelas. Refactor UI dalam scope boleh merapikan struktur tanpa mengubah perilaku bisnis.
+
+## WEB dan prinsip Antislop (referensi, bukan skill tambahan)
+
+WEB lama tetap menjadi referensi UI, bukan tujuan implementasi refactor. Untuk WEB NEXT gunakan brand/arah produk WEB NEXT. Prinsip Antislop yang berguna: desain mesti punya fungsi nyata, hierarki jelas, copy tidak generik, status loading/empty/error masuk akal, aksesibilitas, responsive mobile, dan jangan mengarang konten atau data. Jangan memaksakan wizard atau instalasi skill baru hanya untuk menggunakan prinsip-prinsip tersebut. Tidak semua aturan UX Telegram relevan untuk halaman WEB.

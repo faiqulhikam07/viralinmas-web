@@ -10,12 +10,22 @@ Repo: `faiqulhikam07/viralinmas-web`
 4. Source dan automated tests pada `main` terbaru.
 5. Bukti runtime terbaru yang diberikan OWNER; snapshot lama hanya referensi.
 
-GitHub adalah authority teknis. Notion hanya mirror yang disinkronkan orchestrator; executor tidak boleh mengklaim sinkronisasi yang tidak dilakukan. Konflik material dihentikan sebagai **OWNER DECISION REQUIRED**.
+GitHub adalah authority teknis. Notion diparkir dari workflow engineering; jangan mengklaim sinkronisasi yang tidak dilakukan. Konflik material dihentikan sebagai **OWNER DECISION REQUIRED**.
 
 - OWNER menentukan tujuan produk, prioritas, biaya, dan izin runtime. Agent menangani engineering secara mandiri dalam scope tersebut.
 - Beri penilaian teknis sendiri. Jangan menyetujui usulan hanya untuk menyenangkan OWNER. Pisahkan fakta, asumsi, preferensi, dan keputusan produk; jelaskan pilihan yang lemah/berisiko beserta alternatif dan rekomendasi.
 - Gunakan Bahasa Indonesia yang ringkas dan mudah dipahami. Kondisi perangkat OWNER selalu **UNKNOWN** sampai dinyatakan pada percakapan yang sedang berjalan; jangan mengulang pertanyaan perangkat jika tidak menghambat pekerjaan.
 - Jangan meminta persetujuan ulang untuk detail implementasi yang sudah tercakup dalam tujuan. Diskusikan lagi hanya bila fakta baru mengubah arah produk, biaya, kontrak lintas repo, keamanan/data, atau risiko production secara material.
+
+## Peran WEB legacy dan keputusan OWNER (2026-10-16)
+
+- Repo ini adalah WEB lama yang masih berjalan dan menjadi referensi kontrak/fitur bagi `faiqulhikam07/viralinmas-web-next`; **implementasi refactor WEB dikerjakan di WEB NEXT**. Jangan mengubah fitur/runtime WEB legacy tanpa scope dan izin terpisah. Task dokumentasi lintas repo yang diberikan OWNER boleh memperbarui dokumen di branch review khusus.
+- Sumber resmi tujuh repo adalah akun `faiqulhikam07`. `viralinmas7` hanya runner cadangan; kesamaan nama tidak berarti repo atau state yang sama. Codex memang berfokus WEB NEXT; GPT Chat dapat mengerjakan GitHub untuk tugas lain.
+- OWNER menentukan tujuan dan izin production, agent mengelola source, test, dokumentasi teknis yang terdampak, dan pembaruan dependency sendiri. OWNER handbook berbahasa Indonesia dan ramah junior.
+- Perintah Windows PowerShell/VPS Bash harus satu blok siap tempel; berikan jalur PASS/error yang telah terprediksi dalam pesan yang sama, jangan meminta hasil berkali-kali tanpa kebutuhan keputusan. Prompt executor berupa teks siap copas.
+- Saat OWNER meminta **branch review**, jangan merge ke main tanpa izin meskipun default AGENT-AUTO.
+- VPS folder/data/service sudah dipisahkan, jangan membangun ulang. Staging hanya data tester/dummy dan tidak mem-backup database staging; backup production manual dulu via SFTP, 9Router adalah **satu aplikasi**.
+- Status VPS snapshot 2026-10-16 ada pada `faiqulhikam07/viralinmas-ops/docs/OPERATIONS.md` dan bukan pemeriksaan real-time. Database fisik PAYMENT/MEDIA dapat shared untuk kontrak tertentu, tetapi ownership data tetap per aplikasi.
 
 ## Scope, task, dan memory
 

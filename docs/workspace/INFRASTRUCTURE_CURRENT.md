@@ -1,3 +1,5 @@
+> **PERINGATAN (16 Oktober 2026):** nama `INFRASTRUCTURE_CURRENT` adalah label historis yang menyesatkan. Dokumentasi di bawah adalah snapshot lama, **bukan** deskripsi VPS live. Audit OWNER terbaru ada pada `faiqulhikam07/viralinmas-ops/docs/OPERATIONS.md`: host Ubuntu 24.04.4, production/staging `/srv/viralinmas`, OPS staging aktif, PostgreSQL 16, 9Router di `/srv/viralinmas/data/9router`. Jangan menjalankan path/perintah lama tanpa validasi. File dipertahankan sementara sebagai referensi, bukan dihapus tanpa audit.
+
 # VIRALINMAS Current Infrastructure
 
 **Status:** Canonical non-secret topology

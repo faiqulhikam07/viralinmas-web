@@ -7,18 +7,39 @@ Tujuan file ini: owner cukup mengikuti urutan dari atas tanpa harus mengingat se
 Untuk aturan AI/provider/model gunakan `Project rules / live executor configuration`.
 Untuk task aktif suatu repo, baca current-task canonical repo tersebut.
 
+
+## MULAI DI SINI — PETA CEPAT (16 Oktober 2026)
+
+Dokumen ini **panduan OWNER** (bahasa Indonesia, pembaca junior). Untuk agent, aturan ada di `AGENTS.md` masing-masing repo. GitHub adalah sumber resmi source dan task; Notion **diparkir**. WEB yang sedang dibangun adalah **WEB NEXT**; WEB lama tidak dihapus dan tetap menjadi referensi/rollback.
+
+| Kebutuhan | Langsung ke bagian |
+|---|---|
+| Baru memakai PC Windows | [Bagian 2: instal tools](#2-fresh-windows--install-aplikasi-dasar) → [Bagian 3: VS Code](#3-vs-code-login--settings-sync--extension) |
+| Repo belum diclone / repo baru | [Bagian 4: Git dan 7 repo](#4-git-identity--clone-full-7-repo) |
+| Pasang dependency | [Bagian 5](#5-install-dependency-per-repo) — WEB NEXT punya instruksi tersendiri |
+| Lanjut kerja di PC yang sama | [Bagian 8](#8-setiap-mulai-kerja--sync-repo-dulu) dan [Bagian 9](#9-ready-check) |
+| Butuh SSH VPS | [Bagian 2.6](#26-ssh-untuk-vps--windows-openssh-atau-fallback-git-ssh); **Opsi A tetap utuh** |
+| PC bersama/warnet | [Bagian 15](#15-sebelum-pulang-dari-warnet--laptop-pinjaman) |
+| Detail VPS/DB/PM2 | `faiqulhikam07/viralinmas-ops/docs/OPERATIONS.md` (hasil audit terminal OWNER 2026-10-16) |
+
+**Aturan membaca:** jalankan hanya bagian sesuai kebutuhan. Langkah yang masih bekerja jangan diganti demi gaya baru. Konfigurasi production, token, database asli dan backup tidak disimpan di PC publik.
+
+**Peta repo:** `faiqulhikam07` memiliki 7 repository source utama; `viralinmas7` hanya runner cadangan. Nama repo akun kedua tidak menandakan produk atau source yang sama. WEB NEXT fokus implementasi Codex; GPT Chat dapat menjadi executor engineering repo lain.
+
+**Backup:** belum dijadwalkan. Sementara backup production manual bila diminta, unduh arsip melalui SFTP; **tidak ada backup database staging** dan tidak menambah password ZIP. 9Router adalah **satu aplikasi**.
+
 ---
 
 ## DOKUMEN MANA YANG OWNER / AGENT BACA
 
 **OWNER normalnya cukup membaca:**
-- Notion `VIRALINMAS Projects` / Product Areas / Tugas untuk status yang enak dibaca;
+- GitHub masing-masing repo untuk task dan status source; Notion diparkir untuk sekarang;
 - file ini saat setup PC/warnet atau bingung workflow;
 - README repo bila butuh orientasi singkat.
 
 **GPT/Agent repo membaca:** `AGENTS.md` → `docs/START_HERE.md` → task/checklist/PRD yang relevan → source/tests. FEATURES/UX/ARCHITECTURE/OPERATIONS dibuka sesuai impact task, bukan semua docs sekaligus.
 
-Setiap repo memakai `AGENTS.md` dan `docs/START_HERE.md` sebagai entry point portabel. GitHub tetap source of truth teknis; Notion adalah readable OWNER mirror.
+Setiap repo memakai `AGENTS.md` dan `docs/START_HERE.md` sebagai entry point portabel. GitHub adalah sumber utama; Notion belum digunakan dalam alur kerja aktif.
 
 ## WORKFLOW EKSEKUSI SAAT INI
 
@@ -34,7 +55,7 @@ OWNER / Repo Chat
 → bila masih tidak mampu / runtime-specific: VPS STAGING exact SHA
 → PASS
 → agent commit/merge/push main
-→ Repo Chat audit GitHub + sync Notion
+→ Repo Chat audit GitHub dan memperbarui dokumen repo terkait
 ```
 
 Jika OWNER berkata `git manual` / `saya cek dulu`, override ke **OWNER-MANUAL** untuk task itu.
@@ -93,7 +114,7 @@ Yang penting:
 # 1. RULES PALING PENTING
 
 - Root workspace: `C:\dev-vir`.
-- Repo aktif owner: **6 repo**.
+- Repo aktif pada akun utama: **7 repo**.
 - `C:\dev-vir` hanya container folder. **Jangan `git init` di root ini.**
 - Setiap repo Python memakai `.venv` sendiri.
 - Jangan membuat shared `C:\dev-vir\.venv`.
@@ -101,7 +122,7 @@ Yang penting:
 - Jangan copy/simpan `.env` production, DB dump production, SSH private key, token, API key, Telegram session, cookie, recovery material, atau credential production ke PC publik.
 - Jangan menjalankan production migration, deploy, live Telegram/payment, restart service production, atau destructive action tanpa instruksi owner eksplisit.
 - Jangan `git add .`; stage exact path.
-- `/root/viralinmas/` adalah area production. SSH login bukan izin untuk mengubah production.
+- Production VPS baru berada di `/srv/viralinmas/production/`; `/root/viralinmas/` adalah referensi VPS lama. SSH login bukan izin untuk mengubah production.
 
 ---
 
@@ -595,7 +616,7 @@ production credential
 
 ---
 
-# 4. GIT IDENTITY + CLONE FULL 6 REPO
+# 4. GIT IDENTITY + CLONE FULL 7 REPO
 
 ## 4.1 Git identity owner
 
@@ -635,7 +656,7 @@ Gunakan GitHub noreply email agar commit tetap terhubung ke akun GitHub tanpa me
 
 Pada warnet/laptop pinjaman, identity ini dibersihkan lagi pada bagian **15.2 Cleanup lokal** setelah pekerjaan sudah aman di remote.
 
-## 4.2 Clone full 6 repo
+## 4.2 Clone full 7 repo
 
 Buat workspace:
 
@@ -644,20 +665,41 @@ New-Item -ItemType Directory -Force C:\dev-vir
 Set-Location C:\dev-vir
 ```
 
-Clone semua repo:
+Clone repo yang **belum ada** dalam satu blok PowerShell. Repo lama yang sudah ada **tidak ditimpa atau di-pull otomatis**; remote diperiksa agar tidak salah akun.
 
 ```powershell
-git clone https://github.com/faiqulhikam07/viralinmas-web.git C:\dev-vir\viralinmas-web
-
-git clone https://github.com/faiqulhikam07/payment-bot.git C:\dev-vir\payment-bot
-
-git clone https://github.com/faiqulhikam07/media-bot.git C:\dev-vir\media-bot
-
-git clone https://github.com/faiqulhikam07/menfess-bot.git C:\dev-vir\menfess
-
-git clone https://github.com/faiqulhikam07/autopost-bot.git C:\dev-vir\autopost-bot
-
-git clone https://github.com/faiqulhikam07/viralinmas-ops.git C:\dev-vir\viralinmas-ops
+& {
+    $ErrorActionPreference = 'Stop'
+    $root = 'C:\dev-vir'
+    New-Item -ItemType Directory -Force -Path $root | Out-Null
+    $repos = @(
+        @{ name='viralinmas-web-next'; upstream='viralinmas-web-next' },
+        @{ name='viralinmas-web'; upstream='viralinmas-web' },
+        @{ name='payment-bot'; upstream='payment-bot' },
+        @{ name='media-bot'; upstream='media-bot' },
+        @{ name='menfess'; upstream='menfess-bot' },
+        @{ name='autopost-bot'; upstream='autopost-bot' },
+        @{ name='viralinmas-ops'; upstream='viralinmas-ops' }
+    )
+    foreach ($repo in $repos) {
+        $path = Join-Path $root $repo.name
+        $url = 'https://github.com/faiqulhikam07/' + $repo.upstream + '.git'
+        if (Test-Path (Join-Path $path '.git')) {
+            $remote = (git -C $path remote get-url origin 2>$null)
+            if ($LASTEXITCODE -ne 0 -or ($remote -notlike ('*faiqulhikam07/' + $repo.upstream + '*'))) {
+                throw "REMOTE MISMATCH: $path -> $remote"
+            }
+            Write-Host "SUDAH ADA: $path (tidak diubah)"
+        } elseif (Test-Path $path) {
+            throw "FOLDER EXIST TANPA GIT: $path — periksa manual, jangan ditimpa"
+        } else {
+            git clone $url $path
+            if ($LASTEXITCODE -ne 0) { throw "CLONE GAGAL: $url" }
+            Write-Host "CLONE PASS: $path"
+        }
+    }
+    Write-Host 'SELESAI: 7 repo diperiksa'
+}
 ```
 
 Clone private repo dapat meminta login GitHub pada clone pertama.
@@ -666,6 +708,7 @@ Hasil:
 
 ```text
 C:\dev-vir
+├── viralinmas-web-next
 ├── viralinmas-web
 ├── payment-bot
 ├── media-bot
@@ -676,7 +719,8 @@ C:\dev-vir
 
 | Domain | Local path | Remote |
 |---|---|---|
-| WEB | `C:\dev-vir\viralinmas-web` | `https://github.com/faiqulhikam07/viralinmas-web.git` |
+| WEB NEXT (pengembangan utama) | `C:\dev-vir\viralinmas-web-next` | `https://github.com/faiqulhikam07/viralinmas-web-next.git` |
+| WEB LEGACY (referensi/berjalan) | `C:\dev-vir\viralinmas-web` | `https://github.com/faiqulhikam07/viralinmas-web.git` |
 | PAYMENT | `C:\dev-vir\payment-bot` | `https://github.com/faiqulhikam07/payment-bot.git` |
 | MEDIA | `C:\dev-vir\media-bot` | `https://github.com/faiqulhikam07/media-bot.git` |
 | MENFESS | `C:\dev-vir\menfess` | `https://github.com/faiqulhikam07/menfess-bot.git` |
@@ -693,7 +737,42 @@ git init C:\dev-vir
 
 # 5. INSTALL DEPENDENCY PER REPO
 
-Dependency dipasang **per repo**, bukan global.
+Dependency dipasang **per repo**, bukan global. Jalankan hanya untuk repo yang ingin dikerjakan.
+
+## 5.0 WEB NEXT — Backend dan Frontend (Windows PowerShell)
+
+**WEB NEXT adalah prioritas pengembangan WEB.** Source menetapkan Python 3.12 dan Node.js 22. Manifest yang dicek: `backend/requirements-dev.txt` (mengimpor `requirements.txt`: FastAPI, Uvicorn, Psycopg; tambahan HTTPX) serta `frontend/package.json`/`package-lock.json` (Next.js 15, React 19, TypeScript). Jangan memakai dependency lama WEB untuk WEB NEXT.
+
+Bila repo sudah diclone, jalankan satu blok ini dari PowerShell lokal, bukan VPS:
+
+```powershell
+& {
+    $ErrorActionPreference = 'Stop'
+    $repo = 'C:\dev-vir\viralinmas-web-next'
+    if (-not (Test-Path (Join-Path $repo '.git'))) { throw 'WEB NEXT belum diclone; jalankan Bagian 4 dulu' }
+    Set-Location $repo
+    if (-not (Test-Path '.venv\Scripts\python.exe')) {
+        py -3.12 -m venv .venv
+        if ($LASTEXITCODE -ne 0) { throw 'Python 3.12 venv gagal' }
+    }
+    & '.\.venv\Scripts\python.exe' -m pip install -r backend/requirements-dev.txt
+    if ($LASTEXITCODE -ne 0) { throw 'WEB NEXT backend dependency gagal' }
+    Push-Location frontend
+    try {
+        npm.cmd ci
+        if ($LASTEXITCODE -ne 0) { throw 'WEB NEXT frontend dependency gagal' }
+        npm.cmd run typecheck
+        if ($LASTEXITCODE -ne 0) { throw 'WEB NEXT typecheck gagal' }
+    } finally { Pop-Location }
+    Write-Host 'WEB NEXT LOCAL DEPENDENCY + TYPECHECK: PASS'
+}
+```
+
+Pengujian penuh WEB NEXT sudah tersedia di `scripts/check_all_local.sh` untuk Bash. Jangan menjalankan file `.sh` langsung sebagai command PowerShell; gunakan Bash/WSL bila tersedia. Tidak wajib menjalankan test seluruh 7 repo setiap kali membuka PC.
+
+---
+
+
 
 ## 5.1 WEB — Backend
 
@@ -938,6 +1017,7 @@ Untuk audit semua repo cepat:
 
 ```powershell
 $repos = @(
+    "viralinmas-web-next",
     "viralinmas-web",
     "payment-bot",
     "media-bot",
@@ -1028,6 +1108,7 @@ foreach ($repo in $repos) {
 Write-Host "`n=== PYTHON ENV ===" -ForegroundColor Cyan
 
 $pythons = @(
+    "C:\dev-vir\viralinmas-web-next\.venv\Scripts\python.exe",
     "C:\dev-vir\viralinmas-web\backend\.venv\Scripts\python.exe",
     "C:\dev-vir\payment-bot\.venv\Scripts\python.exe",
     "C:\dev-vir\media-bot\.venv\Scripts\python.exe",

@@ -4,17 +4,19 @@ README adalah peta utama project. File ini hanya menyimpan info workspace yang
 tidak ada di README: daftar repo lengkap, folder support lokal, dan boundary
 ownership Telegram.
 
-## Active repositories
+## Repository source utama — akun `faiqulhikam07`
 
-| Project | Purpose | Local | GitHub | Stable branch |
-|---|---|---|---|---|
-| VIRALINMAS Web | Control plane, shared PostgreSQL schema (Alembic authority), workers, deployment authority | `C:\dev-vir\viralinmas-web` | `faiqulhikam07/viralinmas-web` | `main` |
-| Payment Bot | Telegram payment, VIP/membership, provisioning, recovery, expiry reminder | `C:\dev-vir\payment-bot` | `faiqulhikam07/payment-bot` | `main` |
-| Media Bot | Telegram media upload/delivery, deep-link, force-subscribe, broadcast | `C:\dev-vir\media-bot` | `faiqulhikam07/media-bot` | `main` |
-| Menfess Bot | Anonymous menfess, moderation, coin/topup, broadcast, scheduler | `C:\dev-vir\menfess` | `faiqulhikam07/menfess-bot` | `main` |
+| Project | Local di `C:\\dev-vir` | Keterangan |
+|---|---|---|
+| WEB NEXT | `viralinmas-web-next` | Fokus pengembangan WEB baru; database milik WEB |
+| WEB lama | `viralinmas-web` | Sistem lama aktif, referensi fitur dan rollback; bukan target refactor |
+| PAYMENT | `payment-bot` | Bot payment, VIP, entitlement |
+| MEDIA | `media-bot` | Bot pengiriman media |
+| MENFESS | `menfess` | Repo GitHub `menfess-bot` |
+| AUTOPOST | `autopost-bot` | Scheduler/autopost |
+| OPS | `viralinmas-ops` | Kendali/audit operasi; VPS staging live diaudit 2026-10-16 |
 
-GitHub URLs berasal dari local Git configuration; status live diverifikasi via
-remote saat dibutuhkan.
+Semua repository ada di `https://github.com/faiqulhikam07/<nama-repo>` (MENFESS menggunakan nama remote di atas). `viralinmas7` **bukan source alternatif**; itu akun runner cadangan. Notion diparkir; pusat dokumen teknis ada di GitHub masing-masing.
 
 ## Local support folders
 

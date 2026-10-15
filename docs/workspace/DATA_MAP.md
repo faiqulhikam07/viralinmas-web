@@ -1,3 +1,5 @@
+> **Pembetulan sumber 2026-10-16:** area `/root/viralinmas`, `/root/.9router`, dan nilai DB di bagian bawah adalah **peta VPS lama / riwayat**, bukan topologi VPS sekarang. Dari audit terminal OWNER: production `/srv/viralinmas/production/{payment,media,menfess}`, staging `/srv/viralinmas/staging/{payment,media,menfess,ops}`, data 9Router (satu aplikasi) `/srv/viralinmas/data/9router`, OPS runtime `/opt/viralinmas-ops-staging`, PostgreSQL 16 dengan DB fisik `viralinmas_prod`, `viralinmas_prod_initial`, `viralinmas_media_vip_stage`. Ownership tabel belum dipastikan. Canonical audit terbaru ada di `faiqulhikam07/viralinmas-ops/docs/OPERATIONS.md`. Staging tidak mem-backup DB; backup production manual sementara. Tidak ada alasan membuat DB atau service baru demi dokumentasi.
+
 # VIRALINMAS Data Map
 
 **Status:** Canonical data-boundary map
