@@ -1209,7 +1209,8 @@ $repos = @(
     "C:\dev-vir\payment-bot",
     "C:\dev-vir\media-bot",
     "C:\dev-vir\menfess",
-    "C:\dev-vir\autopost-bot"
+    "C:\dev-vir\autopost-bot",
+    "C:\dev-vir\viralinmas-ops"
 )
 
 foreach ($repo in $repos) {
@@ -1288,54 +1289,34 @@ foreach ($repo in $repos) {
 Write-Host "`nSTOP: jangan hapus C:\dev-vir jika ada pekerjaan penting yang belum aman di GitHub." -ForegroundColor Red
 ```
 
-## 15.2 Cleanup lokal
+## 15.2 Periksa data sesi sebelum logout
 
-Jalankan **hanya setelah WIP penting aman di GitHub** dan untuk akun/credential yang memang dipakai pada sesi ini. Script ini **tidak menghapus workspace** atau data pemilik PC. Periksa item Credential Manager sebelum menghapusnya.
+**PC milik sendiri:** jangan hapus workspace, Git identity, atau credential yang memang kamu ingin simpan.
+
+**Warnet/laptop pinjaman:** pastikan WIP sudah aman di GitHub. Blok berikut **hanya memeriksa**, tidak menghapus folder, browser, riwayat PowerShell, atau credential milik orang lain:
 
 ```powershell
-# Menjaga workspace agar tidak terhapus otomatis.
-Write-Host "Workspace C:\dev-vir tidak dihapus. Periksa dan pilih folder manual bila sudah aman."
+& {
+    Write-Host '=== CEK WORKSPACE ==='
+    $root = 'C:\dev-vir'
+    if (Test-Path $root) {
+        Write-Host "Workspace masih ada: $root"
+        Write-Host 'Pastikan semua WIP sudah aman sebelum memutuskan menghapus folder tertentu.'
+    } else {
+        Write-Host 'Workspace tidak ditemukan.'
+    }
 
-$gitCredentials = @(
-    "LegacyGeneric:target=git:https://github.com",
-    "LegacyGeneric:target=gh:github.com:viralinmas",
-    "LegacyGeneric:target=git:https://faiqulhikam07@github.com"
-)
+    Write-Host '=== GIT IDENTITY ==='
+    git config --global --get user.name
+    git config --global --get user.email
 
-foreach ($credential in $gitCredentials) {
-    cmdkey /delete:$credential 2>$null
+    Write-Host '=== GITHUB CREDENTIAL TARGETS ==='
+    cmdkey /list | Select-String -Pattern 'github|faiqulhikam07|viralinmas'
+    Write-Host 'Tidak ada credential yang dihapus otomatis.'
 }
-
-if ((git config --global --get user.name) -eq "faiqulhikam07") {
-    git config --global --unset user.name
-}
-
-if ((git config --global --get user.email) -eq "92206585+faiqulhikam07@users.noreply.github.com") {
-    git config --global --unset user.email
-}
-
-try {
-    $history = (Get-PSReadLineOption).HistorySavePath
-    Set-PSReadLineOption -HistorySaveStyle SaveNothing
-    [Microsoft.PowerShell.PSConsoleReadLine]::ClearHistory()
-    Clear-History
-    Remove-Item $history -Force -ErrorAction SilentlyContinue
-}
-catch {}
-
-Set-Clipboard -Value ""
-
-Write-Host "`n=== VERIFY CLEANUP ===" -ForegroundColor Cyan
-Test-Path "C:\dev-vir"
-
-git config --global --get user.name
-git config --global --get user.email
-
-cmdkey /list |
-Select-String -Pattern "github|faiqulhikam07|viralinmas" -CaseSensitive:$false
 ```
 
-Jangan menghapus seluruh `.ssh`, browser profile, Credential Manager, atau data Windows lain secara membabi-buta karena dapat menjadi milik pemilik PC/laptop.
+Setelah memeriksa hasilnya, **logout hanya akun dan sesi yang kamu pakai**, dan hapus hanya folder/repo yang kamu buat sendiri jika memang ingin meninggalkannya di PC publik. Jangan jalankan penghapusan massal `C:\dev-vir`, seluruh `.ssh`, Credential Manager, atau browser profile orang lain. Jika Git identity global dibuat khusus untuk sesi ini, bersihkan hanya setting milikmu setelah memastikan PC bukan milik pribadi.
 
 ## 15.3 Logout manual
 
@@ -1426,128 +1407,65 @@ SEBELUM PULANG
 
 ---
 
-## 18. SECURITY & RECOVERY
+## 18. KEAMANAN DAN PEMULIHAN
 
-### 18.1 Data boundary
+Bagian ini adalah **referensi keamanan untuk OWNER**, bukan perintah membuat backup/service otomatis atau syarat meminta izin berulang pada setiap command.
 
-- `VIRALINMAS`: non-secret workspace/GPT artifacts as needed.
-- `VIRALINMAS_OWNER`: owner-private recovery, encrypted backups, account and
-  asset inventory, VPS notes, and credential-location references.
-- GitHub: reviewed source and non-secret documentation.
-- VPS: production runtime and data, not a backup.
-- Local workspace: development and WIP, not a long-term backup.
+### 18.1 Tempat menyimpan data
 
+| Lokasi | Kegunaan |
+|---|---|
+| GitHub `faiqulhikam07` | Source, dokumentasi teknis, task, dan hasil perubahan **tanpa secret** |
+| VPS aktif | Service, database, config, dan data runtime asli; **bukan backup pengganti** |
+| `C:\dev-vir` | Source lokal, dependency, dan pekerjaan sementara; bukan backup jangka panjang |
+| Google Drive project | Dokumen project yang memang relevan, bukan duplikasi GitHub atau akses ke akun pribadi |
+| Area OWNER privat | Recovery, inventaris akun/Telegram privat, catatan lokasi credential, dan cadangan yang memang diotorisasi |
 
-### 18.2 Prinsip pemulihan jangka panjang (belum otomatis)
+Token, private key, session Telegram, data pengguna privat, link undangan tertutup, password dan database dump tidak dimasukkan ke GitHub atau dokumen umum.
 
-Untuk rancangan recovery nanti, pertimbangkan tiga salinan aset penting yang terbukti dapat dipulihkan, dua lokasi/batas akun penyimpanan, serta satu salinan offline atau independen yang dilindungi.
+### 18.2 Backup: kebijakan sekarang dan rencana nanti
 
-Recommended categories:
+**Sekarang:**
+- **Production:** backup **manual ketika dibutuhkan**, per aplikasi/komponen, tidak membuat banyak arsip berulang. OWNER mengunduh lewat SFTP ke HP.
+- **Staging:** data tester/dummy; **tidak perlu backup database staging**, jangan salin data production ke staging.
+- 9Router adalah **satu aplikasi** yang ditangani sesuai data dan konfigurasinya.
+- Tidak mewajibkan password baru untuk ZIP. File dan tempat penyimpanan harus tetap mempunyai akses terbatas.
+- Jangan menghapus backup terakhir yang valid sampai penggantinya selesai dan diverifikasi. Keberadaan file saja belum membuktikan proses restore berhasil.
 
-- encrypted PostgreSQL logical dumps;
-- encrypted VPS configuration/environment backup;
-- periodic verified Git bundles for critical private repos;
-- owner/recovery manual;
-- private account and Telegram asset map;
-- unique legacy archive that cannot be reproduced.
+**Nanti (belum diaktifkan):** pertimbangkan backup terjadwal dan pola pemulihan dengan beberapa salinan di lokasi terpisah serta satu salinan offline/independen. Ini **bukan jadwal atau aturan backup aktif**. Paket yang mungkin membutuhkan cadangan meliputi database production, konfigurasi runtime terbatas, recovery owner dan aset unik yang tidak bisa dibuat ulang. Source sudah mempunyai riwayat utama di GitHub; cadangan Git tambahan hanya bila diperlukan.
 
-**Kondisi sekarang:** backup production dilakukan **manual jika diperlukan**, dipisah per aplikasi/komponen dan diunduh OWNER via SFTP. Tidak ada backup database staging dan tidak ada kewajiban password ZIP baru. Jangan simpan token, private identity map, atau dump pada GitHub/Drive umum.
+### 18.3 Perubahan production
 
-### 18.3 Source backup
+Sebelum perubahan berisiko pada production, agent harus:
+1. Memastikan aplikasi/lingkungan, commit atau revisi terpasang, target, dan kondisi proses.
+2. Memeriksa apakah perubahan itu membutuhkan backup production/rollback; gunakan backup relevan yang sudah ada jika valid, jangan menggandakan tanpa sebab.
+3. Menyiapkan langkah pemulihan untuk risiko yang nyata.
+4. Memastikan izin OWNER telah mencakup tindakan tersebut.
+5. Menjalankan pengecekan awal, perubahan terarah, dan pemeriksaan hasil akhir.
 
-Day-to-day source continuity:
+Menggabungkan source ke `main` **bukan izin deploy**. Source, staging, dan production mempunyai status pengujian yang berbeda. WEB NEXT tidak boleh langsung menulis tabel bot atau menggunakan data production untuk tes.
 
-```text
-reviewed work
--> AGENT-AUTO commit/push (atau OWNER-MANUAL bila dipilih)
--> private GitHub canonical repository
-```
+### 18.4 Keamanan akun dan Telegram
 
-Use encrypted Git bundles periodically and before major rename, migration,
-release, or archive cleanup. Verify a bundle before relying on it.
+- Kepemilikan akun pembuat bot, peran OWNER/ADMIN pada aplikasi, dan kepemilikan grup/channel adalah **hal yang berbeda**.
+- Jangan mengganti bot, username, atau token hanya karena akun operator sementara bermasalah.
+- Siapkan pemulihan autentikasi multifaktor dan akses cadangan secara terpisah dari akun utama.
+- Simpan daftar identitas/asset Telegram production dan tester pada inventaris dengan akses sesuai sensitivitasnya, bukan menaruh token atau private identity map di source.
+- Login VPS saat ini memakai `ubuntu` dengan `sudo` saat perlu, bukan SSH root; SFTP Termius mengikuti izin akun login.
 
-### 18.4 Backup database production — manual dulu
+### 18.5 Memakai komputer umum
 
-- Backup hanya database production dan komponen yang relevan sesuai permintaan OWNER; identifikasi kepemilikan data fisik/shared terlebih dahulu.
-- Letakkan arsip pada area yang sudah disediakan di VPS, di luar repository source. OWNER mengunduh melalui SFTP ke HP.
-- Jangan membuat arsip berulang atau menghapus backup terakhir yang valid sebelum penggantinya diperiksa.
-- Tidak perlu password ZIP tambahan yang harus dihafal, tetapi permission file dan penyimpanan tetap dibatasi.
-- Restore test pada database disposable yang terisolasi; **database staging tidak perlu dibackup**.
+Di warnet/laptop pinjaman, jangan membawa database dan `.env` production, private key/root credential, password vault seluruh akun, token/sesi bot, atau kode pemulihan. Jangan meninggalkan browser, Telegram Desktop, ChatGPT, VS Code/GitHub maupun credential manager dalam keadaan login.
 
-### 18.5 Production change gate
+Amankan pekerjaan ke GitHub dahulu, kemudian logout akun yang digunakan. **Jangan menjalankan skrip penghapusan massal** yang dapat menghapus data pemilik PC; lihat Bagian 15.
 
-Before risky deploy, migration, or rename:
+### 18.6 Jika credential atau recovery material bocor
 
-1. Record current commit/process/path without exposing secret values.
-2. Pastikan backup production yang relevan sudah terverifikasi bila tindakan tersebut memang berisiko; jangan menggandakan backup tanpa kebutuhan.
-3. Back up relevant restricted config.
-4. Confirm rollback/recovery steps.
-5. Obtain exact owner approval.
-6. Run preflight.
-7. Verify production from live evidence after the change.
+Hentikan pemakaian credential yang benar-benar terpapar, rotasi/revoke melalui penyedia resmi, lalu periksa lokasi kemungkinan paparan (riwayat Git, log, dokumen, pesan, screenshot, arsip). Catat tindak lanjut tanpa menyebarkan credential ke laporan.
 
-### 18.6 Account and Telegram resilience
+### 18.7 Pemeriksaan berkala OWNER
 
-- Separate daily operations, backup storage, and recovery authority.
-- Keep strong multi-factor recovery outside the account it protects.
-- Bot platform ownership, application owner/admin IDs, and channel/group
-  ownership are different boundaries.
-- Application roles come from environment/config and should support multiple
-  owner/admin IDs where the product requires failover.
-- Do not replace a bot, change its username, or revoke its token solely because
-  an operator account is temporarily inaccessible.
-- Private handles, numeric IDs, tokens, invite links, and recovery details must
-  not be written in project docs.
-
-### 18.7 Shared/public PC policy
-
-Treat a warnet or borrowed device as untrusted.
-
-Do not bring:
-
-- production env or database;
-- SSH private/root credential;
-- password vault containing all accounts;
-- Telegram session/token;
-- provider credential;
-- backup codes or private recovery archive.
-
-Use minimum-scope accounts. Prefer an approved restricted SSH tunnel to the
-9Router VPS gateway instead of installing provider credentials locally.
-Restricted tunnel access remains a separately verified infrastructure task.
-
-Before leaving:
-
-1. Ensure important WIP is reviewed and stored in GitHub.
-2. Sign out GitHub, VS Code sync, ChatGPT, and browser profiles.
-3. Remove cloned repos, local env, tunnel config, and temporary exports.
-4. Remove stored credentials from browser/credential manager.
-5. Revoke or rotate credentials that were actually exposed.
-
-### 18.8 Incident response
-
-If a secret or recovery asset is exposed:
-
-1. Stop using it.
-2. Revoke/rotate through the authoritative provider.
-3. Search Git history, logs, issues, screenshots, and backups for copies.
-4. Remove exposure using a reviewed process.
-5. Review unauthorized activity.
-6. Record non-secret incident outcome and follow-up.
-
-### 18.9 Periodic owner checklist
-
-- Canonical repos reachable and important WIP checkpointed.
-- Production database backup exists and latest restore test is known.
-- Encrypted owner-private backup is current.
-- Offline recovery copy is current.
-- No plaintext secrets in Git, Drive workspace docs, or chat.
-- VPS/config/process inventory is current.
-- Account recovery material is independently available.
-- Legacy sensitive archive retention has been reviewed.
-
-Exact account names, credential locations, backup filenames, and recovery
-procedures remain in `VIRALINMAS_OWNER`, not in this repository.
+Periksa repo utama dan checkpoint WIP, status backup production yang benar-benar ada, konfigurasi service/VPS, akses pemulihan akun, inventaris Telegram, serta apakah dokumen GitHub masih mencerminkan keadaan terbaru. Jangan menganggap checklist ini sebagai instruksi menjalankan backup atau memeriksa semua service setiap membuka percakapan.
 
 ---
 
