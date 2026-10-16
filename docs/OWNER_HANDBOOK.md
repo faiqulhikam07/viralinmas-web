@@ -8,59 +8,28 @@ Untuk aturan AI/provider/model gunakan `Project rules / live executor configurat
 Untuk task aktif suatu repo, baca current-task canonical repo tersebut.
 
 
-## MULAI DI SINI — PETA CEPAT (16 Oktober 2026)
+## Mulai di sini — pilih kebutuhan
 
-Dokumen ini **panduan OWNER** (bahasa Indonesia, pembaca junior). Untuk agent, aturan ada di `AGENTS.md` masing-masing repo. GitHub adalah sumber resmi source dan task; Notion **diparkir**. WEB yang sedang dibangun adalah **WEB NEXT**; WEB lama tidak dihapus dan tetap menjadi referensi/rollback.
+**Panduan ini untuk OWNER**, dalam bahasa Indonesia. Cukup buka bagian sesuai kebutuhan; tidak harus membaca semuanya.
 
-| Kebutuhan | Langsung ke bagian |
+| Kebutuhan | Langsung ke |
 |---|---|
-| Baru memakai PC Windows | [Bagian 2: instal tools](#2-fresh-windows--install-aplikasi-dasar) → [Bagian 3: VS Code](#3-vs-code-login--settings-sync--extension) |
-| Repo belum diclone / repo baru | [Bagian 4: Git dan 7 repo](#4-git-identity--clone-full-7-repo) |
-| Pasang dependency | [Bagian 5](#5-install-dependency-per-repo) — WEB NEXT punya instruksi tersendiri |
-| Lanjut kerja di PC yang sama | [Bagian 8](#8-setiap-mulai-kerja--sync-repo-dulu) dan [Bagian 9](#9-ready-check) |
-| Butuh SSH VPS | [Bagian 2.6](#26-ssh-untuk-vps--windows-openssh-atau-fallback-git-ssh); **Opsi A tetap utuh** |
-| PC bersama/warnet | [Bagian 15](#15-sebelum-pulang-dari-warnet--laptop-pinjaman) |
-| Detail VPS/DB/PM2 | `faiqulhikam07/viralinmas-ops/docs/OPERATIONS.md` (hasil audit terminal OWNER 2026-10-16) |
+| **PC Windows baru** | [2. Instal aplikasi](#2-fresh-windows--install-aplikasi-dasar) → [3. VS Code](#3-vs-code-login--settings-sync--extension) → [4. Git/clone](#4-git-identity--clone-full-7-repo) → [5. Dependency](#5-install-dependency-per-repo) |
+| **Lanjut kerja di PC yang sama** | [8. Sync repo yang akan dikerjakan](#8-setiap-mulai-kerja--sync-repo-dulu) |
+| **WEB NEXT lokal** | [5.0 Instal dependency](#50-web-next--backend-dan-frontend-windows-powershell) dan [README WEB NEXT](https://github.com/faiqulhikam07/viralinmas-web-next) |
+| **SSH VPS / Termius** | [2.6 OpenSSH (Opsi A/B)](#26-ssh-untuk-vps--windows-openssh-atau-fallback-git-ssh) dan [7. Terminal VPS](#7-terminal-vs-code--local--vps-dalam-satu-window) |
+| **Pulang dari warnet/PC pinjaman** | [15. Amankan kerja & logout](#15-sebelum-pulang-dari-warnet--laptop-pinjaman) |
+| **Struktur VPS/service/database/PM2** | [OPS — OPERATIONS](https://github.com/faiqulhikam07/viralinmas-ops/blob/docs/owner-agent-refresh-20261016/docs/OPERATIONS.md) |
 
-**Aturan membaca:** jalankan hanya bagian sesuai kebutuhan. Langkah yang masih bekerja jangan diganti demi gaya baru. Konfigurasi production, token, database asli dan backup tidak disimpan di PC publik.
+**Konteks sekarang:** 7 source repo resmi di akun `faiqulhikam07`; akun `viralinmas7` hanya runner cadangan. WEB NEXT fokus pengembangan WEB oleh Codex; WEB lama tetap referensi. GPT Chat dapat mengerjakan engineering GitHub bila diminta. Notion diparkir.
 
-**Peta repo:** `faiqulhikam07` memiliki 7 repository source utama; `viralinmas7` hanya runner cadangan. Nama repo akun kedua tidak menandakan produk atau source yang sama. WEB NEXT fokus implementasi Codex; GPT Chat dapat menjadi executor engineering repo lain.
+**Cara kerja:** setup aplikasi cukup sekali per PC; jangan clone ulang repo yang sudah ada atau menghapus WIP. Command PowerShell dan VPS dipisah serta diberikan satu blok siap tempel per pekerjaan. SSH VPS sebagai `ubuntu`, `sudo` untuk tugas administrator. SFTP Termius mengikuti permission `ubuntu`.
 
-**Backup:** belum dijadwalkan. Sementara backup production manual bila diminta, unduh arsip melalui SFTP; **tidak ada backup database staging** dan tidak menambah password ZIP. 9Router adalah **satu aplikasi**.
+**Backup dan data:** staging hanya memakai tester/dummy **tanpa backup database staging**. Production backup manual dulu, diunduh via SFTP ke HP. 9Router merupakan **satu aplikasi**. Jangan membuat service, database, atau Sheet baru tanpa kebutuhan yang jelas.
+
+Untuk agent, `AGENTS.md`, status task, source/test dan pembaruan dokumentasi teknis adalah tanggung jawab agent; OWNER tidak perlu menjadi pengingat.
 
 ---
-
-## DOKUMEN MANA YANG OWNER / AGENT BACA
-
-**OWNER normalnya cukup membaca:**
-- GitHub masing-masing repo untuk task dan status source; Notion diparkir untuk sekarang;
-- file ini saat setup PC/warnet atau bingung workflow;
-- README repo bila butuh orientasi singkat.
-
-**GPT/Agent repo membaca:** `AGENTS.md` → `docs/START_HERE.md` → task/checklist/PRD yang relevan → source/tests. FEATURES/UX/ARCHITECTURE/OPERATIONS dibuka sesuai impact task, bukan semua docs sekaligus.
-
-Setiap repo memakai `AGENTS.md` dan `docs/START_HERE.md` sebagai entry point portabel. GitHub adalah sumber utama; Notion belum digunakan dalam alur kerja aktif.
-
-## WORKFLOW EKSEKUSI SAAT INI
-
-Default Git mode = **AGENT-AUTO** karena workspace warnet/PC publik bisa restart/hilang.
-
-```text
-OWNER / Repo Chat
-→ task + Product Area + acceptance + test contract
-→ executor yang tersedia (lokal/cloud)
-→ task branch + push checkpoint bila substantive / PC tidak stabil
-→ executor menjalankan required tests jika mampu
-→ bila tidak mampu: runner lain
-→ bila masih tidak mampu / runtime-specific: VPS STAGING exact SHA
-→ PASS
-→ agent commit/merge/push main
-→ Repo Chat audit GitHub dan memperbarui dokumen repo terkait
-```
-
-Jika OWNER berkata `git manual` / `saya cek dulu`, override ke **OWNER-MANUAL** untuk task itu.
-
-Prompt task harus **executor-neutral**. Nama Kilo/Work/Codex/Copilot/Claude/Antigravity hanya routing; kontrak task tetap REPO/TASK/SCOPE/ACCEPTANCE/TEST CONTRACT/GIT MODE/BOUNDARIES.
 
 ---
 
@@ -122,7 +91,7 @@ Yang penting:
 - Jangan copy/simpan `.env` production, DB dump production, SSH private key, token, API key, Telegram session, cookie, recovery material, atau credential production ke PC publik.
 - Jangan menjalankan production migration, deploy, live Telegram/payment, restart service production, atau destructive action tanpa instruksi owner eksplisit.
 - Jangan `git add .`; stage exact path.
-- Production VPS baru berada di `/srv/viralinmas/production/`; `/root/viralinmas/` adalah referensi VPS lama. SSH login bukan izin untuk mengubah production.
+- Production VPS aktif: `/srv/viralinmas/production/`. SSH login bukan izin mengubah production; lihat peta operasional OPS.
 
 ---
 
@@ -133,10 +102,10 @@ Baseline owner untuk coding lokal / warnet:
 | Tool / runtime | Wajib untuk | Catatan |
 |---|---|---|
 | Git | Semua repo | Clone, sync, commit, push; GitHub tetap source of truth. |
-| Python 3.12 | PAYMENT, MEDIA, MENFESS, OPS, backend WEB | Gunakan `.venv` per repo; jangan shared/global pip. |
-| Node.js LTS + npm | frontend WEB | Fresh clone memakai `npm ci` karena ada lockfile. |
-| PostgreSQL client/server lokal | WEB bila task butuh DB/Alembic/integration | Gunakan credential DEV lokal; jangan reuse production. |
-| VS Code | Workflow lokal owner/Kilo | Optional bila hanya memakai Codex Cloud lewat browser. |
+| Python 3.12 | PAYMENT, MEDIA, MENFESS, OPS, backend WEB NEXT dan WEB lama | Gunakan `.venv` per repo; jangan shared/global pip. |
+| Node.js 22 + npm | Frontend WEB NEXT; WEB lama mengikuti manifest repo sendiri | Fresh clone memakai `npm ci` karena ada lockfile. |
+| PostgreSQL lokal | Opsional: hanya bila task WEB butuh DB/migration/integration | Gunakan credential DEV lokal; jangan reuse production. |
+| VS Code | Workflow lokal OWNER | Optional bila hanya memakai Codex Cloud lewat browser. |
 | Chrome/modern browser | ChatGPT/Codex Cloud | Codex Cloud dapat dipakai via web; ChatGPT/Codex desktop tidak wajib. |
 | SSH client | Hanya task VPS | Tidak diperlukan untuk coding/test lokal atau Codex Cloud. |
 
@@ -451,17 +420,17 @@ if (($userPath -split ";") -notcontains $sshPath) {
 
 Tutup VS Code/PowerShell dan buka lagi setelah perubahan PATH permanen.
 
-### Login pertama ke VPS
+### Login pertama ke VPS 4 GB
 
-Setelah `ssh -V` berhasil:
+Setelah `ssh -V` berhasil, jalankan dari **PowerShell lokal**:
 
 ```powershell
-ssh root@<VPS_IP>
+ssh ubuntu@<IP_VPS_AKTIF>
 ```
 
-Pada PC baru, SSH dapat menampilkan prompt authenticity/fingerprint karena host belum ada di `known_hosts`. Pastikan alamat VPS memang benar sebelum menjawab `yes`.
+Pada VPS Sumopod yang sekarang, **SSH sebagai `ubuntu`**; tugas administrator memakai `sudo` sesuai kebutuhan. Login SSH root diblokir pada pemeriksaan 16 Oktober 2026. Jangan mengubah pengaturan SSH root untuk memudahkan file manager.
 
-Jangan menulis password VPS, private key, atau fingerprint yang belum diverifikasi ke source/docs/chat publik.
+Termius SFTP juga memakai izin akun login (`ubuntu`), jadi file sensitif `root:root` dapat menghasilkan `Permission denied`. Ini normal dan bukan alasan mengubah izin `.env`/seluruh folder. Pastikan fingerprint SSH cocok sebelum menyetujui host baru.
 
 ### Yang tidak ikut Settings Sync
 
@@ -894,7 +863,8 @@ dev-vir
 ├── menfess
 ├── payment-bot
 ├── viralinmas-ops
-└── viralinmas-web
+├── viralinmas-web-next   ← WEB aktif dikembangkan
+└── viralinmas-web        ← WEB lama
 ```
 
 Saat memberi task ke executor, selalu sebut repo exact, misalnya:
@@ -952,10 +922,10 @@ ssh -V
 Lalu, hanya jika task memang membutuhkan VPS/runtime:
 
 ```powershell
-ssh root@<VPS_IP>
+ssh ubuntu@<IP_VPS_AKTIF>
 ```
 
-Gunakan alamat VPS aktual dari baseline/task infrastructure terbaru. Jangan menulis password VPS ke source, docs, command history yang dibagikan, atau chat.
+Gunakan alamat VPS aktif yang terverifikasi pada Sumopod atau Termius. Jangan menulis password VPS ke source, docs, command history yang dibagikan, atau chat.
 
 Setelah berhasil login, prompt terminal berubah menjadi shell Linux VPS, tetapi **VS Code tetap lokal** dan Explorer/Kilo tetap bekerja di `C:\dev-vir`.
 
@@ -978,7 +948,7 @@ Kalau tujuan hanya:
 - satu terminal tambahan membuka VPS
 ```
 
-maka **cukup gunakan `ssh root@<VPS_IP>` di terminal PowerShell lokal**.
+maka **cukup gunakan `ssh ubuntu@<IP_VPS_AKTIF>` di terminal PowerShell lokal**.
 
 Jika tidak sengaja masuk Remote-SSH dan pojok kiri bawah menunjukkan `SSH: ...`:
 
@@ -993,47 +963,38 @@ Kembali ke window lokal `C:\dev-vir`.
 
 # 8. SETIAP MULAI KERJA — SYNC REPO DULU
 
-Jalankan hanya pada repo yang akan dikerjakan.
-
-Contoh Payment:
+**Jangan clone ulang.** Untuk satu repo yang akan dikerjakan, cek remote/branch dan WIP. Hanya lakukan `pull --ff-only` bila berada di `main` dengan worktree bersih. Contoh PAYMENT (untuk repo lain ganti `$repo` dan `$remoteExpected`):
 
 ```powershell
-Set-Location C:\dev-vir\payment-bot
-
-git status --short
-git branch --show-current
-git log -1 --oneline
-```
-
-Jika working tree bersih dan branch memang siap disync:
-
-```powershell
-git pull --ff-only origin main
-```
-
-Jika `git status --short` menunjukkan file berubah/untracked penting, **jangan pull/reset/clean secara buta**. Lindungi WIP dulu.
-
-Untuk audit semua repo cepat:
-
-```powershell
-$repos = @(
-    "viralinmas-web-next",
-    "viralinmas-web",
-    "payment-bot",
-    "media-bot",
-    "menfess",
-    "autopost-bot",
-    "viralinmas-ops"
-)
-
-foreach ($repo in $repos) {
-    $path = "C:\dev-vir\$repo"
-    Write-Host "`n--- $repo ---" -ForegroundColor Yellow
-    git -C $path branch --show-current
-    git -C $path log -1 --oneline
-    git -C $path status --short
+& {
+    $ErrorActionPreference = 'Stop'
+    $repo = 'C:\dev-vir\payment-bot'
+    $remoteExpected = 'faiqulhikam07/payment-bot'
+    if (-not (Test-Path (Join-Path $repo '.git'))) { throw "Repo tidak ditemukan: $repo" }
+    $remote = (git -C $repo remote get-url origin 2>$null)
+    if ($LASTEXITCODE -ne 0 -or ($remote -notmatch ([regex]::Escape($remoteExpected) + '(\.git)?$'))) {
+        throw "REMOTE TIDAK SESUAI: $remote"
+    }
+    $branch = (git -C $repo branch --show-current).Trim()
+    if ($LASTEXITCODE -ne 0) { throw 'Tidak bisa membaca branch' }
+    $changes = @(git -C $repo status --porcelain)
+    if ($LASTEXITCODE -ne 0) { throw 'Tidak bisa membaca status Git' }
+    Write-Host "REPO: $repo / BRANCH: $branch"
+    if ($branch -ne 'main') {
+        Write-Host 'SKIP: branch task/review dipertahankan'
+    } elseif ($changes.Count -gt 0) {
+        Write-Host 'SKIP: perubahan lokal dipertahankan'
+        $changes
+    } else {
+        git -C $repo pull --ff-only origin main
+        if ($LASTEXITCODE -ne 0) { throw 'PULL gagal; tidak ada reset/force' }
+        Write-Host 'SYNC MAIN: PASS'
+    }
+    git -C $repo status -sb
 }
 ```
+
+Jika `SKIP`: tidak ada data lokal yang ditimpa. Jika `PULL` gagal: jangan menjalankan `reset --hard`. Untuk pemeriksaan **semua repo tanpa perubahan**, lihat bagian 9 atau 13.
 
 ---
 
@@ -1082,6 +1043,7 @@ winget list --id Telegram.TelegramDesktop -e
 Write-Host "`n=== REPOSITORIES ===" -ForegroundColor Cyan
 
 $repos = @(
+    "viralinmas-web-next",
     "viralinmas-web",
     "payment-bot",
     "media-bot",
@@ -1137,9 +1099,11 @@ Jika Settings Sync sudah selesai tetapi extension yang diharapkan tidak muncul p
 
 ---
 
-# 10. WEB LOCAL DATABASE — HANYA JIKA WEB AKAN DIJALANKAN
+# 10. WEB LAMA — DATABASE DEVELOPMENT LOKAL (OPSIONAL)
 
-Fresh-PC setup hanya memasang PostgreSQL dan dependency. Setup tersebut **tidak**:
+**Bagian 10–11 khusus WEB lama (`viralinmas-web`), bukan WEB NEXT.** Untuk WEB NEXT gunakan README repo baru, dengan database khusus WEB; jangan menautkannya ke database WEB lama.
+
+Fresh-PC setup memasang tool/dependency yang dibutuhkan. Setup tersebut **tidak**:
 
 - membuat `.env` production;
 - memasukkan secret;
@@ -1174,7 +1138,7 @@ Jangan menjalankan migration production sebagai bagian fresh-PC setup.
 
 ---
 
-# 11. RUN WEB LOCAL
+# 11. WEB LAMA — MENJALANKAN LOKAL (OPSIONAL)
 
 Backend:
 
@@ -1199,7 +1163,9 @@ API:      http://127.0.0.1:8000
 
 # 12. TEST / VALIDATION
 
-## Web backend
+Hanya jalankan tes untuk repo yang dikerjakan; untuk WEB NEXT, quality gate Bash tersedia pada README/source WEB NEXT. Windows dependency/typecheck bukan klaim full source gate PASS.
+
+## WEB lama — backend
 
 ```powershell
 Set-Location C:\dev-vir\viralinmas-web\backend
@@ -1207,7 +1173,7 @@ Set-Location C:\dev-vir\viralinmas-web\backend
 .\.venv\Scripts\python.exe -m alembic check
 ```
 
-## Web frontend
+## WEB lama — frontend
 
 ```powershell
 Set-Location C:\dev-vir\viralinmas-web\frontend
@@ -1238,6 +1204,7 @@ Jangan memakai live Telegram, production payment, production DB, atau production
 
 ```powershell
 $repos = @(
+    "C:\dev-vir\viralinmas-web-next",
     "C:\dev-vir\viralinmas-web",
     "C:\dev-vir\payment-bot",
     "C:\dev-vir\media-bot",
@@ -1282,7 +1249,7 @@ Saat HP-only, gunakan executor cloud yang tersedia. Repo Chat tetap menentukan t
 
 Profile/settings/extensions VS Code owner boleh dipulihkan lewat Settings Sync. SSH client, PATH OS, `.ssh` files, private key, password, dan credential tetap state per-PC dan tidak boleh dianggap ikut sync.
 
-9Router adalah model gateway, bukan source of truth project.
+9Router adalah satu **aplikasi gateway** (bukan sembilan router), bukan sumber resmi source code.
 
 Runtime location, endpoint, tunnel, provider credential, dan deployed combo bersifat dinamis. Verifikasi lewat task VPS/infrastructure jika dibutuhkan.
 
@@ -1297,6 +1264,7 @@ Jangan menduplikasi exact daftar model/provider/combo 9Router ke file ini.
 
 ```powershell
 $repos = @(
+    "viralinmas-web-next",
     "viralinmas-web",
     "payment-bot",
     "media-bot",
@@ -1322,10 +1290,11 @@ Write-Host "`nSTOP: jangan hapus C:\dev-vir jika ada pekerjaan penting yang belu
 
 ## 15.2 Cleanup lokal
 
-Jalankan **hanya setelah pekerjaan penting aman di remote**.
+Jalankan **hanya setelah WIP penting aman di GitHub** dan untuk akun/credential yang memang dipakai pada sesi ini. Script ini **tidak menghapus workspace** atau data pemilik PC. Periksa item Credential Manager sebelum menghapusnya.
 
 ```powershell
-Remove-Item -Recurse -Force "C:\dev-vir" -ErrorAction SilentlyContinue
+# Menjaga workspace agar tidak terhapus otomatis.
+Write-Host "Workspace C:\dev-vir tidak dihapus. Periksa dan pilih folder manual bila sudah aman."
 
 $gitCredentials = @(
     "LegacyGeneric:target=git:https://github.com",
@@ -1414,7 +1383,7 @@ FRESH PC
 [ ] SSH executable/PATH diverifikasi per-PC; jangan diasumsikan ikut Settings Sync
 
 WORKSPACE
-[ ] Semua 6 repo ada di C:\dev-vir
+[ ] Ketujuh repo utama yang diperlukan ada di C:\dev-vir
 [ ] Tidak ada shared C:\dev-vir\.venv
 [ ] Dependency tiap repo terpasang
 [ ] VS Code lokal membuka C:\dev-vir
@@ -1469,13 +1438,9 @@ SEBELUM PULANG
 - Local workspace: development and WIP, not a long-term backup.
 
 
-### 18.2 3-2-1 backup policy
+### 18.2 Prinsip pemulihan jangka panjang (belum otomatis)
 
-Maintain:
-
-- three recoverable copies of business-critical assets;
-- two different storage/account boundaries;
-- one offline or independently controlled encrypted copy.
+Untuk rancangan recovery nanti, pertimbangkan tiga salinan aset penting yang terbukti dapat dipulihkan, dua lokasi/batas akun penyimpanan, serta satu salinan offline atau independen yang dilindungi.
 
 Recommended categories:
 
@@ -1486,8 +1451,7 @@ Recommended categories:
 - private account and Telegram asset map;
 - unique legacy archive that cannot be reproduced.
 
-Do not upload plaintext env files, tokens, keys, database dumps, recovery codes,
-or private identity maps.
+**Kondisi sekarang:** backup production dilakukan **manual jika diperlukan**, dipisah per aplikasi/komponen dan diunduh OWNER via SFTP. Tidak ada backup database staging dan tidak ada kewajiban password ZIP baru. Jangan simpan token, private identity map, atau dump pada GitHub/Drive umum.
 
 ### 18.3 Source backup
 
@@ -1502,22 +1466,20 @@ reviewed work
 Use encrypted Git bundles periodically and before major rename, migration,
 release, or archive cleanup. Verify a bundle before relying on it.
 
-### 18.4 Database backup
+### 18.4 Backup database production — manual dulu
 
-- Use PostgreSQL logical dumps for production portability.
-- Keep dumps outside source repositories.
-- Encrypt before off-server storage.
-- Maintain retention appropriate to daily/weekly/monthly recovery needs.
-- Test restore on an isolated disposable database.
-- A backup file that has never passed restore validation is not sufficient
-  recovery evidence.
+- Backup hanya database production dan komponen yang relevan sesuai permintaan OWNER; identifikasi kepemilikan data fisik/shared terlebih dahulu.
+- Letakkan arsip pada area yang sudah disediakan di VPS, di luar repository source. OWNER mengunduh melalui SFTP ke HP.
+- Jangan membuat arsip berulang atau menghapus backup terakhir yang valid sebelum penggantinya diperiksa.
+- Tidak perlu password ZIP tambahan yang harus dihafal, tetapi permission file dan penyimpanan tetap dibatasi.
+- Restore test pada database disposable yang terisolasi; **database staging tidak perlu dibackup**.
 
 ### 18.5 Production change gate
 
 Before risky deploy, migration, or rename:
 
 1. Record current commit/process/path without exposing secret values.
-2. Create and verify a database backup.
+2. Pastikan backup production yang relevan sudah terverifikasi bila tindakan tersebut memang berisiko; jangan menggandakan backup tanpa kebutuhan.
 3. Back up relevant restricted config.
 4. Confirm rollback/recovery steps.
 5. Obtain exact owner approval.
