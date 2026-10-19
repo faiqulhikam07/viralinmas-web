@@ -649,6 +649,8 @@ Clone semua repo:
 ```powershell
 git clone https://github.com/faiqulhikam07/viralinmas-web.git C:\dev-vir\viralinmas-web
 
+git clone https://github.com/faiqulhikam07/viralinmas-web-next.git C:\dev-vir\viralinmas-web-next
+
 git clone https://github.com/faiqulhikam07/payment-bot.git C:\dev-vir\payment-bot
 
 git clone https://github.com/faiqulhikam07/media-bot.git C:\dev-vir\media-bot
